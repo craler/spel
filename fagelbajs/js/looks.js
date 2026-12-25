@@ -505,7 +505,7 @@ function openWardrobe(){
 }
 function closeWardrobe(){
  $('wardrobe').hidden=true;document.body.classList.remove('wardrobe');tryOn=null;applyLook();pausedDrawn=false;
- const b=document.querySelector('#nav [data-view=looks]');if(b)b.focus();
+ $('go').focus({preventScroll:true}); // Space flies, it does not open the wardrobe again
 }
 // What the bird on show is wearing: the picked thing in every slot, earned or not.
 function showPicks(){tryOn={};for(const [slot] of lookSlots)tryOn[slot]=W.pick[slot]||null;applyLook();}
@@ -552,13 +552,26 @@ $('wardrobe').addEventListener('click',e=>{
  st.onpointermove=e=>{if(!from)return;W.yaw-=(e.clientX-from[0])*.011;W.tilt=clamp(W.tilt+(e.clientY-from[1])*.007,-.45,1.1);from=[e.clientX,e.clientY];W.lastDrag=performance.now()/1000;};
  st.onpointerup=st.onpointercancel=()=>{from=null;st.classList.remove('held');};}
 addEventListener('resize',()=>{W.box=null;});
-if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.textContent='Garderob';$('nav').append(b);markNav();}
+if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.textContent='Garderob';$('nav').prepend(b);markNav();}
 // What has been earned since last time: said once on the end screen, and marked as new in the wardrobe until it has been looked at.
+// With nothing new it says what is closest instead.
 function lookNews(){
  if(unlockAll)return '';
- const fresh=lookList.filter(l=>unlocked(l)&&!W.told.has(l.id));if(!fresh.length)return '';
- for(const l of fresh){W.told.add(l.id);W.fresh.add(l.id);}saveNews();
- return '<p class="unlock"><b>Nytt i garderoben</b> '+fresh.map(l=>esc(l.name)).join(' · ')+'</p>';
+ const fresh=lookList.filter(l=>unlocked(l)&&!W.told.has(l.id));if(!fresh.length)return lookNext(nearestLook());
+ for(const l of fresh){W.told.add(l.id);W.fresh.add(l.id);}saveNews();W.slot=fresh[0].slot; // the wardrobe opens where the new thing is
+ const names=fresh.slice(0,3).map(l=>esc(l.name).replace(/ /g,'&nbsp;')).join(' · ')+(fresh.length>3?' och&nbsp;'+(fresh.length-3)+'&nbsp;till':'');
+ return '<button class="unlock" data-view="looks"><b>Nytt i garderoben</b>'+names+'<i>Prova →</i></button>';
+}
+// The locked thing that is closest: the one with the largest share done. Things that are either done or not cannot be close, so they
+// are only suggested when nothing that can be counted is under way, the most common first.
+function nearestLook(list=lookList){
+ const left=list.map(l=>{const [a,b]=l.have();return {l,a:a||0,b,share:(a||0)/b};}).filter(q=>q.a<q.b),going=left.filter(q=>q.b>1&&q.a>0);
+ if(going.length)return going.reduce((m,q)=>q.share>m.share?q:m);
+ const odd=left.filter(q=>q.b===1),rest=odd.length?odd:left;return rest.length?rest.reduce((m,q)=>q.l.rarity<m.l.rarity?q:m):null;
+}
+function lookNext(q){
+ if(!q)return '';const count=q.b>1&&q.a>0;
+ return '<p class="next"><b>Närmast: '+esc(q.l.name)+'</b>'+(count?'<span>'+number(q.a)+' / '+number(q.b)+'</span>':'')+'<small>'+esc(q.l.need)+'</small>'+(count?'<u><s style="width:'+Math.max(3,Math.floor(100*q.share))+'%"></s></u>':'')+'</p>';
 }
 // ---- The bird on show. It is not the bird of the game (which may be lying dead in a street) but one of its own, gliding
 // high above the same spot. While it is drawn it stands in for the real one, so that everything that draws a bird just works.

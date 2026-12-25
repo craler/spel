@@ -1037,23 +1037,44 @@ function draw3D(){
  drawFrame(shadowCasters,solidScene,decals);
 }
 // ---- Killcam: the best hit of the flight, replayed slowly behind the end screen from a camera beside the victim.
-let killPlay=0;
+// For the first few seconds it has the whole screen (see finish in game.js): then it starts just before the hit, by the clock, so that a
+// slow computer gets to see the hit too. After that it goes round and round beside the panel.
+let killPlay=0,killSide=0;
+// Where the replay looks and from where: beside the bird at first, then down with the drop, and at the victim when it lands (k goes from 0 to 1).
+function replayShot(clip,f,angle){
+ const P=clip.pos,B=f.bird,k=clamp((f.elapsed-clip.at+.75)/.75,0,1)**2,look=[mix(B.x,P[0],k),mix(B.y,P[1]+1,k),mix(B.z,P[2],k)],r=mix(4.5,8.5,k);
+ return {look,x:look[0]+Math.sin(angle)*r,y:look[1]+mix(1.3,2.9,k),z:look[2]+Math.cos(angle)*r};
+}
+// The side to film from: straight across if nothing is in the way, otherwise from where the least is.
+function replayAngle(clip){
+ const a=Math.atan2(clip.dir[0],clip.dir[1]),F=[.8,.5,.3,.15,0].map(t=>clip.frames.find(q=>q.elapsed>=clip.at-t)||clip.frames.at(-1));let best=null;
+ const inWay=(x,y,z)=>solid(x,y,z,.4)||block(Math.floor(x/tile),Math.floor(z/tile)).trees.some(([tx,tz,s,seed])=>Math.hypot(x-tx,y-4.3*s*(.9+.25*seed),z-tz)<2.2*s);
+ for(const turn of [1.57,-1.57,1.1,-1.1,2.1,-2.1,.6,-.6,2.6,-2.6]){
+  let n=0;for(const f of F){const c=replayShot(clip,f,a+turn);for(let i=0;i<10;i++)if(inWay(mix(c.x,c.look[0],i/10),mix(c.y,c.look[1],i/10),mix(c.z,c.look[2],i/10)))n++;}
+  if(!best||n<best.n)best={n,angle:a+turn};if(!n)break;
+ }
+ return best.angle;
+}
 function renderReplay(dt){
- const clip=killClip,F=clip.frames,t0=F[0].elapsed,len=F.at(-1).elapsed-t0;
- killPlay+=dt*.4;if(killPlay>len+1.2)killPlay=0; // slow motion, a short hold at the end, then round again
+ const clip=killClip,F=clip.frames,t0=F[0].elapsed,len=F.at(-1).elapsed-t0,alone=!!endPanel,wide=width>600&&width>height;
+ if(killPlay===0)render(dt); // one ordinary picture first: it lets go of the wind, the spray and the dark edges of the flight
+ if(alone)killPlay=Math.max(.001,clip.at-t0-.9)+(performance.now()-endAt)/1000*.5;
+ else if((killPlay+=dt*.4)>len+1.2)killPlay=.001; // slow motion, a short hold at the end, then round again
+ killSide=alone?0:mix(killSide,1,1-Math.exp(-dt*7));
  let f=F[0];for(const q of F){if(q.elapsed-t0<=killPlay)f=q;else break;}
- withSnapshot(f,()=>{
-  const P=clip.pos,B=[bird.x,bird.y,bird.z],k=clamp((f.elapsed-clip.at+.6)/.8,0,1); // the camera turns from the bird to the victim as it lands
-  const look=[mix((B[0]+P[0])/2,P[0],k),mix((B[1]+P[1])/2,P[1]+1,k),mix((B[2]+P[2])/2,P[2],k)];
-  const across=Math.atan2(clip.dir[0],clip.dir[1])+Math.PI/2,cx=P[0]+Math.sin(across)*11,cz=P[2]+Math.cos(across)*11,cy=P[1]+4.5;
-  const dx=look[0]-cx,dy=look[1]-cy,dz=look[2]-cz,side=width>760?Math.atan(.16*width/(Math.min(width*.88,height*.97)*.9)):0;
+ const view=camView;camView=0; // the bird belongs in the picture, also for those who fly through its eyes
+ clip.angle??=replayAngle(clip);
+ try{withSnapshot(f,()=>{
+  const {look,x:cx,y:cy,z:cz}=replayShot(clip,f,clip.angle),dx=look[0]-cx,dy=look[1]-cy,dz=look[2]-cz,side=wide?killSide*Math.atan(.16*width/(Math.min(width*.88,height*.97)*.9)):0;
   const yaw=Math.atan2(dx,dz)-side,pitch=Math.atan2(-dy,Math.hypot(dx,dz));
   camera={x:cx,y:cy,z:cz,s:Math.sin(yaw),c:Math.cos(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),cr:1,sr:0};
   scale=Math.min(width*.88,height*.97)*.9;
   draw3D();ctx.clearRect(0,0,width,height);drawWorldText();
-  const x=width>760?width-24:width/2,al=width>760?'right':'center';
-  text('● REPRIS',x,40,15,'#ff5d4f',al,900);text('BÄSTA TRÄFFEN: '+clip.label+' +'+clip.amount,x,64,17,'#ffd24a',al,900);
- });
+  const x=wide?width-24:width/2,al=wide?'right':'center',small=width<760?3:0;
+  text('● REPRIS',x,40-small*4,15-small,'#ff5d4f',al,900);text('BÄSTA TRÄFFEN: '+clip.label+' +'+clip.amount,x,64-small*5,17-small,'#ffd24a',al,900);
+  if(alone&&performance.now()>skipFrom)text(touchMode?'Tryck för att hoppa över':'Space hoppar över',width/2,height-26,13,'#fff','center',700);
+ });}finally{camView=view;}
+ if(alone&&performance.now()-endAt>=replayTime)endPanel();
 }
 // While the wardrobe is open the picture is the bird on its own, up in the sky (see drawWardrobe in looks.js).
 function previewLooks(){return looksLive&&state!=='play'&&state!=='crash'&&wardrobeOpen();}
