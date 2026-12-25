@@ -4,25 +4,25 @@
 // shade in corners and where things touch, beams of sun in the air, a soft glow round what is really bright, and last the film curve.
 // Nothing here is made or run unless Ultra is on: see drawFrame() in gl.js, which calls post.open() before the scene and post.develop() after it.
 const darkroom={ // all the numbers that decide how it looks; the lengths are metres
- corner:1.9,cornerDark:1.5,    // how far a corner reaches, and how dark it gets (1 is by the book)
- fill:1.16,                    // the light of the sky, made up for what the corners take from it on the whole
+ corner:2.6,cornerDark:1.7,    // how far a corner reaches, and how dark it gets (1 is by the book)
+ fill:1.2,                     // the light of the sky, made up for what the corners take from it on the whole
  bounce:14,bounceGlow:2.4,     // the sun that lit surfaces throw into the shade near them: how far, and how much (1 is by the book)
  touch:.75,touchDark:.85,      // short shadows towards the sun, where the shadow map is too coarse: how far, and how dark
  beamFar:150,beamThick:.0078,beamTop:22, // light in the air: how far off it is worked out, how thick the air is at street level, and how high up it is a third of that
- beamGlow:1.45,beamMean:.7,     // how bright the beams are, and the share of lit air that leaves the picture as it is
- glow:.05,glowWide:.66,        // how much of the light is spread by the lens (more at dusk, less at noon), and how much of that goes far
+ beamGlow:1.05,beamMean:.74,    // how bright the beams are, and the share of lit air that leaves the picture as it is
+ glow:.065,glowWide:.66,       // how much of the light is spread by the lens (more at dusk, less at noon), and how much of that goes far
  key:.17,help:.35,least:.8,most:1.28,adapt:1.6, // exposure: the brightness it aims for, how much of the way it goes, how far it may go at most, and in how many seconds
- deep:.1,crisp:.45,            // contrast between things and what surrounds them, and sharpness
+ deep:.15,crisp:.45,           // contrast between things and what surrounds them, and sharpness
  rim:.2,                       // darker corners of the picture
  soft:.011,sharp:.75,          // the lens in the menu, the wardrobe, the replay and after a crash: the widest blur as a share of the height, and how far in front of and behind the bird it is sharp
  rush:.02,                     // how much the edges are drawn out in the fastest dive
 };
 // How each sky is printed: the colour of the shadows and of the highlights (1 is as it is), contrast and saturation.
 const prints={
- 'kvällssol':{low:[.985,1,1.03],high:[1.03,1,.96],bite:.3,rich:1.02},
- 'middag':{low:[.99,1,1.02],high:[1.01,1,.99],bite:.32,rich:1.03},
- 'morgon':{low:[.985,1,1.03],high:[1.02,1,.975],bite:.28,rich:1.03},
- 'skymning':{low:[.985,.995,1.04],high:[1.04,1,.96],bite:.26,rich:1.03}};
+ 'kvällssol':{low:[.985,1,1.03],high:[1.03,1,.96],bite:.6,rich:1.07},
+ 'middag':{low:[.99,1,1.02],high:[1.01,1,.99],bite:.6,rich:1.07},
+ 'morgon':{low:[.985,1,1.03],high:[1.02,1,.975],bite:.6,rich:1.07},
+ 'skymning':{low:[.985,.995,1.04],high:[1.04,1,.96],bite:.6,rich:1.07}};
 const stillEyes=matchMedia('(prefers-reduced-motion: reduce)');
 const post=(()=>{
  // (All uniforms of the passes start with uP: the LIGHT block comes along in some of them, and brings its own.)
@@ -76,7 +76,9 @@ void main(){
     float s=(float(j)+first)/float(STEPS);vec2 w=D.xy*(R*far*s*s+hp*1.2);
     ivec2 a1=clamp(ivec2((at+w)*vec2(half2)),ivec2(0),most),a0=clamp(ivec2((at-w)*vec2(half2)),ivec2(0),most);
     vec3 e1=place((vec2(a1)*2.+.5)*px,texelFetch(uPSurface,a1,0).w)-P,e0=place((vec2(a0)*2.+.5)*px,texelFetch(uPSurface,a0,0).w)-P;float l1=length(e1)+1e-4,l0=length(e0)+1e-4;
-    h1=max(h1,mix(low1,dot(e1,V)/l1,clamp(2.5-2.5*l1/R,0.,1.)));h0=max(h0,mix(low0,dot(e0,V)/l0,clamp(2.5-2.5*l0/R,0.,1.)));
+    // What stands closer to the eye than this surface may well be thin, a person or a pole, so it counts for less with every step in between: no dark cloud round it.
+    float f1=length(vec3(e1.xy,e1.z<0.?e1.z*2.6:e1.z)),f0=length(vec3(e0.xy,e0.z<0.?e0.z*2.6:e0.z));
+    h1=max(h1,mix(low1,dot(e1,V)/l1,clamp(1.6-1.6*f1/R,0.,1.)));h0=max(h0,mix(low0,dot(e0,V)/l0,clamp(1.6-1.6*f0/R,0.,1.)));
    }
    float t1=2.*acos(clamp(h1,-1.,1.)),t0=-2.*acos(clamp(h0,-1.,1.));
    sum+=ln*.25*(2.*cn+(t1+t0)*sg-cos(t1-g)-cos(t0-g));
@@ -191,7 +193,7 @@ vec3 printed(vec3 c){
  c=mix(c,g,uPPrint.w)*gain*clamp(pow((dot(c,Y)+.03)/(dot(texture(uPBroad,uv).rgb,Y)+.03),uPDeep),.75,1.3); // what is darker than its surroundings a little darker still, and the other way round
  vec2 e=(uv-.5)*vec2(1.,.9);c*=1.-uPPrint.z*smoothstep(.12,.62,dot(e,e)*1.6);
  c=tone(c);
- float l=dot(c,Y),k=mix(1.,l*(3.-2.*l),uPPrint.x);c=mix(vec3(l),c,uPPrint.y)*k*mix(uPLow,uPHigh,smoothstep(.1,.75,l)); // (contrast on the brightness only: done colour by colour it makes everything gaudy)
+ float l=dot(c,Y),k=l<.5?pow(l*2.+1e-4,uPPrint.x*.35):mix(1.,l*(3.-2.*l),uPPrint.x);c=mix(vec3(l),c,uPPrint.y)*k*mix(uPLow,uPHigh,smoothstep(.1,.75,l)); // (contrast on the brightness only: done colour by colour it makes everything gaudy; and with a soft foot, so that the shade keeps what is in it)
  return c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+vec3(0.,.33,.67)))-.5)/255.; // a grain of noise, so that an even sky has no steps
 }
 `;
