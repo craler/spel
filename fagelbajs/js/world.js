@@ -186,12 +186,12 @@ function traffic(){
   if(Math.abs(c.x-bird.x)<110&&Math.abs(c.z-bird.z)<110)cars.push(c);
  }
 }
-function crashCar(c,parent){
+function crashCar(c,parent,mine=true){ // mine: the player's doing. What a tank runs over, and what then drives into that, pays nothing.
  if(wrecks.has(c.id))return;
  Object.assign(c,{startX:c.x,startZ:c.z,startYaw:c.yaw,hitTime:elapsed,spin:hash(c.x,c.z,2)>.5?1:-1,
-  pileTime:parent?parent.pileTime:elapsed,chain:parent?parent.chain+1:1});
+  pileTime:parent?parent.pileTime:elapsed,mine:parent?parent.mine:mine,chain:parent?parent.chain+1:1});
  wrecks.set(c.id,c);crunch();if(Math.hypot(c.x-bird.x,c.z-bird.z)<30)shake=Math.max(shake,.4);
- if(parent){carsHit++;run.chain=Math.max(run.chain,c.chain);award(15*c.chain,'KEDJEKROCK ×'+c.chain,null,0,[c.x,2.5,c.z]);}
+ if(parent&&c.mine){carsHit++;run.chain=Math.max(run.chain,c.chain);award(15*c.chain,'KEDJEKROCK ×'+c.chain,null,0,[c.x,2.5,c.z]);}
 }
 // The tank refills by itself as soon as the bird stops spraying.
 function recharge(dt,pressed){
@@ -347,7 +347,7 @@ function updateTanks(dt){
   // The hull squats back when it pulls away and dips forward when it brakes; firing rocks it back.
   const a=(t.speed-before)/Math.max(dt,1e-4);t.pitch=mix(t.pitch,clamp(-a*.009,-.05,.05),1-Math.exp(-dt*5));
   t.exhaust=a>.5||t.mode==='pivot'?Math.min(1,t.exhaust+dt*3):Math.max(0,t.exhaust-dt*1.2);
-  for(const c of cars)if(!c.parked&&!wrecks.has(c.id)&&tankContact(t,c.x,1,c.z,1))crashCar(c); // nothing stops a tank
+  for(const c of cars)if(!c.parked&&!wrecks.has(c.id)&&tankContact(t,c.x,1,c.z,1))crashCar(c,null,false); // nothing stops a tank
   const dx=bird.x-t.x,dz=bird.z-t.z,far=Math.hypot(dx,dz);
   t.turret+=clamp(wrap(Math.atan2(dx,dz)-t.turret+Math.PI,tau)-Math.PI,-dt*2.2,dt*2.2);
   t.cool-=dt;

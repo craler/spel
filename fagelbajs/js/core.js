@@ -7,6 +7,12 @@ function wrap(n,length){return ((n%length)+length)%length;}
 const stickInput={x:0,y:0,on:false};
 const keys=new Set(), gravity=16, tile=42;
 const colors=['#c8443a','#2f6f9f','#e0b23a','#3d8f6f','#8a5ca8','#e8e4da','#30343c','#d97b3a'];
+const save={
+ text(key,fallback=''){try{return localStorage.getItem('fagelbajs.'+key)??fallback;}catch{return fallback;}},
+ num(key,min=0,max=1e9){const n=+save.text(key,'0');return Number.isFinite(n)?clamp(Math.floor(n),min,max):min;},
+ json(key,fallback){try{const v=JSON.parse(save.text(key,'null'));return v!==null&&typeof v==='object'&&Array.isArray(v)===Array.isArray(fallback)?v:fallback;}catch{return fallback;}},
+ put(key,value){try{localStorage.setItem('fagelbajs.'+key,typeof value==='string'?value:JSON.stringify(value));}catch{}},
+};
 let state='menu', bird, elapsed=0, hits=0, drops=[], stains=[], scored=new Set(), cooldown=0, messageTime=0;
 let camView=0, muted=false, sound, people=[], camera={}, wingPhase=0, width,height,scale;
 let reversePitch=false, rig=null, crash=null, slowmo=0, shake=0;

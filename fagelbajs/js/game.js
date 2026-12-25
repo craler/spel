@@ -2,7 +2,7 @@
 // Game rules and simulation: flight, spray, scoring, threats, crash.
 const thresholds=[100,400,1000,2000,3500], fallen=new Map(), wrecks=new Map();
 let combo=0,comboTime=0,bestCombo=0,feathers=3,shield=0,carsHit=0,best=0;
-try{best=+localStorage.getItem('fagelbajs.best')||0;}catch{}
+best=save.num('best');
 const ranks=[[0,'Blyg sparv'],[100,'Parkens busfrö'],[400,'Torgets skräck'],[1000,'Stadens plåga'],[2000,'Efterlyst legend'],[3500,'Himlens härskare'],[6000,'Stadens mardröm']];
 const numberFormat=new Intl.NumberFormat('sv-SE'),number=n=>numberFormat.format(n); // one formatter, made once: toLocaleString builds a new one on every call
 function rankOf(score){return ranks.filter(r=>score>=r[0]).at(-1)[1];}
@@ -10,13 +10,15 @@ function rankOf(score){return ranks.filter(r=>score>=r[0]).at(-1)[1];}
 // which is what is shown if the shared list cannot be reached.
 const scoreApi='https://lcnyzjuehtmqnbyyltqh.supabase.co/rest/v1/scores', scoreKey='sb_publishable_GNuIC6yLUsEjypuHn4mzGg_aVqgZODl';
 let scores=[],lastName='',shared=null,sharedAt=0;
-try{scores=JSON.parse(localStorage.getItem('fagelbajs.scores')||'[]');lastName=localStorage.getItem('fagelbajs.name')||'';}catch{}
+// Rows from outside (the shared list, or what the browser remembers) are never trusted: one odd row used to stop the whole game.
+function cleanRows(list){return (Array.isArray(list)?list:[]).filter(s=>s&&typeof s.name==='string'&&Number.isFinite(s.points)).map(s=>({name:s.name.slice(0,12),points:Math.floor(s.points),stars:clamp(Math.floor(+s.stars)||0,0,5)}));}
+scores=cleanRows(save.json('scores',[]));lastName=save.text('name');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function board(){return testSite?scores:shared||scores;} // the test site keeps its own list
 function fetchScores(){
  sharedAt=Date.now();
  return fetch(scoreApi+'?select=name,points,stars&order=points.desc,created_at.asc&limit=20',{headers:{apikey:scoreKey}})
-  .then(r=>r.ok?r.json():Promise.reject(r.status)).then(list=>{if(Array.isArray(list))shared=list;return shared;}).catch(()=>null);
+  .then(r=>r.ok?r.json():Promise.reject(r.status)).then(list=>{if(Array.isArray(list))shared=cleanRows(list);return shared;}).catch(()=>null);
 }
 fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
 function scoreList(mark=-1,count=10){
@@ -47,7 +49,7 @@ function finish(heading,cause,action){
   (looksLive?lookNews():'')+'<div id="board">'+(board().length?scoreList(-1,5):'')+'</div>'+featList(),action);
  const form=$('save');
  if(form){
-  $('name').focus();$('name').select();
+  $('name').focus({preventScroll:true});$('name').select();
   form.onsubmit=e=>{e.preventDefault();const show=place=>{if($('board'))$('board').innerHTML=scoreList(place,Math.max(5,place+1));};show(saveScore($('name').value,show));form.remove();$('go').focus();};
  }
 }
@@ -173,7 +175,7 @@ const feats=[
  ['tank','Pansarknäckare','Slå ut en stridsvagn',()=>run.tanks>=1],
  ['chili','Eldmage','Ät en chili',()=>run.chilis>=1],
 ];
-let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('fagelbajs.feats')||'[]'));}catch{}
+let done=new Set();try{done=new Set(save.json('feats',[]));}catch{}
 function checkFeats(){
  for(const [id,name,,test] of feats){
   if(done.has(id)||!test())continue;
@@ -267,7 +269,7 @@ function reset(){
 }
 // body is HTML built from the game's own strings and numbers.
 let shownAt=0;
-function panel(heading,body,action){shownAt=performance.now();$('title').textContent=heading;$('brief').innerHTML=body;$('brief').hidden=false;$('view').hidden=true;$('go').textContent=action;$('overlay').hidden=false;document.body.classList.add('menu');$('go').focus();}
+function panel(heading,body,action){shownAt=performance.now();$('title').textContent=heading;$('brief').innerHTML=body;$('brief').hidden=false;$('view').hidden=true;$('go').textContent=action;$('overlay').hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});document.querySelector('.panel').scrollTop=0;}
 function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus','<p class="cause">Duvan väntar där du lämnade den.</p>','Fortsätt flyga →');}else if(state==='pause')start();}
 function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value); // starting again without pressing Spara still keeps the score
  reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}

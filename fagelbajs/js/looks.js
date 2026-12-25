@@ -6,7 +6,7 @@ let unlockAll=false;try{unlockAll=testSite&&localStorage.getItem('fagelbajs.unlo
 // Lifetime progress, saved on this device: points over all flights, the most stars reached, events completed, and (added
 // as they are first counted) people hit, cars crashed, chilis eaten and the best score reached with every feather left.
 let stats={total:0,maxStars:0,events:0};
-try{Object.assign(stats,JSON.parse(localStorage.getItem('fagelbajs.stats')||'{}'));}catch{}
+for(const [k,v] of Object.entries(save.json('stats',{})))if(Number.isFinite(v))stats[k]=v;
 function saveStats(){try{localStorage.setItem('fagelbajs.stats',JSON.stringify(stats));}catch{}}
 // rarity: 1 vanlig, 2 ovanlig, 3 sällsynt, 4 episk, 5 legendarisk. have() gives how far along the requirement is: [now, needed].
 const lookList=[
@@ -38,7 +38,7 @@ const lookList=[
 ];
 const lookSlots=[['head','Huvud'],['eyes','Ögon'],['neck','Hals'],['back','Rygg'],['poop','Bajs']];
 const rarityNames=['','Vanlig','Ovanlig','Sällsynt','Episk','Legendarisk'];
-let worn={};try{worn=JSON.parse(localStorage.getItem('fagelbajs.look')||'{}');}catch{}
+let worn=save.json('look',{});
 const unlocked=l=>{if(unlockAll)return true;const [a,b]=l.have();return a>=b;};
 // tryOn is what the wardrobe is showing on the bird right now, slot by slot: it also lets a locked thing be looked at.
 let tryOn=null;
@@ -612,6 +612,7 @@ function makeThumb(l){
 }
 // Progress is counted at the end of every flight, and when an event is completed.
 function countFlight(){
+ save.put('unfinished',{}); // it is counted here, so it must not be counted again next time (see noteFlight in main.js)
  stats.total+=points;stats.maxStars=Math.max(stats.maxStars,wanted);stats.hits=(stats.hits||0)+hits;stats.cars=(stats.cars||0)+carsHit;
  stats.clean=Math.max(stats.clean||0,run.cleanPts??points); // the score when the first feather was lost, or all of it
  saveStats();

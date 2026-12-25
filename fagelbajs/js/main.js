@@ -57,9 +57,19 @@ document.querySelector('.panel').addEventListener('click',e=>{
 $('go').onclick=start;$('pause').onclick=togglePause;$('camera').onclick=view;
 $('audio').onclick=()=>{muted=!muted;setAudio();};
 onblur=()=>{keys.clear();if(state==='play')togglePause();};
+// A phone that is locked, called or switched to another app hides the page, and not every browser sends blur then.
+document.addEventListener('visibilitychange',()=>{if(document.hidden){onblur();noteFlight();}});
+// What a flight has earned is noted when the page goes away, and counted next time: leaving in the air must not cost anything.
+function noteFlight(){if(state==='play'||state==='pause'||state==='crash')save.put('unfinished',{points,wanted,hits,cars:carsHit,clean:run.cleanPts??points});}
+addEventListener('pagehide',noteFlight);
+{const u=save.json('unfinished',{});if(Number.isFinite(u.points)){save.put('unfinished',{});stats.total+=u.points;stats.maxStars=Math.max(stats.maxStars,u.wanted||0);stats.hits=(stats.hits||0)+(u.hits||0);stats.cars=(stats.cars||0)+(u.cars||0);stats.clean=Math.max(stats.clean||0,u.clean||0);best=Math.max(best,u.points);saveStats();save.put('best',String(best));}}
+// The graphics card can be taken away from the page (a phone that needs its memory): start over with everything saved.
+glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')togglePause();});
+glCanvas.addEventListener('webglcontextrestored',()=>location.reload());
 const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ'];
 onkeydown=e=>{
  if(state!=='play'){
+  if((e.repeat||performance.now()-shownAt<500)&&['Space','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();return;}
   if(previewLooks()){if(e.code==='Escape')closeWardrobe();return;}
   if(e.code==='Escape'&&state==='pause')togglePause();
   else if(e.code==='KeyX'&&!e.repeat&&!(e.target instanceof HTMLInputElement))flipPitch();
@@ -73,7 +83,7 @@ onkeydown=e=>{
   if(e.code==='KeyV'&&testSite&&!e.repeat){camTry=(camTry+1)%camTries.length;feedLine('KAMERA '+(camTry+1)+': '+camTries[camTry][0]);}if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape')togglePause();
 };
 if(testSite){gameKeys.push('KeyV','KeyB','KeyF');$('flight-swap').hidden=false;$('flight-swap').onclick=()=>{if(state==='play')swapFlight();$('flight-swap').blur();};}
-onkeyup=e=>keys.delete(e.code);
+onkeyup=e=>{keys.delete(e.code);if(e.code==='Space'&&e.target===$('go'))e.preventDefault();}; // (the browser itself would press the button on the way up)
 // ---- Touch: a thumb stick on the left, dive and spray buttons on the right.
 const touchUI=$('touch'), stick=$('stick'), knob=$('knob');
 let touchMode=matchMedia('(pointer:coarse)').matches;
@@ -98,7 +108,7 @@ for(const [id,code] of [['t-fire','Space'],['t-dive','ShiftLeft']]){
  b.onpointerup=b.onpointercancel=()=>{keys.delete(code);b.classList.remove('held');};
 }
 // ---- First flights: one short tip at a time instead of a wall of text.
-let flights=0;try{flights=+localStorage.getItem('fagelbajs.flights')||0;}catch{}
+let flights=save.num('flights');
 const tips=[
  [1,7,'←/→ svänger · ↑/↓ ändrar höjden','Dra spaken för att styra'],
  [7,13,'Håll Space för att bajsa','Håll BAJSA'],
@@ -160,9 +170,10 @@ function keepPace(real,now){
  else if(quickFor>8&&density<top){density=Math.min(top,density+.25);lastTune=now;quickFor=0;fit();}
 }
 function frame(now){
+ requestAnimationFrame(frame);
  const since=(now-prev)/1000,real=Math.min(.05,since),dt=real*(slowmo>0?.35:1);prev=now;slowmo=Math.max(0,slowmo-real);
  // While paused the picture stands still, so it is drawn once and then left alone.
- if(state==='pause'&&pausedDrawn&&!previewLooks()){requestAnimationFrame(frame);return;}
+ if(state==='pause'&&pausedDrawn&&!previewLooks())return;
  if(state==='pause')pausedDrawn=true;
  if(state==='play')keepPace(Math.min(.25,since),now); // the true time between frames: the game itself never steps more than a twentieth of a second
  if(state==='play'){halfStep=true;simulate(dt/2);halfStep=false;if(state==='play')simulate(dt/2);if(state==='play')record();} // people and traffic move once per frame, on the second step
@@ -170,7 +181,7 @@ function frame(now){
  else if(state==='menu'||previewLooks())wingPhase+=dt*3;
  clothDt=state==='play'||state==='crash'?dt:real;
  if(looksLive&&state!=='pause'&&!previewLooks())updateCape(clothDt); // (in the wardrobe the bird on show has its own cloth, see drawWardrobe)
- if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();requestAnimationFrame(frame);
+ if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();
 }
 requestAnimationFrame(frame);
 
