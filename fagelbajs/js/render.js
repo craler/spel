@@ -314,15 +314,8 @@ const M={
  ball:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,10,6).build(),
  // Lighter balls for what is small on screen: falling drops (blob) and the mist, splashes and trails round them (dot).
  blob:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,7,4).build(),dot:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,5,3).build(),
- people:[['#dba27e','#33271f','#2b323d',0],['#8a5a3c','#1d1612','#3a4a66',1],['#f0c4a4','#b9853e','#4a4038',1],['#c68a5e','#2a2019','#5c5f66',0],['#e6b08c','#7a3b1e','#2f3d55',0]].map(([skin,hair,pants,long])=>personMesh(rgb(skin),rgb(hair),rgb(pants),long)),
- peopleFar:[['#dba27e','#33271f','#2b323d',0],['#8a5a3c','#1d1612','#3a4a66',1],['#f0c4a4','#b9853e','#4a4038',1],['#c68a5e','#2a2019','#5c5f66',0],['#e6b08c','#7a3b1e','#2f3d55',0]].map(([skin,hair,pants,long])=>personMesh(rgb(skin),rgb(hair),rgb(pants),long,true)),
- umbrella:new Mesh().tube(0,2.02,2.42,0,.85,.03,WHITE,1,0,0,10,false).tube(.2,1.15,2.4,.1,.014,.014,rgb('#22252a'),0,0,0,5).build(),
- car:carMesh('sedan'),carFar:carMesh('sedan',true),hatchFar:carMesh('hatch',true),hatch:carMesh('hatch'),cab:carMesh('cab'),
- bus:(()=>{const m=new Mesh(),glass=rgb('#17212d'),tyre=rgb('#141518'),hub=rgb('#aeb3b8');
-  m.loft([[-5.2,.45,3,1.2,1.15],[5,.45,3,1.2,1.15],[5.2,.55,2.3,1.15,1.1]],WHITE,1);
-  m.box(-1.22,1.55,-4.8,1.22,2.55,4.5,glass).box(-1.05,1.5,5.0,1.05,2.6,5.22,glass).box(-1.21,.45,-5.21,1.21,.75,5.21,rgb('#1c1d21'));
-  for(const sx of [-1,1]){for(const z of [-3.4,3.3])m.wheel(sx*1.15,.5,z,.5,.3,sx,tyre,hub);m.box(sx*.8-.2,.8,5.2,sx*.8+.2,1,5.24,rgb('#fff2c4'));m.box(sx*.8-.2,.8,-5.24,sx*.8+.2,1.05,-5.2,rgb('#b3201c'));}
-  return m.build();})(),
+ people:[0,1,2].map(figure),peopleShade:shadeFigure(),umbrella:umbrellaMesh(),dog:dogMesh(),pram:pramMesh(),
+ cars:Object.fromEntries([...Object.keys(carKinds),'cab','lorry','bus'].map(k=>[k,[0,1,2,3].map(n=>{const far=Math.min(n,2),shade=n>2;return k==='bus'?busMesh(far,shade):k==='lorry'?lorryMesh(far,shade):carMesh(k,far,shade);})])), // (the fourth of each only throws shadows)
  box:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
  // A hot-air balloon: a teardrop envelope in alternating coloured and cream gores, with a skirt at the mouth.
  balloon:(()=>{const m=new Mesh(),cream=rgb('#efe6d2'),prof=[[.16,-1],[.2,-.9],[.34,-.74],[.66,-.36],[.9,0],[1,.36],[.93,.66],[.66,.9],[.3,.985],[0,1]],n=16;
@@ -405,45 +398,6 @@ function chiliMesh(){
  skinMesh(m,[ring(-.26,1.64,.055),ring(-.27,1.645,.012)],()=>dark);
  return m.build();
 }
-function personMesh(skin,hair,pants,long,far){
- // far: the same figure with fewer sides on every part (about a quarter of the triangles), same limbs and animation
- const m=new Mesh(),shoe=rgb('#1c1a19'),T=far?4:6,B=far?5:8,Bh=far?3:5,Bl=far?2:4;
- for(const [sx,part] of [[-.1,1],[.1,2]]){
-  m.tube(sx,.07,.88,0,.07,.1,pants,0,part,.88,T,!far);m.box(sx-.07,0,-.08,sx+.07,.09,.17,shoe,0,part,.88);
- }
- m.ball(0,1.08,0,.19,.26,.14,WHITE,1,0,0,B,Bh).ball(0,1.32,0,.24,.17,.15,WHITE,1,0,0,B,Bl+(far?0:0)); // waist and shoulders
- for(const [sx,part] of [[-.29,3],[.29,4]]){
-  m.tube(sx,.96,1.43,0,.045,.062,WHITE,1,part,1.43,T,!far);if(!far)m.ball(sx,.92,0,.05,.06,.05,skin,0,part,1.43,6,4);
- }
- if(!far)m.tube(0,1.44,1.58,0,.05,.05,skin,0,0,0,6,false);
- m.ball(0,1.69,0,.122,.14,.128,skin,0,0,0,B,Bh).ball(0,1.745,-.025,.13,.11,.134,hair,0,0,0,B,Bl);
- if(long)m.ball(0,1.6,-.07,.13,.2,.09,hair,0,0,0,B,Bl);
- return m.build();
-}
-
-// Cars are lofted through a handful of cross-sections so they get a bonnet, a raked windscreen and a boot,
-// with round wheels, lights, bumpers and mirrors. Around 300 triangles each.
-function carMesh(kind,far){ // far: no mirrors, people or small parts, and plainer wheels
- const m=new Mesh(),tyre=rgb('#141518'),hub=rgb('#aeb3b8'),glass=rgb('#17212d'),dark=rgb('#1c1d21'),skin=rgb('#dba27e');
- m.loft([[-2.05,.4,.68,.8,.78],[-1.9,.3,.86,.9,.88],[-1.1,.3,.95,.92,.9],[.8,.3,.94,.92,.9],[1.7,.3,.82,.9,.86],[2.05,.38,.62,.8,.76]],WHITE,1);
- if(kind==='cab'){
-  m.box(-.74,.72,-1.25,.74,.97,.45,rgb('#5a3a28'));m.loft([[.5,.94,1.34,.8,.72],[.62,.94,.96,.82,.8]],glass);
-  for(const sx of [-1,1]){m.ball(sx*.36,1.27,-.15,.14,.15,.14,skin,0,0,0,8,5);m.ball(sx*.36,1.02,-.2,.2,.24,.15,sx<0?rgb('#c8443a'):rgb('#e8e4da'),0,0,0,8,4);}
- }else{
-  const back=kind==='hatch'?[[-1.95,.93,1,.86,.82],[-1.72,.93,1.4,.85,.68]]:[[-1.5,.93,.97,.86,.84],[-.98,.93,1.42,.84,.66]];
-  m.loft([...back,[.3,.93,1.44,.84,.68],[1.02,.93,.97,.86,.84]],glass);
-  m.box(-.66,1.43,back[1][0]+.03,.66,1.475,.28,WHITE,1);
-  if(!far)for(const sx of [-1,1])for(const z of [back[1][0],.3])m.beam([sx*.845,.95,z],[sx*.675,1.44,z],.035,WHITE,1); // pillars
- }
- for(const sx of [-1,1]){
-  for(const z of [-1.28,1.25])m.wheel(sx*.9,.34,z,.34,.22,sx,tyre,hub,far?5:10);
-  if(far)continue;
-  m.box(sx*.62-.19,.6,2.0,sx*.62+.19,.76,2.07,rgb('#fff2c4'));m.box(sx*.62-.19,.62,-2.07,sx*.62+.19,.8,-2.0,rgb('#b3201c'));
-  m.box(sx*.93,.93,.72,sx*1.06,1.03,.86,WHITE,1); // mirror
- }
- if(!far)m.box(-.86,.36,2.02,.86,.5,2.1,dark).box(-.86,.38,-2.1,.86,.52,-2.02,dark).box(-.22,.52,-2.08,.22,.64,-2.06,rgb('#e8e6dc'));
- return m.build();
-}
 // A splatter: a dark wet core, a paler body with four rounded fingers, and a cream rim. The vertex colours
 // multiply the instance colour, so one mesh serves every stain.
 function splatMesh(upright,simple){
@@ -469,7 +423,7 @@ function splatMesh(upright,simple){
 }
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony];
-const moving=[...M.people,...M.peopleFar,M.umbrella,M.car,M.carFar,M.hatchFar,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome];
+const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flatMap(k=>k.slice(0,3)),M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome];
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
 const fr={kx:1,nx:1,ku:1,nu:1,kd:1,nd:1};
@@ -558,34 +512,37 @@ function strand(p,q,w0,w1,col){
  goo.fan([[p[0]-u[0]*a,p[1]-u[1]*a,p[2]-u[2]*a],[p[0]+u[0]*a,p[1]+u[1]*a,p[2]+u[2]*a],[m[0]+u[0]*c,m[1]+u[1]*c,m[2]+u[2]*c],[m[0]-u[0]*c,m[1]-u[1]*c,m[2]-u[2]*c]],col);
  goo.fan([[m[0]-u[0]*c,m[1]-u[1]*c,m[2]-u[2]*c],[m[0]+u[0]*c,m[1]+u[1]*c,m[2]+u[2]*c],[q[0]+u[0]*b,q[1]+u[1]*b,q[2]+u[2]*b],[q[0]-u[0]*b,q[1]-u[1]*b,q[2]-u[2]*b]],col);
 }
-const splatCol=[...rgb('#f4f1e6')], smoke=rgb('#6c6a70'), bits=rgb('#4f4a26'), amber=rgb('#ffb020'), balloonPaint=['#d8362c','#f0b828','#2f7fc0','#3fa060','#e8742a'], rope=rgb('#c9a56a'), olive=rgb('#56633c'), charred=rgb('#2e302c');
+const dogCoat=['#8a5a30','#1f1b19','#c9a878','#e4ddd0','#4a3324'].map(rgb), splatCol=[...rgb('#f4f1e6')], smoke=rgb('#6c6a70'), bits=rgb('#4f4a26'), amber=rgb('#ffb020'), balloonPaint=['#d8362c','#f0b828','#2f7fc0','#3fa060','#e8742a'], rope=rgb('#c9a56a'), olive=rgb('#56633c'), charred=rgb('#2e302c');
 function buildMoving(){
  spot.on=0;goo.mat=gooMat;for(const m of moving)m.clear();for(const m of decals)m.clear();dyn.n=0;omen.n=0;goo.n=0;glow.n=0;veil.n=0;patches.n=0;for(const t of extraBatches)t.n=0;
  {const l=Math.hypot(sky.dir[0],sky.dir[2])||1;shadeX=-sky.dir[0]/l;shadeZ=-sky.dir[2]/l;shadeYaw=Math.atan2(shadeX,shadeZ);}
  const winding=new Set(thrown.filter(o=>o.windup>0).map(o=>o.owner));
- const far2=(fastest?30:45)**2,range=fastest?80:130;
+ // Everybody is drawn in one of three versions, by how far away they are (the closest one is for Snygg only).
+ const range=fastest?80:130,near2=fast?0:26**2,far2=(fastest?30:fast?45:64)**2,carNear2=fast?0:36**2,carFar2=(fastest?40:fast?60:80)**2;
  for(const h of people){
   if(Math.abs(h.x-camera.x)>range||Math.abs(h.z-camera.z)>range||!inView(h.x,h.y+1,h.z,5))continue; // a person's shadow is short, so out of view means no trace in the picture
-  const farAway=(h.x-camera.x)**2+(h.z-camera.z)**2>far2;
+  const away=(h.x-camera.x)**2+(h.z-camera.z)**2+(h.y-camera.y)**2,fit=outfit(h);
   const down=scored.has(h.id),size=.93+.14*hash(h.phase,3,7),since=down?elapsed-fallen.get(h.id):0;
   // A hit knocks them flat. After a few seconds they get up again, turn to the bird and shake a fist.
   const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=t*t*Math.PI*.49,angry=down&&since>5.2;
-  const stride=down?0:h.dance?.35:h.fixed?0:h.running?.95:.55,pace=h.dance?h.dance:h.running?11:6.2;
-  const arms=winding.has(h.id)?1:angry?.55+.4*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):0;
+  const stride=down?0:h.dance?.35:h.fixed?0:h.running?.95:.55,pace=h.dance?h.dance:h.running?11:6.2,walks=!down&&!h.running&&fit.prop&&away<far2;
+  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):walks&&fit.prop===2?.16:0;
   if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
-  const body=(farAway?M.peopleFar:M.people)[Math.floor(hash(h.phase,9,2)*M.people.length)];body.add(h.x,h.y+(down?.13*t:0),h.z,h.yaw,size,size,size,rgb(h.c),0,elapsed*pace+h.phase,stride,lean,arms);
-  if(down)coat(body,.78*size,1.84*size,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
-  else if(h.umb)M.umbrella.add(h.x,h.y,h.z,h.phase,1,1,1,rgb(parasolPaint[Math.floor(h.phase*7)%parasolPaint.length]));
-  if(h.bride&&!down)M.ball.add(h.x,h.y+.55,h.z,0,.42,.55,.42,splatCol,gooMat);
+  else if(away<1600&&!down&&h.y<.1)blob(h.x,h.y+.03,h.z,.3,.24,h.yaw,.5);         // and where the feet are
+  const body=M.people[away<near2?0:away<far2?1:2];body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,h.umb&&!down?fit.code|1<<21:fit.code,elapsed*pace+h.phase,stride,lean,arms);
+  if(down)coat(body,.78,1.84,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
+  else if(h.umb)M.umbrella.add(h.x,h.y,h.z,h.yaw,1,1,1,rgb(parasolPaint[Math.floor(h.phase*7)%parasolPaint.length]),3);
+  else if(walks)(fit.prop===1?M.dog:M.pram).add(h.x,h.y,h.z,h.yaw,1,1,1,fit.prop===1?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)],3,elapsed*pace*1.6+h.phase,.5);
  }
  for(const c of cars){
   if(!inView(c.x,2,c.z,wrecks.has(c.id)?14:c.bus?9:6))continue;
-  const carFar=(c.x-camera.x)**2+(c.z-camera.z)**2>(fastest?40:60)**2;
+  const away=(c.x-camera.x)**2+(c.z-camera.z)**2+camera.y**2,look=bodyOf(c),rolling=!c.parked&&!c.stopped&&!wrecks.has(c.id),alarmed=alarms.has(c.id)&&elapsed-alarms.get(c.id)<9&&(elapsed-alarms.get(c.id))%.9<.5;
   if(fastest)blob(c.x+shadeX*(c.bus?1.7:.9),.05,c.z+shadeZ*(c.bus?1.7:.9),c.bus?2.1:1.6,c.bus?6.3:2.8,c.yaw,.75);
-  const body=c.bus?M.bus:c.cab?(carFar?M.carFar:M.cab):c.hatch?(carFar?M.hatchFar:M.hatch):carFar?M.carFar:M.car;body.add(c.x,0,c.z,c.yaw,1,1,1,rgb(c.color),-1);
+  else if(away<carFar2)blob(c.x,.04,c.z,c.bus?1.62:1.24,c.bus?5.9:2.5,c.yaw,.8); // the dark under a car, a little wider than itself
+  const body=M.cars[look.shape][away<carNear2*(c.bus?2:1)?0:away<carFar2?1:2];body.add(c.x,0,c.z,c.yaw,1,1,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
   const alarm=alarms.get(c.id);
-  if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?1.7:1.25,c.bus?3:1.48,h.x,h.z,h.dir,h.n,h.t,h.hot);
+  if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?1.7:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
   if(alarm!==undefined){ // hit while parked: flashing indicators for a while
    if(elapsed-alarm<9&&(elapsed-alarm)%.9<.5)for(const sx of [-1,1])for(const sz of [-1,1]){
     const lx=sx*.8,lz=sz*1.95,sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);M.ball.add(c.x+lx*cs+lz*sn,.72,c.z-lx*sn+lz*cs,0,.14,.1,.14,amber,2);}
@@ -926,7 +883,7 @@ function warning(str,size,fill){
  else text(str,width/2,height*.3,size,fill,'center',900);
 }
 const arrowTop=()=>touchMode?safeEdge.t+(width>height?72:218):0; // the arrows round the middle keep below the numbers
-const shadowCasters=[...M.people,M.umbrella,M.car,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,pigeonShade,dyn,omen,goo,...extraBatches];
+const shadowCasters=[...M.people.map(m=>stand(m,M.peopleShade)),M.umbrella,...Object.values(M.cars).flatMap(([a,b,c,shade])=>[a,b,c].map(m=>stand(m,shade))),M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,pigeonShade,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,pigeon,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();

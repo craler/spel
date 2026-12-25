@@ -204,13 +204,62 @@ layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(locatio
 uniform mat4 uVP;
 out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;flat out vec4 vHit,vHow; // (the last two only for COAT_FS in goo.js)
 vec3 rotX(vec3 p,float a){float s=sin(a),c=cos(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
+// People (material 8 and up): one figure for everybody. The material is a number that says what somebody wears; outfit() in folk.js makes it and tells what the bits
+// mean, and figure() what the corners carry. What isn't worn shrinks to a point. The rest gets its colour and is bent at hips, knees, ankles, shoulders and elbows.
+const vec3 SKIN[8]=vec3[8](vec3(.6,.36,.26),vec3(.53,.3,.2),vec3(.45,.24,.15),vec3(.35,.175,.1),vec3(.25,.12,.066),vec3(.165,.078,.044),vec3(.1,.047,.028),vec3(.056,.027,.018));
+const vec3 HAIR[8]=vec3[8](vec3(.011,.0095,.009),vec3(.034,.018,.011),vec3(.085,.042,.02),vec3(.29,.18,.08),vec3(.46,.33,.17),vec3(.2,.055,.018),vec3(.33,.32,.31),vec3(.15,.085,.04));
+const vec3 LEGS[16]=vec3[16](vec3(.024,.043,.09),vec3(.06,.1,.18),vec3(.17,.24,.34),vec3(.012,.013,.016),vec3(.04,.042,.048),vec3(.15,.155,.16),vec3(.36,.28,.18),vec3(.2,.155,.095),vec3(.012,.018,.045),vec3(.06,.07,.035),vec3(.62,.6,.55),vec3(.09,.05,.03),vec3(.16,.02,.032),vec3(.3,.085,.03),vec3(.42,.16,.2),vec3(.04,.15,.15));
+const vec3 EXTRA[8]=vec3[8](vec3(.016,.016,.018),vec3(.02,.03,.075),vec3(.36,.035,.028),vec3(.14,.065,.03),vec3(.56,.5,.38),vec3(.55,.3,.03),vec3(.035,.13,.07),vec3(.06,.2,.38));
+void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
+ int w=int(iCol.a+.5)-8,slot=int(aCol.a+.5),part=int(aAux.x+.5),fin=int(aAux.y+.5),head=w>>10&7,low=w>>13&3,bag=w>>16&3,shut=w>>21&1;
+ float kind=2.;vec3 skin=SKIN[w&7];c=iCol.rgb; // kind: 1 skin, 2 cloth, 3 hair, 4 leather and the like
+ if(fin>0&&!(fin<4?head==fin:fin==4?head==7:fin==5?head==5:fin==6?low>1:bag==fin-6)){p=vec3(0.,1.,0.);what=vec3(0.);return;}
+ if(slot==1||slot==3&&(w>>15&1)==1||slot==4&&low>1||slot==5&&low>0){c=skin;kind=1.;}
+ else if(slot==4||slot==5||(slot==8||slot==12)&&low<3)c=LEGS[w>>6&15];
+ else if(slot==6){int k=(w*7>>4)&7;c=k<3?vec3(.55,.54,.5):k<5?vec3(.016):k<6?vec3(.12,.06,.03):k<7?vec3(.3,.04,.03):vec3(.05,.08,.16);kind=4.;}
+ else if(slot==7){if(head==3||head==4||head==7)c=EXTRA[w>>18&7];else if(head==6){c=skin;kind=1.;}else if(head!=5){c=HAIR[w>>3&7];kind=3.;}}
+ else if(slot==9){c=EXTRA[w>>18&7];kind=fin>6?4.:2.;}
+ else if(slot==10){c=HAIR[w>>3&7];kind=3.;}
+ what=vec3(float(slot),kind,aCol.r);
+ if(slot==7){vec3 m=vec3(0.,1.69,-.012); // the dome on the head, fitted: a cap sits close, a woolly hat is high, a hood is wide, and a bald head has none
+  p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,p.y>1.7?1.05:.62,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
+ float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),A=iAnim.y*mix(.78,1.,run),side=part==3?-1.:1.;
+ if(part==0)p.x*=1.-slim*(.13*smoothstep(1.25,1.42,p.y)+.09*(1.-smoothstep(0.,.1,abs(p.y-1.14)))-.04*(1.-smoothstep(0.,.12,abs(p.y-.9))));
+ else if(part==3||part==4)p.x-=side*slim*.024;
+ // The legs. h: how far back the thigh is, k: how much the knee is bent, first of the left leg and then of the right.
+ float fall=smoothstep(.15,1.3,iAnim.z),up=max(abs(iAnim.w),.92*fall);
+ vec2 f=vec2(iAnim.x,iAnim.x+3.1416),h=A*sin(f)-.02,k=.05+mix(1.9*A,1.75,run)*pow(max(-cos(f+.6),0.),vec2(1.4))*step(.01,A);h-=run*.16;h+=fall*vec2(.05,-.2);k+=fall*vec2(.1,.5);
+ vec2 reach=.42*cos(h)+.48*cos(h+k);float sink=max(reach.x,reach.y)-.9;
+ if(part==1||part==2){float hip=part==1?h.x:h.y,knee=(part==1?k.x:k.y)*bend;
+  if(aCol.b>.5){float a=mix(-.72*(hip+knee),1.2,fall);p.y-=.08;p=rotX(p,a);n=rotX(n,a);p.y+=.08;}
+  p.y-=.48;p=rotX(p,knee);n=rotX(n,knee);p.y-=.42;p=rotX(p,hip);n=rotX(n,hip);p.y+=.9;
+ }else if(part==6){p.z*=1.+bend*A*.75;p.z+=bend*.12*(h.x+h.y);}
+ else{
+  if(part>2&&part<5){ // the arms swing against the legs; running they are bent, and both go up to throw or to catch a fall
+   float a=-.8*(part==3?h.x:h.y),e=-mix(.2+.5*A,1.55,run),u=part==3&&iAnim.w<0.?.92*fall:up;
+   if(part==4&&shut==1&&u<.05&&run<.5){a=-.42;e=-1.85;}
+   a-=2.7*u;e*=1.-.75*u;if(u>.05&&u<.3)e-=.55; // (a little up: both hands on the pram)
+   p.y-=1.14;p=rotX(p,e*bend);n=rotX(n,e*bend);p.y-=.28;p.x-=side*.2;p=rotX(p,a);n=rotX(n,a);
+   float z=side*(.05+.32*u*step(.3,u)),cz=cos(z),sz=sin(z);p.xy=vec2(p.x*cz-p.y*sz,p.x*sz+p.y*cz);n.xy=vec2(n.x*cz-n.y*sz,n.x*sz+n.y*cz);p.x+=side*.2;p.y+=1.42;
+  }
+  if(part==5){ // the head looks where it goes, up when the arms are up, and about a little when its owner stands still
+   float a=-.5*up,y=(1.-step(.01,A))*.6*sin(iAnim.x*.06+float(w&63)),cy=cos(y),sy=sin(y);
+   p.y-=1.56;p=rotX(p,a);n=rotX(n,a);p.y+=1.56;p.xz=vec2(p.x*cy+p.z*sy,p.z*cy-p.x*sy);n.xz=vec2(n.x*cy+n.z*sy,n.z*cy-n.x*sy);}
+  float high=clamp((p.y-.9)*2.6,0.,1.),t=(.025+.09*A+.13*run-.1*up*step(.3,up))*high,y=.42*h.x*high,cy=cos(y),sy=sin(y); // the trunk leans into the walk and twists
+  if(part==5){t*=.55;y*=.2;cy=cos(y);sy=sin(y);p.z+=.62*t*.8;}
+  p.y-=.9;p=rotX(p,t);n=rotX(n,t);p.y+=.9;p.xz=vec2(p.x*cy+p.z*sy,p.z*cy-p.x*sy);n.xz=vec2(n.x*cy+n.z*sy,n.z*cy-n.x*sy);
+ }
+ p.y+=sink+run*.05*abs(cos(iAnim.x));p.x-=.02*cos(iAnim.x)*min(A*2.4,1.);
+}
 void main(){
- vec3 p=aPos*iScale,n=aNor;float part=aAux.x;
- if(part<0.){ // the edges of a house (houseMesh() in houses.js): iAnim.y is how high the wall round the roof is, iAnim.w how far the cornice sticks out
+ vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5;
+ if(one){p=aPos;folk(p,n,c0,what);p*=iScale;}
+ else if(car){if(aAux.y==7.&&iAnim.w<.5)p=vec3(0.,.5,0.);} // only taxis have a sign on the roof
+ else if(part<0.){ // the edges of a house (houseMesh() in houses.js): iAnim.y is how high the wall round the roof is, iAnim.w how far the cornice sticks out
   p.xz+=(1.-2.*aPos.xz)*(part>-2.5?.3:part>-4.5?-iAnim.w:0.);p.y+=part<-3.5?-.35:part<-1.5&&part>-2.5?0.:iAnim.y;
  }
  vL=p;
- if(part>.5){ // limbs swing around their own pivot height
+ if(part>.5&&!one&&!car){ // limbs swing around their own pivot height
   float a=((part<1.5||part>3.5)?1.:-1.)*sin(iAnim.x)*iAnim.y;
   if(part>2.5)a=a*.8-2.7*iAnim.w;
   p.y-=aAux.y;p=rotX(p,a);n=rotX(n,a);p.y+=aAux.y;
@@ -221,6 +270,8 @@ void main(){
  vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
  vS=iScale;vHit=iHit;vHow=vec4(iCol.rgb,iPos.w);vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
  vC=vec4(aCol.a>.5?iCol.rgb*aCol.rgb:aCol.rgb,iCol.a);
+ if(one){vL=aPos;vS=what;vC=vec4(c0,8.);vSeed=iCol.a-8.;vA=1.;} // for person(): the garment, what it is made of and its shade
+ if(car){vS=vec3(aAux.y,aCol.xy);vA=1.;if(aCol.a>.5)vC.rgb=iCol.rgb*aCol.b;if(aAux.y==4.){float t=sin(iAnim.y),q=cos(iAnim.y);vS.yz=vec2(aCol.x*q-aCol.y*t,aCol.x*t+aCol.y*q);}} // for bodywork(): the finish and two measures, or how far a wheel has turned
  gl_Position=uVP*vec4(vW,1.);
 }`;
 const FS=`#version 300 es
@@ -511,17 +562,141 @@ vec3 leaves(vec3 c,vec3 n,vec3 v,float open){
 vec3 plumage(vec3 c,vec3 n,vec3 v,float open){
  return litBy(c,n,vW,0.,60.,open);
 }
-// ---- 6: cars: paint, glass, rubber and lamps
+// ---- 6: vehicles: paint, glass, rubber and lamps. vS.x is the finish (the list is in folk.js) and vS.yz two measures that go with it. vSeed holds what is switched
+// on: 1 the engine, 2 the brakes, 4 the indicators; 8 a glass roof, 16 a black one. The part of m after the point is how much metal there is in the paint.
+float slab(float x,float a,float b,float fw){return clamp((x-a)/fw+.5,0.,1.)*clamp((b-x)/fw+.5,0.,1.);} // 1 between a and b, with a soft edge one pixel wide
 vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
- return surf(c,n,vW,v,.35,0.,open);
+ vec3 q=vec3(abs(vL.x),vL.yz),fw=fwidth(vL)+1e-4,g=normalize(vN),em=vec3(0.);vec2 st=vS.yz,fs=fwidth(vS.yz)+1e-4;float far=dot(g,v);
+ int is=int(vSeed+.5);float slot=vS.x,on=float(is&1),metal=0.,rough=.12,flake=max(vC.a-6.,0.)*2.,dusk=smoothstep(.4,1.,uGlow),black=0.;
+ n=far<-.35?-g:normalize(g+v*max(.04-far,0.)); // where the smooth shading turns away from the eye along an edge it is bent back instead of turned over
+ if(slot<1.5){ // paint, with seams, handles, lamps, grille and number plates
+  float h=st.y,seam=0.,line=max(fw.z,max(fw.x,fw.y));
+  if(q.z>1.5){
+   float k=clamp((q.x-.44)/.42,0.,1.),lamp=slab(q.x,.44,.87,fw.x)*slab(h,.605+.045*k,.7+.05*k,fw.y);
+   black=max(slab(q.x,-1.,.4,fw.x)*slab(h,.55,.665,fw.y),slab(q.x,-1.,.66,fw.x)*slab(h,.29,.405,fw.y))*step(1.8,q.z);
+   float plate=slab(q.x,-1.,.26,fw.x)*slab(h,.425,.535,fw.y)*step(1.9,q.z);
+   c=mix(c,vec3(.011),black);c=mix(c,vec3(.3),black*band(h*28.,.22,fw.y*28.)*.35);c=mix(c,vec3(.62),plate);
+#if LEVEL==0
+   c=mix(c,vec3(.02,.05,.3),plate*slab(vL.x,.225,.3,fw.x));c*=1.-plate*.85*slab(h,.45,.51,fw.y)*band(vL.x*13.,.55,fw.x*13.)*step(vL.x,.2);
+   seam=slab(q.x,.6+.1*(q.z-1.5),.608+.1*(q.z-1.5)+line,line)*step(q.z,1.94)*step(.72,h);
+#endif
+   float eye=1.-smoothstep(.028,.034+fw.y,abs(length(vec2(abs(q.x-.655)-.1,(h-.668-.048*k)))-.0)),day=slab(h,.6+.045*k,.62+.05*k,fw.y);
+   c=mix(c,mix(vec3(.05,.052,.055),vec3(.4),eye),lamp);em=vec3(1.,.95,.86)*lamp*on*(day*(.7+.5*dusk)+eye*2.2*dusk+.22*dusk);rough=mix(rough,.08,lamp);
+   if((is&4)>0)em=mix(em,vec3(2.4,.8,.05),lamp*step(.74,q.x));
+  }else if(q.z<-1.5){
+   float lamp=slab(q.x,.58,.93,fw.x)*slab(h,.735,.875,fw.y),plate=slab(q.x,-1.,.26,fw.x)*slab(h,.6,.71,fw.y)*step(q.z,-1.9);
+   black=slab(h,0.,.37,fw.y)*step(q.z,-1.7);c=mix(c,vec3(.012),black);c=mix(c,vec3(.62),plate);
+#if LEVEL==0
+   c=mix(c,vec3(.02,.05,.3),plate*slab(vL.x,-.3,-.225,fw.x));c*=1.-plate*.85*slab(h,.625,.685,fw.y)*band(vL.x*13.,.55,fw.x*13.)*step(-.2,vL.x);
+   seam=max(slab(q.x,.665,.672+line,line)*slab(h,.44,2.,fw.y),slab(h,.43,.437+line,line)*step(q.x,.67))*step(q.z,-1.86);
+#endif
+   float tube=slab(h,.835,.86,fw.y)+slab(q.x,.86,.885,fw.x)*slab(h,.75,.86,fw.y);
+   c=mix(c,vec3(.17,.006,.005),lamp);em=vec3(1.,.022,.012)*lamp*(.03+on*(.06*dusk+min(tube,1.)*(.12+.9*dusk)+((is&2)>0?1.1:0.)));rough=mix(rough,.08,lamp);
+   if((is&4)>0)em=mix(em,vec3(2.4,.8,.05),lamp*step(.8,q.x));
+  }
+#if LEVEL==0
+  float side=step(.7,q.x),d=st.x,w=fs.x;
+  seam=max(seam,side*slab(h,.31,1.5,fw.y)*step(-.1,d)*step(d,2.1)*slab(abs(fract(d+.5)-.5),-1.,.006+.5*w,w)*step(w,.2));           // round the doors
+  float grip=side*slab(h,.79,.815,fw.y)*step(0.,d)*step(d,2.)*slab(fract(d),.76,.93,fs.x);c=mix(c,c*1.6+.02,grip);c*=1.-.6*side*slab(h,.765,.79,fw.y)*step(0.,d)*step(d,2.)*slab(fract(d),.76,.93,fs.x);
+  c*=1.-.88*min(seam*.9,1.);
+#endif
+  float sill=slab(q.y,-1.,.27,fw.y);c=mix(c,vec3(.013),sill);black=max(black,sill);
+  c=mix(c,vec3(.12,.1,.08),.22*(1.-smoothstep(.22,.6,q.y)));open*=.45+.55*smoothstep(.15,.75,q.y); // dust from the street, and less light down there
+  rough=mix(rough,.5,black);flake*=1.-black;
+ }else if(slot<2.5){ // front and rear window: black round the edge, and something pale of the seats and the dashboard inside
+  float edge=max(slab(abs(st.x),.93,9.,fs.x),max(slab(st.y,-9.,.05,fs.y),slab(st.y,.93,9.,fs.y)));
+  float seat=(1.-smoothstep(.1,.16,abs(abs(st.x)-.45)))*slab(st.y,.2,.62,.06)+.5*(1.-smoothstep(.06,.1,st.y));
+  c=mix(vec3(.012,.015,.016)+vec3(.02,.019,.018)*seat,vec3(.005),edge);rough=.045;
+ }else if(slot<3.5){rough=.6;open*=.6;}
+ else if(slot<4.5){ // a wheel: tyre, rim and five spokes with the dark between them
+  float r=length(st),w=max(fs.x,fs.y),a=atan(st.x,st.y)*.7958,spoke=1.-smoothstep(.13,.13+max(w,.02)*1.2,abs(fract(a)-.5)*1.256*max(r,.12)),in1=1.-smoothstep(.64-w,.64+w,r);
+  spoke=mix(spoke,.42,(is&32)>0?.7:0.);spoke=max(max(spoke,1.-smoothstep(.15,.15+w,r)),smoothstep(.54,.54+w,r));
+  c=mix(vec3(.018,.018,.019)*(1.+.8*smoothstep(.86,.98,r)),mix(vec3(.01),vec3(.42,.43,.45),spoke),in1);metal=in1*spoke*.8;rough=mix(.75,.32,in1);open*=.7;
+ }else if(slot<5.5){metal=1.;rough=.3;}
+ else if(slot<6.5)rough=.6;
+ else if(slot<7.5){float text=slab(q.y,q.y,9.,1.)*band(vL.x*11.,.55,fw.x*11.)*slab(q.x,-1.,.15,fw.x)*step(abs(g.z),2.)*step(.5,abs(g.z));c=mix(c,vec3(.02),text);em=vec3(.9,.55,.04)*(1.-text)*(.12+1.1*dusk*on);rough=.4;}
+ else if(slot<8.5){ // the roof: of glass or black on some, with a black strip along each side
+  float in1=slab(abs(st.x),-1.,.76,fs.x)*slab(st.y,.1,.95,fs.y);if((is&16)>0)c=vec3(.012);
+  if((is&8)>0){c=mix(c,vec3(.01,.012,.013),in1);rough=mix(rough,.05,in1);flake*=1.-in1;}
+#if LEVEL==0
+  c*=1.-.85*slab(abs(st.x),.9,.912+fs.x,fs.x);
+#endif
+ }else if(slot<9.5){ // the side windows, with a dark pillar behind the front door; behind the last window comes paint again
+  float in1=slab(st.x,.02,1.93-.12*st.y,fs.x)*slab(st.y,.02,.95,fs.y),pane=slab(st.x,.1,.955,fs.x)+slab(st.x,1.045,1.6,fs.x)+slab(st.x,1.65,1.87-.12*st.y,fs.x);pane*=slab(st.y,.08,.9,fs.y);
+  vec3 room=vec3(.012,.015,.016)+vec3(.018,.017,.016)*(slab(fract(st.x),.3,.62,.08)*slab(st.y,-1.,.55,.1));
+  c=mix(c,mix(vec3(.006),room,pane),in1);rough=mix(rough,mix(.3,.045,pane),in1);flake*=1.-in1;
+ }else if(slot<10.5||slot>14.5&&slot<15.5){ // a bus: its long sides (st.x runs along it), and its nose and tail
+  float z=slot<11.?st.x:q.x,fz=slot<11.?fs.x:fw.x,y=st.y,glass,frame=0.,pale=0.;
+  if(slot<11.){
+   float door=vL.x>0.?slab(z,3.66,4.78,fz)+slab(z,-.42,1.02,fz)+slab(z,-4.42,-3.08,fz):0.,leaf1=vL.x>0.?slab(z,3.72,4.19,fz)+slab(z,4.25,4.72,fz)+slab(z,-.36,.27,fz)+slab(z,.33,.96,fz)+slab(z,-4.36,-3.78,fz)+slab(z,-3.72,-3.14,fz):0.;
+   frame=max(slab(y,1.22,2.5,fs.y)*slab(z,-4.85,4.9,fz),door*slab(y,.36,2.5,fs.y));
+   glass=mix(slab(y,1.3,2.42,fs.y)*(1.-band(z/1.5+.02,.045,fz/1.5)),slab(y,.52,2.4,fs.y)*leaf1,door)*frame;pale=slab(y,2.5,9.,fs.y);
+   c=mix(c,vec3(.62,.63,.62),pale);c*=1.-.6*slab(y,.8,.806+fs.y,fs.y)*(1.-frame);
+  }else if(vL.z>0.){
+   frame=max(slab(z,-1.,1.19,fz)*slab(y,.93,2.7,fs.y),slab(y,0.,.44,fs.y));glass=slab(z,-1.,1.1,fz)*slab(y,1.,2.4,fs.y);
+   float lamp=slab(z,.68,1.04,fz)*slab(y,.58,.74,fs.y),sign1=slab(z,-1.,.8,fz)*slab(y,2.46,2.63,fs.y);
+   c=mix(c,vec3(.2),lamp);em=vec3(1.,.95,.84)*lamp*on*(.5+2.4*dusk)+vec3(1.,.42,.03)*sign1*(.25+.5*dusk)*band(vL.x*9.,.62,fw.x*9.)*step(.3,h21(vec2(floor(vL.x*9.),3.)));
+  }else{
+   frame=max(slab(z,-1.,1.02,fz)*slab(y,1.5,2.5,fs.y),slab(y,0.,.5,fs.y));glass=slab(z,-1.,.95,fz)*slab(y,1.57,2.42,fs.y);
+   float lamp=slab(z,.98,1.13,fz)*slab(y,.72,1.42,fs.y);c*=1.-.75*slab(z,-1.,.72,fz)*slab(y,.62,1.12,fs.y)*band(y*16.,.5,fs.y*16.);
+   c=mix(c,vec3(.13,.006,.005),lamp);em=vec3(1.,.022,.012)*lamp*(.04+on*(.1+.8*dusk+((is&2)>0?1.9:0.)));
+  }
+  c=mix(c,mix(vec3(.007),vec3(.014,.018,.02),glass),frame);rough=mix(.2,mix(.35,.05,glass),frame);flake=0.;
+  float low=1.-smoothstep(.3,.95,y);c=mix(c,vec3(.12,.1,.08),.3*low);open*=1.-.5*low;
+ }else if(slot<11.5){}
+ else if(slot<12.5){ // the box of a lorry: white panels with a broad stripe in the colour of the cab
+  float roof1=step(.8,g.y),stripe=slab(st.y+.35*st.x,.75,1.12,fs.y+fs.x*.35)*(1.-roof1)*step(abs(g.z),.7);vec3 white=vec3(.66,.66,.64)*vC.r/max(vC.r,1e-4);
+  c=mix(white*(1.-.12*roof1),c,stripe);rough=.35;flake=0.;
+#if LEVEL==0
+  c*=1.-.35*band(st.x/.62,.02,fs.x/.62)*(1.-step(.7,abs(g.z)));c*=1.-.8*step(g.z,-.7)*slab(q.x,-1.,.006+fw.x,fw.x);c*=.9+.2*vnoise(vL.xz*3.+vL.y);
+#endif
+ }else if(slot<13.5){float lamp=slab(q.x,.6,.84,fw.x);c=mix(c,vec3(.13,.006,.005),lamp);em=vec3(1.,.022,.012)*lamp*(.04+on*(.1+.8*dusk+((is&2)>0?1.9:0.)));rough=.4;}
+ else if(slot<14.5){ // the roof of a bus, white with seams, dust and a large number
+  c=vec3(.6,.61,.6);rough=.4;flake=0.;
+#if LEVEL==0
+  c*=1.-.4*band(st.x/1.9,.012,fs.x/1.9);c*=.84+.3*vnoise(vL.xz*1.7);
+  vec2 d=vec2((vL.z+2.1)/.62,(.55-vL.x)/1.1);int k=int(floor(d.x));if(k>=0&&k<3&&d.y>0.&&d.y<1.){ // digits like on a clock: seven strokes, some of them drawn
+   int z=is>>8,num=k==0?z/100:k==1?z/10%10:z%10,on7=int[10](119,36,93,109,46,107,123,37,127,111)[num];vec2 e=vec2(fract(d.x)*.62,d.y*1.1),x=vec2(.09,.53);float t=.05,pw=max(fw.x,fw.z);
+   #define STROKE(b,cx,cy,hx,hy) ((on7>>b&1)>0?slab(e.x,cx-hx,cx+hx,pw)*slab(e.y,cy-hy,cy+hy,pw):0.)
+   float ink=max(max(max(STROKE(0,.29,.12,.17,t),STROKE(3,.29,.55,.17,t)),max(STROKE(6,.29,.98,.17,t),STROKE(1,.14,.33,t,.2))),max(max(STROKE(2,.44,.33,t,.2),STROKE(4,.14,.77,t,.2)),STROKE(5,.44,.77,t,.2)));
+   c=mix(c,vec3(.02),ink);}
+#endif
+ }else{rough=.5;c*=.85+.3*vnoise(vL.xz*3.);c*=1.-.5*slab(q.y,-9.,2.84,.03);}
+ // Metallic paint: brighter towards the light, darker away from it.
+ if(flake>.02){vec3 h=normalize(v+uSun);float k=max(dot(n,h),0.);k*=k;k*=k;c*=mix(1.,.62+1.5*k*k,flake);}
+ return surf(c,n,vW,v,rough,metal,open)+em;
 }
 // ---- 7: the poop
 vec3 wet(vec3 c,vec3 n,vec3 v,float open){
  return surf(c,n,vW,v,.25,0.,open);
 }
-// ---- 8: people: skin, hair and clothes
+// ---- 8: people: skin, hair and clothes. vS: the garment, what it is made of (1 skin, 2 cloth, 3 hair, 4 leather) and how deep in the shade it lies; vL is the place
+// on a figure that stands still, and vSeed the number that says what is worn, so that patterns, zips and faces stay where they are however somebody moves.
 vec3 person(vec3 c,vec3 n,vec3 v,float open){
- return litBy(c,n,vW,0.,60.,open);
+ float slot=vS.x,kind=vS.y,ao=vS.z,spec=0.,shine=20.,nv=max(dot(n,v),0.),rim=1.-nv;
+#if LEVEL==0
+ vec3 q=vL,fw=fwidth(vL)+1e-4;float px=max(fw.x,max(fw.y,fw.z)),near=1.-smoothstep(.006,.03,px),x=abs(q.x);int w=int(vSeed+.5);
+ float r=h21(vec2(float(w&4095),float(w>>12))),front=smoothstep(.02,.05,q.z+.02);
+ if(slot<2.5&&slot>1.5||slot>2.5&&slot<3.5&&kind>1.5){ // the top: some striped, some open over a shirt, all with a collar and a hem
+  if(r<.13)c=mix(c,dot(c,vec3(.33))>.25?vec3(.02,.03,.08):vec3(.6,.58,.53),band(q.y/.075,.42,fw.y/.075));
+  else if(r<.42&&slot<2.5){float gap=.018+.05*smoothstep(.95,1.45,q.y);c=mix(c,dot(c,vec3(.33))>.3?vec3(.05,.08,.16):vec3(.55,.54,.5),front*(1.-smoothstep(gap,gap+fw.x,x)));c*=1.-.5*front*(1.-smoothstep(.006,.006+fw.x,abs(x-gap)));}
+  else if(r<.5)c=mix(c,vec3(.02,.022,.03),step(1.3,q.y));
+  c*=1.-.35*(1.-smoothstep(.0,.012+px,abs(q.y-1.452)))*near;
+ }
+ if(kind>1.5&&kind<2.5){ // folds, and light caught by the nap along the edges
+  float k=noiseAt(vec2(q.x*13.+q.z*17.,q.y*(slot>3.5&&slot<5.5?9.:15.)))-.5;c*=1.+.55*k*near;n=normalize(n+.35*k*near*vec3(n.z,.4,-n.x));c*=1.+.7*rim*rim*rim;
+ }else if(kind>2.5&&kind<3.5){float k=noiseAt(vec2(atan(q.x,q.z+.012)*9.,q.y*7.));c*=.6+.8*mix(.5,k,near);spec=.12;shine=14.;}
+ else if(kind>3.5){spec=.12;shine=30.;c*=mix(1.,.35,(1.-smoothstep(.012,.02,q.y))*step(slot,6.5));}
+ if(slot<1.5&&q.y>1.54){ // a face: brows, eyes, the shade under the nose and a mouth
+  float f=smoothstep(.045,.06,q.z)*near,e=length(vec2(x-.031,(q.y-1.669)*1.9));
+  c=mix(c,vec3(.5,.48,.46),f*(1.-smoothstep(.012,.014+px,e)));c=mix(c,vec3(.015,.012,.01),f*(1.-smoothstep(.006,.008+px,e)));
+  c*=1.-.6*f*slab(q.y,1.688,1.694,px)*slab(x,.016,.047,px);c*=1.-.35*f*slab(q.y,1.622,1.63,px)*slab(x,-1.,.016,px);
+  c=mix(c,c*vec3(.95,.42,.4),f*slab(q.y,1.593,1.605,px)*slab(x,-1.,.022-abs(q.y-1.599)*1.2,px));c*=1.+vec3(.12,-.06,-.08)*f*(1.-smoothstep(.01,.03,length(vec2(x-.045,q.y-1.632))));
+ }
+ if(kind<1.5){ // skin lets a little light through: it turns red, not grey, where the sun just reaches it
+  float d=dot(n,uSun);n=normalize(n+uSun*.22);c*=mix(vec3(1.),vec3(1.18,.92,.84),smoothstep(.55,.0,abs(d-.12)));spec=.05;shine=12.;}
+#endif
+ return litBy(c*ao,n,vW,spec,shine,open*(.45+.55*ao));
 }
 void main(){
  vec3 v=uEye-vW,dl=fwidth(vL)+1e-4;float far=length(v);v/=far;
