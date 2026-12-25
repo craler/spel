@@ -129,8 +129,8 @@ function point(p){const v=cameraPoint(p);return v[2]>.6?screen(v):null;}
 // ---- The pigeon ---------------------------------------------------------------
 // Connected cross-sections from the root of the tail to the forehead: how far forwards, how high the middle is, half the width, half the height. Units are local bird metres.
 const pigeonSections=[
- [-.56,.041,.046,.012],[-.5,.027,.066,.035],[-.43,.013,.088,.063],[-.33,.0145,.118,.0925],[-.21,.034,.150,.132],
- [-.07,.059,.178,.165],[.05,.079,.186,.176],[.14,.110,.168,.176],[.208,.176,.132,.16],
+ [-.56,.041,.046,.012],[-.5,.027,.066,.035],[-.43,.013,.088,.063],[-.33,.0145,.118,.0925],[-.21,.034,.144,.132],
+ [-.07,.059,.169,.165],[.05,.079,.178,.176],[.14,.110,.163,.176],[.208,.176,.130,.16],
  [.25,.262,.114,.134],[.335,.292,.129,.12],[.412,.285,.084,.083],[.444,.278,.032,.043]
 ];
 // The body is a smooth skin: the cross-sections are interpolated along the bird (Catmull-Rom).
@@ -169,7 +169,7 @@ function birdMesh(n){
   const N=of(14,8,6),r=.027,on=(a,b,out)=>{const [,y,w,h]=ring(.348+a),u=(.308+b-y)/h;return [s*(w*Math.sqrt(1-u*u)+out),.308+b,.348+a];};
   const o=sheet(1,N,(_,i)=>{const a=i/N*tau,x=Math.cos(a),y=Math.sin(a);return [on(r*x,r*y,.0015),[s,.8*y,.8*x],[1,s],[x,y]];},true);close(o,N,[on(0,0,.008),[s,0,0],[1,s],[0,0]],true);
   // A foot, tucked in under the tail: a leg and three toes, each a thin three-sided rod.
-  const rod=(P,r,t0,t1)=>{const o=sheet(P.length,3,(j,i)=>{const a=i/3*tau+.5,k=j/(P.length-1),q=r*(1-.45*k);return [[P[j][0]+q*Math.cos(a),P[j][1]+q*Math.sin(a),P[j][2]],[Math.cos(a),Math.sin(a),0],[3,s],[mix(t0,t1,k)]];},true);return o;};
+  const rod=(P,r,t0,t1)=>{sheet(P.length,3,(j,i)=>{const a=i/3*tau+.5,k=j/(P.length-1),q=r*(1-.45*k);return [[P[j][0]+q*Math.cos(a),P[j][1]+q*Math.sin(a),P[j][2]],[Math.cos(a),Math.sin(a),0],[3,s],[mix(t0,t1,k),t0>0?1:0]];},true);};
   const hip=[s*.045,-.07,-.15],heel=[s*.04,-.082,-.31];
   if(n<2)rod([hip,heel],.011,0,.3);
   for(const [dx,dy,dz] of n<2?[[-.018,.004,-.085],[.004,.008,-.105],[.024,.004,-.085]]:[[.004,0,-.125]])rod(n?[heel,[heel[0]+dx,heel[1]+dy,heel[2]+dz]]:[heel,[heel[0]+dx*.6,heel[1]+dy-.004,heel[2]+dz*.55],[heel[0]+dx,heel[1]+dy+.012,heel[2]+dz]],n<2?.0075:.013,.3,1);
@@ -198,7 +198,7 @@ function birdMesh(n){
   // The smooth part of a wing: over the bones from the front edge and back over the roots of the flight feathers, a skin above and one below.
   const cols=of(20,8,6,4),front=.3; // this share of it lies ahead of the bones
   const rows=[of([0,.025,.09,.2,.38,.6,.8,1],[0,.08,.4,1],[0,.35,1],[0,1]),of([0,.05,.25,.6,1],[0,1])];
-  const prof=(q,f,k)=>thick(q)*(k?-.4:1)*Math.sin(Math.PI*clamp(f,0,1)**.55)+(k?-.003:.004)*Math.min(1,f*30);
+  const prof=(q,f,k)=>thick(q)*(k?-.4:1)*Math.sin(Math.PI*clamp(f,0,1)**.55)+(k?-.009:.004)*Math.min(1,f*20);
   const skin=(q,v)=>prof(q,front+(1-front)*clamp(v/reach(q),0,1),0); // how high the upper skin is, so far behind the bones
   for(const k of n<3?[0,1]:[0])sheet(cols+1,rows[k].length,(j,i)=>{const q=j/cols*2,f=rows[k][i],v=f<front?f/front-1:(f-front)/(1-front)*reach(q),e=.02,sl=clamp((prof(q,Math.min(1,f+e),k)-prof(q,Math.max(0,f-e),k))/((f<e?e+f:2*e)*.36),-2.5,2.5);
    return [[q,v,0,prof(q,f,k)],[0,k?-1:1,k?sl:-sl],[5+k,s],[f,q<1?q*.44:.44+(q-1)*.17,(f-front)/(1-front)*reach(q),second(Math.min(q,1))-Math.max(v,0)]];});
@@ -210,9 +210,9 @@ function birdMesh(n){
   if(n>2)continue;
   // The feathers that lie over the roots of the others, two rows of them. The end of the last one on the arm is the first bar.
   if(n<1)for(const [N,q0,q1,from,to,W,id] of [[10,0,1,q=>-.02,q=>reach(q)*.52,.029,30],[13,.02,1,q=>reach(q)*.3,q=>reach(q)+.006,.024,50],[9,1.03,1.95,q=>.01,q=>reach(q)+.03,.019,70]])
-   for(let i=0;i<N;i++){const q=mix(q0,q1,(i+.5)/N);feather((v,w,h)=>[q,v,w,skin(q,Math.max(v,0))+h*.7+.002+(id>40?0:.003)],to(q),from(q),W,[9,s,9,id+i],q,0,0,short);}
+   for(let i=0;i<N;i++){const q=mix(q0,q1,(i+.5)/N);feather((v,w,h)=>[q,v,w,skin(q,Math.max(v,0))+h*.7+(id>40?.006:.010)],to(q),from(q),W,[9,s,9,id+i],q,0,0,short);}
   // The shoulder feathers: a sheet from the back, over the joint, out on the wing, so that the one grows out of the other. Its inner edge is a place on the body, its outer one a place on the wing.
-  {const A=of([[-1,.155,1.1],[-.92,.178,.85],[-.68,.165,.5],[-.3,.12,.3],[-.05,.07,.2],[.01,.03,.18],[.03,-.01,.18],[.045,-.05,.2],[.055,-.085,.24]],[[-1,.155,1.1],[-.75,.17,.6],[-.2,.1,.22],[.03,-.01,.18],[.055,-.085,.24]],[[-1,.15,1.2],[-.2,.1,.22],[.055,-.085,.24]]),m=of(8,5,4),q=.42;
+  {const A=n?[[-1,.155,1.1],[-.75,.17,.6],[-.2,.1,.22],[.03,-.01,.18],[.055,-.085,.24]]:[[-1,.155,1.1],[-.92,.178,.85],[-.68,.165,.5],[-.3,.12,.3],[-.05,.07,.2],[.01,.03,.18],[.03,-.01,.18],[.045,-.05,.2],[.055,-.085,.24]],m=of(8,5,4),q=.42;
    sheet(A.length,m,(j,i)=>{const [v,z,a]=A[j],t=i/(m-1),[,y,w,h]=ring(z),e=.01,r0=ring(z-e),r1=ring(z+e),x=Math.sin(a),k=Math.cos(a),rise=((r1[1]+r1[3]*k)-(r0[1]+r0[3]*k))/(2*e);
     return [[(w+.002)*x,y+(h+.002)*k,z,t],[x/w*h,k,-rise*k],[10,s,j/(A.length-1),0],[q,v,(v<0?prof(q,(v+1)*front,0):skin(q,v))+.009*Math.min(1,(v+1)*4),a]];});}
   // The alula, a small tuft at the wrist that lifts when the wing works hard at low speed.
@@ -253,7 +253,7 @@ function renderBird(){
  row(3,hy,hp,hr,crash&&crash.age>.25?1:0);
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl),t=elapsed; // every flight feather flutters by itself in the airstream, harder the faster the bird goes
  const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),joints.legs);
- row(5,...joints.tail,0);row(6,t%600,wind,3-feathers,1);row(7,size,up,on,.095);
+ row(5,...joints.tail,0);row(6,t%600,wind,3-feathers,0);row(7,size,up,on,.095);
  for(let k=0;k<2;k++){const W=joints.wings[k];holdWing(P,8+k*13,W);P[(34+k)*4+3]=W[11];P[(36+k)*4+3]=W[12];}
  pigeon.on=true;
  if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},world);
@@ -315,17 +315,6 @@ function drawHitmarker([x,y]){
 function hud(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 // ---- 3D scene -------------------------------------------------------------
 const overlay=$('overlay2d'), ctx=overlay.getContext('2d');
-// The bird code above describes its feathers as polygons; they go straight into the per-frame triangle batch.
-// Each feather is shaded as if gently domed: the normals lean outwards towards its edges, so the light rolls
-// over it instead of the whole patch turning one flat colour.
-function poly(points,color){
- const col=rgb(color),n=points.length,a=points[0],b=points[1],c=points[n-1];
- const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
- let f=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];const fl=Math.hypot(...f)||1;f=f.map(q=>q/fl);
- const m=[0,1,2].map(k=>points.reduce((s,p)=>s+p[k],0)/n);
- const nrm=points.map(p=>{const d=[p[0]-m[0],p[1]-m[1],p[2]-m[2]],l=Math.hypot(...d)||1,q=[f[0]+.55*d[0]/l,f[1]+.55*d[1]/l,f[2]+.55*d[2]/l],ql=Math.hypot(...q)||1;return [q[0]/ql,q[1]/ql,q[2]/ql];});
- for(let i=2;i<n;i++)dyn.smooth([points[0],points[i-1],points[i]],[nrm[0],nrm[i-1],nrm[i]],[col,col,col]);
-}
 const M={
  cube:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
  ball:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,10,6).build(),
@@ -732,7 +721,7 @@ function buildMoving(){
  for(const m of moving)m.upload();for(const m of decals)m.upload();dyn.upload();omen.upload();goo.upload();glow.upload();veil.upload();patches.upload();for(const t of extraBatches)t.upload();
 }
 // One loose feather: a quill with two curved vanes, the outer one narrower, darker towards the tip.
-const featherShades=[['#eef1f6','#c7cfdd'],['#9aa7c2','#5d6a8c'],['#7f8cab','#454f6e'],['#d9dfe9','#8f9bb6']].map(p=>p.map(rgb));
+const featherShades=[['#e9ebee','#c3c8cf'],['#a3abb6','#5c636e'],['#7b838f','#2f343c'],['#cfd4da','#8a929e']].map(p=>p.map(rgb));
 // Night: every street lamp glows and throws a warm pool on the pavement, and vehicles have headlights that light
 // the road ahead and red tail lights. The pools are added light that fades to nothing at their edge.
 const lampGlow=rgb('#ffd38a'),headGlow=rgb('#fff4d6'),tailGlow=rgb('#ff2a1c');
