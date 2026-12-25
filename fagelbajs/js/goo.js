@@ -169,7 +169,7 @@ void main(){
  n=normalize(n);vec3 v=normalize(uEye-vW);
  // Marbled: clouds of olive, drawn out along the way, with dark threads that wind through them.
  float turn=phi*.55+vK*.7,w=noiseAt(vec2(vK*1.3+4.,turn*1.7)),cloud=smoothstep(.42,.8,noiseAt(vec2(vK*.9+w*1.3+9.,turn*1.5+40.))),stir=noiseAt(vec2(vK*2.1+w*2.6,turn*3.1+w*3.3+70.));
- float dark=(cloud*.27+(1.-smoothstep(.02,.09+.13*cloud,abs(stir-.5)))*(.08+.62*cloud))*smoothstep(.02,.1,vR.x);
+ float small=smoothstep(.1,.34,px/max(R,1e-4)),dark=(cloud*mix(.27,.5,small)+(1.-small)*(1.-smoothstep(.02,.09+.13*cloud,abs(stir-.5)))*(.1+.62*cloud))*smoothstep(.012,.05,vR.x); // (the threads fade where they would only flicker)
 #if LEVEL==0
  if(px<.02){ // close up: folds in the surface
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
@@ -265,14 +265,14 @@ const gooCoats={clear(){for(const c of coats)c.n=0;},upload(){for(const c of coa
 function jet(ax,ay,az,an,bx,by,bz,bn,x,y,z,r,k,long,hot,solid){const o=jetRows.room(),d=jetRows.data;d[o]=ax;d[o+1]=ay;d[o+2]=az;d[o+3]=an;d[o+4]=bx;d[o+5]=by;d[o+6]=bz;d[o+7]=bn;d[o+8]=x;d[o+9]=y;d[o+10]=z;d[o+11]=r;d[o+12]=k;d[o+13]=long;d[o+14]=hot;d[o+15]=solid;}
 // A drop on its own, drawn out along u,v,w.
 function droplet(x,y,z,u,v,w,r,long,k,hot=0,solid=1){const l=r*long/(Math.hypot(u,v,w)||1);jet(x-u*l,y-v*l,z-w*l,0,x+u*l,y+v*l,z+w*l,0,x,y,z,r,k,long,hot,solid);}
-const snapAge=d=>(.45+.55*hash(d.seed,6,2))*(d.hot?.5:1); // how old the jet is when it breaks between a drop and the one before it
+const snapAge=d=>(.5+.4*hash(d.seed,6,2))*(d.hot?.5:1); // how old the jet is when it breaks between a drop and the one before it
 let spine=new Float32Array(7*256); // for every drop: where it is, where it is drawn, and how thick it is
 const linked=(i,n)=>i>0&&i<n&&drops[i-1].age-drops[i].age<.1; // it came right after the one before it
 // One end of the ribbon of drop i, at `at` in the row: half-way to its neighbour j, or, when the jet has snapped there, a tail that shrinks back.
 function jetEnd(at,i,j,r){
  const d=jetRows.data,o=i*7,q=j*7,snap=snapAge(drops[Math.max(i,j)]),age=(drops[i].age+drops[j].age)/2,k=age/snap;let f=.5;
- if(k<1)d[at+3]=Math.max(.005,Math.min(spine[o+6],spine[q+6])*.92*(1-k*k*(1.5-.5*k)));
- else{const gap=Math.hypot(spine[q+3]-spine[o+3],spine[q+4]-spine[o+4],spine[q+5]-spine[o+5])||1;f=Math.max(.5*Math.exp(-(age-snap)*9),r*1.05/gap);d[at+3]=-r*.5*Math.exp(-(age-snap)*5);}
+ if(k<1)d[at+3]=Math.max(.005,Math.min(spine[o+6],spine[q+6])*.92*Math.sqrt(1-k)); // it holds for long, and then lets go all at once: that is what a liquid does
+ else{const gap=Math.hypot(spine[q+3]-spine[o+3],spine[q+4]-spine[o+4],spine[q+5]-spine[o+5])||1;f=Math.max(.5*Math.exp(-(age-snap)*5.5),r*1.05/gap);d[at+3]=-r*.6*Math.exp(-(age-snap)*3);}
  for(let c=0;c<3;c++)d[at+c]=mix(spine[o+3+c],spine[q+3+c],f);
 }
 function buildJets(){
