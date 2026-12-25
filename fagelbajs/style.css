@@ -129,7 +129,7 @@ body.touch #tank{display:none}
 .tools{right:calc(var(--sr) + 88*var(--u));bottom:var(--sb);display:flex;gap:calc(6*var(--u));opacity:0}
 .tools.on,.tools:focus-within{opacity:1}
 .tools button,.tests button{border:0;pointer-events:none}.tools.on button,.tools:focus-within button,.tests button{pointer-events:auto}
-.tools button{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(38*var(--u));padding:0 calc(13*var(--u)) 0 calc(8*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(17*var(--u))}
+.tools .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(38*var(--u));padding:0 calc(13*var(--u)) 0 calc(8*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(17*var(--u))}
 .tools svg{display:none}
 .tools kbd{display:grid;place-items:center;width:calc(24*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--bla);font:800 calc(16*var(--u))/1 var(--skylt)}
 .tools button:active{background-color:var(--bla-tryck);transform:scale(.97)}
@@ -153,7 +153,7 @@ body.touch #tank{display:none}
 .wide #meter{left:auto;right:calc(var(--sr) + 2*var(--kn) + 26*var(--u) + var(--gw));transform:none}
 .wide #goal-list,.tall #goal-list{--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(11*var(--u)) calc(16*var(--u));gap:calc(7*var(--u));font-size:calc(15.5*var(--u))}
 .wide #goal-list i,.tall #goal-list i{width:calc(20*var(--u));height:calc(20*var(--u));font-size:calc(13.5*var(--u))}
-.wide #feedback,.wide #warn{left:calc(var(--sl) + 166*var(--u));right:calc(var(--sr) + 2*var(--kn) + 14*var(--u));--s:calc(54*var(--u));--room:calc(100vw - var(--sl) - var(--sr) - 2*var(--kn) - 184*var(--u))}
+.wide #feedback,.wide #warn{left:calc(var(--sl) + var(--pw,150px) + 12*var(--u));right:calc(var(--sr) + 2*var(--kn) + 15*var(--u));--s:calc(54*var(--u));--room:calc(100vw - var(--sl) - var(--sr) - var(--pw,150px) - 2*var(--kn) - 31*var(--u))}
 .wide #feedback>div{gap:calc(4*var(--u));justify-items:end}
 .wide #feedback .under,.tall #feedback .under{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(30*var(--u));padding:0 calc(14*var(--u));font-size:calc(15.5*var(--u))}
 .wide #warn p,.tall #warn p{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(44*var(--u));padding:0 calc(16*var(--u)) 0 calc(11*var(--u));gap:calc(9*var(--u));font-size:calc(26*var(--u))}
@@ -190,8 +190,8 @@ body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inse
 #t-dive{right:calc(var(--r) + 86px);bottom:calc(var(--b) + 84px);--d:84px}
 #thumb-zone .held{transform:scale(.93)}#thumb-zone .held circle:first-of-type{fill:var(--bla-tryck)}
 /* Words to read stay between the thumbs, or above them on a phone held upright. */
-body.touch #tip{bottom:calc(var(--b) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:8px 14px;font-size:14px;white-space:normal}
-.tall body.touch #tip{bottom:calc(var(--b) + 186px);max-width:92vw}
+body.touch #tip{bottom:calc(var(--sb) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:8px 14px;font-size:14px;white-space:normal}
+.tall body.touch #tip{bottom:calc(var(--sb) + 186px);max-width:92vw}
 .pc body.touch #tip{font-size:calc(19*var(--u))}
 
 /* ---- What closes in: the eye of the hawk on the edges, and what it is like to be hit */

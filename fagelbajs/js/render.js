@@ -398,7 +398,7 @@ function wantedSign(fill){
  $('stars').innerHTML=(wanted?'<svg class="kladd" viewBox="0 0 190 56" preserveAspectRatio="none">'+splats.slice(0,wanted).map(([x,y,r,run],k)=>splatter(x*1.9,y*.56,r,k+3,run)).join('')+'</svg>':'')+
   Array.from({length:maxWanted},(_,i)=>starSign(i<wanted?1:i===wanted?fill/100:0,wanted?'#14171b':'#f7f7f2')).join('');
 }
-// The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is about how many letters' heights wide all of it is:
+// The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is how many letters' heights wide all of it is:
 // a long word is written smaller (see #feedback in style.css). Whoever is wanted has already been at the sign.
 const bigIcon={HÖKEN:'hok','HÖKEN SLOG TILL':'hok',STRIDSVAGNAR:'vagn',POLISHELIKOPTERN:'heli',INSNÄRJD:'nat','AJ!':'utrop'};
 function bigSign(title,sub,yellow,icon){
@@ -406,7 +406,8 @@ function bigSign(title,sub,yellow,icon){
  const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 120 112">'+splatter(86,27,29,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
   icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon)+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
  el.innerHTML='<div>'+look+'ord'+(pic?'':' utan')+(/[ÅÄÖ]/.test(title)?' prick':'')+'">'+pic+'<span>'+title+'</span></p>'+(sub?look+'under">'+sub+'</p>':'')+'</div>';
- el.style.setProperty('--n',(title.length*.6+(icon==='stars'?.715*wanted+.2:pic?1.25:0)+.95).toFixed(2));el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+ ctx.font=(yellow?820:700)+' 100px Skylt';el.style.setProperty('--n',(ctx.measureText(title).width/100-.01*title.length+(yellow?1.03:pic?.71:.82)+(icon==='stars'?.185+.715*wanted:pic?1.25:0)+.05).toFixed(3));
+ el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
 }
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
 let gaugeFace='',gaugeLeft=-1;
@@ -418,6 +419,9 @@ function poopGauge(playing){
  }
  if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(touchMode?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
 }
+// On a phone on its side the big words stand between the points and the buttons: how wide the points are goes to style.css as --pw, when a digit is added.
+let pointsWas='';
+function scoreWide(){const key=$('points').textContent.length+ui.form+ui.u;if(key!==pointsWas){pointsWas=key;document.body.style.setProperty('--pw',$('score').offsetWidth+'px');}}
 function hud(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 // ---- 3D scene -------------------------------------------------------------
 const overlay=$('overlay2d'), ctx=overlay.getContext('2d');
@@ -942,6 +946,7 @@ function saying(str){ // a white plate with a tail
 }
 // What was hit and what it paid: the newest line on top, painted on the picture under the small signs in the left-hand corner.
 let extraRows=0; // how many rows the small signs take up (see extra)
+let feedLow=0; // how far down the list of hits reaches: no signs over targets behind it
 function drawFeed(){
  if(state==='end')return;
  const f0=ui.form,u=ui.u,pc=f0==='pc',m=pc?24*u:f0==='wide'?20*u:14*u,x=Math.max(touchMode?safeEdge.l:0,m)+4*u,top=Math.max(touchMode?safeEdge.t:0,pc?24*u:f0==='wide'?12*u:14*u),step=(pc?29:24)*u,px=Math.round((pc?20:17)*u);
@@ -953,7 +958,7 @@ function drawFeed(){
   if(f.amount)text('+'+f.amount,cx,yy,px,'#fff','left',820);
   text(f.label,cx+(f.amount?Math.max(px*2.4,textSprite('+'+f.amount,px,'#fff',820).w+px*.45):0),yy,px,'#fff','left',740);
  }
- ctx.globalAlpha=1;
+ ctx.globalAlpha=1;feedLow=y+step*row+12*u;
 }
 // ---- The small signs under the points. A sign is only touched when what it says is new; one that has nothing to say comes down.
 const extraSays={};
@@ -1037,7 +1042,7 @@ function render(dt=1/60){
  if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();
   // What is worth going out of the way for carries a small round sign with what it pays.
-  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
+  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m||feed.length&&m[1]<feedLow&&m[0]<200*ui.u&&elapsed-feed[0].t<1.9)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
   for(const h of people)if((h.star||h.base>=60)&&!scored.has(h.id))post(h.base,h.x,h.y+2.3,h.z);
   for(const c of cars)if(c.show&&!alarms.has(c.id))post(60,c.x,2.1,c.z);
   for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))post(c.bus?40:50,c.x,c.bus?3.4:1.9,c.z);
@@ -1077,7 +1082,7 @@ function render(dt=1/60){
  }
  // The signs round the edges. Nothing here is touched unless what it says is new.
  const lo=thresholds[wanted-1]||0,hi=thresholds[wanted],fill=wanted===maxWanted?100:Math.round(100*(points-lo)/(hi-lo));
- wantedSign(fill);hud('points',number(points));poopGauge(playing);showWarning();
+ wantedSign(fill);hud('points',number(points));scoreWide();poopGauge(playing);showWarning();
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
  for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);

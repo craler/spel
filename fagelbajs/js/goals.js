@@ -10,7 +10,7 @@ const goalKinds={
  people:[n=>'Träffa '+n+' personer','personer',()=>run.people,1],
  cars:[n=>'Krascha '+n+' bilar','bilar',()=>carsHit,1],
  alarms:[n=>'Sätt igång '+n+' billarm','billarm',()=>run.alarms,1],
- air:[n=>'Var i luften i '+(n<120||n%60?n+' sekunder':n/60+' minuter'),'sekunder i luften',()=>Math.floor(elapsed),1],
+ air:[n=>'Var i luften i '+(n<120||n%60?n+' sekunder':n/60+' minuter'),'sekunder',()=>Math.floor(elapsed),1],
  gold:[n=>'Träffa '+n+' skyltade mål','skyltade mål',()=>run.stars,1],
  low:[n=>n>1?n+' träffar i lågflyg':'Träffa någon i lågflyg','i lågflyg',()=>run.low,1],
  dives:[n=>n>1?n+' träffar i störtdyk':'Träffa någon i störtdyk','i störtdyk',()=>run.dives,1],
