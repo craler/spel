@@ -183,7 +183,7 @@ void main(){
  // Marbled: clouds of olive, drawn out along the way, with dark threads that wind through them.
  float turn=phi*.55+vK*.7,w=noiseAt(vec2(vK*1.3+4.,turn*1.7)),cloud=smoothstep(.42,.8,noiseAt(vec2(vK*.9+w*1.3+9.,turn*1.5+40.))),small=smoothstep(.1,.34,px/max(R,1e-4)),dark=cloud*mix(.27,.5,small);
  if(small<1.)dark+=(1.-small)*(1.-smoothstep(.02,.09+.13*cloud,abs(noiseAt(vec2(vK*2.1+w*2.6,turn*3.1+w*3.3+70.))-.5)))*(.1+.62*cloud); // (the threads fade where they would only flicker)
- dark*=smoothstep(.012,.05,vR.x);
+ dark*=smoothstep(.012,.05,vR.x)*(max(vR.z,vR.w)>0.?1.:.6); // (loose drops are paler: half a black one is hard to follow with the eye)
 #if LEVEL==0
  if(px<.02){ // close up: folds in the surface
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
