@@ -75,6 +75,17 @@ test('the level: one mission to the first step, two to each of the next three, t
 test('a person who is hit again pays nothing more',()=>{const G=load({root});G.start();G.step();return G.eval(`(()=>{const h=people.find(h=>!h.fixed);bird.y=60;const hit=()=>{const p={x:h.x,y:h.y+2,z:h.z,vx:0,vy:-9,vz:0,age:0,end:1,alt:12,spread:1,seed:1,r:.1};drops.push(p);simulate(1/120);simulate(1/120);simulate(1/120);simulate(1/120);};hit();const a=hits;hit();hit();return a===1&&hits===1?'':'hits '+a+' then '+hits;})()`);});
 test('a crash that the player had no part in pays nothing',()=>{const G=load({root});G.start();G.step();return G.eval(`(()=>{const [a,b]=cars.filter(c=>!c.parked);const tank={x:a.x,z:a.z,yaw:0,hp:14,splats:[],ax:0,dir:1,turret:0,cool:9,aim:0,speed:0,mode:'drive',plan:null,pitch:0,roll:0,recoil:0,exhaust:0,fired:-9};tanks=[tank];wanted=5;tankWait=99;updateTanks(1/60);if(!wrecks.has(a.id))return 'the tank missed';crashCar(b,a);return points?points+' points for a car that a tank ran over':'';})()`);});
 test('nothing survives from one flight into the next',()=>{const G=load({root});G.start();const s="JSON.stringify([bird,points,hits,combo,wanted,feathers,shield,carsHit,drops,stains,thrown,tanks,hawk,events,popups,feed,tank,chiliUntil,slowmo,shake,run,scored.size,fallen.size,wrecks.size,alarms.size,lag.size])",a=G.eval(s);G.eval('points=3600;wanted=5;bird.y=40');for(let i=0;i<1200;i++)G.step({keys:i%200<100?['Space','ArrowLeft']:['ShiftLeft']});G.eval('state="end"');G.start();return G.eval(s)===a?'':'state differs';});
+// ---- the hawk, as it is drawn
+test('the hawk: a span of about four metres, claws on the back it holds, only plain numbers to remember, and never a number that is not one',()=>{const G=load({root});G.start();G.step();return G.eval(`(()=>{
+ const b=bird,s=Math.sin(b.angle),c=Math.cos(b.angle),out=[];b.y=60;
+ for(const [mode,tuck,dy,dz] of [['circle',0,40,-60],['lock',0,40,-60],['stoop',1,9,-9],['stoop',1,1.2,-1.4],['grip',0,.85,-.15],['grip',0,.75,-.52],['climb',0,3,9],['climb',0,.1,0]]){
+  hawk={x:b.x+s*dz,y:b.y+dy,z:b.z+c*dz,vx:s*14,vy:mode==='stoop'?-20:0,vz:c*14,mode,t:1,orbit:0,flap:0,miss:9,tuck,dread:0,beat:0,size:2.3,bank:.1,yaw:b.angle};
+  let wide=0;for(let i=0;i<90;i++){moveHawk(hawk,1/60);drawHawk();const P=hawkBird.rows,bad=P.findIndex(v=>!Number.isFinite(v));if(bad>=0)return mode+': row '+(bad>>2)+' is '+P[bad];wide=Math.max(wide,P[24*4]+P[37*4]);
+   if(mode==='grip'&&i>20)for(const o of [8,11]){const f=[0,1,2].map(r=>P[r*4]*P[o*4]+P[r*4+1]*P[o*4+1]+P[r*4+2]*P[o*4+2]+P[r*4+3]),far=Math.hypot(f[0]-b.x,f[1]-b.y-.17,f[2]-b.z);if(far>.3)return 'the foot is '+far.toFixed(2)+' m from the back';}}
+  if(mode==='circle'&&(wide<3.6||wide>4.2))return 'span '+wide.toFixed(2);
+  const odd=Object.entries(hawk).find(([k,v])=>k!=='mode'&&typeof v!=='number');if(odd)return odd[0]+' is no number';
+  const q=hawkClaw(hawk,{});if(!(Math.hypot(q.x-hawk.x,q.y-hawk.y,q.z-hawk.z)<1.2))return 'claw '+JSON.stringify(q);}
+ hawk=null;return '';})()`);});
 // ---- the end of a flight
 const crashed=(extra='')=>{const G=load({root});G.start();G.eval(open+'const c=globalThis.__c=[0,0];countFlight=()=>{c[0]++;};panel=()=>{c[1]++;};bird.y=60;elapsed=5;points=40;'+extra+'startCrash({n:[0,0,-1],depth:0});');return G;},run=(G,s)=>{for(let i=0;i<s*60;i++)G.step();return G;},shown=G=>G.eval('[state,...globalThis.__c].join()');
 test('a crash is over after about 4 s, or by a press after 1.2 s, and counts once however much is pressed',()=>{
