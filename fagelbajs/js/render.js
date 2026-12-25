@@ -601,7 +601,7 @@ function fillStatics(keep){
  visBlocks.sort((a,b)=>a.dist-b.dist);
  for(const m of statics)m.n=0;for(const m of trees)m.n=0;
  for(const g of visBlocks){
-  dressed(g);
+  dressed(g,keep!==blockInView);
   if(g.d<sight.trees)appendTrees(g.tree);
   if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
   if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);}
