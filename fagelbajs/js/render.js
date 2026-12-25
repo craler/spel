@@ -260,7 +260,7 @@ function renderBird(){
  row(3,spin[0],spin[1],spin[2],crash&&crash.age>.25?1:.5*joints.lid);
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl); // every flight feather flutters by itself in the airstream, harder the faster the bird goes
  const [wide,low,tilt,aside,more]=joints.tail;row(4,rump,side,lift,joints.legs);
- row(5,wide,low,tilt,0);row(6,(b.age||t)%600,wind,3-feathers,1);row(7,pigeonHead.size,pigeonHead.up,pigeonHead.on,.095);
+ row(5,wide,low,tilt,0);row(6,(b.age||t)%600,wind,3-feathers,0);row(7,pigeonHead.size,pigeonHead.up,pigeonHead.on,.095);
  for(let k=0;k<2;k++){const W=joints.wings[k];holdWing(P,8+k*13,W);P[(34+k)*4+3]=W[11];P[(36+k)*4+3]=W[12];}
  row(44,reach[0],reach[1],reach[2],joints.toes);row(45,aside,more,joints.stride,girth);
  pigeon.on=true;
@@ -421,17 +421,6 @@ function poopGauge(playing){
 function hud(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 // ---- 3D scene -------------------------------------------------------------
 const overlay=$('overlay2d'), ctx=overlay.getContext('2d');
-// The bird code above describes its feathers as polygons; they go straight into the per-frame triangle batch.
-// Each feather is shaded as if gently domed: the normals lean outwards towards its edges, so the light rolls
-// over it instead of the whole patch turning one flat colour.
-function poly(points,color){
- const col=rgb(color),n=points.length,a=points[0],b=points[1],c=points[n-1];
- const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
- let f=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];const fl=Math.hypot(...f)||1;f=f.map(q=>q/fl);
- const m=[0,1,2].map(k=>points.reduce((s,p)=>s+p[k],0)/n);
- const nrm=points.map(p=>{const d=[p[0]-m[0],p[1]-m[1],p[2]-m[2]],l=Math.hypot(...d)||1,q=[f[0]+.55*d[0]/l,f[1]+.55*d[1]/l,f[2]+.55*d[2]/l],ql=Math.hypot(...q)||1;return [q[0]/ql,q[1]/ql,q[2]/ql];});
- for(let i=2;i<n;i++)dyn.smooth([points[0],points[i-1],points[i]],[nrm[0],nrm[i-1],nrm[i]],[col,col,col]);
-}
 const M={
  cube:boxMesh(),house:houseMesh(),gable:gableMesh(),vent:ventMesh(),mast:mastMesh(),cafe:cafeMesh(),balcony:balconyMesh(), // (houses.js)
  ball:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,10,6).build(),
