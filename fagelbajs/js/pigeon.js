@@ -78,7 +78,7 @@ function wingMoves(b){
  const {beat,hard,down,br}=joints,flap=crash?0:b.flap,t=b.air,vee=crash?0:b.vee||0,strain=crash?0:clamp((b.pull??1)-1,-.6,4),live=crash?Math.exp(-crash.age*9):1,lean=crash?0:clamp(b.bank,-1.2,1.2);
  const n=Math.floor(wingPhase/tau),p=beat<down?beat/down:1+(beat-down)/(1-down),slow=clamp(Math.max(hard,(b.depth-.55)/.45),0,1),wild=crash?0:b.panic,pin=crash?0:b.pinned;
  const shut=crash?b.fold*Math.exp(-crash.age*2):Math.max(b.tuck,pin*.97),swept=crash?0:b.swept,roll=crash?0:b.rolling,calm=1-flap;
- joints.hug=ease01((shut-.35)/.55);
+ joints.hug=ease01((shut-.35)/.55)*mix(.4,1,pin);const most=mix(.84,1,pin); // in a dive the wings lie close along the sides, wrists forward and the long feathers back along the tail; in a net they are pressed all the way in
  // A clap over the back now and then, when it works its hardest.
  const clap=hash(n,7,31)<.4?slow*flap*Math.max(0,Math.cos(Math.PI*p))**6*(p<1?1:hash(n+1,7,31)<.4?1:0):0;
  for(let k=0;k<2;k++){const side=k?1:-1,j=crash?.wings[k],W=joints.wings[k],m=(a,b)=>j?mix(a,b,live):b;
@@ -93,7 +93,7 @@ function wingMoves(b){
   const elbow=1-(1-arms)*(1-.34*swept)*(1-e0)*(1-turnIn-.16*inner)*(1-.05),wrist=1-(1-hands)*(1-.66*swept*(1-.5*flap))*(1-w0)*(1-turnIn-.30*inner)*(1-.04-.05*calm*(1+drift(t*1.3,11+k)));
   const fore=flap*(-mix(.12,.34,slow)*C+.05*slow)+.30*br+.05*clamp(strain/3,0,1);
   const twist=flap*A*(.16*dn-.06*up)+.10*inner-.12*outer-.10*br,twistTip=flap*A*(.62*dn*(1-.5*br)-mix(.35,.85,slow)*up)+.16*inner-.2*outer-trim*2;
-  W[0]=m(.1+.9*shut,elbow);W[1]=m(.1+.9*shut,wrist);
+  W[0]=m(.1+.9*shut,Math.min(elbow,most));W[1]=m(.1+.9*shut,Math.min(wrist,most));
   W[2]=m(j?.arm,arm*(1-shut)+.05*strain*(1-shut)+.16*clap);W[3]=m(j?.wrist,hand*(1-shut)+.11*strain*(1-shut)+.20*clap);W[4]=m(j?.tip,tip*(1-shut)+.19*strain*(1-shut)+.22*clap);
   W[5]=m(0,fore*(1-shut));W[6]=m(0,twist*(1-shut));W[7]=m(0,twistTip*(1-shut));
   W[8]=m(0,(flap*A*(.34*dn-.16*up)+.09*strain+.05*calm)*(1-shut));W[9]=m(0,Math.min(1,1.1*br+.5*slow*flap*dn+.35*clamp(strain/2,0,1))*(1-shut));
@@ -104,7 +104,7 @@ function wingMoves(b){
 // forwards; twist, twistTip: front edge down, at the shoulder and at the tip; bend: the feathers' own, upwards; alula: how far that one is lifted; fan: the primaries spread;
 // blind: every primary turned on its own shaft (that one is sent by renderBird).
 function holdWing(P,o,[elbow,wrist,arm,hand,tip,fore,twist,twistTip,bend,alula,fan]){
- const h=mix(-.49,-1.26,elbow)+fore,r=mix(.62,1.2,elbow)+fore,m=mix(-.14,-1.65,wrist)+fore,last=mix(-.37,-1.66,wrist)+fore+fan;
+ const h=mix(-.49,-1.26,elbow)+fore,r=mix(.62,1.2,elbow)+fore,m=mix(-.14,-1.65,wrist)+fore,last=mix(-.37,-1.74,wrist)+fore+fan;
  const ex=.21*Math.cos(h),ez=.21*Math.sin(h),wx=ex+.3*Math.cos(r),wz=ez+.3*Math.sin(r),mx=wx+.17*Math.cos(m),mz=wz+.17*Math.sin(m),wide=Math.max(wx,mx,mx+.62*Math.cos(last))+.05,step=wide/9;
  let k=o*4;P[k++]=ex;P[k++]=ez;P[k++]=wx;P[k++]=wz;P[k++]=mx;P[k++]=mz;P[k++]=bend;P[k++]=step;P[k++]=mix(-1.6,-1.54,elbow)+fore*.2;P[k++]=mix(-1.4,-1.57,wrist)+fore*.6+fan*.3;P[k++]=last;P[k++]=alula;
  let x=.07,y=.185,at=0;const slope=q=>arm+(hand-arm)*ease01((q-wx+.17)/.32)+(tip-hand)*ease01((q-wx-.05)/.55);
