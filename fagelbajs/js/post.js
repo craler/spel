@@ -9,7 +9,7 @@ const darkroom={ // all the numbers that decide how it looks; the lengths are me
  bounce:14,bounceGlow:2.4,     // the sun that lit surfaces throw into the shade near them: how far, and how much (1 is by the book)
  touch:.75,touchDark:.85,      // short shadows towards the sun, where the shadow map is too coarse: how far, and how dark
  beamFar:150,beamThick:.0078,beamTop:22, // light in the air: how far off it is worked out, how thick the air is at street level, and how high up it is a third of that
- beamGlow:1.05,beamMean:.74,    // how bright the beams are, and the share of lit air that leaves the picture as it is
+ beamGlow:1.05,beamMean:.74,   // how bright the beams are, and the share of lit air that leaves the picture as it is
  glow:.065,glowWide:.66,       // how much of the light is spread by the lens (more at dusk, less at noon), and how much of that goes far
  key:.17,help:.35,least:.8,most:1.28,adapt:1.6, // exposure: the brightness it aims for, how much of the way it goes, how far it may go at most, and in how many seconds
  deep:.15,crisp:.45,           // contrast between things and what surrounds them, and sharpness
@@ -217,10 +217,10 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
   for(const r of T.rough)gl.deleteRenderbuffer(r);gl.deleteFramebuffer(T.fbo);T=null;
  }
  function open(){ // the picture the scene is drawn into
-  const w=glCanvas.width,h=glCanvas.height;if(T&&T.w===w&&T.h===h)return T.fbo;
+  const w=Math.max(1,glCanvas.width),h=Math.max(1,glCanvas.height);if(T&&T.w===w&&T.h===h)return T.fbo;
   close();gl.activeTexture(gl.TEXTURE0);
-  const hw=(w+1)>>1,hh=(h+1)>>1,down=[],up=[];
-  for(let a=hw,b=hh;down.length<7&&Math.min(a,b)>=3;a=Math.max(1,a>>1),b=Math.max(1,b>>1))down.push(sheet(a,b));
+  const hw=(w+1)>>1,hh=(h+1)>>1,down=[],up=[]; // (at least two steps down, also in a window squeezed to nothing)
+  for(let a=hw,b=hh;down.length<2||down.length<7&&Math.min(a,b)>=3;a=Math.max(1,a>>1),b=Math.max(1,b>>1))down.push(sheet(a,b));
   for(const d of down.slice(0,-1))up.push(sheet(d.w,d.h));
   T={w,h,down,up,pic:sheet(w,h,gl.RGBA16F,gl.LINEAR),depth:sheet(w,h,gl.DEPTH_COMPONENT24,gl.NEAREST),surface:sheet(hw,hh,gl.RGBA16F,gl.NEAREST),sunny:sheet(hw,hh,gl.RGBA16F,gl.LINEAR,1+Math.floor(Math.log2(Math.max(hw,hh)))),
    air:sheet(hw,hh,gl.RGBA16F,gl.NEAREST),air2:sheet(hw,hh,gl.RGBA16F,gl.NEAREST),thrown:sheet(hw,hh,gl.RGBA16F,gl.NEAREST),thrown2:sheet(hw,hh,gl.RGBA16F,gl.NEAREST),meter:[sheet(1,1,gl.RGBA16F,gl.NEAREST),sheet(1,1,gl.RGBA16F,gl.NEAREST)],fbo:gl.createFramebuffer(),rough:[],lens:[]};
@@ -264,6 +264,7 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
   gl.uniform1f(u.uPDeep,N.deep);gl.uniform4f(u.uPPrint,g.bite,g.rich,N.rim,N.glow*(.8+.6*(sky.glow||0)));gl.uniform3fv(u.uPLow,g.low);gl.uniform3fv(u.uPHigh,g.high);run();
  }
  function develop(){
+  if(gl.isContextLost())return; // (the page starts afresh when the card comes back, see main.js)
   const N=darkroom,p=warm(),now=performance.now(),dt=(now-last)/1000;last=now;let u;
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,T.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,T.pic.fbo);
   gl.blitFramebuffer(0,0,T.w,T.h,0,0,T.w,T.h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
