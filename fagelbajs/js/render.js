@@ -708,7 +708,7 @@ function buildMoving(){
  if(sky.night)nightLights();
  if(fastest)blobShadows();
  drawEvent();
- if(hawk){drawHawk(dyn,2.3);hawkShadow();}
+ hawkBird.on=false;hawkBird.warm();if(hawk){drawHawk();hawkShadow();}
  if(heli)drawHeli();
  quills.fill(); // loose feathers
  pigeon.on=false;if(camView!==2||crash||povCheek)renderBird();
@@ -965,7 +965,7 @@ function warning(str,size,fill){
 }
 const arrowTop=()=>touchMode?safeEdge.t+(width>height?72:218):0; // the arrows round the middle keep below the numbers
 const shadowCasters=[...M.people,M.umbrella,M.car,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,pigeonShade,dyn,omen,goo,...extraBatches];
-const solidScene=[...statics,...moving,pigeon,dyn,goo,...extraBatches];
+const solidScene=[...statics,...moving,pigeon,hawkBird,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();
  updateOpen();staticShadow(drawShadowStatics); // these only do anything when what is stored is out of date

@@ -27,13 +27,14 @@ in vec2 vP;in vec4 vC;flat in vec4 vK;out vec4 o;
 ${LIGHT}
 void main(){
  float x=vP.x,y=vP.y,seed=vK.z,blur=vK.w,a;vec3 c=mix(vec3(.74,.75,.78),vec3(.075,.09,.125),vK.y);
- if(vK.x<.5){ // a tuft of fine threads from one point
-  vec2 q=vec2(x,y*2.-1.);float r=length(q),t=atan(q.y,q.x),f=abs(sin(t*4.5+seed*21.+r*2.6*sin(seed*50.)))*.55+.45*abs(sin(t*9.+seed*33.-r*3.));
-  a=(1.-smoothstep(.12-blur*.1,1.,r+.42*(1.-blur*1.8)*f))*(.92-.5*blur);c*=.92+.16*(1.-r);
+ if(vK.x<.5){ // a tuft: a soft heart, uneven, with threads round the edge
+  vec2 q=vec2(x,y*2.-1.);float r=length(q);vec2 d=q/max(r,.001);
+  float n=noiseAt(d*1.5+q*1.2+seed*57.),m=noiseAt(q*6.+seed*31.),edge=.42+.62*n,thread=abs(sin(atan(q.y,q.x)*8.+7.*n+r*5.*(seed-.5)));
+  a=1.-smoothstep(.06,edge,r);a=a*(.72+.5*m)+.5*pow(thread,5.)*(1.-smoothstep(.25,.98,r))*smoothstep(.1,.3,r)*(1.-blur);a=min(a,1.)*(.93-.5*blur);c*=.84+.22*m;
  }else{
   float big=step(1.5,vK.x),side=x<0.?mix(.86,.5,big):1.,q=abs(x)/side; // a wing feather is narrow in front of its shaft
   float w=mix(pow(max(sin(3.1416*pow(y,.72)),0.),.7)*.94,smoothstep(.1,.3,y)*sqrt(max(1.-pow(max(y-.72,0.)/.28,2.),0.))*(.78+.2*y),big);
-  float fw=max(fwidth(q)+fwidth(y)*1.5,.02)+blur,barb=y*mix(15.,26.,big)-q*mix(5.,7.,big),n=vnoise(vec2(barb*1.7,seed*60.+sign(x)*9.));
+  float fw=max(fwidth(q)+fwidth(y)*1.5,.02)+blur,barb=y*mix(15.,26.,big)-q*mix(5.,7.,big),n=noiseAt(vec2(barb*1.7,seed*60.+sign(x)*9.));
   w-=.22*smoothstep(.66,.8,n)*smoothstep(.2,.7,q);                                    // the vane has split here and there
   a=clamp((w-q)/fw+.5,0.,1.)*(1.-.45*blur);
   float soft=(1.-smoothstep(.16,.44,y))*(1.-big);a*=mix(1.,.35+.65*n,soft);c=mix(c,vec3(.66,.67,.7),soft*.85); // the lower part is down
