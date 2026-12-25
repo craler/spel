@@ -185,10 +185,10 @@ void main(){
  o=vec4(s/n,min(near/n*2.5,1.));
 }`;
  // ---- The print: glow, exposure, the colours of the hour, and tone(), the same film curve as in Snygg.
- const PRINT=`uniform sampler2D uPGlowed;flat in float gain;uniform vec3 uPLow,uPHigh;uniform vec4 uPPrint;uniform float uPDeep;
+ const PRINT=`uniform sampler2D uPGlowed,uPBroad;flat in float gain;uniform vec3 uPLow,uPHigh;uniform vec4 uPPrint;uniform float uPDeep;
 vec3 printed(vec3 c){
  vec3 g=texture(uPGlowed,uv).rgb;const vec3 Y=vec3(.2126,.7152,.0722);
- c=mix(c,g,uPPrint.w)*gain*clamp(pow((dot(c,Y)+.03)/(dot(g,Y)+.03),uPDeep),.75,1.3); // what is darker than its surroundings a little darker still, and the other way round
+ c=mix(c,g,uPPrint.w)*gain*clamp(pow((dot(c,Y)+.03)/(dot(texture(uPBroad,uv).rgb,Y)+.03),uPDeep),.75,1.3); // what is darker than its surroundings a little darker still, and the other way round
  vec2 e=(uv-.5)*vec2(1.,.9);c*=1.-uPPrint.z*smoothstep(.12,.62,dot(e,e)*1.6);
  c=tone(c);
  float l=dot(c,Y),k=mix(1.,l*(3.-2.*l),uPPrint.x);c=mix(vec3(l),c,uPPrint.y)*k*mix(uPLow,uPHigh,smoothstep(.1,.75,l)); // (contrast on the brightness only: done colour by colour it makes everything gaudy)
@@ -258,7 +258,7 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
   if(rush>0){const w=windFrom();gl.uniform3f(u.uPRush,w[0]/width,1-w[1]/height,rush);}else gl.uniform3f(u.uPRush,0,0,0);
  }
  function print(u){
-  const N=darkroom,g=prints[sky.name]||prints.middag;gl.uniform1i(u.uPGlowed,11);gl.uniform1i(u.uPExposure,12);look(11,T.up[0]);look(12,T.meter[flip]);
+  const N=darkroom,g=prints[sky.name]||prints.middag;gl.uniform1i(u.uPGlowed,11);gl.uniform1i(u.uPExposure,12);look(11,T.up[0]);look(12,T.meter[flip]);gl.uniform1i(u.uPBroad,14);look(14,T.up[Math.min(3,T.up.length-1)]);
   gl.uniform1f(u.uPDeep,N.deep);gl.uniform4f(u.uPPrint,g.bite,g.rich,N.rim,N.glow*(.8+.6*(sky.glow||0)));gl.uniform3fv(u.uPLow,g.low);gl.uniform3fv(u.uPHigh,g.high);run();
  }
  function develop(){
@@ -287,7 +287,7 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
   look(8,T.depth);look(9,T.pic);look(10,T.air);look(13,T.thrown);
   const soft=focus();
   if(soft>0){
-   if(!T.lens.length){gl.activeTexture(gl.TEXTURE14);T.lens=[sheet(T.w,T.h),sheet(T.air.w,T.air.h)];}
+   if(!T.lens.length){gl.activeTexture(gl.TEXTURE15);T.lens=[sheet(T.w,T.h),sheet(T.air.w,T.air.h)];}
    const most=T.h*soft*.5;lightUniforms(p.whole);u=pass(p.whole,T.lens[0]);lay(u,0);gl.uniform4f(u.uPLens2,sharpAt,most,N.sharp,most);run();
    look(9,T.lens[0]);u=pass(p.blur,T.lens[1]);gl.uniform1i(u.uPFrom,9);gl.uniform1f(u.uPMost,most);run();
    look(10,T.lens[1]);u=pass(p.show,null);gl.uniform1i(u.uPPic,9);gl.uniform1i(u.uPSoft,10);print(u);
