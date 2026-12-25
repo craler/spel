@@ -507,9 +507,9 @@ void main(){
   c=mix(c,slate,smoothstep(.09-.05*t,.23,z));ao=mix(1.,.5,(1.-k)*smoothstep(-.32,-.2,z)*smoothstep(.2,.08,z)*smoothstep(-.35,.45,t)*smoothstep(.95,.7,t));
   // The neck is dark, but its feathers throw back green or violet light, by where on it one looks and from where.
   float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.27,.325,z)),hue=smoothstep(-.42,.42,(z-.222)*9.+1.5*(max(face,0.)-.62)+.22*t);
-  vec3 iri=mix(vec3(.21,.075,.20),vec3(.045,.19,.125),hue)*neck*(1.-k)*(.55+.45*smoothstep(-.8,.2,t));f0+=iri*.45;c+=iri*.16;rough=mix(rough,.5,neck);c=mix(c,grey,k);
+  vec3 iri=mix(vec3(.21,.075,.20),vec3(.045,.19,.125),hue)*neck*(1.-k)*(.55+.45*smoothstep(-.8,.2,t));f0=f0*(1.-.7*neck)+iri*.5;c+=iri*.16;rough=mix(rough,.5,neck);c=mix(c,grey,k);
 #if LEVEL==0
-  float y=-(z+2.6*max(z-.05,0.)*max(z-.05,0.))/.03;lay=vec2(a*(40./6.2831853)+(sheet?vL.w*vT.y*7.:0.),y);fine=(1.-smoothstep(.22,.55,max(fwidth(y),fl.z/.024)))*(1.-.7*smoothstep(.25,.32,z));
+  float y=-(z+2.6*max(z-.05,0.)*max(z-.05,0.))/.03;lay=vec2(a*(40./6.2831853)+(sheet?vL.w*vT.y*7.:0.),y);fine=(1.-smoothstep(.22,.55,max(fwidth(y),fl.z/.024)))*mix(.35,1.,smoothstep(.01,.06,fwidth(y)))*(1.-.7*smoothstep(.25,.32,z)); // (softer again right by the cheek, where each feather is large)
 #endif
  }else if(part<1.5){ // an eye: pupil, orange iris, a thin pale rim, and a glint
   float r=length(vF.xy),w=max(ff.x,ff.y);rough=.12;
