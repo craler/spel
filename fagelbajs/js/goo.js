@@ -114,11 +114,11 @@ void main(){
  float age=max(uNow-vHow.x,0.),dry=smoothstep(8.,40.,age),s=sin(vHit.z),c=cos(vHit.z),k=mod(vHit.w,16.),seed=floor(vHit.w/32.),hot=step(4096.,vHit.w);
  vec2 q=(vL.xz-vHit.xy)/vHow.y,p=vec2(q.x*s+q.y*c,q.x*c-q.y*s)/(1.-.72*exp(-age*15.));if(mod(vHit.w,32.)>15.5)p.y=-p.y;
  vec4 t=texture(uSplat,(vec2(mod(k,4.),floor(k*.25))+.5+.485*clamp(p,-1.,1.))*.25);vec2 g=t.gb*2.-1.;if(mod(vHit.w,32.)>15.5)g.y=-g.y;
- vec3 n=normalize(vN),v=normalize(uEye-vW);float down=max(vHow.z-vL.y,0.)/vHow.y,steep=1.-max(n.y,0.),run=vnoise(q*11.+seed*7.),e=(t.r-.5)*.25;
- e-=(down*.03+down*down*mix(.4,.045,1.-exp(-age*.5)))*(.2+2.6*run*run);                                    // the further down the less of it, in drips that grow longer
+ vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;float down=max(vHow.z-vL.y,0.)/vHow.y,steep=1.-max(n.y,0.),run=vnoise(q*11.+seed*7.),e=(t.r-.5)*.25;
+ e-=(down*.03+down*down*mix(.4,.08,1.-exp(-age*.5)))*(.2+2.6*run*run);                                    // the further down the less of it, in drips that grow longer
  float a=clamp(e/max(fwidth(e),1e-4)+.5,0.,1.)*smoothstep(-.5,-.2,n.y);if(a<.004){o=vec4(0.);return;}
  vec2 l=vec2(s,c)*g.x+vec2(c,-s)*g.y;float ys=sin(vHow.w),yc=cos(vHow.w);                                // the lean of the surface, turned as the thing is turned
- n=normalize(n+vec3(l.x*yc+l.y*ys,0.,l.y*yc-l.x*ys)*(1.-.5*steep)*mix(1.,.7,dry)-vec3(0.,.9,0.)*steep*(1.-smoothstep(.0,.03,e)));
+ n=normalize(n+vec3(l.x*yc+l.y*ys,0.,l.y*yc-l.x*ys)*(1.-.85*steep)*mix(1.,.7,dry)-vec3(0.,.9,0.)*steep*(1.-smoothstep(.0,.03,e)));
  float dark=t.a*(1.-.6*steep),thin=1.-smoothstep(.0,.05,e);
  o=vec4(tone(fogged(goo(pal(seed,hot),dark,n,vW,v,dry,thin,hot,skyShare(vW,n)),vW)),1.)*a;
 }`;
@@ -255,7 +255,7 @@ function coat(m,size,top,x,z,dir,n,t,hot,inst=m.inst,from=(m.n-1)*ISTRIDE){
  if(t>elapsed)return; // the replay is back before the hit
  const c=m.coat??=newCoat(m);if((c.n+1)*19>c.inst.length){const g=new Float32Array(c.inst.length*2);g.set(c.inst);c.inst=g;}
  const d=c.inst,o=c.n++*19,r=Math.floor(hash(n,7,3)*32);for(let k=0;k<ISTRIDE;k++)d[o+k]=inst[from+k];
- d[o+7]=t;d[o+8]=size;d[o+9]=top;d[o+15]=x;d[o+16]=z;d[o+17]=dir;d[o+18]=r+32*(n%30)+(hot?4096:0);
+ d[o+7]=t;d[o+8]=size;d[o+9]=top;d[o+15]=x+(hash(n,8,3)-.5)*.35*size;d[o+16]=z+(hash(n,8,4)-.5)*.35*size;d[o+17]=dir;d[o+18]=r+32*(n%30)+(hot?4096:0);
 }
 const gooCoats={clear(){for(const c of coats)c.n=0;},upload(){for(const c of coats)if(c.n){gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,c.inst.subarray(0,c.n*19),gl.DYNAMIC_DRAW);}},draw(){
   let any=false;for(const c of coats)if(c.n){
