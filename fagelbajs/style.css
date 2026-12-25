@@ -206,7 +206,7 @@ body.touch .keys{display:none}
  #brief .goals,#view .goals{gap:4px;margin-bottom:10px;font-size:13px}.goals li>div{padding:4px 10px}.panel .level{margin-bottom:5px}
  .unlock,#save,#saved{margin-bottom:10px}.next{margin-bottom:14px;font-size:13.5px}.unlock{padding-top:6px;padding-bottom:6px;font-size:13px}
  #save{position:relative;display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:6px 10px 8px}#save label{margin-bottom:5px;font-size:12.5px}#save small{grid-area:1/2;margin:0;font-size:11px}#save div{grid-area:2/1/auto/span 2}#name{padding:5px 10px}#save button{padding:5px 14px}
- .panel #brief .unlock b{display:none}.unlock::before{content:"Nytt: ";color:var(--gold);font-weight:800}
+ .unlock{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.panel #brief .unlock b{display:none}.unlock::before{content:"Nytt: ";color:var(--gold);font-weight:800}
  .panel[data-kind=end] #go{padding:10px;top:8px;bottom:8px}
 }
 
