@@ -1094,8 +1094,10 @@ function touchFeed(){
  ctx.globalAlpha=1;
 }
 // A warning about the hawk and the like: over the bird, but on a phone under the ring, where the big words go too (just above the tip).
+let warnedAt=-9;
 function warning(str,size,fill){
- if(touchMode)text(str,width/2,height-safeEdge.b-(width>height?32:218),17,fill,'center',900);
+ warnedAt=elapsed;
+ if(touchMode)text(str,width/2,height-safeEdge.b-(width>height?2:218),17,fill,'center',900);
  else text(str,width/2,height*.3,size,fill,'center',900);
 }
 const arrowTop=()=>touchMode?safeEdge.t+(width>height?72:218):0; // the arrows round the middle keep below the numbers
@@ -1119,9 +1121,10 @@ function replayShot(clip,f,angle){
 // The side to film from: straight across if nothing is in the way, otherwise from where the least is.
 function replayAngle(clip){
  const a=Math.atan2(clip.dir[0],clip.dir[1]),F=[.8,.5,.3,.15,0].map(t=>clip.frames.find(q=>q.elapsed>=clip.at-t)||clip.frames.at(-1));let best=null;
+ const smoky=clip.frames.at(-1).cars.some(c=>c.wrecked&&Math.hypot(c.x-clip.pos[0],c.z-clip.pos[2])<14); // the smoke drifts one way (see smokeColumn), and from there nothing else would show
  const inWay=(x,y,z)=>solid(x,y,z,.4)||block(Math.floor(x/tile),Math.floor(z/tile)).trees.some(([tx,tz,s,seed])=>Math.hypot(x-tx,y-4.3*s*(.9+.25*seed),z-tz)<2.2*s);
  for(const turn of [1.57,-1.57,1.1,-1.1,2.1,-2.1,.6,-.6,2.6,-2.6]){
-  let n=0;for(const f of F){const c=replayShot(clip,f,a+turn);for(let i=0;i<10;i++)if(inWay(mix(c.x,c.look[0],i/10),mix(c.y,c.look[1],i/10),mix(c.z,c.look[2],i/10)))n++;}
+  let n=smoky&&Math.sin(a+turn)*.93+Math.cos(a+turn)*.37>.6?4:0;for(const f of F){const c=replayShot(clip,f,a+turn);for(let i=0;i<10;i++)if(inWay(mix(c.x,c.look[0],i/10),mix(c.y,c.look[1],i/10),mix(c.z,c.look[2],i/10)))n++;}
   if(!best||n<best.n)best={n,angle:a+turn};if(!n)break;
  }
  return best.angle;
@@ -1142,7 +1145,7 @@ function renderReplay(dt){
   scale=Math.min(width*.88,height*.97)*.9;
   draw3D();ctx.clearRect(0,0,width,height);drawWorldText();
   const x=wide?width-24:width/2,al=wide?'right':'center',small=width<760?3:0;
-  text('● REPRIS',x,40-small*4,15-small,'#ff5d4f',al,900);text('BÄSTA TRÄFFEN: '+clip.label+' +'+clip.amount,x,64-small*5,17-small,'#ffd24a',al,900);
+  if(alone||wide){text('● REPRIS',x,40-small*4,15-small,'#ff5d4f',al,900);text('BÄSTA TRÄFFEN: '+clip.label+' +'+clip.amount,x,64-small*5,17-small,'#ffd24a',al,900);} // (upright, the panel covers their place)
   if(alone&&performance.now()>skipFrom)text(touchMode?'Tryck för att hoppa över':'Space hoppar över',width/2,height-26,13,'#fff','center',700);
  });}finally{camView=view;}
  if(alone&&performance.now()-endAt>=replayTime)endPanel();
@@ -1191,7 +1194,7 @@ function render(dt=1/60){
   }
   const hotLeft=chiliUntil-elapsed;
   if(hotLeft>0){ // the seconds of chili left, burning down
-   const at=point([bird.x,bird.y-.9,bird.z]),m=at&&camView!==2?at:[width/2,height*.72],wide=96,x=m[0]-wide/2,y=Math.min(height-46,m[1]+14),f=hotLeft/chiliTime;
+   const at=point([bird.x,bird.y-.9,bird.z]),m=at&&camView!==2?at:[width/2,!touchMode?70:width>height?safeEdge.t+58:height*.3],wide=96,x=m[0]-wide/2,y=Math.min(height-46,m[1]+14),f=hotLeft/chiliTime;
    ctx.fillStyle='#0b0e14cc';ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,x-2,y-2,wide+4,12,6);ctx.fill();
    ctx.fillStyle=Math.sin(elapsed*20)>0?'#ff7a1a':'#ffb020';ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,x,y,Math.max(4,wide*f),8,4);ctx.fill();
    chiliSign(x-13,y+4,.7,1);text('CHILI '+Math.ceil(hotLeft),m[0],y+27,13,'#ffb347','center',900);

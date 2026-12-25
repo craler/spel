@@ -36,7 +36,7 @@ function saveScore(name,done){
  try{localStorage.setItem('fagelbajs.scores',JSON.stringify(scores));localStorage.setItem('fagelbajs.name',lastName);}catch{}
  const place=list=>list.findIndex(s=>s.name===entry.name&&s.points===entry.points);
  if(testSite||!named){if(done)setTimeout(()=>done(place(board()),testSite||null));return place(board());}
- fetch(scoreApi,{method:'POST',headers:{apikey:scoreKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:entry.name,points:entry.points,stars:entry.stars})})
+ fetch(scoreApi,{method:'POST',signal:AbortSignal.timeout?.(12000),headers:{apikey:scoreKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:entry.name,points:entry.points,stars:entry.stars})})
   .then(r=>r.ok).catch(()=>false).then(ok=>{sendFailed=!ok;return ok?fetchScores():null;}).then(()=>{if(done)done(place(board()),!sendFailed);});
  return place(board());
 }
@@ -67,9 +67,10 @@ function finish(heading,cause,action,now){
    e.preventDefault();const name=$('name').value,list=$('board'),said=document.createElement('p');
    if(!name.trim()){form.querySelector('label').textContent='Skriv ett namn först:';$('name').focus({preventScroll:true});return;}
    const show=(place,sent)=>{
-    said.textContent=sent===undefined?'Skickar …':sent===false?'Kunde inte skickas, men är sparad här.':sent===null?'Sparad på den här enheten.':'Sparad!'+(place>=0?' Plats '+(place+1)+' på topplistan.':'');
+    said.textContent=sent===undefined?'Skickar …':sent===false?'Kunde inte skickas, men är sparad här.':sent===null?'Sparad på den här enheten.':'Sparad!'+(place>=0&&(testSite||shared)?' Plats '+(place+1)+' på topplistan.':'');
     list.innerHTML=scoreList(place,Math.max(5,place+1));};
-   show(saveScore(name,show));said.id='saved';form.replaceWith(said);$('go').focus({preventScroll:true});
+   show(saveScore(name,show));said.id='saved';said.style.minHeight=form.offsetHeight+'px';form.replaceWith(said); // as tall as the form, so that the button stays put under the finger
+   $('go').focus({preventScroll:true});
   };
  };
  endAt=performance.now();skipFrom=endAt+(timeUp?900:0); // when the time runs out the thumb is still busy with something else
@@ -85,7 +86,8 @@ function endCrash(now){
 function skipEnd(){
  const t=performance.now();
  if(state==='crash'){if(t-(crash.since??t)>=skipAfter)endCrash(true);}
- else if(state==='end'&&endPanel&&t>=skipFrom)endPanel();
+ else if(state==='end'&&endPanel){if(t>=skipFrom)endPanel();}
+ else if(state==='end'&&!settled())holdPanel(600);
 }
 // ---- Killcam recording: a rolling record of the last couple of seconds around the bird. When a hit beats the
 // flight's best, the record from two seconds before it to a second after becomes the clip shown at the end.
@@ -302,13 +304,18 @@ function reset(){
  bird={...restFlight(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();
 }
 // body is HTML built from the game's own strings and numbers.
-// It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), so that whoever
-// is hammering a key or the screen gets to see it.
-let shownAt=0;
+// It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), and not until there
+// has been a short pause in the pressing: whoever is hammering a key or the screen gets to see it, and to put a name on the score.
+let freeAt=0,freeTimer=0;
+const settled=()=>performance.now()>=freeAt;
+function holdPanel(ms){
+ freeAt=Math.max(freeAt,performance.now()+ms);clearTimeout(freeTimer);
+ freeTimer=setTimeout(()=>$('overlay').classList.remove('fresh'),freeAt-performance.now());
+}
 function panel(heading,body,action,more=''){
- const box=document.querySelector('.panel'),all=$('overlay');shownAt=performance.now();box.dataset.kind=state;
+ const box=document.querySelector('.panel'),all=$('overlay');box.dataset.kind=state;freeAt=0;
  $('title').textContent=heading;$('brief').innerHTML=body;$('brief').hidden=false;$('view').hidden=true;$('go').textContent=action;$('more').innerHTML=more;$('more').hidden=!more;
- all.classList.toggle('fresh',state==='end');if(state==='end')setTimeout(()=>all.classList.remove('fresh'),restartAfter);
+ all.classList.toggle('fresh',state==='end');holdPanel(state==='end'?restartAfter:500);
  all.hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});box.scrollTop=0;
 }
 function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus','<p class="cause">Duvan väntar där du lämnade den.</p>','Fortsätt flyga →');}else if(state==='pause')start();}
@@ -316,7 +323,7 @@ function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveS
  reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','ovanifrån','duvans ögon'];
-function view(){if(crash)return;camView=[2,0,1][camView];rig=null;save.put('view',camView);$('camera').textContent='Vy: '+viewNames[camView];}
+function view(){if(state==='crash')return;camView=[2,0,1][camView];rig=null;save.put('view',camView);$('camera').textContent='Vy: '+viewNames[camView];}
 // A point on the bird, in the same body frame the renderer uses (x right, y up, z towards the beak).
 function birdPoint([x,y,z]){
  const b=bird,bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);

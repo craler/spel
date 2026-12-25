@@ -31,7 +31,7 @@ const views={
   return ['Topplista',board().length?scoreList()+sendNote():'<p class="cause">Inga flygningar än.</p>'];},
  feats:()=>['Bedrifter',featList(true)],
  settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
- help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng på en minut startar jakten.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li><li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt och hökar tar en, väggar och träd tar alla.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
+ help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng på en minut startar jakten.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt och hökar tar en, väggar och träd tar alla.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -86,12 +86,15 @@ function keysUsed(){tapped.clear();const lift=[...liftLater];liftLater.clear();l
 const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ'];
 // The crash and the replay are left with a fresh press of the keys that start a flight, or a tap. A key that was already down does not count.
 addEventListener('pointerdown',e=>{if(!e.button)skipEnd();},true);
-const flyKeys=['Space','Enter','NumpadEnter'],settled=()=>performance.now()-shownAt>(state==='end'?restartAfter:500);
+const flyKeys=['Space','Enter','NumpadEnter'];
 onkeydown=e=>{
  if(state!=='play'){
   if(state==='crash'||endPanel){if(flyKeys.includes(e.code)){e.preventDefault();if(!e.repeat)skipEnd();}return;}
+  if(!e.repeat&&state==='end'&&!settled())holdPanel(600); // still hammering
   if((e.repeat||!settled())&&flyKeys.includes(e.code)){e.preventDefault();return;}
   if(previewLooks()){if(e.code==='Escape')closeWardrobe();return;}
+  // Made the list, with no name yet: just start typing, the letters go into the box.
+  if($('save')&&!$('name').value&&$('view').hidden&&settled()&&!e.repeat&&e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){$('name').focus({preventScroll:true});return;}
   if(e.code==='Escape'&&state==='pause')togglePause();
   else if(e.code==='KeyX'&&!e.repeat&&!(e.target instanceof HTMLInputElement))flipPitch();
   // Enter or Space flies again from the wasted screen, the menu and the pause, unless a name is being typed.
@@ -120,8 +123,9 @@ addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
 // The stick: the centre is where the thumb came down, as near as the whole ring fits on the screen. When the thumb slides out past the ring
 // the centre comes along, stickTrail pixels behind: turning back answers within that distance however far it has slid,
-// while a thumb pressed hard to one side can still tremble that much without the turn letting up.
-const stickR=72,stickTrail=12;
+// while a thumb pressed hard to one side can still tremble that much without the turn letting up. (With 12 a thumb that had slid far and came
+// back to where it landed turned hard the other way.)
+const stickR=72,stickTrail=40;
 let stickFinger=null,stickX=0,stickY=0;
 function placeStick(x,y){
  stickX=clamp(x,stickR+4,Math.max(stickR+4,width*.45));stickY=clamp(y,Math.min(height*.35,height-stickR-4),height-stickR-4);
@@ -180,7 +184,7 @@ function pickTip(){
  if(stickInput.x||stickInput.y||Object.keys(opposite).some(k=>keys.has(k)))L.steer=true;
  if(keys.has('ShiftLeft')||keys.has('ShiftRight'))L.dive=true;
  if(hits&&L.hit===undefined)L.hit=elapsed;
- if(elapsed<=bannerUntil+.4||hawk)return ''; // big news first
+ if(elapsed<=bannerUntil+.4||hawk||Math.abs(elapsed-warnedAt)<.5)return ''; // big news first, and the warnings are written in the same place
  // Steering and diving are only mentioned to someone who has flown eight seconds without trying them, once a flight, for seven seconds at most.
  const unknown=what=>!L[what]&&elapsed>=8&&elapsed-(L.told[what]??=elapsed)<7;
  if(L.hit!==undefined&&elapsed-L.hit<5)return points<100?'goal':'';
