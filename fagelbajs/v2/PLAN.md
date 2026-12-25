@@ -25,28 +25,29 @@ Kvar: Jonas och sonen provflyger, sedan trimmas värdena i tabellen `FLIGHT` i `
 Allt nedan ställs in efter flygningen, så den måste kännas rätt först.
 När den godkänns tas den gamla flygningen bort. Höken och näten träffar oftare i den nya flygningen och behöver ställas om.
 
-## Steg 2. Se och styra flygningen
+## Steg 2. Se och styra flygningen (finns på test)
 
-1. Ny kamera med horisont, valbar bredvid dagens (`underlag/kamera.js`). Dagens blir kvar tills Jonas väljer.
-2. Mobil: DYK och BAJSA ska gå att hålla med en tumme, och spaken hamnar där tummen landar. Känsligheten höjs inte.
-3. Mobil liggande: fjädrar och bajsmätare flyttas från mitten, där siktet är.
-4. Prestandamätare på testsidan: en knapp som flyger en fast runda och skriver ut siffror. Jonas kör den på iPhone och Chromebook. Den behövs innan något görs åt grafiknivåerna.
+1. Ny kamera med horisont, valbar bredvid dagens (knappen "Kamera" eller V på testsidan). Dagens blir kvar tills Jonas väljer.
+2. Mobil: DYK och BAJSA går att hålla med en tumme (tryck mitt emellan), och spaken hamnar där tummen landar.
+3. Mobil liggande: fjädrar och bajsmätare är flyttade från mitten, där siktet är.
+4. Slutskärmen: kraschen går att hoppa över, bästa träffen spelas upp på hela skärmen, sedan poängen, vad som är närmast att låsa upp och en knapp som alltid syns.
+5. Prestandamätare på testsidan: Inställningar → Prestanda → Mät. Jonas kör den på iPhone och Chromebook.
 
 ## Steg 3. Viljan att spela vidare
 
 1. En snedträff kostar en fjäder. Fjädrar ska gå att få tillbaka, annars förstör en tidig skråma resten av flygningen.
 2. Stjärnor skilda från poäng, och sprej från hög höjd ger inte kombo. Försiktiga barn som flyger högt ska lockas ner, inte straffas.
-3. Slutskärm: poängen först, sedan uppdragen, vad som är närmast att låsa upp och en knapp som alltid syns. Kraschen går att hoppa över.
-4. Tre uppdrag i taget och en duvnivå (`underlag/uppdrag.js`).
-5. Tips efter vad man har gjort, inte efter klockan. En nybörjare hinner ofta dö innan dyktipset visas.
-6. Prova: ett bo att flyga hem till, så att en flygning kan sluta med vinst.
+3. Tre uppdrag i taget och en duvnivå (`underlag/uppdrag.js`). De ska också synas på slutskärmen.
+4. Prova: ett bo att flyga hem till, så att en flygning kan sluta med vinst.
 
-## Steg 4. Det man ser hela tiden
+## Steg 4. Det man ser hela tiden (pågår, flyttat före steg 3)
 
-1. Ljus och dis. Bilden är urblekt i dag. Kostar nästan ingen fart.
+1. Ljus och dis: klart, finns på test. Hela staden syns, solen ger riktiga skuggor på alla nivåer och trånga gator blir mörkare.
 2. Bajset: blöta fläckar och en sammanhängande stråle i stället för pappersstjärnor och benknotor.
-3. Duvan: riktiga vingar med svarta band.
-4. Fart för svaga datorer: Snabbast skickar i dag mer data till grafikkortet än Snygg gör. Rätt nivå från första sekunden.
+3. Duvan: en grå stadsduva med riktiga vingar, svarta band och skimrande hals.
+4. Staden: riktiga träd, tak med saker på, lugnare och rikare fasader.
+5. Folk och trafik: tydligare figurer, rundare bilar med riktiga rutor.
+6. Fart för svaga datorer: rätt nivå från första sekunden. Ställs in efter siffrorna från prestandamätaren.
 
 ## Steg 5. Lansering
 
@@ -57,7 +58,7 @@ När den godkänns tas den gamla flygningen bort. Höken och näten träffar oft
 
 ## Väntar
 
-Ultra-nivå för bra datorer, finare fasader, tak och träd, veckans topplista, dagens uppdrag, stadsdelar, repris i helskärm.
+Ultra-nivå för bra datorer, veckans topplista, dagens uppdrag, stadsdelar.
 
 ## Tas bort
 
