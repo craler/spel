@@ -513,7 +513,7 @@ function pickLook(slot,id){
  if(!id||unlocked(l)){worn[slot]=id||null;saveWorn();} // earned: it is worn from now on; locked: only tried on here
  if(id&&W.fresh.delete(id))saveNews();
  showPicks();drawWardrobeUI(true);showPicked();if(slot==='poop')splatWardrobe(id||'none');
- if(id&&unlocked(l))tone(190,60,.09,'triangle',.1,.2); // the stamp comes down
+ if(id&&unlocked(l)&&state!=='pause')tone(190,60,.09,'triangle',.1,.2); // the stamp comes down
 }
 // ---- The wardrobe as the city's lost property office: a shelf for each part of the body, and a form for what is on the bird.
 const shelfSign={head:'huvud',eyes:'ogon',neck:'hals',back:'rygg',poop:'duva'};
@@ -561,9 +561,9 @@ function drawWardrobeUI(stamp){
 }
 // ---- The pigeon has been here too. The splats are those of the menus (splatSign in signs.js), but in the colour of what the bird is loaded with.
 function splatOf(kind,n,drip,x,y,d,how){
- let i=0;const c=kind!=='none'&&gooKinds[kind],svg=splatSign(n,drip,'class="'+how+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;--d:calc('+Math.round(d)+'*var(--u))"');if(!c)return svg;
- const at=svg.indexOf('#fbfaf3'),ink=svg.slice(at).replaceAll('#fbfaf3',c[0]).replaceAll('#c9c8b6',c[3]).replace(/fill="#(8f8a5e|6f7352|a39a6a)"/,'fill="'+c[1]+'"');
- return svg.slice(0,at)+(kind==='regnbage'?ink.replace(/<path d="M0 0L/g,()=>'<path stroke="'+c[i++%c.length]+'" d="M0 0L'):ink);
+ const c=kind!=='none'&&gooKinds[kind],svg=splatSign(n,drip,'class="'+how+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;--d:calc('+Math.round(d)+'*var(--u))"');if(!c)return svg;
+ let coat=0,finger=0; // (a splat is drawn three times: its shadow, its shaded side and its top, and then what was darker in it. In the rainbow every finger has its own colour.)
+ return svg.replace(/ color="#\w+"| fill="#\w+"|<g transform="rotate\([^)]*\)"/g,q=>q[1]==='c'?(++coat===1?q:' color="'+c[coat===2?3:0]+'"'):q[1]==='f'?' fill="'+c[1]+'"':coat===3&&kind==='regnbage'?q+' color="'+c[finger++%c.length]+'"':q);
 }
 // One more on the sign that says what this is, x and y in hundredths of it. Only the last few stay.
 let splatted=0;
@@ -571,7 +571,7 @@ function splatWardrobe(kind,x,y){
  if(typeof splatSign!=='function')return;
  const k=$('w-kladd'),old=k.querySelectorAll('.ny');if(old.length>7)old[0].remove();
  const r=i=>hash(++splatted,i,9);k.insertAdjacentHTML('beforeend',splatOf(kind,40+splatted,20+40*r(1),x??(ui.form==='pc'?88:74)+9*r(2)+(ui.form==='pc'?0:12*r(5)),y??18+44*r(3),50+34*r(4),'ny')); // (beside the letters, unless somebody aims)
- try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat'+(1+splatted%4),.5);}catch{}
+ if(state!=='pause')try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat'+(1+splatted%4),.5);}catch{} // (the city keeps quiet in a pause)
 }
 // How dirty that sign is when one comes in: more for every few things that have been fetched, and never on a letter.
 function dirtySign(){
