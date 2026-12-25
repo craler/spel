@@ -9,7 +9,7 @@
 // open 0..1, h.grab claws closed 0..1. h.sx, sy, sz: where its shadow is cast from. That is not where it is while it stoops: the shadow slides in under you.
 const gripTime=.5,hawkFeet=[0,-.62,.5]; // seconds it holds on (the game's); where its feet are with the legs out: to the right of, above and ahead of its middle
 function updateHawk(dt){
- if(wanted<3){hawk=null;return;}
+ if(wanted<3&&!(hawk&&hawk.mode==='grip')){if(hawk){hawk=null;bird.grip=0;for(const f of plume)f.held=null;}return;} // (what it has in its claws it lets go of first)
  const L=sky.dir,b=bird,fierce=wanted>=4;
  if(!hawk){
   hawk={x:b.x+L[0]*120,y:b.y+80,z:b.z+L[2]*120,vx:0,vy:0,vz:1,mode:'circle',t:fierce?5:7,orbit:0,flap:0,miss:99,tuck:0,dread:0,beat:0,size:2.3,bank:0,yaw:0,
@@ -88,8 +88,8 @@ function lastChance(h,b,dt,T){
  const turn=(b.askTurn||0)-h.s0,rise=(b.askUp||0)-h.u0,quick=1-Math.exp(-dt*34);
  if(Math.abs(turn)>.6&&!h.jx)h.jx=Math.sign(turn)*.01;
  if(Math.abs(rise)>.6&&!h.jy)h.jy=Math.sign(rise)*.01;
- if(h.jx){h.jx+=(Math.sign(h.jx)*15-h.jx)*quick;const x=b.x+Math.cos(b.angle)*h.jx*dt,z=b.z-Math.sin(b.angle)*h.jx*dt;if(!solid(x,b.y,z,.7)){b.x=x;b.z=z;}b.vb+=h.jx*.055;}
- if(h.jy){h.jy+=(Math.sign(h.jy)*12-h.jy)*quick;if(h.jy>0||b.y-groundUnder(b,3)>4.5)b.y+=h.jy*dt;b.vp+=h.jy*.03;}
+ if(h.jx){h.jx+=(Math.sign(h.jx)*15-h.jx)*quick;const x=b.x+Math.cos(b.angle)*h.jx*dt,z=b.z-Math.sin(b.angle)*h.jx*dt;if(!solid(x,b.y,z,.7)){b.x=x;b.z=z;}if(!oldFlight)b.vb+=h.jx*.055;}
+ if(h.jy){h.jy+=(Math.sign(h.jy)*12-h.jy)*quick;if(h.jy>0||b.y-groundUnder(b,3)>4.5)b.y+=h.jy*dt;if(!oldFlight)b.vp+=h.jy*.03;}
 }
 // It hits. n: which way it was going, seen from the bird.
 function strike(h,b,n){
@@ -134,7 +134,7 @@ function mauled(b,dt){
   const room=b.y-groundUnder(b,5)-3.3,press=Math.sin(Math.PI*Math.min(1,(1-g)*1.05))**.7;
   b.y-=Math.min(8,Math.max(0,room)*1.8)*press*dt;b.speed+=(Math.max(9.5,b.speed*.55)-b.speed)*(1-Math.exp(-dt*3.2));
  }
- const roll=g*Math.min(1,(1-g)*5+.45);b.vb+=b.rolled*(1.05*roll)+w*(.42*Math.sin(t*23)+.2*Math.sin(t*37));b.vp+=-.34*roll+w*.2*Math.sin(t*19+1);
+ const roll=g*Math.min(1,(1-g)*5+.45);if(!oldFlight){b.vb+=b.rolled*(1.05*roll)+w*(.42*Math.sin(t*23)+.2*Math.sin(t*37));b.vp+=-.34*roll+w*.2*Math.sin(t*19+1);} // (the old flight adds these up)
  b.effort=Math.max(b.effort,Math.min(1,w*1.6));b.fold=Math.min(b.fold,1-w);b.stumble=w*stumbleTime; // (b.stumble is what the pigeon's own look goes by)
 }
 // ---- The last feather: it does not let go. It presses the bird down, gets the weight up with heavy strokes and is off over the roofs with it.
@@ -145,7 +145,8 @@ function haul(c,dt){
  c.velocity[1]+=(up-c.velocity[1])*ease(4.5);c.velocity[0]=s*v;c.velocity[2]=z*v;
  const beat=1+.35*Math.sin(h.flap+.6);
  b.x+=s*v*t;b.z+=z*v*t;b.y+=c.velocity[1]*beat*t;b.angle+=q.turn*t;
- clutch(h,b);h.strike=h.grab=1;moveHawk(h,t*(q.t<.42?1:.72));wingSound(h);h.sx=h.x;h.sy=h.y;h.sz=h.z;h.dread=0;h.yaw=b.angle;
+ h.lean+=(b.rolled*.85-h.lean)*ease(3);clutch(h,b);h.strike=h.grab=1;moveHawk(h,t*(q.t<.42?1:.72)); // (leaning, and turning the way that shows the bird in its claws)
+ wingSound(h);h.sx=h.x;h.sy=h.y;h.sz=h.z;h.dread=0;h.yaw=b.angle;
  // limp: it hangs from its back and swings after every stroke
  const bank=(b.vb??b.bank)*1.02,fp=flightPitch(),k=ease(5);c.roll+=(-bank+.28*Math.sin(h.flap*.5)+.16*Math.sin(q.t*2.3)-c.roll)*k;c.pitch+=(-fp-.2+.2*Math.sin(h.flap-1.1)-c.pitch)*k;
  if((q.next-=t)<=0){q.next=.05+.13*Math.random()*(1+q.t*.5);const f=fling(Math.random()<.6?0:Math.random()<.85?1:2,1.8,noWay,0,.12);f.life+=1;}
