@@ -451,7 +451,8 @@ function simulate(dt){
   if(tankTime>=0&&tankTime<=end&&prev<=tankTime&&p.age>=tankTime){
    const [x,,z]=at(p,tankTime),tank=tanks.find(t=>t.hp>0&&tankContact(t,x,2.3,z,extra));
    if(tank){ // armour shrugs off a few drops; it takes a proper soaking
-    tank.hp--;soil(tank,tank.splats,x,z,p,1.2,2.6);splashAt(x,2.4,z,3,p);splat(x,2.4,z);
+    const up=Math.hypot(x-tank.x,z-tank.z)<1.25; // on the turret, which turns on its own
+    tank.hp--;soil(up?{x:tank.x,z:tank.z,yaw:tank.turret}:tank,tank.splats,x,z,p,up?.8:1.2,up?1:2.6);tank.splats.at(-1).up=up;splashAt(x,2.4,z,3,p);splat(x,2.4,z);
     if(tank.hp<=0){tank.dead=0;run.tanks++;crunch();shake=Math.max(shake,.6);award(150,'STRIDSVAGN UTSLAGEN',p,0,[tank.x,4,tank.z]);bubble(tank.x,3.6,tank.z,'VI SER INGET!');}
     else if(tank.hp%4===0)award(5,'PANSARTRÄFF',p,0,[tank.x,3.6,tank.z]);
     return false;

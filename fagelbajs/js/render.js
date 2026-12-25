@@ -720,7 +720,7 @@ function buildMoving(){
   }
   if(alive&&t.exhaust>.05)for(let i=0;i<3;i++){const f=(elapsed*1.4+i/3)%1,q=(.25+.5*f)*t.exhaust; // diesel smoke from the back deck
    M.ball.add(t.x-Math.sin(t.yaw)*3.1+.4*Math.sin(i*2),1.6+f*2.4,t.z-Math.cos(t.yaw)*3.1,0,q,q,q,charred);}
-  for(let i=Math.max(0,t.splats.length-4);i<t.splats.length;i++){const h=t.splats[i];coat(M.tank,1.1,1.7,h.x,h.z,h.dir,h.n,h.t,h.hot);}
+  for(let i=Math.max(0,t.splats.length-4);i<t.splats.length;i++){const h=t.splats[i];coat(h.up?M.turret:M.tank,1.1,h.up?2.3:1.7,h.x,h.z,h.dir,h.n,h.t,h.hot);}
   if(!alive)smokeColumn(t.x,2.3,t.z,t.dead,t.id,2.2);
  }
  for(let i=Math.floor(bird.x/tile)-2;i<=Math.floor(bird.x/tile)+2;i++)for(let j=Math.floor(bird.z/tile)-2;j<=Math.floor(bird.z/tile)+2;j++){
