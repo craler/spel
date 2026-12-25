@@ -110,7 +110,7 @@ function meterFrame(now){ // stands in for frame() in main.js while it measures
   if(at>=lap.to){
    p.done.push(sumUp(r,p.gaps,p.js));if(r.undo)r.undo();turn();return;
   }
-  const dt=Math.min(.05,since/1000),L=p.lap[Math.floor((at-lap.from)*60)];keys.clear();
+  const dt=stepTime(since/1000),L=p.lap[Math.floor((at-lap.from)*60)];keys.clear();
   if(held(lap.dive))keys.add('ShiftLeft');else if(Math.abs(L[5])>.15)keys.add(L[5]>0?'ArrowDown':'ArrowUp');
   if(L[7])keys.add(L[7]>0?'ArrowRight':'ArrowLeft');if(lap.spray.some(held))keys.add('Space');
   slowmo=0;p.now=at-dt;asked=true;const a=performance.now();p.frame(now);const js=performance.now()-a;

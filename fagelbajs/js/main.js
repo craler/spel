@@ -254,15 +254,21 @@ function keepPace(real,now){
  if(now-lastTune>2500&&frameTime>1/38&&density>floor){pace.resTrial={before:frameTime,from:density};density=Math.max(floor,density-.25);lastTune=now;quickFor=0;fit();}
  else if(quickFor>8&&density<top){density=Math.min(top,density+.25);lastTune=now;quickFor=0;fit();}
 }
+// How much time a picture stands for. A phone that saves power shows some twenty pictures a second and drops one now and then: the flight has to keep
+// real time through that, or it stutters. Only after a real stop (the tab was away) does it go on from where it was.
+const stepTime=since=>since>.25?.05:Math.min(.1,Math.max(0,since));
 function frame(now){
  requestAnimationFrame(frame);
  if(state!=='play')letGo();
- const since=(now-prev)/1000,real=Math.min(.05,since),dt=real*(slowmo>0?.35:1);prev=now;slowmo=Math.max(0,slowmo-real);
+ const since=(now-prev)/1000,real=stepTime(since),dt=real*(slowmo>0?.35:1);prev=now;slowmo=Math.max(0,slowmo-real);
  // While paused the picture stands still, so it is drawn once and then left alone.
  if(state==='pause'&&pausedDrawn&&!previewLooks())return;
  if(state==='pause')pausedDrawn=true;
- if(state==='play')keepPace(Math.min(.25,since),now); // the true time between frames: the game itself never steps more than a twentieth of a second
- if(state==='play'){halfStep=true;simulate(dt/2);halfStep=false;if(state==='play')simulate(dt/2);if(state==='play')record();} // people and traffic move once per frame, on the second step
+ if(state==='play')keepPace(Math.min(.25,since),now); // the true time between frames
+ if(state==='play'){ // two steps a picture, more when it stands for a long time. People and traffic move once, on the last one
+  const n=Math.max(2,Math.ceil(dt/.026));for(let k=1;k<=n&&state==='play';k++){halfStep=k<n;simulate(dt/n);}
+  halfStep=false;if(state==='play')record();
+ }
  else if(state==='crash'||state==='end'&&crash&&!killClip&&!previewLooks())advanceCrash(dt);
  else if(state==='menu'||previewLooks())wingPhase+=dt*3;
  clothDt=state==='play'||state==='crash'?dt:real;
