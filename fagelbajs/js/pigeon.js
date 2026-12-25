@@ -21,7 +21,7 @@ function movePigeon(b,dt){
 // The same in the menu and in the wardrobe, where nobody steers and the bird only hangs in the air: long glides, and now and then a few beats.
 function idlePigeon(dt){
  const b=previewLooks()?stageBird:bird;b.air+=dt;b.calm+=b.beating?0:dt;
- const n=Math.floor(wingPhase/tau),go=!b.beating&&b.calm>2+1.6*hash(n,3,19);if(go)b.left=3+Math.floor(3*hash(n,5,19));
+ const n=Math.floor(wingPhase/tau),go=!b.beating&&b.calm>1.5+1.7*hash(n,3,19);if(go)b.left=3+Math.floor(3*hash(n,5,19));
  beatOn(b,dt,go,.42,false);
 }
 // The beat itself. From the glide it begins with a quick lift, and it ends only at the top of a stroke: from there the wings come down to where they glide, and settle.
@@ -88,15 +88,15 @@ function wingMoves(b){
   // Rolling, the outer wing pushes harder and is more open, and the inner one is drawn in. In a struggle they do not even keep time with each other.
   const inner=Math.max(0,roll*side),outer=Math.max(0,-roll*side),own=.03*(unlike(n,3+k)*2-1)+wild*.35*(unlike(n,9+k)*2-1),pp=p+wild*.16*side*(unlike(n,13)-.5);
   // Folded away: steering in a dive opens one of them a little, and now and then one twitches by itself; in a net both jerk against it.
-  const jerk=pin*tug(t*3.7+.45*k,k),twitch=clamp(.5*inner+1.3*Math.max(0,drift(t*2.2,5+k)-.5),0,1)*(1-pin),shut=Math.max(b.tuck*(1-.17*twitch),pin*(.97-.36*jerk)),open=1-shut;
+  const jerk=pin*tug(t*3.7+.45*k,k),twitch=clamp(.5*inner+1.3*Math.max(0,drift(t*2.2,5+k)-.5),0,1)*(1-pin),shut=Math.max(b.tuck*(1-.17*twitch),pin*(.97-.42*jerk)),open=1-shut;
   const A=mix(.62,1.24,clamp((b.depth-.45)/.5,0,1))*(1+own+.2*outer-.15*inner)*open,C=swing(pp,0),S=Math.sin(Math.PI*pp),dn=Math.max(0,S),up=Math.max(0,-S);
   // Gliding: a little above level, a V on a gentle way down, trimmed all the time; the load bends the wing up from the wrist and out.
-  const trim=calm*open*(.030*drift(t*2.3,3+k)+.016*drift(t*5.1,7+k)),glide=.12+.36*vee+trim+calm*.014*drift(t*1.7,1),load=strain*open*(1-.5*wild);
+  const trim=calm*open*(.040*drift(t*2.3,3+k)+.020*drift(t*5.1,7+k)),glide=.12+.36*vee+trim+calm*.014*drift(t*1.7,1),load=strain*open*(1-.5*wild);
   const mid=.10+.05*slow,arm=mix(glide,mid+A*C,flap),hand=mix(glide-.05+.05*vee+trim*.6,mid-.03+A*1.04*swing(pp,.13),flap),tip=mix(glide-.03+.10*vee+trim*1.5,mid+A*1.06*swing(pp,.27),flap);
   // The joints: on the way up the elbow bends first, then the wrist, and the hand is flicked out again just before the top. In a glide speed draws them in, and into a dive the hand closes before the arm.
   const e0=flap*mix(.26,.56,slow)*hump(pp,.86,1.92,.92),w0=flap*mix(.36,.84,slow)*hump(pp,.94,2.02,1.16),arms=ease01((shut-.22)/.78),hands=ease01(shut/.62),turnIn=.10*Math.max(0,lean*side);
   const elbow=1-(1-arms)*(1-.44*swept)*(1-e0)*(1-turnIn-.16*inner)*.95,wrist=1-(1-hands)*(1-.64*swept*(1-.5*flap))*(1-w0)*(1-turnIn-.30*inner)*(.96-.05*calm*(1+drift(t*1.3,11+k)));
-  const a=arm*open+.05*load+.16*clap+.45*jerk,h=clamp(hand*open+.11*load+.20*clap+.3*jerk,a-1.1,a+.75);
+  const a=arm*open+.05*load+.16*clap+.5*jerk,h=clamp(hand*open+.11*load+.20*clap+.3*jerk,a-1.1,a+.75);
   W[0]=elbow+quick*shut*.02*Math.sin(t*71+k*2);W[1]=wrist;W[2]=a;W[3]=h;W[4]=clamp(tip*open+.19*load+.22*clap+.2*jerk,h-1.1,h+.75);
   W[5]=(flap*(-mix(.12,.34,slow)*C+.05*slow)+.30*br+.05*clamp(strain/3,0,1))*open;
   W[6]=(flap*A*(.16*dn-.06*up)+.10*inner-.12*outer-.10*br)*open;W[7]=(flap*A*(.62*dn*(1-.5*br)-mix(.35,.85,slow)*up)+.16*inner-.2*outer-trim*2)*open;
