@@ -126,12 +126,12 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  if(slot==1||slot==3&&(w>>15&1)==1||slot==4&&low>1||slot==5&&low>0){c=skin;kind=1.;}
  else if(slot==4||slot==5||(slot==8||slot==12)&&low<3)c=LEGS[w>>6&15];
  else if(slot==6){int k=(w*7>>4)&7;c=k<3?vec3(.55,.54,.5):k<5?vec3(.016):k<6?vec3(.12,.06,.03):k<7?vec3(.3,.04,.03):vec3(.05,.08,.16);kind=4.;}
- else if(slot==7){if(head==3||head==4||head==7)c=EXTRA[w>>18&7];else if(head==6){c=skin;kind=1.;}else if(head!=5){c=HAIR[w>>3&7];kind=3.;}}
+ else if(slot==7){if(head==4||(head==3||head==7)&&p.y>1.69)c=EXTRA[w>>18&7];else if(head==6){c=skin;kind=1.;}else if(head!=5){c=HAIR[w>>3&7];kind=3.;}}
  else if(slot==9){c=EXTRA[w>>18&7];kind=fin>6?4.:2.;}
  else if(slot==10){c=HAIR[w>>3&7];kind=3.;}
  what=vec3(float(slot),kind,aCol.r);
  if(slot==7){vec3 m=vec3(0.,1.69,-.012); // the dome on the head, fitted: a cap sits close, a woolly hat is high, a hood is wide, and a bald head has none
-  p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,p.y>1.7?1.05:.62,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
+  p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,1.03,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
  float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),A=iAnim.y*mix(.58,.85,run),side=part==3?-1.:1.;
  if(part==0)p.x*=1.-slim*(.13*smoothstep(1.25,1.42,p.y)+.09*(1.-smoothstep(0.,.1,abs(p.y-1.14)))-.04*(1.-smoothstep(0.,.12,abs(p.y-.9))));
  else if(part==3||part==4)p.x-=side*slim*.024;
@@ -149,7 +149,7 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
    if(part==4&&shut==1&&u<.05&&run<.5){a=-.42;e=-1.85;}
    a-=2.7*u;e*=1.-.75*u;if(u>.05&&u<.3)e-=.55; // (a little up: both hands on the pram)
    p.y-=1.14;p=rotX(p,e*bend);n=rotX(n,e*bend);p.y-=.28;p.x-=side*.2;p=rotX(p,a);n=rotX(n,a);
-   float z=side*(.05+.32*u*step(.3,u)),cz=cos(z),sz=sin(z);p.xy=vec2(p.x*cz-p.y*sz,p.x*sz+p.y*cz);n.xy=vec2(n.x*cz-n.y*sz,n.x*sz+n.y*cz);p.x+=side*.2;p.y+=1.42;
+   float z=side*mix(.05,-.3,u*step(.3,u)),cz=cos(z),sz=sin(z);p.xy=vec2(p.x*cz-p.y*sz,p.x*sz+p.y*cz);n.xy=vec2(n.x*cz-n.y*sz,n.x*sz+n.y*cz);p.x+=side*.2;p.y+=1.42;
   }
   if(part==5){ // the head looks where it goes, up when the arms are up, and about a little when its owner stands still
    float a=-.5*up,y=(1.-step(.01,A))*.6*sin(iAnim.x*.06+float(w&63)),cy=cos(y),sy=sin(y);
@@ -315,7 +315,7 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
    c=mix(c,vec3(.02,.05,.3),plate*slab(vL.x,.225,.3,fw.x));c*=1.-plate*.85*slab(h,.45,.51,fw.y)*band(vL.x*13.,.55,fw.x*13.)*step(vL.x,.2);
    seam=slab(q.x,.6+.1*(q.z-1.5),.608+.1*(q.z-1.5)+line,line)*step(q.z,1.94)*step(.72,h);
 #endif
-   float eye=1.-smoothstep(.028,.034+fw.y,abs(length(vec2(abs(q.x-.655)-.1,(h-.668-.048*k)))-.0)),day=slab(h,.6+.045*k,.62+.05*k,fw.y);
+   float eye=1.-smoothstep(.028,.034+fw.y,abs(length(vec2(abs(q.x-.655)-.1,(h-.668-.048*k))))),day=slab(h,.6+.045*k,.62+.05*k,fw.y);
    c=mix(c,mix(vec3(.05,.052,.055),vec3(.4),eye),lamp);em=vec3(1.,.95,.86)*lamp*on*(day*(.7+.5*dusk)+eye*2.2*dusk+.22*dusk);rough=mix(rough,.08,lamp);
    if((is&4)>0)em=mix(em,vec3(2.4,.8,.05),lamp*step(.74,q.x));
   }else if(q.z<-1.5){
@@ -349,7 +349,7 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
   c=mix(vec3(.018,.018,.019)*(1.+.8*smoothstep(.86,.98,r)),mix(vec3(.01),vec3(.42,.43,.45),spoke),in1);metal=in1*spoke*.8;rough=mix(.75,.32,in1);open*=.7;
  }else if(slot<5.5){metal=1.;rough=.3;}
  else if(slot<6.5)rough=.6;
- else if(slot<7.5){float text=slab(q.y,q.y,9.,1.)*band(vL.x*11.,.55,fw.x*11.)*slab(q.x,-1.,.15,fw.x)*step(abs(g.z),2.)*step(.5,abs(g.z));c=mix(c,vec3(.02),text);em=vec3(.9,.55,.04)*(1.-text)*(.12+1.1*dusk*on);rough=.4;}
+ else if(slot<7.5){float text=band(vL.x*11.,.55,fw.x*11.)*slab(q.x,-1.,.15,fw.x)*step(.5,abs(g.z));c=mix(c,vec3(.02),text);em=vec3(.9,.55,.04)*(1.-text)*(.12+1.1*dusk*on);rough=.4;}
  else if(slot<8.5){ // the roof: of glass or black on some, with a black strip along each side
   float in1=slab(abs(st.x),-1.,.76,fs.x)*slab(st.y,.1,.95,fs.y);if((is&16)>0)c=vec3(.012);
   if((is&8)>0){glass1=in1;c=mix(c,vec3(.01,.012,.013),in1);rough=mix(rough,.05,in1);flake*=1.-in1;}
@@ -427,8 +427,8 @@ vec3 person(vec3 c,vec3 n,vec3 v,float open){
  }else if(kind>2.5&&kind<3.5){float k=noiseAt(vec2(atan(q.x,q.z+.012)*9.,q.y*7.));c*=.6+.8*mix(.5,k,near);spec=.12;shine=14.;}
  else if(kind>3.5){spec=.12;shine=30.;c*=mix(1.,.35,(1.-smoothstep(.012,.02,q.y))*step(slot,6.5));}
  if(slot<1.5&&q.y>1.54){ // a face: brows, eyes, the shade under the nose and a mouth
-  float f=smoothstep(.045,.06,q.z)*near,e=length(vec2(x-.031,(q.y-1.669)*1.9));
-  c=mix(c,vec3(.5,.48,.46),f*(1.-smoothstep(.012,.014+px,e)));c=mix(c,vec3(.015,.012,.01),f*(1.-smoothstep(.006,.008+px,e)));
+  float f=smoothstep(.045,.06,q.z)*near,e=length(vec2(x-.031,(q.y-1.669)*2.3));
+  c=mix(c,mix(c,vec3(.42,.4,.39),.7),f*(1.-smoothstep(.0105,.013+px,e)));c=mix(c,vec3(.012,.01,.009),f*max(1.-smoothstep(.0062,.0085+px,length(vec2(x-.031,q.y-1.6695)*vec2(1.,1.25))),slab(q.y,1.6725,1.6755,px)*slab(x,.0185,.0435,px)));
   c*=1.-.6*f*slab(q.y,1.688,1.694,px)*slab(x,.016,.047,px);c*=1.-.35*f*slab(q.y,1.622,1.63,px)*slab(x,-1.,.016,px);
   c=mix(c,c*vec3(.95,.42,.4),f*slab(q.y,1.593,1.605,px)*slab(x,-1.,.022-abs(q.y-1.599)*1.2,px));c*=1.+vec3(.12,-.06,-.08)*f*(1.-smoothstep(.01,.03,length(vec2(x-.045,q.y-1.632))));
  }
@@ -591,6 +591,6 @@ void main(){
 const PATCH_FS=`#version 300 es
 precision mediump float;
 in vec2 vP;in vec4 vC;out vec4 o;
-void main(){vec2 q=vP*vP;
- o=vec4(vC.rgb,vC.a<0.?-vC.a*smoothstep(1.,.72,sqrt(sqrt(dot(q,q)))):vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
-// (less than nothing of it is the dark right under a car or a shoe: black, so that it darkens what lies there already, in sun or shade, and with square corners)
+void main(){vec2 q=vP*vP;float r=length(vP);
+ o=vec4(vC.rgb,vC.a<-.7?-vC.a*smoothstep(1.,.72,sqrt(length(q))):vC.a<0.?-vC.a*smoothstep(1.,.1,r):vC.a*clamp((1.-r)*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+// (less than nothing of it is the dark right under things: black, so that it darkens what lies there already, in sun or shade. Under a car it has square corners.)
