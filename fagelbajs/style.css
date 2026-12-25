@@ -119,15 +119,49 @@ body.menu .hud,body.menu #tip{opacity:0}
 .pads i{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 5px;border:2px solid #fff8;border-radius:50%;color:#fff;font-style:normal;font-size:11px}.pads .pad{background:radial-gradient(circle,#fffc 32%,transparent 34%)}
 
 /* ---- Touch ---- */
-#touch{position:fixed;inset:0;pointer-events:none}#touch[hidden]{display:none}
-#stick{position:absolute;left:22px;bottom:26px;width:144px;height:144px;border:2px solid #fff6;border-radius:50%;background:#14181f99;pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:42px;top:42px;width:60px;height:60px;border-radius:50%;background:#fffc}
-#touch button{position:absolute;right:22px;width:96px;height:96px;border:2px solid #fff8;border-radius:50%;background:#14181f99;font-weight:900;pointer-events:auto;touch-action:none}
-#t-fire{bottom:26px}#t-dive{right:96px;bottom:134px;width:78px;height:78px}
-#touch button.held{background:#ffd24acc;color:var(--ink)}
-body.touch .tools{top:76px;right:14px;bottom:auto}body.touch .tools button{padding:5px 8px;font-size:12px}
-body.touch #status{left:50%;bottom:14px;transform:translateX(-50%)}body.touch #feathers{justify-content:center}
-body.touch #tip{bottom:84px}body.touch .keys{display:none}
+/* The distances to the edges of the screen, clear of the notch and the home bar. #touch carries them as padding so that main.js can read them (safeEdge). */
+body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-right));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--l:max(16px,env(safe-area-inset-left))}
+#touch{position:fixed;inset:0;padding:var(--t) var(--r) var(--b) var(--l);pointer-events:none;-webkit-touch-callout:none}#touch[hidden]{display:none}
+#steer-zone,#thumb-zone{position:absolute;bottom:0;pointer-events:auto;touch-action:none}
+#steer-zone{left:0;width:45%;height:65%}
+#thumb-zone{right:0;width:min(54%,calc(var(--r) + 196px));height:calc(var(--b) + 194px)}
+#stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px;border:2px solid #fff6;border-radius:50%;background:#14181f80;opacity:.6}#stick.on{opacity:1}
+#knob{position:absolute;left:40px;top:40px;width:60px;height:60px;border-radius:50%;background:#fffc}
+/* The two circles just touch. A thumb on the seam holds both, see thumbHolds in main.js. */
+#thumb-zone b{position:absolute;display:grid;place-items:center;border:2px solid #fff8;border-radius:50%;background:#14181f80;font-size:15px;font-weight:900}
+#t-fire{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 6px);width:104px;height:104px}
+#t-dive{right:calc(var(--r) + 86px);bottom:calc(var(--b) + 84px);width:84px;height:84px}
+#thumb-zone b.held{border-color:#fff;background:#ffd24acc;color:var(--ink)}
+/* Numbers at the top, words at the bottom between the thumbs. Measured: on a phone on its side the bird and the ring keep between 19 and 83 % of the height.
+   Left: points, feathers and tank, the bonus chip, events (drawn in hudOf). Right: view and pause, then the score feed (drawn in touchFeed). */
+body.touch .hud b{font-size:32px}body.touch .hud small{font-size:10px;letter-spacing:.1em}
+body.touch #score{left:var(--l);top:var(--t)}
+body.touch #chip{position:absolute;left:0;top:84px;margin:0;padding:2px 8px;font-size:11px;letter-spacing:.06em;white-space:nowrap}
+body.touch #top{top:var(--t);width:min(33vw,320px)}body.touch #stars{font-size:17px}
+body.touch #top #meter-label{font-size:12px;opacity:1}
+body.touch #clock{top:var(--t);right:calc(var(--r) + 102px)}
+body.touch #status{left:var(--l);top:calc(var(--t) + 50px);bottom:auto;display:flex;align-items:center;gap:10px}
+body.touch #status>small{display:none}body.touch #feathers{gap:3px;margin:0}body.touch #feathers svg{width:15px;height:28px}
+body.touch #reserve{display:block;font-size:10px;letter-spacing:.1em;line-height:1.2}body.touch #tank{width:92px;height:10px;margin-top:2px}
+body.touch .tools{top:var(--t);right:var(--r);bottom:auto;gap:6px;padding:0;background:none;backdrop-filter:none}
+body.touch .tools button:not([hidden]){display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:14px;background:#14181f80;font-size:0}
+body.touch #audio{display:none} /* on a phone the sound is under Paus, Inställningar */
+body.touch #pause::before{content:"";width:6px;height:18px;border:solid #fff;border-width:0 5px}
+body.touch #camera::before{content:"";width:26px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v12H3z'/%3E%3Ccircle cx='12' cy='13' r='3.6'/%3E%3C/svg%3E")}
+.tests{position:fixed;display:flex;gap:4px;top:var(--t);right:calc(50vw + min(16.5vw,160px) + 8px);flex-direction:column} /* test site only */
+.tests button{padding:3px 6px;border:0;border-radius:6px;background:var(--glass);font-size:9.5px;white-space:nowrap}
+body.touch #feedback{top:auto;bottom:calc(var(--b) - 6px);transition-duration:.15s}#feedback.on~#tip{opacity:0;transition:none}body.touch #feedback strong{font-size:clamp(24px,3.6vw,34px)}body.touch #feedback span{margin-top:4px;padding:3px 12px;font-size:12px}
+body.touch #tip{bottom:calc(var(--b) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:7px 14px;border-radius:18px;font-size:13.5px}
+body.touch.menu .tools,body.touch.menu .tests,body.touch.menu #touch,body.crashed .tests{visibility:hidden}
+@media(orientation:portrait){
+ /* Upright there is height to spare but no width: the meter gets a line of its own, and words go above the buttons, under the ring. */
+ body.touch #top{width:calc(100vw - 32px)}body.touch #stars{height:43px;line-height:32px}
+ body.touch #clock{right:var(--r)}body.touch #status{top:calc(var(--t) + 86px)}body.touch #chip{top:120px}body.touch .tools{top:calc(var(--t) + 82px)}
+ .tests{top:calc(var(--t) + 182px);right:auto;left:var(--l);align-items:flex-start}
+ body.touch #feedback{bottom:calc(var(--b) + 178px)}body.touch #feedback strong{font-size:26px}
+ body.touch #tip{bottom:calc(var(--b) + 180px);max-width:92vw}
+}
+body.touch .keys{display:none}
 @media(max-width:760px),(max-height:460px){.hud b{font-size:32px}#top{width:min(40vw,320px)}#stars{font-size:17px}.panel{padding:20px}h1{font-size:38px}.stats dd{font-size:16px}.score{font-size:42px}}
 
 /* ---- Garderoben: a screen of its own. The picture behind shows the bird; beside it are the tabs, the tiles and what is picked. ---- */

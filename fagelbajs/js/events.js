@@ -129,13 +129,14 @@ function propsOf(e){
 // On the 2D layer: what is on, how far along it is and how long is left, and an arrow towards it when it is out of view.
 function drawEventHud(){for(const [n,e] of events.filter(e=>!e.over).entries())hudOf(e,n);}
 function hudOf(e,row){
- const line=e.title+' · '+e.hits+'/'+e.goal+' · '+Math.ceil(e.left)+' s';
- text(line,width/2,96+row*20,15,e.done?'#6dff85':'#ffd24a','center',900);
+ const line=(touchMode?e.title.split(' ')[0]+' ':e.title+' · ')+e.hits+'/'+e.goal+' · '+Math.ceil(e.left)+' s',col=e.done?'#6dff85':'#ffd24a';
+ if(touchMode)text(line,safeEdge.l,safeEdge.t+(width>height?121:158)+row*17,13,col,'left',900); // on a phone in the left column, under the chip
+ else text(line,width/2,96+row*20,15,col,'center',900);
  const v=cameraPoint([e.x,4,e.z]),far=Math.hypot(e.x-bird.x,e.z-bird.z),m=v[2]>.6&&screen(v),seen=m&&m[0]>40&&m[0]<width-40&&m[1]>60&&m[1]<height-60;
  if(seen){if(far>30&&e.age<12)text('▼ '+Math.round(far/5)*5+' m',m[0],m[1],14,'#ffd24a','center',900);return;}
  if(e.age>=12)return; // the arrow only shows for the first seconds
  const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,reach=Math.min(width,height);
- ctx.save();ctx.translate(width/2+dx*reach*.4,height*.46+dy*reach*.36);ctx.rotate(Math.atan2(dy,dx));
+ ctx.save();ctx.translate(width/2+dx*Math.min(reach*.4,touchMode?135:999),Math.max(arrowTop(),height*.46+dy*reach*.36));ctx.rotate(Math.atan2(dy,dx));
  ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();
  ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.fillStyle='#ffd24a';ctx.fill();ctx.restore();
 }

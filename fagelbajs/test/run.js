@@ -21,6 +21,22 @@ test('nothing survives from one flight into the next',()=>{const G=load({root});
 // ---- the flight
 test('the flight is the same at 20, 30, 60 and 120 pictures a second',()=>{const at=fps=>{const G=load({root});G.start();G.eval(open+'bird.y=90');for(const [s,k] of [[1,[]],[1.5,['ShiftLeft']],[1,[]],[1,['ArrowRight']],[1,['ArrowDown']]])for(let i=0;i<s*fps;i++)G.step({keys:k,dt:1/fps});return G.snap();},q=[20,30,60,120].map(at),d=Math.max(...q.map(p=>Math.hypot(p.x-q[2].x,p.y-q[2].y,p.z-q[2].z)));return d<2.5?'':'up to '+d.toFixed(1)+' m apart after 5.5 s';});
 test('hands off: height and speed stay put for 10 s',()=>{const G=load({root});G.start();G.eval(open+'bird.y=30');for(let i=0;i<600;i++){G.eval('elapsed=5');G.step();}const q=G.snap();return Math.abs(q.y-30)<1&&Math.abs(q.total-14)<1?'':'y '+q.y.toFixed(1)+', speed '+q.total.toFixed(1);});
+// ---- keys and thumbs (the lines are lifted out of main.js, which needs a page)
+test('keys: a press shorter than a picture is used by one, the last of two opposite directions wins, nothing sticks',()=>{
+ const code=(src('js/main.js').match(/^\/\/ -+ What is held down[\s\S]*?(?=^\/\/ -+ \(end of what is held down)/m)||[''])[0];if(!code)return 'the lines were not found in main.js';
+ const K=new Function('const keys=new Set();'+code+'return {keys,press:pressKey,lift:liftKey,used:keysUsed};')(),now=()=>[...K.keys].join('+');
+ K.press('ShiftLeft');K.lift('ShiftLeft');if(now()!=='ShiftLeft')return 'a short press is gone before a picture has used it';K.used();if(now())return 'and it stays afterwards';
+ K.press('ArrowLeft');K.used();K.press('KeyD');if(now()!=='KeyD')return 'left + right gives '+now();K.lift('KeyD');K.used();if(now()!=='ArrowLeft')return 'right let go, left still held, gives "'+now()+'"';K.lift('ArrowLeft');if(now())return 'left stays';
+ const all=['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowUp','KeyS','ShiftLeft','Space'],down=new Set();let r=7;const rnd=n=>(r=r*16807%2147483647)%n;let since=new Set();
+ for(let i=0;i<40000;i++){const c=all[rnd(8)],what=rnd(10);
+  if(what<4){if(!down.has(c)){down.add(c);since.add(c);K.press(c);if(!K.keys.has(c))return 'a press that does not count';}}
+  else if(what<8){if(down.delete(c))K.lift(c);}
+  else if(what<9){for(const q of ['ShiftLeft','Space'])if(since.has(q)&&!K.keys.has(q))return 'a press was lost';since.clear();K.used();for(const q of K.keys)if(!down.has(q))return q+' stuck';if(K.keys.has('ArrowLeft')&&(K.keys.has('ArrowRight')||K.keys.has('KeyD')))return 'both ways at once';}
+  else if(!rnd(40)){K.keys.clear();since.clear();} // pause or crash
+ }
+ for(const c of all){down.delete(c);K.lift(c);}K.used();return now()?now()+' stuck at the end':'';});
+test('thumb: on a button it holds that one, on the seam both, off them what it held',()=>{const m=src('js/main.js').match(/^const thumbReach=(\d+)/m),f=src('js/main.js').match(/^function thumbHolds.*$/m);if(!m||!f)return 'not found in main.js';
+ const holds=new Function('const thumbReach='+m[1]+';'+f[0]+'return thumbHolds;')(),at=(x,y,b=null)=>holds(x,y,b,[[770,312],[702,244]]).map(Number).join('');const a=[at(770,312),at(702,244),at(736,278),at(600,330,[true,false]),at(835,235)];return a.join()==='10,01,11,10,10'?'':a.join();});
 // ---- what comes from outside
 test('odd rows in the shared list cannot break it',()=>{const G=load({root});for(const row of [{name:'x',points:9,stars:-1},{name:'x',points:9,stars:1e9},{name:null,points:null,stars:null},null,5,{name:'<img src=x onerror=1>',points:'7',stars:'2'}]){G.eval(typeof G.eval('typeof cleanRows')==='string'&&G.eval('typeof cleanRows')==='function'?'shared=cleanRows('+JSON.stringify([row])+')':'shared='+JSON.stringify([row]));let h;try{h=G.eval('scoreList()');}catch(e){return JSON.stringify(row)+': '+e.message;}if(/<img/.test(h))return 'markup gets through';}});
 test('damaged values in the browser memory cannot stop the start',()=>{for(const k of ['scores','look','stats','feats','vol','best','flights','quality','autoLevel','lookTold'])for(const v of ['null','{}','[]','[null]','x','-5','1e99','""']){try{const G=load({root,store:{['fagelbajs.'+k]:v}});G.start();G.eval('points=50;finish("a","b","c");saveScore("T");rankOf(best)');}catch(e){return k+' = '+v+': '+e.message;}}});

@@ -56,7 +56,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
 });
 $('go').onclick=start;$('pause').onclick=togglePause;$('camera').onclick=view;
 $('audio').onclick=()=>{muted=!muted;setAudio();};
-onblur=()=>{keys.clear();if(state==='play')togglePause();};
+onblur=()=>{keys.clear();for(const q of [tapped,liftLater,overruled])q.clear();letGo();if(state==='play')togglePause();};
 // A phone that is locked, called or switched to another app hides the page, and not every browser sends blur then.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){onblur();noteFlight();}});
 // What a flight has earned is noted when the page goes away, and counted next time: leaving in the air must not cost anything.
@@ -66,6 +66,23 @@ addEventListener('pagehide',noteFlight);
 // The graphics card can be taken away from the page (a phone that needs its memory): start over with everything saved.
 glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')togglePause();});
 glCanvas.addEventListener('webglcontextrestored',()=>location.reload());
+// ---- What is held down. A press counts until one picture has used it, however short it was: on a slow computer a quick tap can begin and
+// end between two pictures. And of two opposite directions the one pressed last wins; let go of it, and the first one is back.
+const tapped=new Set(),liftLater=new Set(),overruled=new Set(),opposite={};
+for(const [a,b] of [[['ArrowLeft','KeyA'],['ArrowRight','KeyD']],[['ArrowUp','KeyW'],['ArrowDown','KeyS']]]){for(const k of a)opposite[k]=b;for(const k of b)opposite[k]=a;}
+function pressKey(code){
+ liftLater.delete(code);overruled.delete(code);tapped.add(code);
+ for(const k of opposite[code]||[])if(keys.delete(k)&&!liftLater.delete(k))overruled.add(k);
+ keys.add(code);
+}
+function liftKey(code){
+ overruled.delete(code);
+ if(tapped.has(code)&&keys.has(code)){liftLater.add(code);return;}
+ keys.delete(code);
+ for(const k of opposite[code]||[])if(overruled.has(k)&&!opposite[k].some(q=>keys.has(q))){overruled.delete(k);keys.add(k);}
+}
+function keysUsed(){tapped.clear();const lift=[...liftLater];liftLater.clear();lift.forEach(liftKey);} // after every picture
+// ---- (end of what is held down; test/run.js runs these lines on their own)
 const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ'];
 onkeydown=e=>{
  if(state!=='play'){
@@ -78,52 +95,105 @@ onkeydown=e=>{
   return;
  }
  if(!gameKeys.includes(e.code))return;
- e.preventDefault();keys.add(e.code);if(e.repeat)return;
+ e.preventDefault();if(!e.repeat||!keys.has(e.code)&&!overruled.has(e.code))pressKey(e.code);if(e.repeat)return;
  if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyB'&&testSite&&!e.repeat){povCheek=!povCheek;rig=null;feedLine('POV: '+(povCheek?'bredvid kinden':'original'));}
   if(e.code==='KeyV'&&testSite&&!e.repeat){camTry=(camTry+1)%camTries.length;feedLine('KAMERA '+(camTry+1)+': '+camTries[camTry][0]);}if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape')togglePause();
 };
 if(testSite){gameKeys.push('KeyV','KeyB','KeyF');$('flight-swap').hidden=false;$('flight-swap').onclick=()=>{if(state==='play')swapFlight();$('flight-swap').blur();};}
-onkeyup=e=>{keys.delete(e.code);if(e.code==='Space'&&e.target===$('go'))e.preventDefault();}; // (the browser itself would press the button on the way up)
-// ---- Touch: a thumb stick on the left, dive and spray buttons on the right.
+onkeyup=e=>{liftKey(e.code);if(e.code==='Space'&&(state==='play'||e.target===$('go')))e.preventDefault();}; // (the browser itself would press the button on the way up)
+// ---- Touch: the left thumb steers from wherever it lands, the right thumb has one zone with two buttons in it.
 const touchUI=$('touch'), stick=$('stick'), knob=$('knob');
 let touchMode=matchMedia('(pointer:coarse)').matches;
-function showTouch(){touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');}
+let safeEdge={t:8,r:14,b:20,l:16}; // how far from the edges of the screen the numbers have to keep, see #touch in style.css
+function readEdges(){const c=getComputedStyle(touchUI),n=side=>parseFloat(c['padding'+side])||0;safeEdge={t:n('Top'),r:n('Right'),b:n('Bottom'),l:n('Left')};}
+function showTouch(){
+ touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');readEdges();
+ if(testSite&&!document.querySelector('.tests')){const box=document.createElement('div');box.className='tests';box.append(...document.querySelectorAll('.tools button:not(#camera):not(#audio):not(#pause)'));document.querySelector('.tools').after(box);} // out of the way of the thumbs
+}
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
+touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
+// The stick: the centre is where the thumb came down, as near as the whole ring fits on the screen. When the thumb slides out past the ring
+// the centre comes along, stickTrail pixels behind: turning back answers within that distance however far it has slid,
+// while a thumb pressed hard to one side can still tremble that much without the turn letting up.
+const stickR=72,stickTrail=12;
+let stickFinger=null,stickX=0,stickY=0;
+function placeStick(x,y){
+ stickX=clamp(x,stickR+4,Math.max(stickR+4,width*.45));stickY=clamp(y,Math.min(height*.35,height-stickR-4),height-stickR-4);
+ stick.style.left=stickX-stickR+'px';stick.style.top=stickY-stickR+'px';stick.style.bottom='auto';
+}
 function steer(e){
- const r=stick.getBoundingClientRect(),dx=clamp((e.clientX-r.left-r.width/2)/(r.width/2),-1,1),dy=clamp((e.clientY-r.top-r.height/2)/(r.height/2),-1,1);
+ const past=d=>Math.sign(d)*Math.max(0,Math.abs(d)-stickR-stickTrail),px=past(e.clientX-stickX),py=past(e.clientY-stickY);
+ if(px||py)placeStick(stickX+px,stickY+py);
+ const dx=clamp((e.clientX-stickX)/stickR,-1,1),dy=clamp((e.clientY-stickY)/stickR,-1,1);
  knob.style.transform='translate('+dx*40+'px,'+dy*40+'px)';
  // Analog, with a dead zone and a soft curve: small thumb movements make small corrections,
  // and only a push all the way out gives the full turn.
  const curve=v=>Math.sign(v)*Math.pow(clamp((Math.abs(v)-.12)/.88,0,1),1.7);
  stickInput.x=curve(dx);stickInput.y=curve(dy);stickInput.on=true;
 }
-function release(){knob.style.transform='';stickInput.x=stickInput.y=0;stickInput.on=false;}
-stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e);};
-stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e);};
-stick.onpointerup=stick.onpointercancel=release;
-for(const [id,code] of [['t-fire','Space'],['t-dive','ShiftLeft']]){
- const b=$(id);
- b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);if(state!=='play')return;keys.add(code);b.classList.add('held');if(code==='Space')drop();};
- b.onpointerup=b.onpointercancel=()=>{keys.delete(code);b.classList.remove('held');};
+function releaseStick(){stickFinger=null;stick.style.left=stick.style.top=stick.style.bottom=knob.style.transform='';stick.classList.remove('on');stickInput.x=stickInput.y=0;stickInput.on=false;}
+const steerZone=$('steer-zone'), thumbZone=$('thumb-zone');
+steerZone.onpointerdown=e=>{e.preventDefault();if(state!=='play'||stickFinger!==null)return;stickFinger=e.pointerId;steerZone.setPointerCapture(e.pointerId);stick.classList.add('on');placeStick(e.clientX,e.clientY);steer(e);};
+steerZone.onpointermove=e=>{if(e.pointerId!==stickFinger)return;if(state==='play')steer(e);else letGo();};
+steerZone.onpointerup=steerZone.onpointercancel=steerZone.onlostpointercapture=e=>{if(e.pointerId===stickFinger)releaseStick();};
+// The buttons: every finger holds the buttons it is within reach of, so a thumb on the seam holds both. Tested again on every move, so that
+// the thumb can roll from one to the other. One that has slid off both keeps what it held (never a dive nobody asked for); one that comes down
+// beside them gets the nearest.
+const thumbReach=64,thumbs=new Map(), // finger -> [x,y,what it holds]
+ thumbButtons=[['Space',$('t-fire')],['ShiftLeft',$('t-dive')]];
+function thumbHolds(x,y,before,centres){const d=centres.map(c=>Math.hypot(x-c[0],y-c[1])),near=Math.min(...d);return near<=thumbReach?d.map(q=>q<=thumbReach):before||d.map(q=>q===near);}
+function thumbTest(){
+ const centres=thumbs.size?thumbButtons.map(([,el])=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}):[],held=[false,false];
+ for(const f of thumbs.values())(f[2]=thumbHolds(...f,centres)).forEach((h,i)=>{if(h)held[i]=true;});
+ for(const [i,[code,el]] of thumbButtons.entries()){
+  if(held[i]===el.classList.contains('held'))continue;
+  el.classList.toggle('held',held[i]);
+  if(!held[i])liftKey(code);else{pressKey(code);if(code==='Space')drop();} // it sprays at once, not with the next picture
+ }
 }
-// ---- First flights: one short tip at a time instead of a wall of text.
+thumbZone.onpointerdown=e=>{e.preventDefault();if(state!=='play')return;thumbZone.setPointerCapture(e.pointerId);thumbs.set(e.pointerId,[e.clientX,e.clientY,null]);thumbTest();};
+thumbZone.onpointermove=e=>{const f=thumbs.get(e.pointerId);if(!f)return;if(state!=='play'){letGo();return;}f[0]=e.clientX;f[1]=e.clientY;thumbTest();};
+thumbZone.onpointerup=thumbZone.onpointercancel=thumbZone.onlostpointercapture=e=>{if(thumbs.delete(e.pointerId))thumbTest();};
+// Paus and Vy answer when they are touched: a browser makes no click of a second finger, and in the air a thumb is always on the stick.
+for(const box of document.querySelectorAll('.tools,.tests'))box.addEventListener('touchstart',e=>{const b=e.target.closest('button');if(b){e.preventDefault();b.click();}},{passive:false});
+// Pause, crash, the end of a flight and a hidden page: every finger is forgotten until it comes down again. Called for every picture that is not flying.
+function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.clear();thumbTest();}}
+// ---- First flights: one short tip at a time, picked by what the player has done so far and not by the clock.
 let flights=save.num('flights');
-const tips=[
- [1,7,'←/→ svänger · ↑/↓ ändrar höjden','Dra spaken för att styra'],
- [7,13,'Håll Space för att bajsa','Håll BAJSA'],
- [13,20,'Shift = störtdyk. Lågt och i dyk ger dubbelt','DYK = störtdyk. Lågt och i dyk ger dubbelt'],
- [20,27,'Guldstjärnor = extra poäng','Guldstjärnor = extra poäng']
-];
+const tipTexts={
+ fire:['Håll Space när ringen är grön','Håll BAJSA när ringen är grön'],
+ goal:['100 poäng innan tiden är slut','100 poäng innan tiden är slut'],
+ steer:['←/→ svänger · ↑/↓ ändrar höjden','Dra vänster tumme för att styra'],
+ dive:['Shift = störtdyk, ger dubbelt','DYK = störtdyk, ger dubbelt']
+};
+let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
+function pickTip(){
+ if(state!=='play'||flights>3)return '';
+ if(!(elapsed>=tipLog.now))tipLog={told:{}}; // a new flight
+ const L=tipLog;L.now=elapsed;
+ if(stickInput.x||stickInput.y||Object.keys(opposite).some(k=>keys.has(k)))L.steer=true;
+ if(keys.has('ShiftLeft')||keys.has('ShiftRight'))L.dive=true;
+ if(hits&&L.hit===undefined)L.hit=elapsed;
+ if(elapsed<=bannerUntil+.4||hawk)return ''; // big news first
+ // Steering and diving are only mentioned to someone who has flown eight seconds without trying them, once a flight, for seven seconds at most.
+ const unknown=what=>!L[what]&&elapsed>=8&&elapsed-(L.told[what]??=elapsed)<7;
+ if(L.hit!==undefined&&elapsed-L.hit<5)return points<100?'goal':'';
+ if(unknown('steer'))return 'steer';
+ if(L.hit===undefined)return elapsed>=.5?'fire':'';
+ return unknown('dive')?'dive':'';
+}
 function showTips(){
- const tip=state==='play'&&flights<=3?tips.find(t=>elapsed>=t[0]&&elapsed<t[1]):null,text=tip?tip[touchMode?3:2]:'';
- const el=$('tip');if(el.textContent!==text){el.textContent=text;el.classList.toggle('on',!!text);}
+ const pick=pickTip(),text=pick&&tipTexts[pick][+touchMode],el=$('tip');if(el.textContent===text)return;
+ if(el.classList.contains('on')){el.classList.remove('on');tipSwap=performance.now()+400;return;} // the old one fades out before the next comes
+ if(performance.now()<tipSwap)return;
+ el.textContent=text;el.classList.toggle('on',!!text);
 }
 // The picture is rendered at up to 1.5 device pixels. If the machine cannot keep up, the resolution steps down.
 let density=topDensity(),frameTime=1/60,lastTune=0;
 let pausedDrawn=false,quickFor=0;
 function fit(){
- pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;
+ pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
  for(const c of [glCanvas,overlay]){c.width=Math.round(width*density);c.height=Math.round(height*density);}
  ctx.setTransform(density,0,0,density,0,0);
 }
@@ -171,6 +241,7 @@ function keepPace(real,now){
 }
 function frame(now){
  requestAnimationFrame(frame);
+ if(state!=='play')letGo();
  const since=(now-prev)/1000,real=Math.min(.05,since),dt=real*(slowmo>0?.35:1);prev=now;slowmo=Math.max(0,slowmo-real);
  // While paused the picture stands still, so it is drawn once and then left alone.
  if(state==='pause'&&pausedDrawn&&!previewLooks())return;
@@ -181,7 +252,7 @@ function frame(now){
  else if(state==='menu'||previewLooks())wingPhase+=dt*3;
  clothDt=state==='play'||state==='crash'?dt:real;
  if(looksLive&&state!=='pause'&&!previewLooks())updateCape(clothDt); // (in the wardrobe the bird on show has its own cloth, see drawWardrobe)
- if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();
+ if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();keysUsed();
 }
 requestAnimationFrame(frame);
 
