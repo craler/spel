@@ -43,7 +43,7 @@ function openView(name){
  $('brief').hidden=true;v.hidden=false;v.dataset.name=name;
  v.innerHTML='<h2>'+title+'</h2>'+body+'<button class="back" data-view="back">← Tillbaka</button>';
 }
-function setAudio(){save.put('muted',muted?'yes':'no');if(master)master.gain.setTargetAtTime(muted?0:.85*vol.master,sound.currentTime,.035);$('audio').textContent=muted?'Ljud av':'Ljud på';}
+function setAudio(){save.put('muted',muted?'yes':'no');if(master)master.gain.setTargetAtTime(muted?0:.85*vol.master,sound.currentTime,.035);}
 document.querySelector('.panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.view==='back'){$('view').hidden=true;$('brief').hidden=false;document.querySelector('.panel').scrollTop=0;if(state==='menu')homeMenu();}
@@ -59,7 +59,6 @@ document.querySelector('.panel').addEventListener('click',e=>{
  }
 });
 $('go').onclick=start;$('pause').onclick=togglePause;$('camera').onclick=view;
-$('audio').onclick=()=>{muted=!muted;setAudio();};
 onblur=()=>{keys.clear();for(const q of [tapped,liftLater,overruled])q.clear();letGo();if(state==='play')togglePause();};
 // A phone that is locked, called or switched to another app hides the page, and not every browser sends blur then.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){onblur();noteFlight();}});
@@ -87,7 +86,7 @@ function liftKey(code){
 }
 function keysUsed(){tapped.clear();const lift=[...liftLater];liftLater.clear();lift.forEach(liftKey);} // after every picture
 // ---- (end of what is held down; test/run.js runs these lines on their own)
-const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ'];
+const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ','KeyP'];
 // The crash and the replay are left with a fresh press of the keys that start a flight, or a tap. A key that was already down does not count.
 addEventListener('pointerdown',e=>{if(!e.button)skipEnd();},true);
 const flyKeys=['Space','Enter','NumpadEnter'];
@@ -99,7 +98,7 @@ onkeydown=e=>{
   if(previewLooks()){if(e.code==='Escape')closeWardrobe();return;}
   // Made the list, with no name yet: just start typing, the letters go into the box.
   if($('save')&&!$('name').value&&$('view').hidden&&settled()&&!e.repeat&&e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){$('name').focus({preventScroll:true});return;}
-  if(e.code==='Escape'&&state==='pause')togglePause();
+  if((e.code==='Escape'||e.code==='KeyP')&&state==='pause'&&!(e.target instanceof HTMLInputElement))togglePause();
   else if(e.code==='KeyX'&&!e.repeat&&!(e.target instanceof HTMLInputElement))flipPitch();
   // Enter or Space flies again from the wasted screen, the menu and the pause, unless a name is being typed.
   else if(flyKeys.includes(e.code)&&!(e.target instanceof HTMLInputElement)&&!(e.target.closest&&e.target.closest('button:not(#go),a,summary'))){e.preventDefault();start();}
@@ -108,7 +107,7 @@ onkeydown=e=>{
  if(!gameKeys.includes(e.code))return;
  e.preventDefault();if(!e.repeat||!keys.has(e.code)&&!overruled.has(e.code))pressKey(e.code);if(e.repeat)return;
  if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyB'&&testSite&&!e.repeat){povCheek=!povCheek;rig=null;feedLine('POV: '+(povCheek?'bredvid kinden':'original'));}
-  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape')togglePause();
+  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
 };
 if(testSite){gameKeys.push('KeyV','KeyB','KeyF');$('flight-swap').hidden=false;$('flight-swap').onclick=()=>{if(state==='play')swapFlight();$('flight-swap').blur();};}
 if(testSite){chaseLabel();$('chase-swap').hidden=false;$('chase-swap').onclick=()=>{if(state==='play')swapCamera();$('chase-swap').blur();};}
@@ -120,8 +119,9 @@ let safeEdge={t:8,r:14,b:20,l:16}; // how far from the edges of the screen the n
 function readEdges(){const c=getComputedStyle(touchUI),n=side=>parseFloat(c['padding'+side])||0;safeEdge={t:n('Top'),r:n('Right'),b:n('Bottom'),l:n('Left')};}
 function showTouch(){
  touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');readEdges();
- if(testSite&&!document.querySelector('.tests')){const box=document.createElement('div');box.className='tests';box.append(...document.querySelectorAll('.tools button:not(#camera):not(#audio):not(#pause)'));document.querySelector('.tools').after(box);} // out of the way of the thumbs
 }
+// What stands on the buttons. The white edge of BAJSA is the gauge, see poopGauge in render.js.
+knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('ner',{size:46,y:-11.5,text:'DYK'});
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
@@ -175,11 +175,11 @@ function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.cle
 // ---- First flights: one short tip at a time, picked by what the player has done so far and not by the clock.
 let flights=save.num('flights');
 const tipTexts={
- fire:['Håll Space när ringen är grön','Håll BAJSA när ringen är grön'],
- goal:['Uppe till höger ser du ditt uppdrag','Uppe till höger ser du ditt uppdrag'],
- steer:['←/→ svänger · ↑/↓ ändrar höjden','Dra vänster tumme för att styra'],
- dive:['Shift = störtdyk, ger dubbelt','DYK = störtdyk, ger dubbelt'],
- ground:['Röd ring = dra upp, annars tar marken dig','Röd ring = dra upp, annars tar marken dig']
+ fire:['Håll mellanslag när ringen är blå','Håll BAJSA när ringen är blå'],
+ goal:['Uppe till höger står ditt uppdrag',()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag'],
+ steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra'],
+ dive:['Shift: störtdyk. Ger dubbla poäng','DYK: störtdyk. Ger dubbla poäng'],
+ ground:['Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig']
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
 function pickTip(){
@@ -200,25 +200,35 @@ function pickTip(){
  return unknown('dive')?'dive':'';
 }
 function showTips(){
- const pick=pickTip(),text=pick&&tipTexts[pick][+touchMode],el=$('tip');if(el.textContent===text)return;
+ const pick=pickTip(),said=pick&&tipTexts[pick][+touchMode],text=typeof said==='function'?said():said,el=$('tip');keySigns();if(el.textContent===text)return;
  if(el.classList.contains('on')){el.classList.remove('on');tipSwap=performance.now()+400;return;} // the old one fades out before the next comes
  if(performance.now()<tipSwap)return;
  el.textContent=text;el.classList.toggle('on',!!text);
 }
+// The keys nobody guesses (Q, C, P) have small signs in the corner for the first seconds of the first flights, and whenever somebody reaches for the mouse.
+let mouseAt=-1e9;addEventListener('pointermove',e=>{if(e.pointerType==='mouse')mouseAt=performance.now();},{passive:true});
+function keySigns(){document.querySelector('.tools').classList.toggle('on',state==='play'&&(flights<=3&&elapsed<14||performance.now()-mouseAt<2500));}
 // The picture is rendered at up to 1.5 device pixels. If the machine cannot keep up, the resolution steps down.
 let density=topDensity(),frameTime=1/60,lastTune=0;
 let ink=1; // the same for the signs that are drawn on top of it: letters and thin rings stay sharp also where the city is drawn coarser
 let pausedDrawn=false,quickFor=0;
+// The menus and the signs are drawn for three pictures: a computer (768 high), a phone on its side (390 high) and a phone held upright (390 wide).
+// ui: which of them suits this window, and how many pixels one of theirs is here. style.css has the first as the class of <html> and the second as --u.
+let ui={form:'pc',u:1};
+function uiFor(w,h){const form=h>w?'tall':h<500?'wide':'pc';return {form,u:form==='tall'?Math.min(w/390,h/740):form==='wide'?Math.min(h/390,w/760):Math.min(h/768,w/1200,1.7)};}
 function fit(){
- pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
+ pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;ui=uiFor(width,height);document.documentElement.className=ui.form;document.documentElement.style.setProperty('--u',ui.u.toFixed(4)+'px');
+ if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
  ink=Math.min(devicePixelRatio||1,fastest?1.25:fast?1.5:2);
  for(const [c,k] of [[glCanvas,density],[overlay,ink]]){c.width=Math.round(width*k);c.height=Math.round(height*k);}
  ctx.setTransform(ink,0,0,ink,0,0);
 }
 onresize=fit;fit();
+// The letters come with the page like everything else. What the 2D layer wrote before they were there is written again.
+if(document.fonts?.load)Promise.all(['700 20px Skylt','600 20px Blankett'].map(f=>document.fonts.load(f))).then(()=>{textCache.clear();pausedDrawn=false;},()=>{});
 reset();gather();traffic();let prev=0;
 applyLook();
-muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();$('camera').textContent='Vy: '+viewNames[camView];
+muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();
 homeMenu();
 // ---- Keeping the pace. Two things can be traded for speed: the graphics level (when Grafik is on Auto) and the resolution.
 // A change is only kept if it really made the frames come faster. On a screen that is held at 30 pictures a second

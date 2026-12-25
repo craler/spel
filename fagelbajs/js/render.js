@@ -266,59 +266,157 @@ function renderBird(){
  pigeon.on=true;
  if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},bodyPoint);
 }
-// Outlined text is among the most expensive things a 2D canvas draws, and the same strings (the stars over the targets,
-// the score feed, warnings) are drawn frame after frame. So every string is drawn once into a small picture of its own
-// and after that only stamped out. Returns the width of the text.
+// ---- What is written and put up in the picture itself. Everything that comes back frame after frame (letters, the small signs over the targets) is
+// drawn once into a small picture of its own and after that only stamped out: outlined text is among the most expensive things a 2D canvas draws.
+const signCol={bla:'#15458c',vit:'#f7f7f2',gul:'#ffce1f',rod:'#c9202b',svart:'#14171b',natt:'rgba(10,19,38,.62)'};
+const signFont=(px,weight=740)=>weight+' '+px+'px Skylt,"Arial Narrow",system-ui,sans-serif';
 const textCache=new Map();
-function textSprite(str,px,fill,weight){
- const key=str+'|'+px+'|'+fill+'|'+weight;let sp=textCache.get(key);if(sp)return sp;
- const font=weight+' '+px+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',line=Math.max(3,px*.22),pad=Math.ceil(line)+2;
- ctx.font=font;const w=ctx.measureText(str).width,cw=Math.ceil(w+2*pad),ch=Math.ceil(px*1.5+2*pad);
+function sprite(key,cw,ch,draw,more){
  const c=document.createElement('canvas');c.width=Math.ceil(cw*ink);c.height=Math.ceil(ch*ink);
- const g=c.getContext('2d');g.scale(ink,ink);g.font=font;g.lineJoin='round';g.lineWidth=line;g.strokeStyle='#0b0e14d9';
- const bx=pad,by=pad+px*1.1;g.strokeText(str,bx,by);g.fillStyle=fill;g.fillText(str,bx,by);
- sp={c,w,bx,by,cw,ch};
+ const g=c.getContext('2d');g.scale(ink,ink);g.lineJoin=g.lineCap='round';draw(g);
  if(textCache.size>240)textCache.delete(textCache.keys().next().value); // the oldest one goes
- textCache.set(key,sp);return sp;
+ const sp={c,cw,ch,...more};textCache.set(key,sp);return sp;
 }
-function text(str,x,y,size,fill='#fff',align='center',weight=800){
- // A whole size is drawn exactly. A size that is animating (a number popping up, a star growing as it comes closer)
- // is scaled down from the next step of four, so that a pop does not need a new picture for every frame.
+// White road paint: letters written straight on the picture, with a dark edge so that they can be read on anything. sp.w is the width of the text.
+function textSprite(str,px,fill,weight){
+ const key=str+'|'+px+'|'+fill+'|'+weight,sp=textCache.get(key);if(sp)return sp;
+ const line=Math.max(2.4,px*.17),pad=Math.ceil(line+px*.2)+2;ctx.font=signFont(px,weight);const w=ctx.measureText(str).width;
+ return sprite(key,Math.ceil(w+2*pad),Math.ceil(px*1.4+2*pad),g=>{
+  g.font=signFont(px,weight);g.lineWidth=line;g.strokeStyle='rgba(10,19,38,.72)';g.shadowColor='rgba(10,19,38,.7)';g.shadowBlur=px*.22*ink;g.strokeText(str,pad,pad+px*1.05);
+  g.shadowBlur=0;g.fillStyle=fill;g.fillText(str,pad,pad+px*1.05);
+ },{w,bx:pad,by:pad+px*1.05});
+}
+function text(str,x,y,size,fill='#fff',align='center',weight=760){
+ // A whole size is drawn exactly. A size that is animating (a number popping up) is scaled down from the next step of four, so that a pop
+ // does not need a new picture for every frame.
  const px=Number.isInteger(size)?size:Math.max(8,Math.ceil(size/4)*4),sp=textSprite(str,px,fill,weight),k=size/px;
  ctx.drawImage(sp.c,x-(sp.bx+(align==='center'?sp.w/2:align==='right'?sp.w:0))*k,y-sp.by*k,sp.cw*k,sp.ch*k);
  return sp.w*k;
 }
-function drawSight([x,y],target){
- ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.beginPath();
- for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.moveTo(Math.cos(a)*5,Math.sin(a)*5);ctx.lineTo(Math.cos(a)*12,Math.sin(a)*12);}
- ctx.lineWidth=4.5;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=target?'#6dff85':'#ffe45c';ctx.stroke();
- ctx.fillStyle='#fff';ctx.fillRect(-1,-1,2,2);ctx.restore();
+// What is printed on the signs (#i-... in index.html), for the canvas.
+const printed=new Map();
+function printIcon(g,id,x,y,size,ink2){
+ if(!printed.has(id))printed.set(id,[...document.querySelectorAll('#i-'+id+' path')].map(p=>({d:new Path2D(p.getAttribute('d')),fill:p.getAttribute('fill'),stroke:p.getAttribute('stroke'),w:+p.getAttribute('stroke-width')})));
+ g.save();g.translate(x,y);g.scale(size/100,size/100);const col=c=>c==='currentColor'?ink2:c;
+ for(const p of printed.get(id)){if(p.stroke){g.lineWidth=p.w;g.strokeStyle=col(p.stroke);g.stroke(p.d);}if(p.fill&&p.fill!=='none'){g.fillStyle=col(p.fill);g.fill(p.d,'evenodd');}}
+ g.restore();
 }
-// The ring lies on the ground and shows the real hit area, which grows with the height of the drop.
-function drawRing(aim,R,target){
- ctx.beginPath();let started=false;
+function boxPath(g,x,y,w,h,r){g.beginPath();(g.roundRect||g.rect).call(g,x,y,w,h,r);}
+// A plate with a line of text, blue, white or yellow (kind); icon: a picture before the words. Its size is sp.w and sp.h, with room for a shadow (sp.m) round it.
+function plate(str,px,kind='bla',icon=''){
+ const key='plate|'+str+'|'+px+'|'+kind+'|'+icon,sp=textCache.get(key);if(sp)return sp;
+ ctx.font=signFont(px,kind==='bla'?660:740);const pic=icon?px*1.35:0,pad=px*.66,h=Math.round(px*1.9),w=Math.round(ctx.measureText(str).width+2*pad+pic),m=4,col=kind==='bla'?signCol.vit:signCol.svart;
+ return sprite(key,w+2*m,h+2*m,g=>{
+  g.shadowColor='rgba(10,19,38,.5)';g.shadowBlur=3*ink;g.shadowOffsetY=ink;g.fillStyle=signCol[kind];boxPath(g,m,m,w,h,px*.34);g.fill();g.shadowColor='transparent';
+  g.lineWidth=Math.max(1.2,px*.085);g.strokeStyle=kind==='gul'?signCol.rod:col;boxPath(g,m+px*.15,m+px*.15,w-px*.3,h-px*.3,px*.22);g.stroke();
+  if(icon)printIcon(g,icon,m+pad*.8,m+(h-px*1.1)/2,px*1.1,col);
+  g.font=signFont(px,kind==='bla'?660:740);g.textBaseline='alphabetic';g.fillStyle=col;g.fillText(str,m+pad+pic,m+h/2+px*.355);
+ },{w,h,m});
+}
+const stamp=(sp,x,y,k=1)=>ctx.drawImage(sp.c,x-sp.cw*k/2,y-sp.ch*k/2,sp.cw*k,sp.ch*k); // with its middle in x,y
+// Over what is worth more: a small round sign on a post with what it pays. It is drawn 34 wide and stamped out smaller.
+function postSign(what){
+ const key='post|'+what,sp=textCache.get(key);if(sp)return sp;
+ return sprite(key,42,60,g=>{
+  g.beginPath();g.moveTo(21,36);g.lineTo(21,57);g.lineWidth=5.6;g.strokeStyle=signCol.natt;g.stroke();g.lineWidth=2.8;g.strokeStyle='#fff';g.stroke();
+  g.shadowColor='rgba(10,19,38,.55)';g.shadowBlur=3*ink;g.beginPath();g.arc(21,20,17,0,tau);g.fillStyle=signCol.bla;g.fill();g.shadowColor='transparent';
+  g.beginPath();g.arc(21,20,14.6,0,tau);g.lineWidth=2.5;g.strokeStyle=signCol.vit;g.stroke();
+  if(typeof what==='string')printIcon(g,what,10.5,9.5,21,signCol.vit);else{g.font=signFont(what>99?14:17.5,760);g.textAlign='center';g.fillStyle=signCol.vit;g.fillText(String(what),20.8,20+(what>99?5:6.2));}
+ });
+}
+let posts=0;const postAt=new Float32Array(100); // where they stand in this picture: a couple shares one sign
+const putPost=(sp,x,y,k)=>ctx.drawImage(sp.c,x-21*k,y-57*k,42*k,60*k); // its foot in x,y
+// The warning triangle, 40 wide
+function triangle(id){
+ const key='tri|'+id,sp=textCache.get(key);if(sp)return sp;
+ return sprite(key,48,45,g=>{g.shadowColor='rgba(10,19,38,.6)';g.shadowBlur=3*ink;g.beginPath();g.moveTo(24,7);g.lineTo(41,37);g.lineTo(7,37);g.closePath();g.lineWidth=5;g.strokeStyle=signCol.rod;g.stroke();g.shadowColor='transparent';g.fillStyle=signCol.gul;g.fill();printIcon(g,id,14.5,17.5,19,signCol.svart);});
+}
+// ---- The way down, painted like the middle of a road, and the ring on the ground it leads to. The ring has the size of what will be hit (it grows with the height
+// of the drop) and keeps to what road signs mean: white paint = here, round and blue = do it now, yellow with a red edge = look out, pull up. Broken = nothing left to drop.
+const upArrow=new Path2D('M-9 42V-2L-28 17V-7L0-40 28-7V17L9-2V42Z'),ringX=new Float32Array(33),ringY=new Float32Array(33);
+function drawAim(p,tt,aim,R,target){
+ const c=point(aim),look=bird.late>0?'upp':emptyTank?'tom':target?'mal':'vila';let whole=!!c,rx=0,ry=0;
  for(let i=0;i<=32;i++){
   const a=i*tau/32,q=point([aim[0]+Math.cos(a)*R,aim[1]+.08,aim[2]+Math.sin(a)*R]);
-  if(!q){started=false;continue;}
-  if(started)ctx.lineTo(...q);else{ctx.moveTo(...q);started=true;}
+  if(!q){whole=false;ringX[i]=NaN;continue;}
+  ringX[i]=q[0];ringY[i]=q[1];if(c){rx=Math.max(rx,Math.abs(q[0]-c[0]));ry=Math.max(ry,Math.abs(q[1]-c[1]));}
  }
- const late=bird.late>0; // red: open the wings now, or it is too late
- ctx.lineJoin='round';ctx.fillStyle=late?'#ff3b2f40':target?'#6dff8526':'#ffe45c1c';ctx.fill();
- ctx.lineWidth=late?7:5;ctx.strokeStyle='#0b0e14b3';ctx.stroke();ctx.lineWidth=late?4.5:2.5;ctx.strokeStyle=late?'#ff3b2f':target?'#6dff85':'#ffe45c';ctx.stroke();
-}
-// A small chili drawn on the 2D layer: over the ones in the city, and beside the countdown.
-function chiliSign(x,y,k,alpha){
- ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(k,k);ctx.rotate(-.55);ctx.lineJoin='round';
- ctx.beginPath();ctx.moveTo(-5,-8);ctx.bezierCurveTo(7,-11,10,1,2,13);ctx.bezierCurveTo(3,3,0,-3,-7,-3);ctx.closePath();
- ctx.lineWidth=3.5;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.fillStyle='#f2331f';ctx.fill();
- ctx.beginPath();ctx.moveTo(-6,-6);ctx.quadraticCurveTo(-10,-10,-8,-14);ctx.lineWidth=5;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle='#4d9a34';ctx.stroke();
- ctx.restore();
+ const k=clamp(rx/57,.72,1.5),n=11,phase=elapsed*3.4%1;
+ // The dashes run down the arc, longer and thicker the nearer they come, and stop at the ring.
+ let last=null,mid=null;ctx.lineCap='round';
+ for(let i=0;i<=n;i++){
+  const next=point(at(p,Math.min(tt,tt*(i+phase)/n)));
+  if(last&&mid&&next&&!(c&&((mid[0]-c[0])/(rx+7*k))**2+((mid[1]-c[1])/(ry+6*k))**2<1)){
+   const l=Math.hypot(next[0]-last[0],next[1]-last[1])||1,f=(1.8+i*.42)*k,dx=(next[0]-last[0])/l*f,dy=(next[1]-last[1])/l*f,w=(2+i*.12)*k;
+   ctx.beginPath();ctx.moveTo(mid[0]-dx,mid[1]-dy);ctx.lineTo(mid[0]+dx,mid[1]+dy);ctx.lineWidth=w+2.4;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=w;ctx.strokeStyle=look==='upp'?signCol.gul:'#fff';ctx.stroke();
+  }
+  last=mid;mid=next;
+ }
+ ctx.lineCap='butt';ctx.lineJoin='round';
+ const ring=(out,col,w)=>{ // out: so many pixels outside the edge of what is hit
+  ctx.beginPath();let on=false;
+  for(let i=0;i<=32;i++){
+   if(ringX[i]!==ringX[i]){on=false;continue;}
+   let x=ringX[i],y=ringY[i];if(out&&c){const dx=x-c[0],dy=y-c[1],l=Math.hypot(dx,dy)||1;x+=dx/l*out;y+=dy/l*out;}
+   if(on)ctx.lineTo(x,y);else ctx.moveTo(x,y);on=true;
+  }
+  if(w){ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke();}else{ctx.fillStyle=col;ctx.fill();}
+ };
+ if(look==='upp'){
+  ring(0,'rgba(255,206,31,.5)',0);ring(5.5*k,signCol.gul,2.4*k);ring(0,signCol.rod,9*k);
+  if(c){ctx.save();ctx.translate(c[0],c[1]-3*k);ctx.scale(.62*k,.62*k);ctx.lineWidth=8;ctx.strokeStyle=signCol.gul;ctx.stroke(upArrow);ctx.fillStyle=signCol.svart;ctx.fill(upArrow);ctx.restore();}
+ }else if(look==='mal'){ring(0,'rgba(21,69,140,.34)',0);ring(7*k,'#fff',1.6*k);ring(3.2*k,signCol.bla,6*k);ring(-k,'#fff',5*k);}
+ else{
+  if(look==='tom')ctx.setLineDash([9*k,7*k]);
+  ring(0,signCol.natt,5.4*k);ring(0,'#fff',3*k);ctx.setLineDash([]);
+  if(c){ctx.beginPath();for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){ctx.moveTo(c[0]+a*7*k,c[1]+b*5.5*k);ctx.lineTo(c[0]+a*16*k,c[1]+b*12.5*k);}ctx.lineWidth=5*k;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=2.8*k;ctx.strokeStyle='#fff';ctx.stroke();}
+ }
+ return c;
 }
 function drawHitmarker([x,y]){
  const age=elapsed-marker;if(age<0||age>.2)return;
- const gap=6+age*30;ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-age/.2;ctx.lineCap='round';ctx.beginPath();
- for(const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ctx.moveTo(sx*gap,sy*gap);ctx.lineTo(sx*(gap+9),sy*(gap+9));}
- ctx.lineWidth=5;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle=markerGold?'#ffd24a':'#fff';ctx.stroke();ctx.restore();
+ const gap=6+age*30,l=markerGold?14:9;ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-age/.2;ctx.lineCap='round';ctx.beginPath();
+ for(const [sx,sy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ctx.moveTo(sx*gap,sy*gap);ctx.lineTo(sx*(gap+l),sy*(gap+l));}
+ ctx.lineWidth=markerGold?7:5.5;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=markerGold?4:3;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();
+}
+// The wanted sign: blue until the first star. The next star fills up from the left as the chaos grows, and for every star the sign has got dirtier.
+const splats=[[95,14,12,1],[4,84,13,0],[80,96,11,0],[17,5,11,1],[60,2,10,0]]; // where on the sign (percent), how large, and whether it runs
+// A fresh one, r large: a white blot that burst when it hit, the dark string in it, drops that flew further, and for one that runs three drips on their way down.
+const blots=['M0-23C3-23 8-25 11-24C13-23 10-17 13-17C17-17 26-23 30-24C33-24 35-23 34-21C33-19 24-13 24-10C23-7 28-6 30-3C32-1 35 1 35 3C34 5 27 6 26 8C25 10 26 12 28 15C30 18 38 25 39 28C40 31 39 33 36 32C33 31 24 23 19 22C15 20 12 21 9 23C6 24 3 30 0 30C-3 31-5 26-8 24C-10 22-11 19-14 19C-17 18-23 21-25 20C-27 19-22 13-25 12C-28 10-37 11-43 11C-48 10-55 10-57 9C-60 8-60 6-57 4C-53 2-42 1-37-1C-32-2-29-4-27-6C-25-9-28-13-27-15C-25-17-19-14-18-16C-17-18-22-26-21-28C-21-31-20-32-18-31C-15-30-10-23-7-21C-4-20-3-23 0-23Z',
+ 'M0-20C2-20 6-27 9-27C11-26 11-21 13-19C16-17 20-15 25-14C30-13 40-14 44-13C48-12 49-11 47-10C44-8 31-5 29-2C27 1 34 5 32 7C31 10 23 10 22 13C21 16 25 21 24 24C24 26 23 28 21 27C18 27 14 21 10 21C7 21 3 28 0 28C-3 27-4 19-9 20C-14 21-25 32-29 34C-33 36-35 36-34 33C-33 30-23 21-22 17C-22 13-31 12-32 9C-33 7-27 3-28 0C-29-3-35-8-36-11C-37-13-36-14-34-14C-32-15-25-12-22-13C-19-14-19-18-17-20C-15-23-12-28-10-29C-7-31-6-30-5-28C-3-27-2-21 0-20Z'],
+ blotString='M-14-6C-9-14-1-10-2-3-3 3 6 6 10 0 14-6 21-3 18 4 14 11 3 10-3 6-7 4-10 6-13 3-16 0-16-3-14-6Z';
+function splatter(x,y,r,seed,run){
+ const k=r/40,at=(d,o)=>{const a=hash(seed,d,2)*tau;return '<circle cx="'+(Math.cos(a)*o*1.2).toFixed(1)+'" cy="'+(Math.sin(a)*o*.85).toFixed(1)+'" r="'+(1.6+3*hash(seed,d,4)).toFixed(1)+'"/>';};
+ const drip=(X,l,w)=>'<path class="ri" d="M'+(X-w)+' 4H'+(X+w)+'L'+(X+w*.75)+' '+l+'A'+w*1.15+' '+w*1.3+' 0 1 1 '+(X-w*.75)+' '+l+'Z"/>',long=64+26*hash(seed,7,1);
+ return '<g transform="translate('+x+' '+y+') scale('+k.toFixed(3)+')"><g fill="#fdfcf6">'+(run?drip(-3,long,4.6)+drip(13,long*.62,3.4)+drip(-17,long*.42,3):'')+
+  '<g class="fl"><g transform="rotate('+Math.round((hash(seed,1,1)-.5)*(run?50:300))+') scale('+(hash(seed,3,1)<.5?-1:1)+' 1)"><path d="'+blots[seed%2]+'"/>'+at(1,47)+at(2,58)+at(3,44)+at(4,66)+at(5,52)+'<path fill="#6f6d49" d="'+blotString+'"/></g></g></g></g>';
+}
+let wantedSays='';
+function wantedSign(fill){
+ const key=wanted+'|'+Math.round(fill/4)+'|'+(points>0);if(key===wantedSays)return;wantedSays=key;
+ const el=$('meter');el.classList.toggle('gul',wanted>0);el.hidden=!points;el.setAttribute('aria-valuenow',String(fill));el.setAttribute('aria-valuetext',wanted+' av '+maxWanted+' stjärnor');
+ $('stars').innerHTML=(wanted?'<svg class="kladd" viewBox="0 0 190 56" preserveAspectRatio="none">'+splats.slice(0,wanted).map(([x,y,r,run],k)=>splatter(x*1.9,y*.56,r,k+3,run)).join('')+'</svg>':'')+
+  Array.from({length:maxWanted},(_,i)=>starSign(i<wanted?1:i===wanted?fill/100:0,wanted?'#14171b':'#f7f7f2')).join('');
+}
+// The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is about how many letters' heights wide all of it is:
+// a long word is written smaller (see #feedback in style.css). Whoever is wanted has already been at the sign.
+const bigIcon={HÖKEN:'hok','HÖKEN SLOG TILL':'hok',STRIDSVAGNAR:'vagn',POLISHELIKOPTERN:'heli',INSNÄRJD:'nat','AJ!':'utrop'};
+function bigSign(title,sub,yellow,icon){
+ const el=$('feedback'),look='<p class="skylt luft'+(yellow?' gul':'')+' ',danger=bigIcon[title];
+ const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 120 112">'+splatter(86,27,29,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
+  icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon)+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
+ el.innerHTML='<div>'+look+'ord'+(pic?'':' utan')+(/[ÅÄÖ]/.test(title)?' prick':'')+'">'+pic+'<span>'+title+'</span></p>'+(sub?look+'under">'+sub+'</p>':'')+'</div>';
+ el.style.setProperty('--n',(title.length*.6+(icon==='stars'?.715*wanted+.2:pic?1.25:0)+.95).toFixed(2));el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+}
+// How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
+let gaugeFace='',gaugeLeft=-1;
+function poopGauge(playing){
+ const hot=playing&&chiliOn(),face=(touchMode?'knapp':'skylt')+(hot?' chili':emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliTime:tank)*80)/80,el=$(touchMode?'t-fire':'tank');
+ if(face!==gaugeFace){
+  gaugeFace=face;gaugeLeft=-1;const word=touchMode&&!emptyTank?'BAJSA':'',o={rim:.999,w:touchMode?7.5:8,text:word,size:word?47:58,y:word?-12.5:0};
+  el.innerHTML=roundSign(hot?'chili':'duva',emptyTank&&!hot?{...o,size:62,over:true}:o);
+ }
+ if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(touchMode?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
 }
 function hud(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 // ---- 3D scene -------------------------------------------------------------
@@ -793,98 +891,95 @@ function drawSnare(){
   ribbon(top,end,.008,snareRope);M.ball.add(end[0],end[1],end[2],0,.03,.04,.03,lead,-1);
  }
 }
+// What comes flying is put on a warning sign by name: the authorities are thorough.
+const flying={tomato:'Flygande tomat',banana:'Flygande banan',egg:'Flygande ägg',cabbage:'Flygande kålhuvud',shoe:'Flygande sko',net:'Flygande nät',bignet:'Mycket stort nät',shell:'Flygande granat'};
+const fromEdge=()=>touchMode?safeEdge.t+(width>height?62:112)*ui.u:92*ui.u; // the arrows round the middle keep below the signs
 function drawThreats(){
- let danger=false;
+ let near=10,danger='';const U=Math.max(.85,ui.u);
  for(const o of thrown){
-  if(o.windup>0){const m=point([o.x,o.y+1.3,o.z]);if(!m)continue;
-   ctx.fillStyle='#fff4ab';ctx.strokeStyle='#792c51';ctx.lineWidth=3;ctx.beginPath();ctx.arc(...m,8,0,tau);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#722347';ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.fillText('!',m[0],m[1]+4.5);}
+  if(o.windup>0){const m=point([o.x,o.y+1.5,o.z]);if(m)stamp(triangle('utrop'),m[0],m[1],.62*U*(1+1.2*Math.max(0,o.windup-.35)/.1));} // somebody takes aim
   else{ // a red ring follows everything that is in the air
-   const far=Math.hypot(o.x-bird.x,o.y-bird.y,o.z-bird.z),m=far<70&&point([o.x,o.y,o.z]);if(far<10)danger=true;
-   if(m){ctx.beginPath();ctx.arc(m[0],m[1],o.kind==='shell'||o.kind==='bignet'?16:10,0,tau);ctx.lineWidth=4;ctx.strokeStyle='#0b0e14aa';ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#ff5d4f';ctx.stroke();}
+   const far=Math.hypot(o.x-bird.x,o.y-bird.y,o.z-bird.z),m=far<70&&point([o.x,o.y,o.z]);if(far<near){near=far;danger=flying[o.kind]||'Se upp';}
+   if(m){ctx.beginPath();ctx.arc(m[0],m[1],(o.kind==='shell'||o.kind==='bignet'?17:11)*U,0,tau);ctx.fillStyle='rgba(255,206,31,.28)';ctx.fill();ctx.lineWidth=5.5;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3.4;ctx.strokeStyle=signCol.rod;ctx.stroke();}
   }
  }
- if(heli&&heli.lock>.02){ // the searchlight is on the bird: a filling bar, then the net comes
-  const m=point([bird.x,bird.y+1.4,bird.z]);if(m){ctx.fillStyle='#0b0e14cc';ctx.fillRect(m[0]-32,m[1]-4,64,8);ctx.fillStyle='#fff2a0';ctx.fillRect(m[0]-31,m[1]-3,62*heli.lock,6);}
-  if(heli.lit&&elapsed>bannerUntil&&Math.sin(elapsed*16)>-.2)warning('STRÅLKASTAREN HAR DIG – GÖM DIG!',20,'#fff0a8');
+ if(heli&&heli.lock>.02){ // the searchlight is on the bird: the red edge of the sign over it fills up, then the net comes
+  const m=point([bird.x,bird.y+1.7,bird.z]);
+  if(m){const r=15*U;ctx.beginPath();ctx.arc(m[0],m[1],r+3,0,tau);ctx.fillStyle=signCol.natt;ctx.fill();ctx.beginPath();ctx.arc(m[0],m[1],r,0,tau);ctx.fillStyle=signCol.gul;ctx.fill();
+   ctx.beginPath();ctx.arc(m[0],m[1],r,-tau/4,-tau/4+tau*clamp(heli.lock,0,1));ctx.lineWidth=5*U;ctx.strokeStyle=signCol.rod;ctx.stroke();printIcon(ctx,'heli',m[0]-9*U,m[1]-9*U,18*U,signCol.svart);}
+  if(heli.lit&&elapsed>bannerUntil)warning('Du är upplyst. Göm dig','heli');
  }
- for(const t of tanks){ // tanks show how much more they can take, and flash while they aim
+ for(const t of tanks){ // tanks show how much more they can take, and say so when they aim
   if(t.hp<=0)continue;const m=point([t.x,5,t.z]);if(!m||Math.hypot(t.x-bird.x,t.z-bird.z)>170)continue;
-  ctx.fillStyle='#0b0e14cc';ctx.fillRect(m[0]-22,m[1]-4,44,7);ctx.fillStyle='#ff5d4f';ctx.fillRect(m[0]-21,m[1]-3,42*t.hp/14,5);
-  if(t.aim>0&&Math.sin(elapsed*22)>0)text('SIKTAR',m[0],m[1]-10,13,'#ff8a7a','center',900);
+  const w=46*U,h=7*U;boxPath(ctx,m[0]-w/2-2,m[1]-h/2-2,w+4,h+4,3);ctx.fillStyle=signCol.vit;ctx.fill();boxPath(ctx,m[0]-w/2,m[1]-h/2,w,h,2);ctx.fillStyle=signCol.svart;ctx.fill();boxPath(ctx,m[0]-w/2,m[1]-h/2,w*t.hp/14,h,2);ctx.fillStyle=signCol.rod;ctx.fill();
+  if(t.aim>0)stamp(plate('Siktar',Math.round(15*U),'gul'),m[0],m[1]-22*U,1+.06*Math.sin(elapsed*22));
  }
  const h=hawk;
  if(h&&(h.mode==='lock'||h.mode==='stoop')){
-  if(elapsed>bannerUntil&&Math.sin(elapsed*18)>-.3)warning(h.mode==='lock'?'HÖKEN SIKTAR PÅ DIG':'HÖKEN STÖRTDYKER – SVÄNG!',21,'#ff8a7a');
-  // An arrow near the screen edge shows where it is coming from.
-  const v=cameraPoint([h.x,h.y,h.z]),l=Math.hypot(v[0],v[1])||1,dx=v[0]/l,dy=-v[1]/l,reach=Math.min(width,height);
-  ctx.save();ctx.translate(width/2+dx*reach*.38,Math.max(arrowTop(),height*.46+dy*reach*.34));ctx.rotate(Math.atan2(dy,dx));
-  ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();
-  ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.fillStyle='#ff5d4f';ctx.fill();ctx.restore();
- }else if(danger&&elapsed>bannerUntil)warning('SE UPP!',19,'#fff0a8');
+  if(elapsed>bannerUntil)warning(h.mode==='lock'?'Höken siktar på dig':'Höken dyker. Sväng','hok');
+  // A warning sign near the edge of the picture shows where it is coming from.
+  const v=cameraPoint([h.x,h.y,h.z]),l=Math.hypot(v[0],v[1])||1,dx=v[0]/l,dy=-v[1]/l,reach=Math.min(width,height),x=width/2+dx*reach*.38,y=Math.max(fromEdge()+30*U,height*.46+dy*reach*.34),big=(h.mode==='stoop'?1.35:1.05)*U*(1+.07*Math.sin(elapsed*(h.mode==='stoop'?26:14)));
+  ctx.save();ctx.translate(x+dx*31*big,y+dy*31*big);ctx.rotate(Math.atan2(dy,dx));ctx.scale(big,big);ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-7,-12);ctx.lineTo(-2,0);ctx.lineTo(-7,12);ctx.closePath();
+  ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle=signCol.rod;ctx.stroke();ctx.fillStyle=signCol.gul;ctx.fill();ctx.restore();
+  stamp(triangle('hok'),x,y,big);
+ }else if(danger&&elapsed>bannerUntil)warning(danger,'utrop');
 }
 // Numbers that rise from where the hit landed, and what the victims have to say about it.
 function drawWorldText(){
+ const U=Math.max(.9,ui.u);
  for(const q of popups){
   const age=elapsed-q.t,m=point([q.x,q.y+age*1.6,q.z]);if(!m)continue;
   ctx.globalAlpha=clamp(2.4-age*2.4,0,1);
-  text(q.text,m[0],m[1],(q.gold?25:21)*(1+.5*Math.max(0,1-age*7)),q.gold?'#ffd24a':'#fff','center',900);
+  text(q.text,m[0],m[1],(q.gold?30:21)*U*(1+.5*Math.max(0,1-age*7)),'#fff','center',q.gold?860:760);
  }
  ctx.globalAlpha=1;
  for(const q of bubbles){
   const age=elapsed-q.t,m=point([q.x,q.y,q.z]);if(!m||cameraPoint([q.x,q.y,q.z])[2]>95)continue;
-  const grow=Math.min(1,.4+age*8);
-  ctx.save();ctx.globalAlpha=clamp((1.5-age)/.3,0,1);ctx.translate(m[0],m[1]);ctx.scale(grow,grow);
-  ctx.font='800 12px system-ui,-apple-system,"Segoe UI",sans-serif';const wide=q.wide??=ctx.measureText(q.text).width+16; // measured once per bubble
-  ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,-wide/2,-35,wide,22,8);ctx.moveTo(-5,-13.5);ctx.lineTo(0,-4);ctx.lineTo(5,-13.5);
-  ctx.lineJoin='round';ctx.lineWidth=2.5;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();
-  ctx.fillStyle='#0b0e14';ctx.textAlign='center';ctx.fillText(q.text,0,-19.5);ctx.restore();
+  const sp=saying(q.text),k=Math.min(1,.4+age*8)*U;
+  ctx.globalAlpha=clamp((1.5-age)/.3,0,1);ctx.drawImage(sp.c,m[0]-sp.cw*k/2,m[1]-(sp.ch-1)*k,sp.cw*k,sp.ch*k);
  }
+ ctx.globalAlpha=1;
 }
-// The score feed beside the sight: newest line on top, with the combo and its timer above.
+function saying(str){ // a white plate with a tail
+ const key='säger|'+str,sp=textCache.get(key);if(sp)return sp;
+ ctx.font=signFont(13,800);const w=Math.ceil(ctx.measureText(str).width)+20,h=25;
+ return sprite(key,w+6,h+16,g=>{
+  g.shadowColor='rgba(10,19,38,.5)';g.shadowBlur=3*ink;boxPath(g,3,3,w,h,5);g.moveTo(w/2-3,h+2);g.lineTo(w/2+3,h+12);g.lineTo(w/2+9,h+2);g.closePath();g.fillStyle=signCol.vit;g.fill();g.shadowColor='transparent';
+  g.font=signFont(13,800);g.textAlign='center';g.fillStyle=signCol.svart;g.fillText(str,w/2+3,h/2+7.7);
+ });
+}
+// What was hit and what it paid: the newest line on top, painted on the picture under the small signs in the left-hand corner.
+let extraRows=0; // how many rows the small signs take up (see extra)
 function drawFeed(){
- if(state==='end')return;if(touchMode){touchFeed();return;}
- const x=width/2+Math.min(150,width*.17),y0=height*.4;
- if(combo>1){
-  text('KOMBO ×'+combo,x,y0-30,17,'#ffd24a','left',900);
-  ctx.fillStyle='#0b0e14aa';ctx.fillRect(x,y0-24,92,4);ctx.fillStyle='#ffd24a';ctx.fillRect(x,y0-24,92*clamp(comboTime/2.6,0,1),4);
- }
- let row=0;
+ if(state==='end')return;
+ const f0=ui.form,u=ui.u,pc=f0==='pc',m=pc?24*u:f0==='wide'?20*u:14*u,x=Math.max(touchMode?safeEdge.l:0,m)+4*u,top=Math.max(touchMode?safeEdge.t:0,pc?24*u:f0==='wide'?12*u:14*u),step=(pc?29:24)*u,px=Math.round((pc?20:17)*u);
+ let y=top+(pc?82:f0==='wide'?68:118)*u+extraRows*(pc?40:34)*u-(extraRows?0:14*u),row=0;
  for(const f of feed){
-  const age=elapsed-f.t;if(age>1.9)continue;
+  const age=elapsed-f.t;if(age>1.9||row>=(f0==='wide'?3:5))continue;
   ctx.globalAlpha=clamp((1.9-age)/.4,0,1);
-  let cx=x+12*Math.max(0,1-age*8);const y=y0+row++*22;
-  if(f.amount)cx+=text('+'+f.amount,cx,y,18,'#ffd24a','left',900)+8;
-  const labelWide=text(f.label,cx,y,13,'#fff','left',800);
-  if(f.tags)text(f.tags,cx+labelWide+8,y,11,'#ffe9a3','left',800);
+  const cx=x-14*u*Math.max(0,1-age*8),yy=y+step*(row+++.5);
+  if(f.amount)text('+'+f.amount,cx,yy,px,'#fff','left',820);
+  text(f.label,cx+(f.amount?Math.max(px*2.4,textSprite('+'+f.amount,px,'#fff',820).w+px*.45):0),yy,px,'#fff','left',740);
  }
  ctx.globalAlpha=1;
 }
-// On a phone: the right-hand corner, under the buttons, smaller and shorter, so that the middle is left to the bird and the ring.
-// The bonuses are left out, the chip under the points says the same. most: the room there is beside the bird.
-function touchFeed(){
- const wide=width>height,x=width-safeEdge.r,y0=safeEdge.t+(wide?94:176),most=wide?width/2-safeEdge.r-152:width*.48;
- if(combo>1){
-  text('KOMBO ×'+combo,x,y0-26,17,'#ffd24a','right',900);
-  ctx.fillStyle='#0b0e14aa';ctx.fillRect(x-92,y0-20,92,4);ctx.fillStyle='#ffd24a';ctx.fillRect(x-92,y0-20,92*clamp(comboTime/2.6,0,1),4);
- }
- let row=0;
- for(const f of feed){
-  const age=elapsed-f.t;if(age>1.9||row>=(wide||height<740?2:3))continue;
-  ctx.globalAlpha=clamp((1.9-age)/.4,0,1);
-  const sum=f.amount?'+'+f.amount:'',a=sum?textSprite(sum,16,'#ffd24a',900).w+6:0,b=textSprite(f.label,12,'#fff',800).w,k=Math.min(1,most/(a+b)),y=y0+row++*19,cx=x-12*Math.max(0,1-age*8);
-  text(f.label,cx,y,12*k,'#fff','right',800);if(sum)text(sum,cx-(a+b)*k,y,16*k,'#ffd24a','left',900);
- }
- ctx.globalAlpha=1;
+// ---- The small signs under the points. A sign is only touched when what it says is new; one that has nothing to say comes down.
+const extraSays={};
+function extra(id,html){
+ if(extraSays[id]===html)return;const was=extraSays[id],el=$(id);extraSays[id]=html;el.innerHTML=html;
+ if(!was!==!html||was===undefined){el.hidden=!html;}
+ const box=$('extras');extraRows=box.offsetHeight?Math.round((box.offsetHeight+6*ui.u)/((ui.form==='pc'?40:34)*ui.u)):0;
 }
-// A warning about the hawk and the like: over the bird, but on a phone under the ring, where the big words go too (just above the tip).
-let warnedAt=-9;
-function warning(str,size,fill){
- warnedAt=elapsed;
- if(touchMode)text(str,width/2,height-safeEdge.b-(width>height?2:218),17,fill,'center',900);
- else text(str,width/2,height*.3,size,fill,'center',900);
+// ---- Warnings about the hawk and the like. They are asked for picture by picture, stand where the wanted sign stood, and stay long enough to be read.
+let warnedAt=-9,warnNow='',warnShown='',warnSince=0;
+function warning(str,icon='utrop'){warnedAt=elapsed;warnNow=icon+'|'+str;}
+function showWarning(){
+ const el=$('warn');
+ if(warnNow&&warnNow!==warnShown&&(!warnShown||elapsed-warnSince>.5||!warnNow.startsWith('utrop'))){
+  const [icon,str]=warnNow.split('|');warnShown=warnNow;warnSince=elapsed;el.innerHTML='<p class="skylt gul luft">'+triSign(icon,icon==='utrop'?44:50)+str+'</p>';el.classList.add('on');
+ }else if(!warnNow&&warnShown&&(state!=='play'||elapsed<=bannerUntil||elapsed-warnedAt>.25&&elapsed-warnSince>.8||elapsed<warnSince)){warnShown='';el.classList.remove('on');}
+ warnNow='';
 }
-const arrowTop=()=>touchMode?safeEdge.t+(width>height?72:218):0; // the arrows round the middle keep below the numbers
 const shadowCasters=[...M.people.map(m=>stand(m,M.peopleShade)),M.umbrella,...Object.values(M.cars).flatMap(([a,b,c,shade])=>[a,b,c].map(m=>stand(m,shade))),M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,pigeonShade,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,pigeon,hawkBird,dyn,goo,...extraBatches];
 function draw3D(){
@@ -913,6 +1008,12 @@ function replayAngle(clip){
  }
  return best.angle;
 }
+// The best hit was caught by the city's own speed camera, and here is the evidence.
+function evidence(clip,wide){
+ const u=Math.max(.9,ui.u),px=Math.round((ui.form==='pc'?24:18)*u),a=plate('Trafikkamera '+(100+Math.floor(hash(clip.amount,clip.at,3)*90)),px,'bla','kam'),b=plate('Bevis: '+plain(clip.label)+', '+number(clip.amount)+' poäng',Math.round(px*.78),'vit');
+ const left=Math.max(touchMode?safeEdge.l:0,(ui.form==='pc'?56:20)*u),top=Math.max(touchMode?safeEdge.t:0,(ui.form==='pc'?48:14)*u);
+ const place=(sp,y)=>ctx.drawImage(sp.c,(wide?left:(width-sp.w)/2)-sp.m,y-sp.m,sp.cw,sp.ch);place(a,top);place(b,top+a.h+5*u);
+}
 function renderReplay(dt){
  const clip=killClip,F=clip.frames,t0=F[0].elapsed,len=F.at(-1).elapsed-t0,alone=!!endPanel,wide=width>600&&width>height;
  if(killPlay===0)render(dt); // one ordinary picture first: it lets go of the wind, the spray and the dark edges of the flight
@@ -923,14 +1024,13 @@ function renderReplay(dt){
  const view=camView;camView=0; // the bird belongs in the picture, also for those who fly through its eyes
  clip.angle??=replayAngle(clip);
  try{withSnapshot(f,()=>{
-  const {look,x:cx,y:cy,z:cz}=replayShot(clip,f,clip.angle),dx=look[0]-cx,dy=look[1]-cy,dz=look[2]-cz,side=wide?killSide*Math.atan(.16*width/(Math.min(width*.88,height*.97)*.9)):0;
+  const {look,x:cx,y:cy,z:cz}=replayShot(clip,f,clip.angle),dx=look[0]-cx,dy=look[1]-cy,dz=look[2]-cz,side=wide?-killSide*Math.atan(.16*width/(Math.min(width*.88,height*.97)*.9)):0;
   const yaw=Math.atan2(dx,dz)-side,pitch=Math.atan2(-dy,Math.hypot(dx,dz));
   camera={x:cx,y:cy,z:cz,s:Math.sin(yaw),c:Math.cos(yaw),cp:Math.cos(pitch),sp:Math.sin(pitch),cr:1,sr:0};
   scale=Math.min(width*.88,height*.97)*.9;
   draw3D();ctx.clearRect(0,0,width,height);drawWorldText();
-  const x=wide?width-24:width/2,al=wide?'right':'center',small=width<760?3:0;
-  if(alone||wide){text('● REPRIS',x,40-small*4,15-small,'#ff5d4f',al,900);text('BÄSTA TRÄFFEN: '+clip.label+' +'+clip.amount,x,64-small*5,17-small,'#ffd24a',al,900);} // (upright, the panel covers their place)
-  if(alone)text(touchMode?'Tryck för att hoppa över':'Space hoppar över',width/2,height-26,13,'#fff','center',700);
+  if(alone||wide)evidence(clip,wide); // (upright, the panel covers its place)
+  if(alone)text(touchMode?'Tryck för att hoppa över':'Mellanslag hoppar över',width/2,height-(touchMode?safeEdge.b+4:24*ui.u),Math.round(17*Math.max(1,ui.u)),'#fff','center',700);
  });}finally{camView=view;}
  if(alone&&performance.now()-endAt>=replayTime)endPanel();
 }
@@ -944,14 +1044,14 @@ function render(dt=1/60){
  ctx.clearRect(0,0,width,height);
  if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();
-  // Gold stars mark the targets that are worth going out of your way for.
-  const star=(x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(m)text('★',m[0],m[1],14+7*clamp(1-far/90,0,1),'#ffd24a');};
-  for(const h of people)if((h.star||h.base>=60)&&!scored.has(h.id))star(h.x,h.y+2.9,h.z);
-  for(const c of cars)if(c.show&&!alarms.has(c.id))star(c.x,2.9,c.z);
-  for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))star(c.x,c.bus?4.2:2.7,c.z);
-  for(const q of balloons())if(!scored.has(q.id))star(q.x,q.y+15,q.z);
+  // What is worth going out of the way for carries a small round sign with what it pays.
+  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
+  for(const h of people)if((h.star||h.base>=60)&&!scored.has(h.id))post(h.base,h.x,h.y+2.3,h.z);
+  for(const c of cars)if(c.show&&!alarms.has(c.id))post(60,c.x,2.1,c.z);
+  for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))post(c.bus?40:50,c.x,c.bus?3.4:1.9,c.z);
+  for(const q of balloons())if(!scored.has(q.id))post(80,q.x,q.y+14,q.z);
   for(let i=Math.floor(bird.x/tile)-3;i<=Math.floor(bird.x/tile)+3;i++)for(let j=Math.floor(bird.z/tile)-3;j<=Math.floor(bird.z/tile)+3;j++){
-   const b=block(i,j);if(b.statue&&!scored.has('st'+b.key))star(b.statue[0],6.7,b.statue[1]);
+   const b=block(i,j);if(b.statue&&!scored.has('st'+b.key))post(40,b.statue[0],6,b.statue[1]);
   }
   const R=hitRadius(bird.y-aim[1])*(bird.spread||1);
   const target=people.find(h=>{
@@ -965,29 +1065,11 @@ function render(dt=1/60){
    const t=flightTime(p,1.48);if(t<0||t>tt)return null;
    const [x,,z]=at(p,t);return cars.find(c=>!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*t,1.47,z-Math.cos(c.yaw)*c.speed*t,R-1.65));
   })();
-  // Dashes run down the predicted arc at a fixed pixel size.
-  for(let i=0;i<12;i++){
-   const t=tt*(i+(elapsed*4%1))/12,pos=point(at(p,t));
-   if(pos){ctx.fillStyle='#0b0e14';ctx.beginPath();ctx.arc(...pos,2.8,0,tau);ctx.fill();ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.arc(...pos,1.6,0,tau);ctx.fill();}
-  }
-  drawRing(aim,R,target);
-  const centre=point(aim);if(centre){drawSight(centre,target);drawHitmarker(centre);}
+  const centre=drawAim(p,tt,aim,R,target);if(centre)drawHitmarker(centre);
   drawWorldText();drawFeed();drawEventHud();
-  for(const g of visBlocks){ // a chili in sight gets a small sign, so that it can be found from far away
+  for(const g of visBlocks){ // a chili in sight gets a sign too, so that it can be found from far away: round and blue, eat it
    const c=chiliAt(g);if(!c)continue;const far=Math.hypot(c[0]-bird.x,c[2]-bird.z);if(far>260||far<14)continue;
-   const m=point([c[0],c[1]+3.2,c[2]]);if(m)chiliSign(m[0],m[1],.75+.5*clamp(1-far/160,0,1),clamp((260-far)/60,0,1));
-  }
-  const hotLeft=chiliUntil-elapsed;
-  if(hotLeft>0){ // the seconds of chili left, burning down
-   const at=point([bird.x,bird.y-.9,bird.z]),m=at&&camView!==2?at:[width/2,!touchMode?70:width>height?safeEdge.t+58:height*.3],wide=96,x=m[0]-wide/2,y=Math.min(height-46,m[1]+14),f=hotLeft/chiliTime;
-   ctx.fillStyle='#0b0e14cc';ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,x-2,y-2,wide+4,12,6);ctx.fill();
-   ctx.fillStyle=Math.sin(elapsed*20)>0?'#ff7a1a':'#ffb020';ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,x,y,Math.max(4,wide*f),8,4);ctx.fill();
-   chiliSign(x-13,y+4,.7,1);text('CHILI '+Math.ceil(hotLeft),m[0],y+27,13,'#ffb347','center',900);
-  }else if(tank<.995||emptyTank){ // how much is left, right under the bird where the eyes already are
-   const m=point([bird.x,bird.y-.9,bird.z]);
-   if(m){const wide=64,x=m[0]-wide/2,y=Math.min(height-30,m[1]+14);
-    ctx.fillStyle='#0b0e14cc';ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,x-2,y-2,wide+4,10,5);ctx.fill();
-    ctx.fillStyle=tank<.3||emptyTank?'#ffd24a':'#f4f1e6';ctx.beginPath();(ctx.roundRect||ctx.rect).call(ctx,x,y,Math.max(3,wide*tank),6,3);ctx.fill();}
+   const m=point([c[0],c[1]+1.6,c[2]]);if(m){ctx.globalAlpha=clamp((260-far)/60,0,1);putPost(postSign('chili'),m[0],m[1],(.75+.45*clamp(1-far/160,0,1))*Math.max(.85,ui.u));ctx.globalAlpha=1;}
   }
   // Streaks at the edges of the picture sell the speed of a dive.
   // Fast level flight (speed carried out of a dive) keeps a few thinner lines going.
@@ -1001,20 +1083,16 @@ function render(dt=1/60){
    ctx.restore();
   }
  }
- // HUD
+ // The signs round the edges. Nothing here is touched unless what it says is new.
  const lo=thresholds[wanted-1]||0,hi=thresholds[wanted],fill=wanted===maxWanted?100:Math.round(100*(points-lo)/(hi-lo));
- const meter=$('meter');if(meter.getAttribute('aria-valuenow')!==String(fill)){
-  meter.setAttribute('aria-valuenow',String(fill));$('meter-fill').style.width=fill+'%';
- }
- hud('meter-label',wanted===maxWanted?'MAXKAOS':'KAOS '+number(points)+' / '+number(hi));
- hud('stars','★'.repeat(wanted)+'☆'.repeat(maxWanted-wanted));hud('points',number(points));
- const level=Math.round(tank*100)+'%',bar=$('tank-fill');if(bar.style.width!==level)bar.style.width=level;
- const onChili=playing&&chiliOn();
- $('reserve').classList.toggle('low',!onChili&&(tank<.3||emptyTank));$('reserve').classList.toggle('hot',onChili);hud('tank-label',onChili?'CHILI!':emptyTank?'SLUT PÅ BAJS':'BAJS');
+ wantedSign(fill);hud('points',number(points));poopGauge(playing);showWarning();
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
+ for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);
  const diving=bird.fold>.5||bird.vy<-14,low=bird.y<14;
- hud('chip',diving&&low?'×4 LÅGT STÖRTDYK':diving?'×2 STÖRTDYK':low?'×2 LÅGFLYG':'');
+ extra('combo',playing&&combo>1?clockSign(Math.ceil(clamp(comboTime/2.6,0,1)*13)/13)+'×'+combo:'');
+ extra('chip',!playing?'':diving&&low?'×4 Lågt störtdyk':diving?'×2 Störtdyk':low?'×2 Lågflyg':bird.y>38.5?'×½ Hög höjd':'');
+ if(!playing)for(const n of [0,1])extra('fest'+n,'');
  // Sound and mood that follow the frame.
  windLevel();
  if(sound){whistle(playing?bird.tuck*clamp((Math.hypot(forwardSpeed(),bird.vy)-14)/38,0,1):0);sprayVoice(playing&&elapsed-lastDrop<.09);dread(playing&&hawk?hawk.dread:0);rotorSound(playing&&heli?clamp(1-Math.hypot(bird.x-heli.x,bird.y-heli.y,bird.z-heli.z)/150,0,1):0);ambience(playing,dt);carEngines(playing);

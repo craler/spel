@@ -1,19 +1,38 @@
 <!doctype html>
 <html lang="sv">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Duv-Diarré • Kornhalls spelhörna</title>
-<link rel="icon" type="image/svg+xml" href="../favicon.svg"><meta property="og:title" content="Duv-Diarré"><meta property="og:image" content="poster.jpg"><link rel="apple-touch-icon" href="poster.jpg"><link rel="stylesheet" href="./style.css?v=2a5">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg"><meta property="og:title" content="Duv-Diarré"><meta property="og:image" content="poster.jpg"><link rel="apple-touch-icon" href="poster.jpg"><link rel="preload" href="./fonts/skylt.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="./fonts/blankett.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="./style.css?v=2a5">
 <body class="menu">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- what is printed on the signs, see js/signs.js -->
+ <symbol id="i-duva" viewBox="0 0 100 100"><path fill="currentColor" d="M97 37.5 89 33.5C87.5 26.5 81.5 22 75 22.5 68.5 23 63.8 27 61.5 32.5 55 30.5 47 22 41.5 3 30 11 24.5 27.5 30.5 44.5L4 50.5 2.5 57 13 58.5 7.5 65.5 28.5 65C38.5 73.5 55 75.5 68 68.5 80 62 87.5 53 89.5 42.5Z"/><path fill="currentColor" d="M32.5 77c5 6.6 7.5 10.6 7.5 14.2a7.5 7.5 0 0 1-15 0c0-3.6 2.5-7.6 7.5-14.2Z"/></symbol>
+ <symbol id="i-duvan" viewBox="0 0 100 100"><path fill="currentColor" transform="translate(0 11)" d="M97 37.5 89 33.5C87.5 26.5 81.5 22 75 22.5 68.5 23 63.8 27 61.5 32.5 55 30.5 47 22 41.5 3 30 11 24.5 27.5 30.5 44.5L4 50.5 2.5 57 13 58.5 7.5 65.5 28.5 65C38.5 73.5 55 75.5 68 68.5 80 62 87.5 53 89.5 42.5Z"/></symbol>
+ <symbol id="i-ner" viewBox="0 0 100 100"><path fill="currentColor" d="M41 8H59V52L78 33V57L50 90 22 57V33L41 52Z"/></symbol>
+ <symbol id="i-hit" viewBox="0 0 100 100"><path fill="currentColor" d="M5 40.5V59.5H56L36 80H61L95 50 61 20H36L56 40.5Z"/></symbol>
+ <symbol id="i-kors" viewBox="0 0 100 100"><path fill="currentColor" d="M50 3 68 24H56V44H76V32L97 50 76 68V56H56V76H68L50 97 32 76H44V56H24V68L3 50 24 32V44H44V24H32Z"/></symbol>
+ <symbol id="i-fj" viewBox="0 0 40 90"><path fill="currentColor" fill-rule="evenodd" d="M32 2C39.5 13 40.5 30 36.5 44L28.5 50 34.8 49.5C31.5 58.5 26.8 65.5 20.3 71L17.8 87.3a2.5 2.5 0 0 1-5-.7L15.3 69.5C9.5 65 6 59.5 4.5 53L12 55.5 3.7 46C3 41 3.3 36 4.5 31L12.5 35.5 6.3 25C11 14.5 20 6.5 32 2ZM28 16.5C21.5 31.5 18.2 47 17.3 62 21.8 47.5 25.8 32.5 28 16.5Z"/></symbol>
+ <symbol id="i-stj" viewBox="0 0 100 96"><path fill="currentColor" d="M50 1 63.3 32.5 97 35.5 71.5 57.8 79.2 91 50 73.5 20.8 91 28.5 57.8 3 35.5 36.7 32.5Z"/></symbol>
+ <symbol id="i-kam" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M34 15H66L74 28H90A7 7 0 0 1 97 35V78A7 7 0 0 1 90 85H10A7 7 0 0 1 3 78V35A7 7 0 0 1 10 28H26ZM50 38A18 18 0 1 0 50 74 18 18 0 1 0 50 38Z"/></symbol>
+ <symbol id="i-paus" viewBox="0 0 100 100"><path fill="currentColor" d="M18 10H41V90H18ZM59 10H82V90H59Z"/></symbol>
+ <symbol id="i-hok" viewBox="0 0 100 100"><path fill="currentColor" d="M50 12C55 12 58 16 58 21L57 29C68 27 82 19 97 16L91 27 96 31 86 39 90 44 77 50 79 55 63 58 61 66 70 84 57 80 50 94 43 80 30 84 39 66 37 58 21 55 23 50 10 44 14 39 4 31 9 27 3 16C18 19 32 27 43 29L42 21C42 16 45 12 50 12Z"/></symbol>
+ <symbol id="i-vagn" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M17 58H83A12.5 12.5 0 0 1 83 83H17A12.5 12.5 0 0 1 17 58ZM19 65A5.5 5.5 0 1 0 19 76 5.5 5.5 0 1 0 19 65ZM40 65A5.5 5.5 0 1 0 40 76 5.5 5.5 0 1 0 40 65ZM61 65A5.5 5.5 0 1 0 61 76 5.5 5.5 0 1 0 61 65ZM82 65A5.5 5.5 0 1 0 82 76 5.5 5.5 0 1 0 82 65ZM10 54 20 42H33L38 27H61L64 32H99V39H66L68 42H80L90 54Z"/></symbol>
+ <symbol id="i-heli" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M14 14H92V21H57V31C76 32 88 43 90 58 90 66 84 71 76 71H48C37 71 31 63 29 55L5 47V29H13L18 40 40 39 49 31V21H14ZM60 40V55H80C78 46 70 41 60 40ZM36 79H86V86H36Z"/></symbol>
+ <symbol id="i-nat" viewBox="0 0 100 100"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M12 30 70 88M30 12 88 70M12 60 40 88M60 12 88 40M88 30 30 88M70 12 12 70M88 60 60 88M40 12 12 40"/></symbol>
+ <symbol id="i-utrop" viewBox="0 0 100 100"><path fill="currentColor" d="M40 8H60L56 64H44ZM50 74A9 9 0 1 1 50 92 9 9 0 1 1 50 74Z"/></symbol>
+ <symbol id="i-chili" viewBox="0 0 100 100"><path fill="#e0261d" stroke="#f7f7f2" stroke-width="6" stroke-linejoin="round" d="M28 26C44 14 60 24 65 42 70 62 74 76 92 88 66 94 42 82 32 60 26 47 22 34 28 26Z"/><path fill="none" stroke="#f7f7f2" stroke-width="9" stroke-linecap="round" d="M31 27C26 22 21 14 11 12"/></symbol>
+</svg>
 <canvas id="world" aria-label="Flygspel"></canvas><canvas id="overlay2d" aria-hidden="true"></canvas>
 <div id="dread"></div><div id="flash"></div>
-<div id="score" class="hud"><b id="points">0</b><small>POÄNG</small><span id="chip"></span></div>
-<div id="top" class="hud"><div id="stars" aria-label="Efterlysningsnivå">☆☆☆☆☆</div>
- <div id="meter" role="progressbar" aria-label="Kaosmätare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="meter-fill"></div></div><small id="meter-label">KAOS 0 / 100</small></div>
-<div id="goal" class="hud"><b id="goal-n"></b><small id="goal-what"></small><ul id="goal-list"></ul></div>
-<div id="status" class="hud"><small>FJÄDRAR = LIV</small><div id="feathers" aria-label="Fjädrar kvar, ett liv per fjäder"><svg viewBox="0 0 24 44"><path d="M12 2C4 9 3 24 12 33 21 24 20 9 12 2Z"/><path class="q" d="M12 6V43M12 14l-5-4M12 14l5-4M12 21l-6-4M12 21l6-4M12 28l-5-4M12 28l5-4"/></svg><svg viewBox="0 0 24 44"><path d="M12 2C4 9 3 24 12 33 21 24 20 9 12 2Z"/><path class="q" d="M12 6V43M12 14l-5-4M12 14l5-4M12 21l-6-4M12 21l6-4M12 28l-5-4M12 28l5-4"/></svg><svg viewBox="0 0 24 44"><path d="M12 2C4 9 3 24 12 33 21 24 20 9 12 2Z"/><path class="q" d="M12 6V43M12 14l-5-4M12 14l5-4M12 21l-6-4M12 21l6-4M12 28l-5-4M12 28l5-4"/></svg></div>
- <div id="reserve"><span id="tank-label">BAJS</span><div id="tank"><i id="tank-fill"></i></div></div></div>
-<div class="tools"><button id="flight-swap" hidden>Flygning: nya</button><button id="chase-swap" hidden>Kamera: nuvarande</button><button id="camera">Vy: bakom</button><button id="audio">Ljud på</button><button id="pause">Paus</button></div>
-<div id="touch" hidden><div id="steer-zone"></div><div id="stick"><div id="knob"></div></div><div id="thumb-zone"><b id="t-dive">DYK</b><b id="t-fire">BAJSA</b></div></div>
-<div id="feedback"></div><div id="tip"></div>
+<div id="feedback" class="hud" aria-live="polite"></div><div id="warn" class="hud"></div>
+<div id="score" class="hud skylt luft"><b id="points" class="tn">0</b><span id="feathers" role="img" aria-label="Fjädrar kvar, ett liv per fjäder"><svg viewBox="0 0 40 90"><use href="#i-fj"/></svg><svg viewBox="0 0 40 90"><use href="#i-fj"/></svg><svg viewBox="0 0 40 90"><use href="#i-fj"/></svg></span></div>
+<div id="extras" class="hud"><span id="combo" class="skylt luft tn" hidden></span><span id="chip" class="skylt luft tn" hidden></span><span id="fest0" class="skylt luft tn" hidden></span><span id="fest1" class="skylt luft tn" hidden></span></div>
+<div id="meter" class="hud skylt luft" role="progressbar" aria-label="Hur efterlyst duvan är" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="stars"></span></div>
+<ul id="goal-list" class="hud skylt vit luft"></ul>
+<div id="goal" class="hud skylt luft"><p><b id="goal-n" class="tn"></b> <span id="goal-what"></span></p><div id="goal-line"></div></div>
+<div id="tank" class="hud rund" aria-hidden="true"></div>
+<div class="tools hud"><button id="brake" class="skylt luft" tabindex="-1"><kbd>Q</kbd><span>Broms</span></button><button id="camera" class="skylt luft" aria-label="Byt kamera"><svg viewBox="0 0 100 100"><use href="#i-kam"/></svg><kbd>C</kbd><span>Kamera</span></button><button id="pause" class="skylt luft" aria-label="Paus"><svg viewBox="0 0 100 100"><use href="#i-paus"/></svg><kbd>P</kbd><span>Paus</span></button></div>
+<div class="tests hud"><button id="flight-swap" class="skylt vit luft" hidden>Flygning: nya</button><button id="chase-swap" class="skylt vit luft" hidden>Kamera: nuvarande</button></div>
+<div id="touch" class="hud" hidden><div id="steer-zone"></div><div id="stick"><svg viewBox="0 0 144 144"><circle cx="72" cy="72" r="69" fill="#0a1326" fill-opacity=".22" stroke="#0a1326" stroke-opacity=".5" stroke-width="5.5"/><circle cx="72" cy="72" r="69" fill="none" stroke="#fff" stroke-width="2.6"/></svg><div id="knob" class="rund"></div></div><div id="thumb-zone"><b id="t-dive" class="rund"></b><b id="t-fire" class="rund"></b></div></div>
+<div id="tip" class="hud skylt vit luft" role="status"></div>
 <div id="crash-banner" hidden>wasted</div>
 <div id="wardrobe" hidden>
  <header id="w-head"><button id="w-back">← Tillbaka</button><h2>Garderob</h2><span id="w-count"></span></header>
@@ -27,6 +46,6 @@
  <div id="more" hidden></div>
  <nav id="nav"><button data-view="scores">Topplista</button><button data-view="feats">Bedrifter</button><button data-view="settings">Inställningar</button><button data-view="help">Så spelar du</button></nav>
  <a href="../">Till Kornhalls spelhörna</a></section></div>
-<script src="./js/core.js?v=2a5"></script><script src="./js/audio.js?v=2a5"></script><script src="./js/city.js?v=2a5"></script><script src="./js/world.js?v=2a5"></script><script src="./js/hawk.js?v=2a5"></script><script src="./js/blow.js?v=2a5"></script><script src="./js/events.js?v=2a5"></script>
+<script src="./js/core.js?v=2a5"></script><script src="./js/signs.js?v=2a5"></script><script src="./js/audio.js?v=2a5"></script><script src="./js/city.js?v=2a5"></script><script src="./js/world.js?v=2a5"></script><script src="./js/hawk.js?v=2a5"></script><script src="./js/blow.js?v=2a5"></script><script src="./js/events.js?v=2a5"></script>
 <script src="./js/flight.js?v=2a5"></script><script src="./js/pigeon.js?v=2a5"></script><script src="./js/flight-old.js?v=2a5"></script><script src="./js/game.js?v=2a5"></script><script src="./js/goals.js?v=2a5"></script><script src="./js/shaders.js?v=2a5"></script><script src="./js/goo.js?v=2a5"></script><script src="./js/gl.js?v=2a5"></script><script src="./js/feathers.js?v=2a5"></script><script src="./js/folk.js?v=2a5"></script><script src="./js/props.js?v=2a5"></script><script src="./js/houses.js?v=2a5"></script><script src="./js/post.js?v=2a5"></script><script src="./js/render.js?v=2a5"></script><script src="./js/looks.js?v=2a5"></script><script src="./js/main.js?v=2a5"></script>
 </html>

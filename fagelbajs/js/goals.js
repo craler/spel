@@ -11,7 +11,7 @@ const goalKinds={
  cars:[n=>'Krascha '+n+' bilar','bilar',()=>carsHit,1],
  alarms:[n=>'Sätt igång '+n+' billarm','billarm',()=>run.alarms,1],
  air:[n=>'Var i luften i '+(n<120||n%60?n+' sekunder':n/60+' minuter'),'sekunder i luften',()=>Math.floor(elapsed),1],
- gold:[n=>'Pricka '+n+' guldstjärnor','guldstjärnor',()=>run.stars,1],
+ gold:[n=>'Träffa '+n+' skyltade mål','skyltade mål',()=>run.stars,1],
  low:[n=>n>1?n+' träffar i lågflyg':'Träffa någon i lågflyg','i lågflyg',()=>run.low,1],
  dives:[n=>n>1?n+' träffar i störtdyk':'Träffa någon i störtdyk','i störtdyk',()=>run.dives,1],
  points:[n=>'Få '+number(n)+' poäng','poäng',()=>points,1],
@@ -73,7 +73,7 @@ function nextGoal(i){
 let levelNews=0,goalShown=0,goalUntil=0; // a level that has not been announced yet; the mission in the corner, and until when it stays there whatever happens
 function startGoals(){
  goalsFlying=true;levelNews=goalShown=goalUntil=0;
- $('goal-list').innerHTML=goals.now.map((m,i)=>'<li>'+goalText(m,i)+(goalSum(m,i)?'<b>'+goalCount(m,i)+'</b>':'')+'</li>').join('');
+ $('goal-list').innerHTML=goals.now.map((m,i)=>'<li><i>'+(i+1)+'</i>'+goalText(m,i)+(goalSum(m,i)?'<b class="tn">'+goalCount(m,i)+'</b>':'')+'</li>').join('');
 }
 function checkGoals(){ // four times a second, and once more at the end
  if(!goalsFlying)return;
@@ -84,7 +84,7 @@ function checkGoals(){ // four times a second, and once more at the end
   [523,659,784,1047].forEach((f,k)=>tone(f,f*1.01,k>2?.32:.13,'triangle',.07,k*.085));
   if(levelNow().l>was)levelNews=levelNow().l;
  }
- if(levelNews&&state==='play'&&elapsed>bannerUntil+.2){const L=levelNow();banner('Nivå '+L.l,levelTitles.some(t=>t[0]===L.l)?L.title:L.cost+' uppdrag till nästa','alert',2.6);levelNews=0;}
+ if(levelNews&&state==='play'&&elapsed>bannerUntil+.2){const L=levelNow();banner('Nivå '+L.l,levelTitles.some(t=>t[0]===L.l)?L.title:L.cost+' uppdrag till nästa','',2.6);levelNews=0;}
  if(elapsed<goalUntil)return;
  let top=-1; // the one that is closest, but the one that is already there gets a little extra: no flickering back and forth
  const was=goalShown;for(const [i,m] of goals.now.entries()){if(m.done)continue;const share=goalSum(m,i)/m.n+(i===was?.12:0);if(share>top){top=share;goalShown=i;}}
@@ -105,13 +105,15 @@ function endGoals(){
  goalsFlying=false;save.put('goals',goals);return {level:L,seen};
 }
 const goalCount=(m,i)=>number(goalSum(m,i))+' / '+number(m.n);
-// The corner where the clock used to be: all three missions for the first seconds of a flight, then the one that is closest.
-const goalIntro=5;
+// The sign in the right-hand corner: all three missions on a board for the first seconds of a flight, then the one that is closest, as a bus line.
+const goalIntro=5;let goalLine='';
 function goalHud(playing){
- const m=goals.now[goalShown],all=elapsed>=goalUntil&&goals.now.every(q=>q.done),won=all||!!m.done;
- hud('goal-n',won?'✓':m.k==='combo'?'×'+goalSum(m,goalShown)+' / ×'+m.n:goalCount(m,goalShown));
- hud('goal-what',all?'alla uppdrag klara':goalKinds[m.k][1]);
- $('goal').classList.toggle('won',won);$('goal').classList.toggle('intro',playing&&elapsed<goalIntro);
+ const m=goals.now[goalShown],sum=goalSum(m,goalShown),all=elapsed>=goalUntil&&goals.now.every(q=>q.done),won=all||!!m.done,kind=goalKinds[m.k][1];
+ hud('goal-n',all?'Slutstation:':won?'Klart:':m.k==='combo'?'×'+sum+' / ×'+m.n:goalCount(m,goalShown));
+ hud('goal-what',all?'allt klart':won&&m.n>1?(m.k==='combo'?'×':'')+number(m.n)+' '+kind:kind);
+ const stops=m.n>6?5:Math.max(1,m.n),line=stops+'|'+(won?60:Math.floor(60*sum/m.n));
+ if(line!==goalLine){goalLine=line;$('goal-line').innerHTML=stopLine(222,stops,won?1:sum/m.n,{r:5.5,h:15});}
+ $('goal').classList.toggle('won',won);$('goal-list').classList.toggle('on',playing&&elapsed<goalIntro);
 }
 // ---- On the panels: the level, and the three missions with their bars. ended: what endGoals() returned, on the end screen, where the
 // missions that were done are shown first and then give way to the new ones.

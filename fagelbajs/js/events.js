@@ -3,9 +3,9 @@
 // It lasts a little while; for its first seconds an arrow points the way, and hitting enough of it before the time runs out pays a big bonus.
 // While it is on, the square's usual tables, stalls and guests make room for it.
 const eventKinds={
- konsert:{title:'KONSERT PÅ TORGET',goal:10,bonus:300},
- parad:{title:'PARAD PÅ TORGET',goal:10,bonus:300},
- bilsalong:{title:'BILSALONG PÅ TORGET',goal:8,bonus:300},
+ konsert:{title:'KONSERT PÅ TORGET',name:'Konsert',note:'Ta med eget bajs.',goal:10,bonus:300},
+ parad:{title:'PARAD PÅ TORGET',name:'Parad',note:'Tål ej nederbörd.',goal:10,bonus:300},
+ bilsalong:{title:'BILSALONG PÅ TORGET',name:'Bilsalong',note:'Nyputsat.',goal:8,bonus:300},
 };
 // Events come up at random as the bird gets about the city: once it has flown far enough from where the last one
 // appeared, a new one starts on a square ahead, of a random kind, and never close to one that is already on.
@@ -25,7 +25,7 @@ function startEvent(){
  cands.sort((a,b)=>b[2]-a[2]);const [i,j]=cands[0],keys=Object.keys(eventKinds).filter(k=>k!==lastKind),kind=keys[Math.floor(Math.random()*keys.length)];lastKind=kind; // random, but never the same kind twice in a row
  const e={kind,i,j,x:i*tile+21,z:j*tile+21,left:kind==='bilsalong'?40:48,age:0,hits:0,serial:++eventSerial,done:false,...eventKinds[kind]};
  events.push(e);shadowDirty=true; // its tables and stalls go, and so do their shadows
- banner(e.title,'Hinn dit! '+e.goal+' träffar ger +'+e.bonus,'alert',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);
+ banner(e.title,e.note+' '+e.goal+' träffar ger '+e.bonus+' poäng','',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);
  return true;
 }
 // Is any part of this square on screen and near enough to make out? Far away the haze hides it.
@@ -44,7 +44,7 @@ function updateEvent(dt){
   if(startEvent()){lastEventAt=[bird.x,bird.z];eventGap=230+170*Math.random();}else eventGap+=40;
  }
  // When the time is up it counts as over at once, but the square only goes back to normal once it is out of sight.
- for(const e of events){e.left-=dt;e.age+=dt;if(e.left<=0&&!e.over){e.over=true;if(!e.done)feedLine(e.title.split(' ')[0]+' ÖVER');}}
+ for(const e of events){e.left-=dt;e.age+=dt;if(e.left<=0&&!e.over){e.over=true;if(!e.done)feedLine(e.name+' över');}}
  const gone=events.filter(e=>e.over&&!inSight(e.x,e.z));if(gone.length){shadowDirty=true;events=events.filter(e=>!gone.includes(e));}
 }
 // Called for every hit on a person or a vehicle; counts it for the event it belongs to.
@@ -52,8 +52,8 @@ function eventHit(id){
  const e=events.find(e=>String(id).startsWith('ev'+e.serial+':'));if(!e||e.done||e.over)return;
  e.hits++;
  if(e.hits>=e.goal){
-  e.done=true;e.left=Math.min(e.left,5);run.events++;stats.events++;saveStats();addPoints(e.bonus);feedLine(e.title.split(' ')[0]+' KLARAD',e.bonus);
-  banner('+'+e.bonus,e.title.split(' ')[0].toLowerCase()+' i spillror','alert',2.4);tone(660,990,.12,'triangle',.08);tone(990,1320,.25,'triangle',.08,.12);
+  e.done=true;e.left=Math.min(e.left,5);run.events++;stats.events++;saveStats();addPoints(e.bonus);feedLine(e.name+' klarad',e.bonus);
+  banner('+'+e.bonus,e.name+' ställs in på grund av duva','',2.4);tone(660,990,.12,'triangle',.08);tone(990,1320,.25,'triangle',.08,.12);
   popups.push({x:e.x,y:8,z:e.z,text:'+'+e.bonus,t:elapsed,gold:true});
  }
 }
@@ -126,17 +126,27 @@ function propsOf(e){
   if(sky.night)pool(e.x,.06,e.z,0,12,12,[.05,.05,.045]);
  }
 }
-// On the 2D layer: what is on, how far along it is and how long is left, and an arrow towards it when it is out of view.
-function drawEventHud(){for(const [n,e] of events.filter(e=>!e.over).entries())hudOf(e,n);}
+// While something is on it has a small sign under the points (a clock that runs out, and how far along it is), and for its first seconds a signpost shows the way there.
+function drawEventHud(){const live=events.filter(e=>!e.over);for(const n of [0,1])if(live[n])hudOf(live[n],n);else extra('fest'+n,'');}
 function hudOf(e,row){
- const line=(touchMode?e.title.split(' ')[0]+' ':e.title+' · ')+e.hits+'/'+e.goal+' · '+Math.ceil(e.left)+' s',col=e.done?'#6dff85':'#ffd24a';
- if(touchMode)text(line,safeEdge.l,safeEdge.t+(width>height?121:158)+row*17,13,col,'left',900); // on a phone in the left column, under the chip
- else text(line,width/2,96+row*20,15,col,'center',900);
- const v=cameraPoint([e.x,4,e.z]),far=Math.hypot(e.x-bird.x,e.z-bird.z),m=v[2]>.6&&screen(v),seen=m&&m[0]>40&&m[0]<width-40&&m[1]>60&&m[1]<height-60;
- if(seen){if(far>30&&e.age<12)text('▼ '+Math.round(far/5)*5+' m',m[0],m[1],14,'#ffd24a','center',900);return;}
- if(e.age>=12)return; // the arrow only shows for the first seconds
- const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,reach=Math.min(width,height);
- ctx.save();ctx.translate(width/2+dx*Math.min(reach*.4,touchMode?135:999),Math.max(arrowTop(),height*.46+dy*reach*.36));ctx.rotate(Math.atan2(dy,dx));
- ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();
- ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.fillStyle='#ffd24a';ctx.fill();ctx.restore();
+ e.whole??=e.left+e.age;extra('fest'+row,e.done?e.name+' klarad':clockSign(Math.ceil(clamp(e.left/e.whole,0,1)*24)/24)+e.name+' '+e.hits+' / '+e.goal);
+ if(e.age>=12)return; // after that you have to remember where it was
+ const v=cameraPoint([e.x,4,e.z]),far=Math.round(Math.hypot(e.x-bird.x,e.z-bird.z)/10)*10,m=v[2]>.6&&screen(v),seen=m&&m[0]>40&&m[0]<width-40&&m[1]>fromEdge()&&m[1]<height-60,u=Math.max(.9,ui.u);
+ if(seen){ // on a post over the square itself
+  if(far<30)return;const sp=plate(e.name+' '+far+' m',Math.round(16*u)),y=m[1]-20*u;ctx.beginPath();ctx.moveTo(m[0],y+sp.h/2);ctx.lineTo(m[0],m[1]+16*u);ctx.lineWidth=6*u;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();stamp(sp,m[0],y);return;
+ }
+ // Otherwise a signpost at the edge it is behind, clear of the bird, the thumbs and the list of hits, and turned towards it.
+ const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,left=dx<0,f=ui.form,sp=signpost(e.name+' '+far+' m',Math.round((f==='pc'?21:16)*u),left);
+ const y=height*(f==='tall'?.27:f==='wide'?(left?.48:.36):clamp(.46+dy*.3,left?.42:.24,.66))+row*sp.h*1.4;
+ ctx.save();ctx.translate(left?Math.max(touchMode?safeEdge.l:0,24*u)+sp.w/2:width-Math.max(touchMode?safeEdge.r:0,24*u)-sp.w/2,y);ctx.rotate(clamp(Math.atan2(dy,Math.abs(dx)),-.38,.38)*(left?-1:1)+.025*Math.sin(elapsed*5));stamp(sp,0,0);ctx.restore();
+}
+// The arrow shaped sign on the 2D layer: it points to the left or the right, and is turned from there to where the thing is.
+function signpost(str,px,left){
+ const key='pil|'+str+'|'+px+'|'+left,sp=textCache.get(key);if(sp)return sp;
+ ctx.font=signFont(px,660);const w=ctx.measureText(str).width+px*2.5,h=px*1.9,m=4;
+ return sprite(key,w+2*m,h+2*m,g=>{
+  const arrow=o=>{const X=x=>m+(left?w-x:x);g.beginPath();g.moveTo(X(o),m+o);g.lineTo(X(w-h*.42-o*.4),m+o);g.lineTo(X(w-o*1.3),m+h/2);g.lineTo(X(w-h*.42-o*.4),m+h-o);g.lineTo(X(o),m+h-o);g.closePath();};
+  g.shadowColor='rgba(10,19,38,.5)';g.shadowBlur=3*ink;arrow(2);g.fillStyle=g.strokeStyle=signCol.bla;g.lineWidth=4;g.fill();g.stroke();g.shadowColor='transparent';
+  arrow(px*.17);g.lineWidth=px*.085;g.strokeStyle=signCol.vit;g.stroke();g.font=signFont(px,660);g.fillStyle=signCol.vit;g.fillText(str,m+px*(left?1.35:.75),m+h/2+px*.355);
+ },{w,h,m});
 }
