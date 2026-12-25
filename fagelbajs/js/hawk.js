@@ -42,15 +42,15 @@ function updateHawk(dt){
    const side=Math.random()<.5?-.22:.22,qx=-.79*s+side*c,qy=.57,qz=-.79*c-side*s,Vx=s*v,Vy=b.vy*.5,Vz=c*v,along=qx*Vx+qy*Vy+qz*Vz;
    const W=Math.max(16,along+Math.sqrt(Math.max(0,along*along+speed*speed-Vx*Vx-Vy*Vy-Vz*Vz))); // how fast it closes in
    h.ox=h.x-b.x-qx*W*T;h.oy=h.y-b.y-qy*W*T;h.oz=h.z-b.z-qz*W*T;h.x-=h.ox;h.y-=h.oy;h.z-=h.oz;h.time=T;cast=1;
-   h.vx=Vx-qx*W;h.vy=Vy-qy*W;h.vz=Vz-qz*W;h.mode='stoop';h.t=4.5;h.skill=1+hawkSkill[3]*(2*Math.random()-1);h.miss=99;h.near=h.jx=h.jy=0;whoosh();
+   h.vx=Vx-qx*W;h.vy=Vy-qy*W;h.vz=Vz-qz*W;h.mode='stoop';h.t=4.5;h.skill=1+.08*(2*Math.random()-1);h.miss=99;h.near=h.jx=h.jy=0;whoosh();
   }
  }else if(h.mode==='stoop'){
-  const v=forwardSpeed(),Vx=Math.sin(b.angle)*v,Vy=b.vy*(b.vy>0?hawkSkill[2]:.5),Vz=Math.cos(b.angle)*v,rx=b.x-h.x,ry=b.y-h.y,rz=b.z-h.z,d=Math.hypot(rx,ry,rz);
+  const v=forwardSpeed(),Vx=Math.sin(b.angle)*v,[commit,bend,lead]=hawkAim[+fierce],Vy=b.vy*(b.vy>0?lead*h.skill:.5),Vz=Math.cos(b.angle)*v,rx=b.x-h.x,ry=b.y-h.y,rz=b.z-h.z,d=Math.hypot(rx,ry,rz);
   // T: how long until it is closest, near: how close that will be if nothing changes.
   const wx=Vx-h.vx,wy=Vy-h.vy,wz=Vz-h.vz,T=Math.max(0,-(rx*wx+ry*wy+rz*wz)/(wx*wx+wy*wy+wz*wz)),near=Math.hypot(rx+wx*T,ry+wy*T,rz+wz*T);
   const tx=rx+Vx*T,ty=ry+Vy*T,tz=rz+Vz*T,l=Math.hypot(tx,ty,tz)||1;
   // In the last half second it is committed: a bird that is turning hard when it arrives slips past.
-  const cos=steer(tx/l,ty/l,tz/l,T<(fierce?hawkCommit[1]:hawkCommit[0])?0:(fierce?hawkSkill[1]:hawkSkill[0])*h.skill+.14*clamp((b.y-45)/30,0,1));
+  const cos=steer(tx/l,ty/l,tz/l,T<commit?0:bend*h.skill+.14*clamp((b.y-45)/30,0,1));
   h.x+=h.vx*dt;h.y+=h.vy*dt;h.z+=h.vz*dt;h.dread=1;h.size=mix(h.size,2.6,ease(3));h.miss=Math.min(h.miss,d);cast=clamp(T/h.time,0,1);
   if(T<.26&&near<5){const k=clamp((.25-T)/.19,0,1);h.strike=Math.max(h.strike,k*k*(3-2*k));} // the wings are flung open and the legs shoot forward
   h.tuck=mix(h.tuck,h.strike>0?0:1,ease(h.strike>0?16:6));
@@ -65,8 +65,8 @@ function updateHawk(dt){
  }else if(h.mode==='grip'){
   b.grip=Math.max(0,h.t);h.strike=1;h.grab=1;h.tuck=0;h.dread=1;h.lean+=(b.rolled*.95-h.lean)*ease(9);clutch(h,b);
   if(h.t<=0||b.daze<=0)tearLoose(h,b);
- }else{ // away, low and heavy at first if it has something in its claws, so that it is seen, and then up to start circling again
-  h.out+=dt;const flat=Math.hypot(h.vx,h.vz)||1,up=h.grab>.5?mix(.1,.69,ramp(h.out,.45,1.5)):.69,on=Math.sqrt(1-up*up);steer(h.vx/flat*on,up,h.vz/flat*on,2.6);
+ }else{ // away: with something in its claws first forwards and down through the picture, so that it is seen, and then up to start circling again
+  h.out+=dt;const flat=Math.hypot(h.vx,h.vz)||1,up=h.grab>.5?mix(-.42*clamp((h.y-7)/7,0,1),.69,ramp(h.out,.55,1.5)):.69,on=Math.sqrt(1-up*up);steer(h.vx/flat*on,up,h.vz/flat*on,2.6);
   const speed=Math.hypot(h.vx,h.vy,h.vz),slow=Math.max(24,speed*Math.exp(-dt*1.3))/speed;
   h.vx*=slow;h.vy*=slow;h.vz*=slow;h.x+=h.vx*dt;h.y+=h.vy*dt;h.z+=h.vz*dt;
   h.tuck=mix(h.tuck,0,ease(3));h.strike=mix(h.strike,0,ease(h.grab>.5?2.4:7));h.dread=mix(h.dread,0,ease(2));h.size=mix(h.size,2.3,ease(2));
@@ -79,9 +79,9 @@ function updateHawk(dt){
  moveHawk(h,dt);wingSound(h);
  h.beat-=dt;if(h.dread>.3&&h.beat<=0){heartbeat(h.dread);h.beat=mix(1,.36,h.dread);}
 }
-// It can not bend its way any more in the last so many seconds: at three stars, and from four. And how hard it turns before that, at three and at four; how much
-// of a climb it sees coming; and how much better or worse one attack is than another. Measured so that it hits as often as before it came from behind.
-const hawkCommit=[.5,.45],hawkSkill=[.24,.275,.22,.15];
+// How good it is, at three stars and from four: it can not bend its way any more in the last so many seconds, it turns so hard before that (radians a second), and
+// it sees so much of a climb coming. One attack is up to a twelfth better or worse than another. Measured so that it hits as often as before it came from behind.
+const hawkAim=[[.42,.31,.27],[.42,.303,.31]];
 // The last moment, in slow motion. A key or a thumb that goes another way than before throws the bird aside (or down, or up): begun early enough it is away.
 function lastChance(h,b,dt,T){
  if(T>.04)slowDown(calmer.matches?.5:.27,.33);else{slowmo=Math.min(slowmo,.03);if(T<=0)h.near=0;} // (it lets go just before the blow, which lands at full speed)
@@ -93,7 +93,10 @@ function lastChance(h,b,dt,T){
 }
 // It hits. n: which way it was going, seen from the bird.
 function strike(h,b,n){
- h.mode='grip';h.t=b.grip=gripTime;h.near=h.jx=h.jy=0;h.strike=h.grab=h.fling=h.clutch=1;h.tuck=0;b.daze=gripTime+dazeTime;b.rolled=n[0]*Math.cos(b.angle)-n[2]*Math.sin(b.angle)<0?-1:1;h.lean=b.rolled*.3;
+ h.mode='grip';h.t=b.grip=gripTime;h.near=h.jx=h.jy=0;h.strike=h.grab=h.fling=h.clutch=1;h.tuck=0;b.daze=gripTime+dazeTime;b.rolled=n[0]*Math.cos(b.angle)-n[2]*Math.sin(b.angle)<0?-1:1;
+ // The camera is to swing round to the side the pigeon hangs on (closeUp in blow.js): so it is rolled that way where there is no house for the camera to end up in.
+ const free=q=>{const s=Math.sin(b.angle),c=Math.cos(b.angle);return !solid(b.x-c*q*3.4-s*5,b.y+2,b.z+s*q*3.4-c*5,.8);};
+ if(!free(b.rolled)&&free(-b.rolled))b.rolled*=-1;jolt.free=+free(b.rolled);h.lean=b.rolled*.3;
  hawkStrike();clutch(h,b);h.sx=h.x;h.sy=h.y;h.sz=h.z;
  hurt('HÖKEN SLOG TILL',{n,depth:0,hawk:true,cause:'Höken tog dig.'});
 }
@@ -112,14 +115,14 @@ function wingSound(h){
 }
 // The bird tears itself loose: feathers are left behind, and the hawk leaves ahead of the camera, with one of them in its claws.
 function tearLoose(h,b){
- const a=b.angle-b.rolled*.16,v=Math.max(22,forwardSpeed()+9);b.grip=0;b.moult=3.6;b.nextDown=0;
- h.mode='climb';h.t=2.8;h.out=0;h.vx=Math.sin(a)*v;h.vy=2.2;h.vz=Math.cos(a)*v;
+ const a=b.angle+b.rolled*.2,v=Math.max(21,forwardSpeed()+6);b.grip=0;b.moult=3.6;b.nextDown=0;
+ h.mode='climb';h.t=2.8;h.out=0;h.vx=Math.sin(a)*v;h.vy=-9*clamp((b.y-7)/7,0,1);h.vz=Math.cos(a)*v;
  for(let k=0;k<13;k++)fling(k%4===3?1:k===5?2:0,6,[0,.4,0],1,.7);
  loose(2,h.x,h.y,h.z,0,0,0).held=h;ripLoose();joltCamera([-b.rolled*.5,.7,0],.32);
 }
 function carryFeather(h){
  const f=plume.find(f=>f.held);if(!f)return;
- const s=Math.sin(h.yaw),c=Math.cos(h.yaw),k=1-.75*(1-h.strike),z=hawkFeet[2]*k-.1;f.x=h.x+s*z;f.y=h.y+hawkFeet[1]*mix(.7,1,h.strike)-.05;f.z=h.z+c*z;f.heading=h.yaw+1.2;f.tumble[0]=.5+.4*Math.sin(h.flap);f.tumble[1]=.6;f.len=.55;f.age=Math.min(f.age,1);
+ hawkClaw(h,f);f.heading=h.yaw+1.2;f.tumble[0]=.5+.4*Math.sin(h.flap);f.tumble[1]=.6;f.len=.6;f.age=Math.min(f.age,1);
  if(h.mode==='circle')f.held=null;
 }
 // ---- What it is like in its claws, and just after. Pressed down and rolled, but never into anything: less and less the closer the ground or a roof is.
