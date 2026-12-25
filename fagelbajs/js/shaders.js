@@ -200,9 +200,9 @@ vec3 tone(vec3 c){
 // ---- Everything solid
 const VS=`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux;
-layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim;
+layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim;layout(location=8) in vec4 iHit;
 uniform mat4 uVP;
-out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;
+out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;flat out vec4 vHit,vHow; // (the last two only for COAT_FS in goo.js)
 vec3 rotX(vec3 p,float a){float s=sin(a),c=cos(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
 void main(){
  vec3 p=aPos*iScale,n=aNor;float part=aAux.x;
@@ -219,7 +219,7 @@ void main(){
  float s=sin(iPos.w),c=cos(iPos.w);
  vW=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;
  vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
- vS=iScale;vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
+ vS=iScale;vHit=iHit;vHow=vec4(iCol.rgb,iPos.w);vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
  vC=vec4(aCol.a>.5?iCol.rgb*aCol.rgb:aCol.rgb,iCol.a);
  gl_Position=uVP*vec4(vW,1.);
 }`;
@@ -831,7 +831,7 @@ void main(){
  // The light is that of litBy(), and besides, the sun shines through what is thin.
  float nl=dot(n,uSun),sh=shadow(vW,nl<0.&&thin>0.?-n:n);
 #if LEVEL==0
- sh*=mix(1.,.55,smoothstep(.56,.78,vnoise(vW.xz*.011+uTime*.012)));
+ sh*=1.-uClouds.y*smoothstep(.56,.78,vnoise(vW.xz*.011+uTime*.012));
 #endif
  vec3 sky=mix(uGroundCol,uSkyCol,n.y*.5+.5)*(.22+.78*skyShare(vW,n)),h=normalize(v+uSun);
  c=c*(sky+uSunCol*sh*(max(nl,0.)+thin*max(-nl,0.)))+uSunCol*sh*spec*pow(max(dot(n,h),1e-4),shine)+em;
@@ -856,7 +856,7 @@ float sunAt(vec3 wp){
  if(e>.9){vec3 q=(uLightFar*vec4(wp,1.)).xyz*.5+.5;s=mix(s,texture(uShadowFar,vec3(q.xy,q.z-.0009)),smoothstep(.9,.98,e));}
 #endif
 #if LEVEL==0
- s*=mix(1.,.55,smoothstep(.56,.78,textureLod(uNoise,(wp.xz*.011+uTime*.012)*(1./64.),0.).r)); // the same drifting clouds as in litBy()
+ s*=1.-uClouds.y*smoothstep(.56,.78,textureLod(uNoise,(wp.xz*.011+uTime*.012)*(1./64.),0.).r); // the same drifting clouds as in litBy()
 #endif
  return s;}
 #endif
