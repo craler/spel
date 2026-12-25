@@ -156,6 +156,11 @@ function hawkStrike(){
  tone(1350,640,.13,'sawtooth',.085*k,.045);tone(1050,520,.17,'square',.045*k,.1);
  burst({type:'highpass',from:2400,to:5600,gain:.24*k,attack:.02,dur:.38,delay:.05});
 }
+// The bird against a wall: a soft thud, a squawk and a flutter of wings.
+function bump(){
+ burst({from:520,to:70,q:1.2,gain:.9,dur:.18});tone(140,45,.18,'sine',.4);tone(1250,700,.11,'sawtooth',.05,.03);tone(980,560,.14,'square',.03,.09);
+ for(let k=0;k<4;k++)burst({type:'bandpass',from:900,to:2200,q:.8,gain:.16,attack:.01,dur:.07,delay:.06+k*.075});
+}
 function whoosh(){burst({type:'bandpass',from:420,to:2400,q:1.1,gain:.65,attack:.09,dur:.4});}
 // The hawk: a falling cry with a fast vibrato, a heartbeat, and a low drone that swells as it locks on.
 function screech(attack){

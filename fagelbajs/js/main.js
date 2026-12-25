@@ -22,16 +22,16 @@ function flipPitch(){
  else if(!$('view').hidden&&$('view').dataset.name)openView($('view').dataset.name);
  else if(state==='menu')homeMenu();
 }
-function homeMenu(){panel('Duv-Diarré',controlsPicture()+(best?'<p class="best">Rekord '+number(best)+' · '+rankOf(best)+'</p>':''),'Nytt spel →');}
+function homeMenu(){panel('Duv-Diarré',controlsPicture()+(best||goals.done?'<p class="best">Nivå '+levelNow().l+' · '+levelNow().title+(best?' · Rekord '+number(best):'')+'</p>':''),'Nytt spel →');}
 const setting=(label,value,id)=>'<div class="setting"><span>'+label+'</span><button data-set="'+id+'">'+value+'</button></div>';
 const views={
  volumes:()=>['Ljudnivåer','<div class="vols">'+volKinds.map(([k,name])=>'<label><span>'+name+'</span><input type="range" min="0" max="2" step="0.05" value="'+vol[k]+'" data-vol="'+k+'"><b>'+Math.round(vol[k]*100)+'%</b></label>').join('')+
   '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan till Claude när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
   return ['Topplista',board().length?scoreList()+sendNote():'<p class="cause">Inga flygningar än.</p>'];},
- feats:()=>['Bedrifter',featList(true)],
+ feats:()=>['Bedrifter',goalPanel()+featList(true)],
  settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
- help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng på en minut startar jakten.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt och hökar tar en, väggar och träd tar alla.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
+ help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng startar jakten.</li><li><b>Tre uppdrag</b> åt gången. Klara dem så stiger duvan i nivå.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen är det slut.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -60,7 +60,7 @@ onblur=()=>{keys.clear();for(const q of [tapped,liftLater,overruled])q.clear();l
 // A phone that is locked, called or switched to another app hides the page, and not every browser sends blur then.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){onblur();noteFlight();}});
 // What a flight has earned is noted when the page goes away, and counted next time: leaving in the air must not cost anything.
-function noteFlight(){if(state==='play'||state==='pause'||state==='crash')save.put('unfinished',{points,wanted,hits,cars:carsHit,clean:run.cleanPts??points});}
+function noteFlight(){if(state==='play'||state==='pause'||state==='crash')save.put('unfinished',{points,wanted,hits,cars:carsHit,clean:run.cleanPts??points});if(state==='play'||state==='pause'||state==='crash')save.put('goals',goalsSoFar());}
 addEventListener('pagehide',noteFlight);
 {const u=save.json('unfinished',{});if(Number.isFinite(u.points)){save.put('unfinished',{});stats.total+=u.points;stats.maxStars=Math.max(stats.maxStars,u.wanted||0);stats.hits=(stats.hits||0)+(u.hits||0);stats.cars=(stats.cars||0)+(u.cars||0);stats.clean=Math.max(stats.clean||0,u.clean||0);best=Math.max(best,u.points);saveStats();save.put('best',String(best));}}
 // The graphics card can be taken away from the page (a phone that needs its memory): start over with everything saved.
@@ -172,7 +172,7 @@ function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.cle
 let flights=save.num('flights');
 const tipTexts={
  fire:['Håll Space när ringen är grön','Håll BAJSA när ringen är grön'],
- goal:['100 poäng innan tiden är slut','100 poäng innan tiden är slut'],
+ goal:['Uppe till höger ser du ditt uppdrag','Uppe till höger ser du ditt uppdrag'],
  steer:['←/→ svänger · ↑/↓ ändrar höjden','Dra vänster tumme för att styra'],
  dive:['Shift = störtdyk, ger dubbelt','DYK = störtdyk, ger dubbelt']
 };
@@ -187,7 +187,7 @@ function pickTip(){
  if(elapsed<=bannerUntil+.4||hawk||Math.abs(elapsed-warnedAt)<.5)return ''; // big news first, and the warnings are written in the same place
  // Steering and diving are only mentioned to someone who has flown eight seconds without trying them, once a flight, for seven seconds at most.
  const unknown=what=>!L[what]&&elapsed>=8&&elapsed-(L.told[what]??=elapsed)<7;
- if(L.hit!==undefined&&elapsed-L.hit<5)return points<100?'goal':'';
+ if(L.hit!==undefined&&elapsed-L.hit<5)return flights<2&&elapsed>goalIntro?'goal':'';
  if(unknown('steer'))return 'steer';
  if(L.hit===undefined)return elapsed>=.5?'fire':'';
  return unknown('dive')?'dive':'';

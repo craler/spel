@@ -3,9 +3,7 @@
 const thresholds=[100,400,1000,2000,3500], fallen=new Map(), wrecks=new Map();
 let combo=0,comboTime=0,bestCombo=0,feathers=3,shield=0,carsHit=0,best=0;
 best=save.num('best');
-const ranks=[[0,'Blyg sparv'],[100,'Parkens busfrö'],[400,'Torgets skräck'],[1000,'Stadens plåga'],[2000,'Efterlyst legend'],[3500,'Himlens härskare'],[6000,'Stadens mardröm']];
 const numberFormat=new Intl.NumberFormat('sv-SE'),number=n=>numberFormat.format(n); // one formatter, made once: toLocaleString builds a new one on every call
-function rankOf(score){return ranks.filter(r=>score>=r[0]).at(-1)[1];}
 // ---- Topplista: one list for everybody, kept in Supabase. The browser keeps its own copy as well,
 // which is what is shown if the shared list cannot be reached.
 const scoreApi='https://lcnyzjuehtmqnbyyltqh.supabase.co/rest/v1/scores', scoreKey='sb_publishable_GNuIC6yLUsEjypuHn4mzGg_aVqgZODl';
@@ -44,21 +42,19 @@ function saveScore(name,done){
 // there is a replay to come, so the wait is about the same either way, and one fresh press or tap goes straight to the panel.
 const crashTime=3.7,crashTimeReplay=1.4; // seconds on the crash's own clock, which starts slowly: add about .45
 const replayTime=2800,skipAfter=1200,restartAfter=700; // milliseconds: the replay alone, until a crash can be skipped, until the panel lets go
-let endPanel=null,endAt=0,skipFrom=0; // endPanel shows the panel; it is only set while the replay has the screen to itself
+let endPanel=null,endAt=0; // endPanel shows the panel; it is only set while the replay has the screen to itself
 const clipComing=()=>!!killClip||!!killPending&&replay.length>5;
 function finish(heading,cause,action,now){
  if(state==='end')return; // a flight is counted once, whoever ends it
- const timeUp=state==='play';
  state='end';closeClip();countFlight();$('feedback').classList.remove('on');
- keys.clear();checkFeats();
+ keys.clear();checkFeats();const missions=endGoals();
  const record=points>best;if(record){best=points;try{localStorage.setItem('fagelbajs.best',String(best));}catch{}}
  const top=board().slice(0,10),listed=points>0&&(top.length<10||points>top.at(-1).points);if(Date.now()-sharedAt>20000)fetchScores();
  const row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>',mins=Math.floor(elapsed/60),secs=String(Math.floor(elapsed%60)).padStart(2,'0');
  // First what everybody wants to know, then what is new or close, then the name; the numbers and the lists come after the button.
- const first='<p class="cause">'+cause+'</p><p class="score">'+number(points)+'<small>poäng</small>'+(record?'<em>NYTT REKORD</em>':'')+'</p>'+(looksLive?lookNews():'')+
-  (listed?'<form id="save"><label for="name">Du kom in på topplistan! Välj ett namn:</label><div><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"><button>Spara</button></div>'+(testSite?'':'<small>Alla kan se namnet.</small>')+'</form>':'');
- const more='<p class="rank">Titel: <b>'+rankOf(points)+'</b>'+(record?'':' · rekord '+number(best))+'</p>'+
-  '<dl class="stats">'+row('Stjärnor','★'.repeat(wanted)||'–')+row('Träffar',hits)+row('Bilar',carsHit)+row('Bästa kombo','×'+bestCombo)+row('Stjärnmål',run.stars)+row('I luften',mins+':'+secs)+'</dl>'+
+ const first='<p class="cause">'+cause+'</p><p class="score">'+number(points)+'<small>poäng</small>'+(record?'<em>NYTT REKORD</em>':'')+'</p>'+goalPanel(missions)+(looksLive?lookNews():'')+
+  (listed?'<form id="save"><label for="name">På topplistan! Välj ett namn:</label><div><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"><button>Spara</button></div>'+(testSite?'':'<small>Alla kan se namnet.</small>')+'</form>':'');
+ const more=(record?'':'<p class="rank">Rekord '+number(best)+'</p>')+'<dl class="stats">'+row('Stjärnor','★'.repeat(wanted)||'–')+row('Träffar',hits)+row('Bilar',carsHit)+row('Bästa kombo','×'+bestCombo)+row('Stjärnmål',run.stars)+row('I luften',mins+':'+secs)+'</dl>'+
   '<div id="board">'+(board().length?scoreList(-1,5)+sendNote():'')+'</div>'+featList();
  endPanel=()=>{
   endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);
@@ -73,9 +69,9 @@ function finish(heading,cause,action,now){
    $('go').focus({preventScroll:true});
   };
  };
- endAt=performance.now();skipFrom=endAt+(timeUp?900:0); // when the time runs out the thumb is still busy with something else
+ endAt=performance.now();
  if(killClip){document.body.classList.remove('crashed');document.body.classList.add('replay');} // the replay plays in colour, with nothing on top
- if(!killClip||now)endPanel();else if(timeUp)banner(heading,cause,'alert');
+ if(!killClip||now)endPanel();
 }
 // The crash is over, by itself or because the player has seen enough (now: no replay first, it plays beside the panel instead).
 function endCrash(now){
@@ -86,7 +82,7 @@ function endCrash(now){
 function skipEnd(){
  const t=performance.now();
  if(state==='crash'){if(t-(crash.since??t)>=skipAfter)endCrash(true);}
- else if(state==='end'&&endPanel){if(t>=skipFrom)endPanel();}
+ else if(state==='end'&&endPanel)endPanel();
  else if(state==='end'&&!settled())holdPanel(600);
 }
 // ---- Killcam recording: a rolling record of the last couple of seconds around the bird. When a hit beats the
@@ -213,6 +209,7 @@ const feats=[
 ];
 let done=new Set();try{done=new Set(save.json('feats',[]));}catch{}
 function checkFeats(){
+ checkGoals();
  for(const [id,name,,test] of feats){
   if(done.has(id)||!test())continue;
   done.add(id);try{localStorage.setItem('fagelbajs.feats',JSON.stringify([...done]));}catch{}
@@ -284,7 +281,8 @@ function award(base,label,p,targetY=0,pos){
  // Risk pays: releasing low or in a dive doubles the hit, quick successive hits build a combo.
  let mult=1;const tags=[];
  // From high up the spray covers a wide area, so those hits are only worth half.
- if(p){if(p.dive){mult*=2;tags.push('STÖRTDYK ×2');}if(p.alt-targetY<14){mult*=2;tags.push('LÅGFLYG ×2');}else if(p.alt-targetY>38){mult*=.5;tags.push('HÖG HÖJD ×½');}}
+ if(p){if(p.dive){mult*=2;tags.push('STÖRTDYK ×2');}if(p.alt-targetY<14){mult*=2;tags.push('LÅGFLYG ×2');}else if(p.alt-targetY>38){mult*=.5;tags.push('HÖG HÖJD ×½');}
+  run.dives+=+!!p.dive;run.low+=+(p.alt-targetY<14);run.four+=+(mult===4);}
  combo=comboTime>0?combo+1:1;comboTime=2.6;bestCombo=Math.max(bestCombo,combo);
  const amount=Math.max(1,Math.round(base*mult*(1+.25*Math.min(8,combo-1))));
  hits++;feedLine(label,amount,tags.join(' · '));
@@ -296,12 +294,12 @@ function award(base,label,p,targetY=0,pos){
  addPoints(amount);
 }
 function reset(){
- resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={chain:0,carSlips:0,alarms:0,statue:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0};chiliEaten.clear();chiliUntil=-1;chiliBack=20;growlAt=0;lag.clear();plume=[];tanks=[];tankWait=0;
+ resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0};chiliEaten.clear();chiliUntil=-1;chiliBack=20;growlAt=0;lag.clear();plume=[];tanks=[];tankWait=0;
  popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;$('feedback').classList.remove('on');wrecks.clear();cars=[];
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
- bird={...restFlight(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();
+ bird={...restFlight(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0,stumble:0,off:null};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
 }
 // body is HTML built from the game's own strings and numbers.
 // It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), and not until there
@@ -318,7 +316,7 @@ function panel(heading,body,action,more=''){
  all.classList.toggle('fresh',state==='end');holdPanel(state==='end'?restartAfter:500);
  all.hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});box.scrollTop=0;
 }
-function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus','<p class="cause">Duvan väntar där du lämnade den.</p>','Fortsätt flyga →');}else if(state==='pause')start();}
+function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus',goalPanel(),'Fortsätt flyga →');}else if(state==='pause')start();}
 function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
  reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
@@ -381,28 +379,30 @@ function simulate(dt){
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
- const orders={steer,pitch,dive:dive&&!net,net,lost:3-feathers,time:elapsed};
+ const hurting=b.stumble>stumbleTime*.5;if(hurting)steer*=.4;
+ const orders={steer,pitch,dive:dive&&!net&&!hurting,net,lost:3-feathers,time:elapsed};
  if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
+ if(b.stumble>0)stumble(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*3));
  b.nextGlance-=dt;if(b.nextGlance<=0){b.glance=Math.random()<.35?0:(Math.random()-.5)*1.3;b.nextGlance=.7+2.6*Math.random();}
  b.lookYaw=mix(b.lookYaw,clamp(b.bank*.55+b.glance,-.9,.9),1-Math.exp(-dt*7));
  b.lookPitch=mix(b.lookPitch,spraying?-.45:-.06+.1*Math.sin(elapsed*1.3),1-Math.exp(-dt*6));
  trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
- if(solid(b.x,b.y,b.z,.28)){startCrash();return;}
+ if(solid(b.x,b.y,b.z,.28)&&touch(contact(.28)||{n:[0,1,0]}))return;
  for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of block(i,j).trees){
   const dx=b.x-tx,dz=b.z-tz;if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;
   const cy=4.3*s*(.9+.25*seed),d=Math.hypot(dx,b.y-cy,dz)||1; // the crown is roughly a ball; the trunk a post
-  if(d<2.05*s+.2||(Math.hypot(dx,dz)<.3*s+.25&&b.y<2.6*s)){startCrash({n:[dx/d,(b.y-cy)/d,dz/d],depth:0,cause:'Trädet vann.'});return;}
+  if(d<2.05*s+.2||(Math.hypot(dx,dz)<.3*s+.25&&b.y<2.6*s)){if(touch({n:[dx/d,(b.y-cy)/d,dz/d],depth:.1,cause:'Trädet vann.'},1.5))return;break;}
  }
  if(b.y<3){const tank=tanks.find(t=>tankContact(t,b.x,b.y,b.z,.28));if(tank){startCrash({n:[0,1,0],depth:0,vehicle:true,cause:'Stridsvagnen vann.'});return;}}
  for(const q of balloons()){ // hot-air balloons are solid
   const d=Math.hypot(b.x-q.x,b.y-q.y-7,b.z-q.z);
-  if(d<5.8||(Math.abs(b.x-q.x)<1.1&&Math.abs(b.z-q.z)<1.1&&b.y>q.y-2.6&&b.y<q.y-.7)){startCrash({n:[(b.x-q.x)/d,(b.y-q.y-7)/d,(b.z-q.z)/d],depth:0,cause:'Luftballongen vann.'});return;}
+  if(d<5.8||(Math.abs(b.x-q.x)<1.1&&Math.abs(b.z-q.z)<1.1&&b.y>q.y-2.6&&b.y<q.y-.7)){if(touch({n:[(b.x-q.x)/d,(b.y-q.y-7)/d,(b.z-q.z)/d],depth:.1,cause:'Luftballongen vann.'},2.5))return;break;}
  }
- if(b.y<3.3){const vehicle=cars.find(c=>carContact(c,b.x,b.y,b.z,.28));if(vehicle){const surface=carContact(vehicle,b.x,b.y,b.z,.28);crashCar(vehicle);startCrash(surface);return;}}
+ if(b.y<3.3){const vehicle=cars.find(c=>carContact(c,b.x,b.y,b.z,.28));if(vehicle){const surface=carContact(vehicle,b.x,b.y,b.z,.28);crashCar(vehicle);if(touch(surface))return;}}
  // Skimming a wall, a roof edge or the ground at speed without touching pays a little.
  if(solid(b.x,b.y,b.z,1.15)&&Math.hypot(forwardSpeed(),b.vy)>12)b.skim+=dt;
- else{if(b.skim>.12&&elapsed-b.lastSkim>2){b.lastSkim=elapsed;feedLine('NÄRA ÖGAT',10);addPoints(10);tone(900,1300,.07,'triangle',.04);}b.skim=0;}
+ else{if(b.skim>.12&&elapsed-b.lastSkim>2){b.lastSkim=elapsed;run.near++;feedLine('NÄRA ÖGAT',10);addPoints(10);tone(900,1300,.07,'triangle',.04);}b.skim=0;}
  const wingCycle=Math.floor(wingPhase/tau);
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);wingPhase+=dt*(1.4+20*b.effort+8*b.climb*b.effort+9*b.brake);
  if(b.effort>.5&&Math.floor(wingPhase/tau)>wingCycle)wingBeat();
@@ -415,7 +415,7 @@ function simulate(dt){
  else if(b.wasHot){banner('PUH!','Magen har lugnat sig','',1.8);tone(520,170,.45,'sine',.05);}
  b.wasHot=hot;
  if(spraying)drop();
- crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
+ crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length){updatePlume(dt);plume=plume.filter(f=>f.age<5);}updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
  const floating=balloons();
  drops=drops.filter(p=>{
   const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;
@@ -434,7 +434,7 @@ function simulate(dt){
     splashAt(victim.x,victim.y+2.4,victim.z,5);splat(victim.x,victim.y,victim.z);return false;
    }
    if(victim){
-    scored.add(victim.id);fallen.set(victim.id,elapsed);if(victim.label==='BRÖLLOPSKAOS')run.wedding++;yelp();eventHit(victim.id);
+    scored.add(victim.id);fallen.set(victim.id,elapsed);run.people++;if(victim.label==='BRÖLLOPSKAOS')run.wedding++;if(/^BRÖLLOP/.test(victim.label))run.guests++;yelp();eventHit(victim.id);
     award(victim.base||10,victim.label||'SPLATT',p,victim.y,[victim.x,victim.y+2.4,victim.z]);
     bubble(victim.x,victim.y+2.1,victim.z,victim.shout||shouts[Math.floor(Math.random()*shouts.length)]);
     splashAt(victim.x,victim.y+1.8,victim.z,6);splat(victim.x,victim.y,victim.z,true);return false;
@@ -458,7 +458,7 @@ function simulate(dt){
       if(vehicle.show){award(60,'BILSALONGEN',p,0,[vehicle.x,2.5,vehicle.z]);bubble(vehicle.x,2.3,vehicle.z,'NYPOLERAD!');eventHit(vehicle.id);}
       else award(5,'BILLARM',p,0,[vehicle.x,2.5,vehicle.z]);}
     }else if(!wrecks.has(vehicle.id)){
-     crashCar(vehicle);carsHit++;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'BUSSEN':vehicle.cab?'CABBEN':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
+     crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'BUSSEN':vehicle.cab?'CABBEN':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
      bubble(vehicle.x,vehicle.bus?3.8:2.3,vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
     }
     splashAt(vehicle.x,1.5,vehicle.z,4);splat(x,1.5,z);return false;
@@ -483,7 +483,6 @@ function simulate(dt){
  if(++slipTick%5===0)slips();if(slipTick%30===0)checkFeats();
  popups=popups.filter(p=>elapsed-p.t<1.1);bubbles=bubbles.filter(b=>elapsed-b.t<1.5);
  const maxStains=fastest?150:fast?250:650;if(stains.length>maxStains)stains.splice(0,stains.length-maxStains+50);
- if(!wanted&&elapsed>=60){finish('Tiden är ute!','Du hann inte starta jakten.','Flyg igen →');}
 }
 // Resolve the nearest contact plane for the tumbling body, including roof edges.
 function contact(radius){
@@ -516,6 +515,32 @@ function supportAt(x,z){
  for(const c of cars)if(carContact(c,x,.5,z))h=Math.max(h,c.bus?3:1.48);
  return h;
 }
+// ---- Brushing a wall. As long as it is not hit head on it costs a feather and not the flight: the bird is thrown off and stumbles along
+// it for a moment, flapping. On the last feather, or harder into the surface than this (m/s; soft things forgive more), it is over.
+const brushMost=12,stumbleTime=.75;
+function touch(surface,soft=1){ // true: it is over
+ const b=bird,n=surface.n,v=forwardSpeed(),V=[Math.sin(b.angle)*v,b.vy,Math.cos(b.angle)*v],into=-(V[0]*n[0]+V[1]*n[1]+V[2]*n[2]);
+ if(into>brushMost*soft||feathers<2&&shield<=0){startCrash(surface);return true;}
+ let d=(surface.depth||0)+.05;for(let k=0;k<12&&(!k||solid(b.x,b.y,b.z,.3));k++,d=.3){b.x+=n[0]*d;b.y+=n[1]*d;b.z+=n[2]*d;}
+ if(into<=0)return false;
+ for(let i=0;i<3;i++)V[i]+=into*n[i]; // what is left of the speed runs along the surface
+ const flat=Math.hypot(n[0],n[2]),out=3+.3*into,side=Math.sign(b.turn||b.bank||1);
+ if(flat>.5&&Math.hypot(V[0],V[2])<6){V[0]+=6*side*n[2]/flat;V[2]-=6*side*n[0]/flat;} // nearly head on: off to the side it was turning
+ if(n[1]>.3)b.vy=Math.max(V[1],0)+out*n[1];
+ b.speed=clamp(Math.hypot(...V)*.85,9,60);b.stumble=stumbleTime;b.off={n,out,to:Math.atan2(V[0]+.18*b.speed*n[0],V[2]+.18*b.speed*n[2])}; // on along the wall, ten degrees off it
+ b.skim=0;b.lastSkim=elapsed;slowmo=Math.max(slowmo,.12);bump();
+ if(shield<=0)hurt('AJ!',surface,true);
+ return false;
+}
+// The moment after: the bird turns away from the wall, is kept off it whatever it does, and flaps for its life.
+function stumble(b,dt){
+ const q=(b.stumble-=dt)/stumbleTime,{n,out,to}=b.off,v=forwardSpeed();
+ b.angle+=clamp(wrap(to-b.angle+Math.PI,tau)-Math.PI,-5.5*dt,5.5*dt)*+(q>.35);
+ const away=out*Math.max(0,q)-(Math.sin(b.angle)*v*n[0]+Math.cos(b.angle)*v*n[2]);
+ if(away>0&&Math.abs(n[1])<.7){b.x+=n[0]*away*dt;b.z+=n[2]*away*dt;}
+ const w=Math.max(0,q);b.effort=Math.max(b.effort,Math.min(1,w*2.2));b.fold=Math.min(b.fold,1-w);
+ b.vb+=.6*w*Math.sin(elapsed*29);b.vp+=.28*w*Math.sin(elapsed*21+1);
+}
 function startCrash(surface=contact(.28)){
  const b=bird;
  if(!surface)return;
@@ -529,13 +554,18 @@ function startCrash(surface=contact(.28)){
   pitch:0,roll:0,wings:[-1,1].map(dir=>({arm,wrist,tip:wrist,vt:dir*side*force*.31,va:dir*side*force*.21,vw:-dir*side*force*.25}))};
  if(!rig||camView===2){rig=null;setCamera(1/60);}
  slowmo=.7;shake=1.2; // a beat of slow motion on impact, and a cloud of feathers
- for(let n=0;n<30;n++){const a=Math.random()*tau,u=Math.random()*2-1,q=Math.sqrt(1-u*u),v=2+7*Math.random(),big=n<8;
+ shed(30,8);
+ bounce(surface,true);state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
+}
+// A cloud of feathers from the bird: so many, and how many of them are big ones.
+function shed(count,bigOnes){
+ const b=bird,speed=forwardSpeed();
+ for(let n=0;n<count;n++){const a=Math.random()*tau,u=Math.random()*2-1,q=Math.sqrt(1-u*u),v=2+7*Math.random(),big=n<bigOnes;
   plume.push({x:b.x,y:b.y,z:b.z,vx:Math.cos(a)*q*v+Math.sin(b.angle)*speed*.3,vy:u*v+2.5,vz:Math.sin(a)*q*v+Math.cos(b.angle)*speed*.3,age:0,
    len:big?.26+.1*Math.random():.11+.09*Math.random(),wide:big?.3:.42,curl:.4*Math.random()-.2,heading:Math.random()*tau,turnRate:(Math.random()-.5)*1.2,
    sway:Math.random()*tau,swayRate:2.6+1.8*Math.random(),fall:.75+.5*Math.random(),
    tumble:[Math.random()*tau,Math.random()*tau],tumbleRate:[(Math.random()-.5)*24,(Math.random()-.5)*30],
    shade:big?(n%2?2:1):Math.floor(Math.random()*4),seed:Math.random()*tau});}
- bounce(surface,true);state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
 }
 // A wingtip hitting pavement or a facade kicks the wrist and the shoulder
 // separately. Latch each contact until the feathers clear the surface.

@@ -33,21 +33,26 @@ När den godkänns tas den gamla flygningen bort. Höken och näten träffar oft
 4. Slutskärmen: kraschen går att hoppa över, bästa träffen spelas upp på hela skärmen, sedan poängen, vad som är närmast att låsa upp och en knapp som alltid syns.
 5. Prestandamätare på testsidan: Inställningar → Prestanda → Mät. Jonas kör den på iPhone och Chromebook.
 
-## Steg 3. Viljan att spela vidare
+## Steg 3. Viljan att spela vidare (1 och 2 finns på test)
 
-1. En snedträff kostar en fjäder. Fjädrar ska gå att få tillbaka, annars förstör en tidig skråma resten av flygningen.
-2. Stjärnor skilda från poäng, och sprej från hög höjd ger inte kombo. Försiktiga barn som flyger högt ska lockas ner, inte straffas.
-3. Tre uppdrag i taget och en duvnivå (`underlag/uppdrag.js`). De ska också synas på slutskärmen.
-4. Prova: ett bo att flyga hem till, så att en flygning kan sluta med vinst.
+1. Klart: tre uppdrag i taget och en duvnivå (`js/goals.js`). Uppdraget som är närmast syns där klockan satt, och klockan är borta.
+   Robotpiloter klarar något i 80–100 % av de första fem flygningarna, ca 60 % av nr 6–20 och 35–40 % av nr 21–60.
+2. Klart: en snedträff mot vägg, tak eller träd kostar en fjäder (gränsen är `brushMost` i `js/game.js`). Rakt in är fortfarande WASTED.
+3. Kvar: fjädrar ska gå att få tillbaka, till exempel när ett uppdrag är klart.
+4. Kvar: stjärnor skilda från poäng, och sprej från hög höjd ger inte kombo. Försiktiga barn som flyger högt ska lockas ner, inte straffas.
+5. Kvar: hoten på låg höjd. En säker robot på 10 meters höjd flög i åtta minuter utan att dö: frukten når knappt dit och höken anfaller
+   bara över 15 meter, men den får ändå dubbla poäng. Den som dyker mycket dör däremot av höken efter ungefär två minuter.
+6. Kvar: belöningar för nivåerna, till exempel en fjärde fjäder. Prova ett bo att flyga hem till, så att en flygning kan sluta med vinst.
 
-## Steg 4. Det man ser hela tiden (pågår, flyttat före steg 3)
+## Steg 4. Det man ser hela tiden (pågår)
 
 1. Ljus och dis: klart, finns på test. Hela staden syns, solen ger riktiga skuggor på alla nivåer och trånga gator blir mörkare.
-2. Bajset: blöta fläckar och en sammanhängande stråle i stället för pappersstjärnor och benknotor.
-3. Duvan: en grå stadsduva med riktiga vingar, svarta band och skimrande hals.
-4. Staden: riktiga träd, tak med saker på, lugnare och rikare fasader.
-5. Folk och trafik: tydligare figurer, rundare bilar med riktiga rutor.
-6. Fart för svaga datorer: rätt nivå från första sekunden. Ställs in efter siffrorna från prestandamätaren.
+2. Träden: en första version är byggd men inte granskad.
+3. Duvan: påbörjad. En grå stadsduva med riktiga vingar, svarta band och skimrande hals.
+4. Bajset: inte påbörjat i kod. Blöta fläckar och en sammanhängande stråle i stället för pappersstjärnor och benknotor.
+5. Staden i övrigt: inte påbörjat i kod. Tak med saker på, lugnare och rikare fasader.
+6. Folk och trafik: inte påbörjat i kod. Tydligare figurer, rundare bilar med riktiga rutor.
+7. Fart för svaga datorer: rätt nivå från första sekunden. Ställs in efter siffrorna från prestandamätaren.
 
 ## Steg 5. Lansering
 

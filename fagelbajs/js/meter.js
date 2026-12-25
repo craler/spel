@@ -43,14 +43,14 @@ function keepWorld(){
  const was={state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
   events,eventSerial,lastEventAt,eventGap,lastKind,oldFlight,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
   wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
-  chiliUntil,chiliBack,splashHot,growlAt,plume,crashVoice,sky,stats,camTry,paveX,paveZ};
+  chiliUntil,chiliBack,splashHot,growlAt,plume,crashVoice,sky,stats,camTry,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil};
  const maps=[fallen,wrecks,chiliEaten,alarms,lag,carPool,blockCache].map(m=>[m,[...m]]),umb=[...brokeUmb],stick={...stickInput};
- people=[];cars=[];crashVoice=null;scored=new Set();stats={...stats};stickInput.x=stickInput.y=0;stickInput.on=false;
+ people=[];cars=[];crashVoice=null;scored=new Set();stats={...stats};goals=JSON.parse(JSON.stringify(goals));stickInput.x=stickInput.y=0;stickInput.on=false;
  return ()=>{
   ({state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
    events,eventSerial,lastEventAt,eventGap,lastKind,oldFlight,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
    wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
-   chiliUntil,chiliBack,splashHot,growlAt,plume,crashVoice,sky,stats,camTry,paveX,paveZ}=was);
+   chiliUntil,chiliBack,splashHot,growlAt,plume,crashVoice,sky,stats,camTry,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil}=was);
   for(const [m,list] of maps){m.clear();for(const [k,v] of list)m.set(k,v);}
   brokeUmb.clear();for(const id of umb)brokeUmb.add(id);keys.clear();Object.assign(stickInput,stick);
  };
@@ -75,7 +75,7 @@ function startMeter(more){
  probe={rounds,i:-1,t0:0,last:0,gaps:[],js:[],lap:bakeLap(),wide:innerWidth,upright:innerHeight>innerWidth,done:[],frame,wake:null,now:0,level:gfx,
   putBack(){
    ({frame,keepPace,startCrash,hurt,snare,finish,addPoints,checkFeats,saveStats,eatChili,togglePause,flyBird,drawFrame}=own);save.put=put;Math.random=random;delete gl.blitFramebuffer;
-   world();({muted,master,wind,flights}=was);setAudio();setLevel(was.gfx);({density,lastTune,quickFor}=was);fit();shadowDirty=true;
+   world();({muted,master,wind,flights}=was);setAudio();setLevel(was.gfx);({density,lastTune,quickFor}=was);fit();shadowDirty=true;cape.pts=null;if(looksLive)updateCape(0); // the cape was left hanging in the air of the route
    $('overlay').hidden=overlayHid;$('crash-banner').hidden=banner;document.body.classList.remove('measuring');document.body.classList.add('menu');document.body.classList.toggle('crashed',crashed);[$('feedback').className,$('feedback').innerHTML]=note;
   }};
  // Nothing may end the flight, pay for it or note it anywhere, and nothing may trade the picture for speed.
@@ -120,7 +120,8 @@ function meterFrame(now){ // stands in for frame() in main.js while it measures
 }
 function refreshRate(gaps){ // the middle half of the gaps, and then the nearest kind of screen there is
  const g=[...gaps].sort((a,b)=>a-b),m=g.slice(g.length>>2,Math.ceil(g.length*.75)),hz=1000*m.length/m.reduce((a,b)=>a+b,0);
- return [30,48,50,60,72,75,90,100,120,144,165,240].find(q=>Math.abs(hz/q-1)<.05)||Math.round(hz)||0;
+ const near=[30,48,50,60,72,75,90,100,120,144,165,240].reduce((a,b)=>Math.abs(hz/b-1)<Math.abs(hz/a-1)?b:a);
+ return Math.abs(hz/near-1)<.05?near:Math.round(hz)||0;
 }
 function sumUp(r,gaps,js){
  const g=[...gaps].sort((a,b)=>a-b),n=g.length,q=f=>g[Math.min(n-1,Math.max(0,Math.ceil(f*n)-1))]||0;

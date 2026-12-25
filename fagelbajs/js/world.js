@@ -226,16 +226,16 @@ function slips(){
   if(h.fixed||h.event||h.y>.1||scored.has(h.id))continue;
   const patch=near(h.x,h.z,.9);if(patch.length<2)continue;
   for(const s of patch)s.used=true;
-  scored.add(h.id);fallen.set(h.id,elapsed);hits++;feedLine('HALKADE',5);addPoints(5);
+  scored.add(h.id);fallen.set(h.id,elapsed);hits++;run.people++;feedLine('HALKADE',5);addPoints(5);
   popups.push({x:h.x,y:2.2,z:h.z,text:'+5',t:elapsed});bubble(h.x,2.1,h.z,'HOPPSAN!');yelp();
  }
 }
 // One hit from fruit or the hawk costs a feather; only the last one brings the bird down.
-function hurt(text,surface){
+function hurt(text,surface,wall){
  if(shield>0||state!=='play')return;
  if(run.cleanPts===undefined)run.cleanPts=points; // how far the flight got with every feather left (see countFlight)
  if(--feathers>0){
-  shield=1.5;bird.vy-=7;bird.speed=Math.max(10,bird.speed*.7);combo=0;comboTime=0;shake=1;
+  shield=1.5;combo=0;comboTime=0;shake=1;shed(9,3);if(!wall){bird.vy-=7;bird.speed=Math.max(10,bird.speed*.7);}
   banner(text,feathers===1?'Sista fjädern':feathers+' fjädrar kvar','hurt',1.9);tone(260,90,.25,'sawtooth',.06);
   const fl=$('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');return;
  }

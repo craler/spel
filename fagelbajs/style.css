@@ -14,8 +14,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 #score{left:20px;top:14px}
 #chip{display:inline-block;margin-top:9px;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:900;letter-spacing:.1em;text-shadow:none}
 #chip:empty{display:none}#chip.warn{background:var(--red);color:#fff}
-#clock{right:20px;top:14px;text-align:right}
-#clock.hurry b{color:var(--red);animation:pulse .5s infinite alternate}
+/* The missions: the one that is closest as a number, and for the first seconds of a flight all three in words. */
+#goal{right:20px;top:14px;text-align:right}#goal>b{font-size:34px;line-height:46px;white-space:nowrap}#goal>small{text-transform:uppercase}
+#goal>*{transition:opacity .35s,transform .35s,color .2s}#goal.won>b,#goal.won>small{color:var(--gold)}#goal.won>b{animation:slam .3s cubic-bezier(.2,1.6,.4,1)}
+#goal ul{position:absolute;right:0;top:0;width:max-content;margin:0;padding:9px 16px;border-radius:14px;background:var(--glass);list-style:none;font-size:15px;font-weight:700;line-height:1.75;text-shadow:none;opacity:0;transform:translateX(16px)}
+#goal.intro ul{opacity:1;transform:none}#goal.intro>b,#goal.intro>small{opacity:0}#goal ul b{display:inline;margin-left:10px;color:var(--gold);font-size:inherit;letter-spacing:0}
 #top{left:50%;top:12px;width:min(44vw,480px);transform:translateX(-50%);text-align:center}
 #stars{font-size:22px;line-height:1;letter-spacing:.22em;color:var(--gold)}
 #meter{height:8px;margin:7px 0 5px;border-radius:99px;background:#0009;box-shadow:0 0 0 1px #fff3;overflow:hidden}
@@ -81,7 +84,15 @@ h1{margin:8px 0 14px;font-size:clamp(40px,6vw,60px);font-weight:900;font-style:i
 .stats div{padding:8px 10px;border-radius:10px;background:#ffffff0f}
 .stats dt{color:#8d97a5;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .stats dd{margin:2px 0 0;font-size:19px;font-weight:800}
-.rank{margin:0;color:#aab3bf}.rank b{color:var(--gold)}
+.rank{margin:0;color:#aab3bf}
+.panel .level{display:flex;align-items:baseline;gap:9px;margin:0 0 7px;font-size:14px}#brief .level b,#view .level b{color:var(--gold);font-size:17px;font-weight:900}.level span{color:#fff}.level i{margin-left:auto;color:var(--gold);font-style:normal;letter-spacing:.14em}
+.level em,.goals em{padding:2px 7px;border-radius:5px;background:var(--gold);color:var(--ink);font-size:10.5px;font-style:normal;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+#brief .goals,#view .goals{display:grid;gap:5px;margin:0 0 14px;padding:0;list-style:none;font-size:14px}#brief .goals>li,#view .goals>li{display:grid;overflow:hidden;padding:0;border-radius:9px;background:#ffffff0f}#brief .goals>li::before,#view .goals>li::before{display:none}
+.goals li>div{position:relative;grid-area:1/1;display:flex;gap:8px;align-items:baseline;padding:6px 11px}.goals span{flex:1}.goals b{color:#fff;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goals u{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff14;text-decoration:none}.goals s{display:block;height:100%;background:linear-gradient(90deg,#f4a644,#ffe363)}
+.goals .won>div:first-child{background:#ffd24a26;color:var(--gold)}#brief .goals .won>div:first-child b{color:var(--gold)}.goals .won>div:first-child::before{content:"✓";font-weight:900}
+.goals .swap>div:first-child{animation:goal-out .35s 1.9s ease-in both}.goals .swap>div:last-child{animation:goal-in .4s 2.15s ease-out both}
+@keyframes goal-out{to{transform:translateY(-100%);opacity:0}}@keyframes goal-in{from{transform:translateY(100%);opacity:0}}
 .scores{margin:10px 0 0;padding:0;list-style:none;counter-reset:place;font-size:13.5px;font-variant-numeric:tabular-nums}
 .scores li{display:flex;gap:8px;align-items:baseline;padding:3px 8px;border-radius:6px;counter-increment:place;color:#cfd5de}
 .scores li::before{content:counter(place)".";width:1.6em;color:#8d97a5}
@@ -150,7 +161,7 @@ body.touch #score{left:var(--l);top:var(--t)}
 body.touch #chip{position:absolute;left:0;top:84px;margin:0;padding:2px 8px;font-size:11px;letter-spacing:.06em;white-space:nowrap}
 body.touch #top{top:var(--t);width:min(33vw,320px)}body.touch #stars{font-size:17px}
 body.touch #top #meter-label{font-size:12px;opacity:1}
-body.touch #clock{top:var(--t);right:calc(var(--r) + 102px)}
+body.touch #goal{top:var(--t);right:calc(var(--r) + 108px)}body.touch #goal>b{font-size:25px;line-height:32px}body.touch #goal ul{top:52px;right:-108px;padding:6px 12px;font-size:13px}body.touch #goal ul b{font-size:inherit}
 body.touch #status{left:var(--l);top:calc(var(--t) + 50px);bottom:auto;display:flex;align-items:center;gap:10px}
 body.touch #status>small{display:none}body.touch #feathers{gap:3px;margin:0}body.touch #feathers svg{width:15px;height:28px}
 body.touch #reserve{display:block;font-size:10px;letter-spacing:.1em;line-height:1.2}body.touch #tank{width:92px;height:10px;margin-top:2px}
@@ -167,7 +178,7 @@ body.touch.menu .tools,body.touch.menu .tests,body.touch.menu #touch,body.crashe
 @media(orientation:portrait){
  /* Upright there is height to spare but no width: the meter gets a line of its own, and words go above the buttons, under the ring. */
  body.touch #top{width:calc(100vw - 32px)}body.touch #stars{height:43px;line-height:32px}
- body.touch #clock{right:var(--r)}body.touch #status{top:calc(var(--t) + 86px)}body.touch #chip{top:120px}body.touch .tools{top:calc(var(--t) + 82px)}
+ body.touch #goal{right:var(--r)}body.touch #goal ul{top:138px;right:0}body.touch #status{top:calc(var(--t) + 86px)}body.touch #chip{top:120px}body.touch .tools{top:calc(var(--t) + 82px)}
  .tests{top:calc(var(--t) + 182px);right:auto;left:var(--l);align-items:flex-start}
  body.touch #feedback{bottom:calc(var(--b) + 178px)}body.touch #feedback strong{font-size:26px}
  body.touch #tip{bottom:calc(var(--b) + 180px);max-width:92vw}
@@ -191,9 +202,11 @@ body.touch .keys{display:none}
  .panel>a{margin-top:12px}
  .panel[data-kind=end]{width:min(380px,56vw)}.panel[data-kind=end] .kicker{display:none}
  .panel[data-kind=end] h1{margin:0;font-size:28px}.panel[data-kind=end] .cause{margin:2px 0 4px;font-size:13px}
- .panel[data-kind=end] .score{margin-bottom:8px;font-size:36px}
+ .panel[data-kind=end]{position:relative}.panel[data-kind=end] .score{position:absolute;top:16px;right:18px;justify-content:flex-end;width:220px;margin:0;font-size:36px}
+ #brief .goals,#view .goals{gap:4px;margin-bottom:10px;font-size:13px}.goals li>div{padding:4px 10px}.panel .level{margin-bottom:5px}
  .unlock,#save,#saved{margin-bottom:10px}.next{margin-bottom:14px;font-size:13.5px}.unlock{padding-top:6px;padding-bottom:6px;font-size:13px}
- #save{position:relative;padding:8px 10px}#save label{margin-bottom:5px;font-size:12.5px}#save small{margin-top:4px;font-size:11.5px}#name{padding:6px 10px}#save button{padding:6px 14px}
+ #save{position:relative;display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:6px 10px 8px}#save label{margin-bottom:5px;font-size:12.5px}#save small{grid-area:1/2;margin:0;font-size:11px}#save div{grid-area:2/1/auto/span 2}#name{padding:5px 10px}#save button{padding:5px 14px}
+ .panel #brief .unlock b{display:none}.unlock::before{content:"Nytt: ";color:var(--gold);font-weight:800}
  .panel[data-kind=end] #go{padding:10px;top:8px;bottom:8px}
 }
 

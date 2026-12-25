@@ -1146,7 +1146,7 @@ function renderReplay(dt){
   draw3D();ctx.clearRect(0,0,width,height);drawWorldText();
   const x=wide?width-24:width/2,al=wide?'right':'center',small=width<760?3:0;
   if(alone||wide){text('● REPRIS',x,40-small*4,15-small,'#ff5d4f',al,900);text('BÄSTA TRÄFFEN: '+clip.label+' +'+clip.amount,x,64-small*5,17-small,'#ffd24a',al,900);} // (upright, the panel covers their place)
-  if(alone&&performance.now()>skipFrom)text(touchMode?'Tryck för att hoppa över':'Space hoppar över',width/2,height-26,13,'#fff','center',700);
+  if(alone)text(touchMode?'Tryck för att hoppa över':'Space hoppar över',width/2,height-26,13,'#fff','center',700);
  });}finally{camView=view;}
  if(alone&&performance.now()-endAt>=replayTime)endPanel();
 }
@@ -1227,9 +1227,7 @@ function render(dt=1/60){
  const onChili=playing&&chiliOn();
  $('reserve').classList.toggle('low',!onChili&&(tank<.3||emptyTank));$('reserve').classList.toggle('hot',onChili);hud('tank-label',onChili?'CHILI!':emptyTank?'SLUT PÅ BAJS':'BAJS');
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
- if(wanted){hud('time',Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0'));hud('time-label','JAKT PÅGÅR');}
- else{hud('time',String(Math.max(0,Math.ceil(60-elapsed))));hud('time-label','SEKUNDER KVAR');}
- $('clock').classList.toggle('hurry',!wanted&&elapsed>50&&playing);
+ goalHud(playing);
  const diving=bird.fold>.5||bird.vy<-14,low=bird.y<14;
  hud('chip',diving&&low?'×4 LÅGT STÖRTDYK':diving?'×2 STÖRTDYK':low?'×2 LÅGFLYG':'');
  // Sound and mood that follow the frame.
