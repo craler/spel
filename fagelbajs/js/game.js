@@ -599,6 +599,15 @@ function updatePlume(dt){
   f.x+=(f.vx+swing*Math.cos(side)+.25*Math.sin(f.age*.7+f.seed))*dt;f.z+=(f.vz+swing*Math.sin(side))*dt;f.y=Math.max(.03,f.y+f.vy*dt);
  }
 }
+// Down in the street a low view would soon have a car in the way: the camera rises, looks down on what is left of the bird, and drifts slowly round it.
+function crashView(c,dt){
+ const place=(yaw,pitch,far)=>[c.follow[0]-Math.sin(yaw)*Math.cos(pitch)*far,c.follow[1]+Math.sin(pitch)*far,c.follow[2]-Math.cos(yaw)*Math.cos(pitch)*far];
+ const q=c.look??={yaw:Math.atan2(camera.s,camera.c),pitch:Math.atan2(camera.sp,camera.cp),dir:0};
+ if(!q.dir)q.dir=[1,-1].find(d=>!solid(...place(q.yaw+d*.45,.7,5)))||.01; // round the side where there is room
+ const k=1-Math.exp(-dt*2.8),far=4.7-.3*Math.min(2.5,c.age);q.yaw+=q.dir*.17*dt;q.pitch=mix(q.pitch,.7,k);
+ Object.assign(camera,{s:Math.sin(q.yaw),c:Math.cos(q.yaw),sp:Math.sin(q.pitch),cp:Math.cos(q.pitch),cr:mix(camera.cr??1,1,k),sr:mix(camera.sr??0,0,k)});
+ for(const [i,v] of place(q.yaw,q.pitch,far).entries()){const axis='xyz'[i];camera[axis]=mix(camera[axis],v,k);}
+}
 function advanceCrash(dt){
  updatePlume(dt);
  const c=crash;
@@ -635,6 +644,7 @@ function advanceCrash(dt){
  for(const [i,axis] of ['x','y','z'].entries()){
   const move=(pos[i]-c.follow[i])*blend;c.follow[i]+=move;camera[axis]+=move;
  }
+ if(c.ground)crashView(c,dt);
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
  if(c.age>.5)$('crash-banner').hidden=false;
