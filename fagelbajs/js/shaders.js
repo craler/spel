@@ -109,9 +109,9 @@ vec3 tone(vec3 c){vec3 s=sqrt(max(c,0.));return min(s*((6.977*s+1.2696)*s+.5768)
 // ---- Everything solid
 const VS=`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux;
-layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim;
+layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim;layout(location=8) in vec4 iHit;
 uniform mat4 uVP;
-out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;
+out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;flat out vec4 vHit,vHow; // (the last two only for COAT_FS in goo.js)
 vec3 rotX(vec3 p,float a){float s=sin(a),c=cos(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
 void main(){
  vec3 p=aPos*iScale,n=aNor;float part=aAux.x;
@@ -124,7 +124,7 @@ void main(){
  float s=sin(iPos.w),c=cos(iPos.w);
  vW=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;
  vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
- vL=aPos*iScale;vS=iScale;vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
+ vL=aPos*iScale;vS=iScale;vHit=iHit;vHow=vec4(iCol.rgb,iPos.w);vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
  vC=vec4(aCol.a>.5?iCol.rgb*aCol.rgb:aCol.rgb,iCol.a);
  gl_Position=uVP*vec4(vW,1.);
 }`;

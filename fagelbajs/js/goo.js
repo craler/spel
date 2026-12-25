@@ -22,7 +22,7 @@ void main(){
   d=fuse(d,length(b-u*l*t)-mix(.055,.009,sqrt(t))*(.6+.7*R(i+60.)),.06);d=fuse(d,length(b-u*(l+e))-e,.035);}
  for(float i=0.;i<22.;i++){ // what flew off, drawn out along its way
   float a=(i+R(i+90.))*.2856,k=R(i+115.);vec2 u=normalize(vec2(cos(a),sin(a))+vec2(mix(.1,1.1,slant),0.)),f=b-u*(.44+.42*R(i+140.))*(1.+mix(.05,.5,slant)*u.x);
-  d=min(d,length(vec2(dot(f,u)/(1.3+k),f.y*u.x-f.x*u.y))-(.006+.03*k*k*k));}
+  d=min(d,length(vec2(dot(f,u)/(1.3+1.6*k*slant+.4*k),f.y*u.x-f.x*u.y))-(.005+.021*k*k*k));}
  float in1=max(-d,0.),x=1.-min(in1/.06,1.),h=.46*sqrt(1.-x*x)+.3*smoothstep(.02,.26,in1); // a rounded rim and a heap in the middle
  // Folds and swirls, stirred round the middle: the same stirring bends the surface and mixes the colours.
  float len=length(b),turn=2.6*exp(-len*5.)*(R(200.)<.5?-1.:1.)+1.2*(hill(s*2.3)-.5);vec2 w=vec2(b.x*cos(turn)-b.y*sin(turn),b.x*sin(turn)+b.y*cos(turn))+uAt.w*3.1;
@@ -55,11 +55,11 @@ const GOO_LIGHT=GOO_PAL+`
 vec3 goo(vec3 c,float dark,vec3 n,vec3 wp,vec3 v,float dry,float thin,float hot,float open){
  float top=max(c.r,max(c.g,c.b)),pale=1.-smoothstep(.3,.75,(top-min(c.r,min(c.g,c.b)))/top); // the everyday colours have an olive middle, the bright ones a deeper shade of their own
  vec3 mid=mix(c*c*.42,vec3(.115,.09,.03),pale),low=mix(c*c*.07,vec3(.017,.014,.009),pale);
- c*=.84;vec3 a=mix(mix(c,mid,smoothstep(.1,.5,dark)),low,smoothstep(.45,.95,dark));
- if(uGoo.z>.5)return surf(mix(c,c*c*.6,dark),n,wp,v,mix(.2,.34,dry),1.,open);
+ c*=.74;vec3 a=mix(mix(c,mid,smoothstep(.1,.5,dark)),low,smoothstep(.45,.95,dark));
+ if(uGoo.z>.5){c=mix(c,c*vec3(.6,.42,.2),dark);return surf(c,n,wp,v,mix(.2,.34,dry),1.,open)+c*skyLight(n,open)*.7+c*uSunCol*.16*open;} // gold: a mirror, and warm even where it mirrors the dark street
  a*=mix(1.,1.12,dry*(1.-dark));
  vec3 o=surf(a,n,wp,v,mix(.17,.62,dry),0.,open);
- o+=a*uSunCol*(.1*open*(1.-dry*.6)*(.4+thin)); // light that has wandered about inside it
+ o+=a*uSunCol*open*(1.-dry*.6)*(.04+thin*(.12+.3*max(-dot(v,uSun),0.))); // light that has wandered about inside it, and that comes through where it is thin
  if(hot>.5)o+=vec3(2.6,.62,.06)*smoothstep(.3,.95,dark)*(1.-dry)*(.75+.25*sin(uTime*6.+wp.x*3.+wp.z*2.)); // embers
  return o+c*uGoo.w*(1.-.8*dark);
 }`;
@@ -104,6 +104,24 @@ void main(){
  float thin=1.-smoothstep(.0,.05,e);a*=mix(1.,.8,thin*thin);
  o=vec4(tone(fogged(goo(vCol,dark,n,vW,v,dry,thin,vHow.y,skyShare(vW,vN)),vW))*a,min(a+film*(1.-a),1.))*edge;
 }`;
+// ---- What sits on cars, people and all else that was hit. The thing itself is drawn once more, by the same vertex shader as always, and here only the goo
+// on it is kept: the shape seen from above, that runs down where it is steep. So it fits whatever it lands on, and goes with it.
+const COAT_FS=`#version 300 es
+precision highp float;
+in vec3 vW,vN,vL;flat in vec4 vHit,vHow;out vec4 o;uniform sampler2D uSplat;uniform float uNow; // vHit: where on the thing, which way it flew, and which shape. vHow: when, half its width, how high the thing is, and which way it is turned
+${LIGHT}${GOO_LIGHT}
+void main(){
+ float age=max(uNow-vHow.x,0.),dry=smoothstep(8.,40.,age),s=sin(vHit.z),c=cos(vHit.z),k=mod(vHit.w,16.),seed=floor(vHit.w/32.),hot=step(4096.,vHit.w);
+ vec2 q=(vL.xz-vHit.xy)/vHow.y,p=vec2(q.x*s+q.y*c,q.x*c-q.y*s)/(1.-.72*exp(-age*15.));if(mod(vHit.w,32.)>15.5)p.y=-p.y;
+ vec4 t=texture(uSplat,(vec2(mod(k,4.),floor(k*.25))+.5+.485*clamp(p,-1.,1.))*.25);vec2 g=t.gb*2.-1.;if(mod(vHit.w,32.)>15.5)g.y=-g.y;
+ vec3 n=normalize(vN),v=normalize(uEye-vW);float down=max(vHow.z-vL.y,0.)/vHow.y,steep=1.-max(n.y,0.),run=vnoise(q*11.+seed*7.),e=(t.r-.5)*.25;
+ e-=(down*.03+down*down*mix(.4,.045,1.-exp(-age*.5)))*(.2+2.6*run*run);                                    // the further down the less of it, in drips that grow longer
+ float a=clamp(e/max(fwidth(e),1e-4)+.5,0.,1.)*smoothstep(-.5,-.2,n.y);if(a<.004){o=vec4(0.);return;}
+ vec2 l=vec2(s,c)*g.x+vec2(c,-s)*g.y;float ys=sin(vHow.w),yc=cos(vHow.w);                                // the lean of the surface, turned as the thing is turned
+ n=normalize(n+vec3(l.x*yc+l.y*ys,0.,l.y*yc-l.x*ys)*(1.-.5*steep)*mix(1.,.7,dry)-vec3(0.,.9,0.)*steep*(1.-smoothstep(.0,.03,e)));
+ float dark=t.a*(1.-.6*steep),thin=1.-smoothstep(.0,.05,e);
+ o=vec4(tone(fogged(goo(pal(seed,hot),dark,n,vW,v,dry,thin,hot,skyShare(vW,n)),vW)),1.)*a;
+}`;
 // ---- In the air: one ribbon for each drop, turned to the camera, from half-way to the older neighbour to half-way to the newer. Its middle line bends as
 // the jet does, and the fragment shader makes a round body of it: the drop itself, and the necks towards its neighbours for as long as they hang together.
 const JET_VS=`#version 300 es
@@ -117,7 +135,7 @@ void main(){
  float t=clamp((aPos.x-1.)*.25,0.,1.),s=t<.5?la*(2.*t-1.):lb*(2.*t-1.);
  vec3 at=mix(mix(iA.xyz,iP.xyz,t),mix(iP.xyz,iB.xyz,t),t),way=mix(iP.xyz-iA.xyz,iB.xyz-iP.xyz,t);way-=e*dot(way,e);way=dot(way,flatAx)>.2*length(way)&&l>.05?normalize(way):flatAx;
  float over=px*1.5+.01,q=0.;if(aPos.x<.5)q=-max(len*1.1-la,0.)-over;else if(aPos.x>5.5)q=max(len*1.1-lb,0.)+over;at+=way*q;s+=q;
- vec3 side=normalize(cross(way,e));float wide=max(R,max(abs(iA.w),abs(iB.w)))*1.35+px*1.5;
+ vec3 side=normalize(cross(way,e));float wide=max(R,max(abs(iA.w),abs(iB.w)))*(max(iA.w,iB.w)>0.?1.9:1.15)+px*1.5;
  vW=at+side*(aPos.y*wide);vS=vec2(s,aPos.y*wide);vR=vec4(R,len,iA.w,iB.w);vF=vec4(la,lb,iHow.zw);vSide=side;vAxis=way;vEye=e;vK=iHow.x+(s<0.?s/max(la,1e-3):s/max(lb,1e-3))*.5;gl_Position=uVP*vec4(vW,1.);
 }`;
 const JET_FS=`#version 300 es
@@ -136,13 +154,22 @@ void main(){
   float r=length(vec2(s/vR.y,x/vR.x)),puff=max(1.-r*r,0.);puff*=puff*(.35+1.1*vnoise(vW.xz*3.+vW.y*4.+vK));
   o=vec4(tone(fogged(vec3(.55)*(uSkyCol+uGroundCol*.5+uSunCol*.3),vW)),1.)*min(puff*vF.w,1.);return;}
 #if LEVEL<2
- float lump=noiseAt(vec2(vK*2.7,3.));R*=.82+.42*lump;x-=R*.5*(noiseAt(vec2(vK*1.9,21.))-.5); // uneven, and a little crooked
+ float lump=noiseAt(vec2(vK*2.7,3.)),end=s<0.?vR.z:vR.w,size=mix(vR.x,max(end,0.),clamp(abs(s)/max(s<0.?vF.x:vF.y,1e-3),0.,1.));R*=.7+.5*lump;x-=R*.6*(noiseAt(vec2(vK*1.9,21.))-.5); // uneven, and a little crooked
 #endif
- float a=clamp((R-abs(x))/px+.5,0.,1.)*min(R/px*1.6,1.)*vF.w;if(a<.004){o=vec4(0.);return;}
- float q=clamp(x/max(R,1e-4),-.995,.995),up=sqrt(1.-q*q),d=max(.004,px*.6),slope=clamp((girth(s+d)-girth(s-d))/(2.*d),-3.,3.);
- vec3 n=normalize(vSide*q+vEye*up-vAxis*slope),v=normalize(uEye-vW);float phi=asin(q);
- // Marbled: soft streaks, drawn out along the way and wound a little round it.
- float w=noiseAt(vec2(vK*.8+4.,phi*.6+vK*.5)),stir=noiseAt(vec2(vK*1.4+w*1.8,phi*2.1+w*3.4+vK*1.3)),dark=smoothstep(.5,.95,stir+.7*(noiseAt(vec2(vK*.6+9.,phi*.5+40.))-.5))*smoothstep(.02,.05,vR.x);
+ float a=clamp((R-abs(x))/px+.5,0.,1.)*min(R/px*1.6,1.),q=clamp(x/max(R,1e-4),-.995,.995),up=sqrt(1.-q*q),d=max(.004,px*.6),slope=clamp((girth(s+d)-girth(s-d))/(2.*d),-3.,3.),phi=asin(q);
+ vec3 n=vSide*q+vEye*up-vAxis*slope;
+#if LEVEL<2
+ if(end>0.)for(float i=0.;i<2.;i++){ // two thinner strings wind round it, leave it and come back
+  float f=vK*(2.1+i*1.3)+i*2.4,wide=size*(.6+.85*noiseAt(vec2(vK*.8+i*7.,51.))),r=size*.4*smoothstep(.3,.75,noiseAt(vec2(vK*.9+i*11.,61.)))+1e-4,xi=(vS.y-wide*sin(f))/r;
+  if(abs(xi)<1.+px/r){float cov=clamp((1.-abs(xi))*r/px+.5,0.,1.)*min(r/px*1.6,1.),ui=sqrt(max(1.-xi*xi,0.)),over=a<.5?1.:smoothstep(-.6,.6,(wide*.8*cos(f)+r*ui-R*up)/r);over*=cov;
+   n=mix(n,vSide*clamp(xi,-1.,1.)+vEye*ui,over);phi=mix(phi,xi+i*2.+3.,step(.5,over));a=max(a,cov);}
+ }
+#endif
+ a*=vF.w;if(a<.004){o=vec4(0.);return;}
+ n=normalize(n);vec3 v=normalize(uEye-vW);
+ // Marbled: clouds of olive, drawn out along the way, with dark threads that wind through them.
+ float turn=phi*.55+vK*.7,w=noiseAt(vec2(vK*1.3+4.,turn*1.7)),cloud=smoothstep(.42,.8,noiseAt(vec2(vK*.9+w*1.3+9.,turn*1.5+40.))),stir=noiseAt(vec2(vK*2.1+w*2.6,turn*3.1+w*3.3+70.));
+ float dark=(cloud*.27+(1.-smoothstep(.02,.09+.13*cloud,abs(stir-.5)))*(.08+.62*cloud))*smoothstep(.02,.1,vR.x);
 #if LEVEL==0
  if(px<.02){ // close up: folds in the surface
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
@@ -167,7 +194,7 @@ function gooBatch(corners,size,most){
 }
 const stainRows=gooBatch([-1,-1,1,-1,-1,1,1,1],16,256),jetRows=gooBatch([0,-1,0,1,1,-1,1,1,2,-1,2,1,3,-1,3,1,4,-1,4,1,5,-1,5,1,6,-1,6,1],16,128);
 const gooPrograms=[],splatSize=256;let gooTex=null,splatRaw=null,splatFbo=null,splatDone=0,shapeProgs=null;
-function warmGoo(n){return gooPrograms[n]||(gooPrograms[n]=[[STAIN_VS,STAIN_FS],[JET_VS,JET_FS]].map(([v,f])=>program(v,f,n)));}
+function warmGoo(n){return gooPrograms[n]||(gooPrograms[n]=[[STAIN_VS,STAIN_FS],[JET_VS,JET_FS],[VS,COAT_FS]].map(([v,f])=>program(v,f,n)));}
 // Makes the shapes, a few squares for each picture while the menu is up, or all that are left when they are needed.
 function bakeSplats(count){
  if(splatDone>=16)return;const N=splatSize*4;
@@ -214,36 +241,62 @@ const gooStains={clear(){},upload(){
   stainRows.send(from);
  },draw(){
   if(!stainRows.n)return;const p=warmGoo(gfx)[0];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);stainRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};
+// ---- The coats.
+const coats=[],statueAt=new Float32Array([0,0,0,.6,1,1,1,1,1,1,0,0,0,0,0]); // (statues are not added anew for each picture)
+function newCoat(m){
+ const c={inst:new Float32Array(19*8),n:0,vao:gl.createVertexArray(),buf:gl.createBuffer(),count:m.count};
+ gl.bindVertexArray(c.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.vbo);attribs([[0,3,0],[1,3,3],[2,4,6],[3,2,10]],STRIDE,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);attribs([[4,4,0],[5,3,4],[6,4,7],[7,4,11],[8,4,15]],19,1);gl.bindVertexArray(null);coats.push(c);return c;
+}
+// Goo on the thing that was last added to the mesh m. size: half its width, top: how high the thing is, x,z: where on it (in its own directions),
+// dir: which way it flew, n: which drop it was, t: when it landed.
+function coat(m,size,top,x,z,dir,n,t,hot,inst=m.inst,from=(m.n-1)*ISTRIDE){
+ if(t>elapsed)return; // the replay is back before the hit
+ const c=m.coat??=newCoat(m);if((c.n+1)*19>c.inst.length){const g=new Float32Array(c.inst.length*2);g.set(c.inst);c.inst=g;}
+ const d=c.inst,o=c.n++*19,r=Math.floor(hash(n,7,3)*32);for(let k=0;k<ISTRIDE;k++)d[o+k]=inst[from+k];
+ d[o+7]=t;d[o+8]=size;d[o+9]=top;d[o+15]=x;d[o+16]=z;d[o+17]=dir;d[o+18]=r+32*(n%30)+(hot?4096:0);
+}
+const gooCoats={clear(){for(const c of coats)c.n=0;},upload(){for(const c of coats)if(c.n){gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,c.inst.subarray(0,c.n*19),gl.DYNAMIC_DRAW);}},draw(){
+  let any=false;for(const c of coats)if(c.n){
+   if(!any){any=true;gooUniforms(warmGoo(gfx)[2]);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);}
+   gl.bindVertexArray(c.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,c.count,c.n);}
+  if(any){gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}}};
 // ---- The jet and everything else that is in the air.
 function jet(ax,ay,az,an,bx,by,bz,bn,x,y,z,r,k,long,hot,solid){const o=jetRows.room(),d=jetRows.data;d[o]=ax;d[o+1]=ay;d[o+2]=az;d[o+3]=an;d[o+4]=bx;d[o+5]=by;d[o+6]=bz;d[o+7]=bn;d[o+8]=x;d[o+9]=y;d[o+10]=z;d[o+11]=r;d[o+12]=k;d[o+13]=long;d[o+14]=hot;d[o+15]=solid;}
 // A drop on its own, drawn out along u,v,w.
 function droplet(x,y,z,u,v,w,r,long,k,hot=0,solid=1){const l=r*long/(Math.hypot(u,v,w)||1);jet(x-u*l,y-v*l,z-w*l,0,x+u*l,y+v*l,z+w*l,0,x,y,z,r,k,long,hot,solid);}
-const snapAge=n=>.45+.55*hash(n,6,2); // how old the jet is when it breaks between drop n and the one before it
-const ends=[0,0,0,0]; // one end of a drop's ribbon: where, and how thick
-function jetEnd(d,q,joint,x,y,z,qx,qy,qz,r,qr){ // towards the neighbour q, whose place is qx,qy,qz; joint is the newer of the two
- const age=(d.age+q.age)/2,snap=snapAge(joint.seed),k=age/snap;
- if(k<1){ends[0]=(x+qx)/2;ends[1]=(y+qy)/2;ends[2]=(z+qz)/2;ends[3]=Math.max(.005,Math.min(r,qr)*.92*(1-k*k*(1.5-.5*k)));return;}
- const f=.5*Math.exp(-(age-snap)*9),gap=Math.hypot(qx-x,qy-y,qz-z),n=Math.max(f*gap,r*1.05)/gap;ends[0]=x+(qx-x)*n;ends[1]=y+(qy-y)*n;ends[2]=z+(qz-z)*n;ends[3]=-r*.5*Math.exp(-(age-snap)*5); // it has snapped: a tail that shrinks back
+const snapAge=d=>(.45+.55*hash(d.seed,6,2))*(d.hot?.5:1); // how old the jet is when it breaks between a drop and the one before it
+let spine=new Float32Array(7*256); // for every drop: where it is, where it is drawn, and how thick it is
+const linked=(i,n)=>i>0&&i<n&&drops[i-1].age-drops[i].age<.1; // it came right after the one before it
+// One end of the ribbon of drop i, at `at` in the row: half-way to its neighbour j, or, when the jet has snapped there, a tail that shrinks back.
+function jetEnd(at,i,j,r){
+ const d=jetRows.data,o=i*7,q=j*7,snap=snapAge(drops[Math.max(i,j)]),age=(drops[i].age+drops[j].age)/2,k=age/snap;let f=.5;
+ if(k<1)d[at+3]=Math.max(.005,Math.min(spine[o+6],spine[q+6])*.92*(1-k*k*(1.5-.5*k)));
+ else{const gap=Math.hypot(spine[q+3]-spine[o+3],spine[q+4]-spine[o+4],spine[q+5]-spine[o+5])||1;f=Math.max(.5*Math.exp(-(age-snap)*9),r*1.05/gap);d[at+3]=-r*.5*Math.exp(-(age-snap)*5);}
+ for(let c=0;c<3;c++)d[at+c]=mix(spine[o+3+c],spine[q+3+c],f);
 }
 function buildJets(){
- jetRows.n=0;const n=drops.length,vent=n&&drops[n-1].age<.09?ventPoint():null;
- for(const m of mist){const a=1-m.age/m.life;droplet(m.x,m.y,m.z,m.vx*.3,m.vy,m.vz*.3,.01+.02*a,1.5,m.life*40,0,.4+.6*a);}
- let ax=0,ay=0,az=0,ar=0,bx=0,by=0,bz=0,br=0,cx=0,cy=0,cz=0,cr=0; // the drop before, this one and the next
- const place=d=>{const t=d.age;cx=d.x+d.vx*t;cy=d.y+d.vy*t-gravity*t*t/2;cz=d.z+d.vz*t;cr=d.r*(d.big?1:1.25);};
- if(n){place(drops[0]);bx=cx;by=cy;bz=cz;br=cr;}
- for(let i=0;i<n;i++){
-  const d=drops[i],p=drops[i-1],q=drops[i+1],vy=d.vy-gravity*d.age;if(q)place(q);
-  const old=clamp((d.age-.35)/.8,0,1),loose=Math.min(1,d.age/.6),far=Math.hypot(d.vx*old,vy,d.vz*old)||1,ux=d.vx*old/far,uy=vy/far,uz=d.vz*old/far; // it points the way it falls
-  const wob=1+(d.big?.16:.1)*Math.sin(d.age*(d.big?17:26)+d.seed)*Math.min(1,d.age*3),r=br*wob,long=(d.big?1+.7*(1-loose):1.25+clamp(far*.02,0,.6)+2.1*(1-loose))/wob/wob,l=r*long;
-  let A0=bx+ux*l,A1=by+uy*l,A2=bz+uz*l,A3=0,B0=bx-ux*l,B1=by-uy*l,B2=bz-uz*l,B3=0;
-  if(p&&p.age-d.age<.1){jetEnd(d,p,d,bx,by,bz,ax,ay,az,br,ar);[A0,A1,A2,A3]=ends;}
-  if(q&&d.age-q.age<.1){jetEnd(d,q,q,bx,by,bz,cx,cy,cz,br,cr);[B0,B1,B2,B3]=ends;
-   const a=(d.age+q.age)/2-snapAge(q.seed);if(a>0&&hash(q.seed,8,1)<.75)droplet((bx+cx)/2,(by+cy)/2,(bz+cz)/2,ux,uy,uz,Math.min(br,cr)*(.25+.25*hash(q.seed,8,2)),1.2+2*Math.exp(-a*9),d.seed+.5,+!!d.hot);} // the little one that is left over between two
-  else if(!q&&vent){B0=vent[0];B1=vent[1];B2=vent[2];B3=.05;}
-  jet(A0,A1,A2,A3,B0,B1,B2,B3,bx,by,bz,r,d.seed,long,+!!d.hot,1);
-  ax=bx;ay=by;az=bz;ar=br;bx=cx;by=cy;bz=cz;br=cr;
+ jetRows.n=0;const n=drops.length,vent=n&&drops[n-1].age<.09?ventPoint():null;if(spine.length<n*7)spine=new Float32Array(n*14);
+ for(const m of mist){const a=1-m.age/m.life;
+  if(m.hot&&m.n%2){const r=.07+.3*(1-a);droplet(m.x,m.y+m.age*m.age*3,m.z,0,1,0,r,1,m.n,2,.3*a*Math.min(1,m.age*8));continue;}
+  droplet(m.x,m.y,m.z,m.vx*.3,m.vy,m.vz*.3,(.008+.02*hash(m.life,3,1))*(.4+.6*a),1.5,m.n??m.life*40,+!!m.hot);}
+ for(let i=0,o=0;i<n;i++,o+=7){const d=drops[i],t=d.age; // it comes out thin, and gathers into drops on the way down
+  spine[o]=spine[o+3]=d.x+d.vx*t;spine[o+1]=spine[o+4]=d.y+d.vy*t-gravity*t*t/2;spine[o+2]=spine[o+5]=d.z+d.vz*t;spine[o+6]=d.r*(d.big?1:(.85+.7*hash(d.seed,9,9))*Math.min(1,.62+.55*t));}
+ for(let i=0,o=0;i<n;i++,o+=7){ // for as long as it hangs together it runs smoothly through the drops
+  const w=.6*Math.max(0,1-drops[i].age/.8);if(!w||!linked(i,n)||(!linked(i+1,n)&&!(i===n-1&&vent)))continue;
+  for(let c=0;c<3;c++)spine[o+3+c]+=w*((spine[o-7+c]+(i===n-1?vent[c]:spine[o+7+c]))/2-spine[o+c]);}
+ for(let i=0,s=0;i<n;i++,s+=7){
+  const d=drops[i],x=spine[s+3],y=spine[s+4],z=spine[s+5],vy=d.vy-gravity*d.age,old=clamp((d.age-.35)/.8,0,1),loose=Math.min(1,d.age/.6),v=Math.hypot(d.vx*old,vy,d.vz*old)||1,ux=d.vx*old/v,uy=vy/v,uz=d.vz*old/v; // it points the way it falls
+  const wob=1+(d.big?.16:.1)*Math.sin(d.age*(d.big?17:26)+d.seed)*Math.min(1,d.age*3),r=spine[s+6]*wob,long=(d.big?1+.7*(1-loose):1.25+clamp(v*.02,0,.6)+2.1*(1-loose))/wob/wob,l=r*long,back=linked(i+1,n),hot=+!!d.hot;
+  jet(x+ux*l,y+uy*l,z+uz*l,0,x-ux*l,y-uy*l,z-uz*l,0,x,y,z,r,d.seed,long,hot,1);
+  const o=(jetRows.n-1)*16;if(linked(i,n))jetEnd(o,i,i-1,r);
+  if(back)jetEnd(o+4,i,i+1,r);else if(i===n-1&&vent){const D=jetRows.data;D[o+4]=vent[0];D[o+5]=vent[1];D[o+6]=vent[2];D[o+7]=.045;}
+  if(back){const q=drops[i+1],a=(d.age+q.age)/2-snapAge(q); // the little one that is left over between two
+   if(a>0&&hash(q.seed,8,1)<.75)droplet((x+spine[s+10])/2,(y+spine[s+11])/2,(z+spine[s+12])/2,ux,uy,uz,Math.min(r,spine[s+13])*(.25+.25*hash(q.seed,8,2)),1.2+2*Math.exp(-a*9),d.seed+.5,hot);}
  }
- for(const s of splash){const a=1-s.age/s.life;droplet(s.x,s.y,s.z,s.vx,s.vy,s.vz,(s.r||.05)*(.45+.55*a),1+Math.min(1.2,.12*Math.hypot(s.vx,s.vy,s.vz)),s.n??s.life*20,+!!s.hot);}
+ for(const s of splash){ // a drop that is thrown up drags a thread after it, that lets go and is drawn in
+  const a=1-s.age/s.life,r=(s.r||.05)*(.5+.5*a),lag=Math.min(s.age,.075)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
+  jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*.62,s.x,s.y,s.z,r,s.n??s.life*20,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){
   if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);jetRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};

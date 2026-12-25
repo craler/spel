@@ -254,10 +254,17 @@ function rumpBend(p){
 const ventPoint=()=>birdPoint(rumpBend([0,-.07,-.43])); // where it all comes out
 // The spray fans out on the way down, so the area it can hit grows with the fall.
 function hitRadius(fall){return clamp(1.4+(fall-6)*.075,1.4,6.5);}
-function splashAt(x,y,z,n,nx=0,nz=0){
- for(let k=0;k<n;k++){const a=Math.random()*tau,s=1.2+2.6*Math.random();
-  splash.push({hot:splashHot,x,y:y+.05,z,vx:Math.cos(a)*s+nx*2.5,vy:1.5+3*Math.random(),vz:Math.sin(a)*s+nz*2.5,age:0,life:.35+.3*Math.random()});}
+// What is thrown up where a drop lands: a crown of drops, most of them on the way the drop p flew. nx,nz: which way a wall faces.
+function splashAt(x,y,z,n,p,nx=0,nz=0){
+ if(!gfx)n=Math.ceil(n*2.6);
+ for(let k=0;k<n;k++){const i=p.seed*31+k,r=hash(i,1,4),a=(k+hash(i,2,4))/n*tau,up=hash(i,3,4),s=(1.2+3.2*r)*(1.3-.7*up),on=.1+.3*hash(i,4,4);
+  splash.push({hot:splashHot,x,y:y+.05,z,vx:Math.cos(a)*s+nx*2.5+p.vx*on*(1-Math.abs(nx)),vy:1.2+3.4*up,vz:Math.sin(a)*s+nz*2.5+p.vz*on*(1-Math.abs(nz)),age:0,life:.35+.35*r,r:(p.big?.04:.024)+.045*hash(i,5,4)**2,n:p.seed+k});}
  if(splash.length>260)splash.splice(0,splash.length-260);
+}
+// Notes where on a car or a tank a drop has landed, in the thing's own directions, so that the goo goes with it (coat() in goo.js).
+function soil(c,list,x,z,p,wide,long){
+ const dx=x-c.x,dz=z-c.z,s=Math.sin(c.yaw),k=Math.cos(c.yaw);
+ list.push({x:clamp(dx*k-dz*s,-wide,wide),z:clamp(dx*s+dz*k,-long,long),dir:Math.atan2(p.vx,p.vz)-c.yaw,n:p.seed,t:elapsed,hot:p.hot});
 }
 function updateSplash(dt){
  for(const s of splash){s.age+=dt;s.vy-=gravity*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;}
@@ -363,7 +370,7 @@ function drop(){
  p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
  if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS','Det fylls på av sig självt','hurt',1.6);}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
-  mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8});}
+  mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
 }
 function simulate(dt){
  const b=bird,held=(...codes)=>codes.some(c=>keys.has(c)),dive=held('ShiftLeft','ShiftRight');
@@ -431,20 +438,20 @@ function simulate(dt){
    });
    if(victim&&victim.umb){
     brokeUmb.add(victim.id);feedLine('PARAPLYET TOG SMÄLLEN');bubble(victim.x,victim.y+2.7,victim.z,'HA! MISS!');
-    splashAt(victim.x,victim.y+2.4,victim.z,5);splat(victim.x,victim.y,victim.z);return false;
+    splashAt(victim.x,victim.y+2.4,victim.z,5,p);splat(victim.x,victim.y,victim.z);return false;
    }
    if(victim){
     scored.add(victim.id);fallen.set(victim.id,elapsed);run.people++;if(victim.label==='BRÖLLOPSKAOS')run.wedding++;if(/^BRÖLLOP/.test(victim.label))run.guests++;yelp();eventHit(victim.id);
     award(victim.base||10,victim.label||'SPLATT',p,victim.y,[victim.x,victim.y+2.4,victim.z]);
     bubble(victim.x,victim.y+2.1,victim.z,victim.shout||shouts[Math.floor(Math.random()*shouts.length)]);
-    splashAt(victim.x,victim.y+1.8,victim.z,6);splat(victim.x,victim.y,victim.z,true);return false;
+    splashAt(victim.x,victim.y+1.8,victim.z,6,p);splat(victim.x,victim.y,victim.z,true);return false;
    }
   }
   const extra=hitRadius(p.alt-1.5)*p.spread-1.65,carTime=flightTime(p,1.48),tankTime=flightTime(p,2.4);
   if(tankTime>=0&&tankTime<=end&&prev<=tankTime&&p.age>=tankTime){
    const [x,,z]=at(p,tankTime),tank=tanks.find(t=>t.hp>0&&tankContact(t,x,2.3,z,extra));
    if(tank){ // armour shrugs off a few drops; it takes a proper soaking
-    tank.hp--;tank.splats.push([x-tank.x,z-tank.z]);splashAt(x,2.4,z,3);splat(x,2.4,z);
+    tank.hp--;soil(tank,tank.splats,x,z,p,1.2,2.6);splashAt(x,2.4,z,3,p);splat(x,2.4,z);
     if(tank.hp<=0){tank.dead=0;run.tanks++;crunch();shake=Math.max(shake,.6);award(150,'STRIDSVAGN UTSLAGEN',p,0,[tank.x,4,tank.z]);bubble(tank.x,3.6,tank.z,'VI SER INGET!');}
     else if(tank.hp%4===0)award(5,'PANSARTRÄFF',p,0,[tank.x,3.6,tank.z]);
     return false;
@@ -453,6 +460,8 @@ function simulate(dt){
   if(carTime>=0&&carTime<=end&&prev<=carTime&&p.age>=carTime){
    const [x,,z]=at(p,carTime),vehicle=cars.find(c=>carContact(c,x,1.47,z,extra));
    if(vehicle){
+    if(!alarms.has(vehicle.id)&&!wrecks.has(vehicle.id))vehicle.mess=[];
+    if(vehicle.mess?.length<3)soil(vehicle,vehicle.mess,x,z,p,vehicle.bus?.9:.5,vehicle.bus?4.5:1.5);
     if(vehicle.parked){ // a parked car cannot crash, but its alarm goes off
      if(!alarms.has(vehicle.id)){alarms.set(vehicle.id,elapsed);run.alarms++;
       if(vehicle.show){award(60,'BILSALONGEN',p,0,[vehicle.x,2.5,vehicle.z]);bubble(vehicle.x,2.3,vehicle.z,'NYPOLERAD!');eventHit(vehicle.id);}
@@ -461,7 +470,7 @@ function simulate(dt){
      crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'BUSSEN':vehicle.cab?'CABBEN':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
      bubble(vehicle.x,vehicle.bus?3.8:2.3,vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
     }
-    splashAt(vehicle.x,1.5,vehicle.z,4);splat(x,1.5,z);return false;
+    splashAt(vehicle.x,1.5,vehicle.z,4,p);splat(x,1.5,z);return false;
    }
   }
   if(p.age>=end){
@@ -470,8 +479,8 @@ function simulate(dt){
    const wall=y>.3?wallAt(x,y,z):null;
    if(wall){ // on a wall it sticks, then runs
     stain.x=wall.x;stain.z=wall.z;stain.wall=wall.yaw;stain.drip=.3+1.9*hash(p.seed,5,2);
-    splashAt(wall.x,y,wall.z,p.big?5:2,Math.sin(wall.yaw),Math.cos(wall.yaw));
-   }else splashAt(x,y,z,p.big?7:3);
+    splashAt(wall.x,y,wall.z,p.big?5:2,p,Math.sin(wall.yaw),Math.cos(wall.yaw));
+   }else splashAt(x,y,z,p.big?7:3,p);
    if(y>-.5)stains.push(stain);splat(x,y,z,p.big); // nothing sticks to water
    const sq=block(Math.floor(x/tile),Math.floor(z/tile));
    if(sq.statue&&y>.5&&!scored.has('st'+sq.key)&&Math.hypot(x-sq.statue[0],z-sq.statue[1])<1.9+extra){scored.add('st'+sq.key);run.statue++;award(40,'KULTURSKYMF',p,0,[sq.statue[0],6.4,sq.statue[1]]);}
