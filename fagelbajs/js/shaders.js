@@ -1106,14 +1106,14 @@ void main(){
  if(part>3.5){vec3 g=cross(dFdx(vW),dFdy(vW));below=dot(n,g)*dot(g,v)<0.;if(below){n=-n;face=-face;}if(part>5.5&&part<6.5)below=true;} // (which side of a feather this is, by its true shape: its light is rounder than it is)
  n=normalize(n+max(.02-face,0.)*v);
  vec4 fl=fwidth(vL)+1e-5,ff=fwidth(vF)+1e-5;vec3 c,em=vec3(0.),f0=vec3(.032);float rough=.55,thin=0.,ao=1.,t=vF.x,e=vF.y;
- // True colours: how much of the light each part throws back.
- const vec3 grey=vec3(.162,.198,.25),deep=vec3(.088,.108,.14),slate=vec3(.026,.040,.064),black=vec3(.008,.009,.012),silver=vec3(.44,.47,.50);
+ // How much of the light each part throws back. (The greys are a third darker than on a real pigeon, as is the street: in the true ones it turned white in the midday sun.)
+ const vec3 grey=vec3(.118,.156,.212),deep=vec3(.060,.079,.110),slate=vec3(.026,.040,.064),black=vec3(.008,.009,.012),silver=vec3(.44,.47,.50);
  vec2 lay=vec2(0.);float fine=0.; // the relief of the coat, along the axes of lay
  bool sheet=part>9.5&&part<10.5;
  if(part<.5||sheet&&!below){ // the skin, from the belly to the back, and the shoulder feathers, which begin as the skin they come out of and end as the wing
   float z=vL.z,a=sheet?vF.w*vT.y:atan(e,t),k=sheet?smoothstep(.05,.7,vL.w):0.;if(sheet)t=cos(vF.w);
   c=mix(vec3(.18,.2,.225),grey*.92,smoothstep(-.5,.45,t));
-  c=mix(c,vec3(.68,.70,.72),smoothstep(-.1,.5,t)*smoothstep(-.415,-.375,z)*(1.-smoothstep(-.27,-.21,z)));  // the white lower back
+  c=mix(c,vec3(.60,.62,.65),smoothstep(-.1,.5,t)*smoothstep(-.415,-.375,z)*(1.-smoothstep(-.27,-.21,z)));  // the white lower back
   c=mix(c,slate,smoothstep(.09-.05*t,.23,z));ao=mix(1.,.5,(1.-k)*smoothstep(-.32,-.2,z)*smoothstep(.2,.08,z)*smoothstep(-.35,.45,t)*smoothstep(.95,.7,t));
   // The neck is dark, but its feathers throw back green or violet light, by where on it one looks and from where.
   float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.27,.325,z)),hue=smoothstep(-.42,.42,(z-.222)*9.+1.5*(max(face,0.)-.62)+.22*t);
@@ -1148,7 +1148,7 @@ void main(){
   if(part>8.5){ // a covert or the alula
    c=part>10.5?mix(grey,deep,.6):row>69.?mix(grey,deep,.55+.35*(q-1.)):grey;thin=.05;
    if(row>49.&&row<69.)c=mix(c,black,cover(second(q)-r,.176,.246-.055*q*q,ff.z)*(1.-smoothstep(.84,.9,q))); // the first of the two bars
-  }else if(hand>.5){c=mix(vec3(.078,.095,.125),vec3(.02,.024,.032),smoothstep(.3,.92,t));c=mix(c,c*1.35,fade*smoothstep(.1,-.6,e)*(1.-t));thin=.5;
+  }else if(hand>.5){c=mix(vec3(.052,.064,.086),vec3(.014,.017,.024),smoothstep(.3,.92,t));c=mix(c,c*1.35,fade*smoothstep(.1,-.6,e)*(1.-t));thin=.5;
    ao=1.-.45*exp(-max(r-mix(.24,.18,q-1.),0.)*38.);
   }else{c=mix(grey*.93,deep,.5*smoothstep(.75,1.,q));c=mix(c,black,cover(t,.70+.10*q*q,.955,ff.x));thin=.45; // the second bar
    ao=1.-.5*exp(-max(r-second(q)+.166,0.)*42.);}
