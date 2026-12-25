@@ -521,7 +521,12 @@ function pickLook(slot,id){
 }
 // ---- The wardrobe as the city's lost property office: a shelf for each part of the body, and a form for what is on the bird.
 const shelfSign={head:'huvud',eyes:'ogon',neck:'hals',back:'rygg',poop:'duva'};
-const shelfNote={head:'Hattar lämnas ut till den som har huvud.',eyes:'Ta inte två par. Duvan har bara två ögon.',neck:'Duvor utan hals hänvisas till hyllan för huvud.',back:'Väskor öppnas inte. Vi har lärt oss.',poop:'Den här hyllan torkas av varje fredag.'};
+const shelfNote={ // a note on every shelf, another one after each flight
+ head:['Hattar lämnas ut till den som har huvud.','En hatt per huvud. Vi har haft problem.','Har du tappat huvudet? Fel lucka.'],
+ eyes:['Ta inte två par. Duvan har bara två ögon.','Kan du läsa det här? Då räcker det med ett par.','Fågelskådning går åt båda hållen.'],
+ neck:['Duvor utan hals hänvisas till hyllan för huvud.','Giraffer hänvisas till lucka fyra.','Slips är inget krav. Det är duvan som vill.'],
+ back:['Väskor öppnas inte. Vi har lärt oss.','Jetpack startas utomhus. Tack.','Lyft med benen. Duvan har två.'],
+ poop:['Den här hyllan torkas av varje fredag.','Rör ej. Nymålat. Nej, inte målat.','Handskar finns vid utgången. Fanns.']};
 const receipt=['Ingen bytesrätt efter första splatt.','Sparas på den här enheten, även fläckarna.','Lämnas åter ren. Det har aldrig hänt.','Kvitto lämnas på närmaste biltak.','Fjädrar i fodret ingår.'];
 const nothing={head:['Barhuvad','Som naturen tänkt.'],eyes:['Bara ögon','Blicken är fri. Duvan ser dig.'],neck:['Bar hals','Duvans mamma är orolig.'],back:['Bar rygg','Lättare att lyfta så.'],poop:['Vanligt vitt','Godkänt av kommunen.']};
 const share=([a,b])=>Math.min(1,(a||0)/b),thumb=l=>{const t=W.thumbs[l.id];return t?t[+!unlocked(l)]:'';};
@@ -531,7 +536,7 @@ function drawShelf(){
  grid.className=things.length>5?'':'fa';
  grid.innerHTML='<button class="tile" data-item=""><i><span class="rund">'+roundSign(shelfSign[W.slot],{over:W.slot!=='poop',size:W.slot==='poop'?62:56})+'</span></i><b>'+(W.slot==='poop'?'Vanligt':'Inget')+'</b></button>'+things.map(l=>{
   const [,b]=l.have();return '<button class="tile" data-item="'+l.id+'"><i><img alt="">'+(b>1?'<u><s></s></u>':'')+'</i><b>'+esc(l.name)+'</b><em class="las">'+signIcon('las')+'</em><em class="ja">'+signIcon('ja')+'</em><em class="nyhet">Ny</em></button>';}).join('')+
-  '<p class="hyllan" style="--fri:'+(4-(things.length+1)%4)+';--fri3:'+(3-(things.length+1)%3)+'">'+shelfNote[W.slot]+'</p>';
+  '<p class="hyllan" style="--fri:'+(4-(things.length+1)%4)+';--fri3:'+(3-(things.length+1)%3)+'">'+shelfNote[W.slot][flights%3]+'</p>';
  grid.scrollLeft=grid.scrollTop=0;
 }
 // On a phone the shelf scrolls: what is picked is brought to where it can be seen.
@@ -599,7 +604,7 @@ if(testSite){const b=document.createElement('button');b.className='skylt lyse';b
  st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);from=[e.clientX,e.clientY];st.classList.add('held','used');};
  st.onpointermove=e=>{if(!from)return;W.yaw-=(e.clientX-from[0])*.011;W.tilt=clamp(W.tilt+(e.clientY-from[1])*.007,-.45,1.1);from=[e.clientX,e.clientY];W.lastDrag=performance.now()/1000;};
  st.onpointerup=st.onpointercancel=()=>{from=null;st.classList.remove('held');};}
-addEventListener('resize',()=>{W.box=null;if(wardrobeOpen()){drawWardrobeUI();showPicked();}});
+addEventListener('resize',()=>{W.box=null;if(wardrobeOpen())requestAnimationFrame(()=>{W.box=null;drawWardrobeUI();showPicked();});}); // (after fit() has said which of the three pictures it is now)
 if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.textContent='Garderob';$('nav').prepend(b);markNav();}
 // The arrow in the ticket opens the wardrobe with that thing on.
 addEventListener('click',e=>{const b=e.target.closest?.('[data-prova]');if(b)W.first=b.dataset.prova;},true);
@@ -620,7 +625,7 @@ function nearestLook(list=lookList){
 }
 function lookNext(q){
  if(!q)return '';const count=q.b>1&&q.a>0;
- return '<div class="hel nytt nast"><div><small>Närmast i garderoben</small><p class="ifylld">'+esc(q.l.name)+'</p></div><div class="vag"><p><span>'+esc(q.l.need)+'</span>'+(count?'<span class="tn">'+number(q.a)+' / '+number(q.b)+'</span>':'')+'</p>'+(count?stopLine(190,q.b<=5?q.b:5,q.share,{white:true,r:5,h:14}):'')+'</div></div>';
+ return '<div class="hel nytt nast"><div><small>Närmast i garderoben</small><p class="ifylld">'+esc(q.l.name)+'</p></div><div class="vag'+(count?' matt':'')+'"><p><span>'+esc(q.l.need)+'</span>'+(count?'<span class="tn">'+number(q.a)+' / '+number(q.b)+'</span>':'')+'</p>'+(count?stopLine(190,q.b<=5?q.b:5,q.share,{white:true,r:5,h:14}):'')+'</div></div>';
 }
 // ---- The bird on show. It is not the bird of the game (which may be lying dead in a street) but one of its own, gliding
 // high above the same spot. While it is drawn it stands in for the real one, so that everything that draws a bird just works.
