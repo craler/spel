@@ -264,7 +264,7 @@ function frame(now){
  if(state==='play')keepPace(Math.min(.25,since),now); // the true time between frames: the game itself never steps more than a twentieth of a second
  if(state==='play'){halfStep=true;simulate(dt/2);halfStep=false;if(state==='play')simulate(dt/2);if(state==='play')record();} // people and traffic move once per frame, on the second step
  else if(state==='crash'||state==='end'&&crash&&!killClip&&!previewLooks())advanceCrash(dt);
- else if(state==='menu'||previewLooks())wingPhase+=dt*3;
+ else if(state==='menu'||previewLooks())idlePigeon(dt);
  clothDt=state==='play'||state==='crash'?dt:real;
  if(looksLive&&state!=='pause'&&!previewLooks())updateCape(clothDt); // (in the wardrobe the bird on show has its own cloth, see drawWardrobe)
  if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();keysUsed();

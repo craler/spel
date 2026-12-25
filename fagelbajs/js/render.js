@@ -211,35 +211,15 @@ const pigeon={on:false,rows:new Float32Array(34*4),mesh:[],draw(){if(this.on)thi
  put(prog,m,M,back){if(back===progMesh)lightUniforms(prog);else{gl.useProgram(prog.p);gl.uniformMatrix4fv(prog.u.uVP,false,M);}
   gl.uniform4fv(prog.u['uB[0]'],this.rows);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0);gl.useProgram(back.p);}};
 const pigeonShade={draw(){if(pigeon.on)pigeon.put(progBirdShade,pigeon.mesh[3]||=birdMesh(3),lightM,progDepth);}};
-const ease01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-// One wing, written into the thirteen rows from o on. flex: how folded the joints are, from stretched out to folded away; hug: how close it lies to the body; arm, hand, tip: how steeply
-// the parts slope upwards; fore: swung forwards; twist, twistTip: front edge down, at the shoulder and at the tip; bend: the feathers' own, upwards; y: how high up the shoulder sits.
-function holdWing(P,o,flex,hug,arm,hand,tip,fore,twist,twistTip,bend,y){
- const far=1-(1-flex)**1.6,h=mix(-.49,-1.26,flex)+fore,r=mix(.62,1.2,flex)+fore,m=mix(-.14,-1.65,far)+fore,last=mix(-.37,-1.66,far)+fore;
- const ex=.21*Math.cos(h),ez=.21*Math.sin(h),wx=ex+.3*Math.cos(r),wz=ez+.3*Math.sin(r),mx=wx+.17*Math.cos(m),mz=wz+.17*Math.sin(m),wide=Math.max(wx,mx,mx+.62*Math.cos(last))+.05,step=wide/9;
- let k=o*4;P[k++]=ex;P[k++]=ez;P[k++]=wx;P[k++]=wz;P[k++]=mx;P[k++]=mz;P[k++]=bend;P[k++]=step;P[k++]=mix(-1.6,-1.54,flex)+fore*.2;P[k++]=mix(-1.4,-1.57,flex)+fore*.6;P[k++]=last;P[k++]=0;
- let x=.089,at=0;const slope=q=>mix(arm+(hand-arm)*ease01((q-wx+.17)/.32)+(tip-hand)*ease01((q-wx-.05)/.55),-.3-1.2*ease01(q/.17),hug);
- for(let i=0;i<10;i++){
-  P[k++]=x;P[k++]=y;P[k++]=slope(at);P[k++]=mix(twist,twistTip,at/wide);
-  for(let n=0;n<3;n++){const a=slope(at+step/6);x+=step/3*Math.cos(a);y+=step/3*Math.sin(a);at+=step/3;}
- }
-}
 function renderBird(){
- const b=bird,P=pigeon.rows,br=crash?0:b.brake||0,fl=Math.max(b.fold*(crash?Math.exp(-crash.age*2):1),b.snare>0&&!crash?.96:0),bank=(b.vb??b.bank)*1.02+(crash?.roll??0),pitch=flightPitch()+(crash?.pitch??0);
+ const b=bird,P=pigeon.rows,{bob,squirm,head:[hy,hp,hr]}=birdMoves(b),bank=(b.vb??b.bank)*1.02+(crash?.roll??0),pitch=flightPitch()+(crash?.pitch??0);
  const sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
- const squirm=crash?0:b.squirm||0; // chili cramps: the rump bends down and shakes (rumpBend in game.js), and the whole bird trembles
- // The beat, from the top of one stroke to the top of the next. The way down takes a little longer than the way up, and the body rides up on it.
- const beat=wingPhase/tau-Math.floor(wingPhase/tau),power=clamp((b.effort-.08)/.92,0,1),hard=clamp(Math.max(b.climb||0,br),0,1),down=.57-.05*hard;
- const wave=q=>{q-=Math.floor(q);return q<down?Math.cos(Math.PI*q/down):-Math.cos(Math.PI*(q-down)/(1-down));},rise=q=>{q-=Math.floor(q);return q<down?0:Math.sin(Math.PI*(q-down)/(1-down));};
- const bob=(crash?0:-.03*Math.cos(tau*(beat-.1))*b.effort)+squirm*.012*Math.sin(elapsed*43);
  // In its own eyes' view the camera sits close beside the cheek: there the bird is drawn a little further away, so that it does not fill the picture.
  const own=camView===2&&!crash&&!previewLooks(),mx=0,my=0,mz=0;
  function world([x,y,z]){
   x+=mx;y+=bob+my;z+=mz;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
   return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
  }
- // The head turns on the neck: into a turn, down at the target while spraying, and in small glances of its own. It keeps more level than the body does.
- const hy=crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):b.lookYaw,hp=crash?-.5:b.lookPitch,hr=crash?0:clamp((b.vb??b.bank)*.5,-.6,.6); // in a crash the head lolls
  function into(x,y,z,out,k,still){ // a point of the body to where it is in the world, the same way as BIRD_VS does it. still: it does not follow the head (the scarf)
   const w=still?0:clamp((z-.2)/.07,0,1);
   if(w){
@@ -254,19 +234,10 @@ function renderBird(){
  {const x1=sb*cy-sp*cb*sy,y1=cb*cp,z1=-sb*sy-sp*cb*cy;
   row(0,cb*cy+sp*sb*sy,x1,cp*sy,b.x+bob*x1);row(1,-sb*cp,y1,sp,b.y+bob*y1);row(2,-cb*sy+sp*sb*cy,z1,cp*cy,b.z+bob*z1);}
  row(3,hy,hp,hr,crash&&crash.age>.25?1:0);
- // The wings show the work: raised in a V on a gentle way down, bent upwards when they have to pull (see pose in flight.js).
- const vee=crash?0:b.vee||0,strain=crash?0:clamp((b.pull??1)-1,-.6,4),live=crash?Math.exp(-crash.age*9):1,lean=crash?0:b.vb??b.bank;
- const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*fl),t=elapsed; // every flight feather flutters by itself in the airstream, harder the faster the bird goes
- const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),crash?1.5*(1-live):1.1*br);
- const hug=ease01((fl-.4)/.55);
- row(5,Math.min(1.05,.10+.05*(1-power)*(1-fl)+.5*Math.abs(lean)*(1-fl)+.8*br+.12*(b.climb||0)*power+.12*clamp(strain/2,0,1)+.3*squirm),.4*br+.1*vee,.35*lean,hug);
- row(6,t%600,wind,3-feathers,1);row(7,mx,my,mz,.095);
- // The stroke: deep, with the front edge down on the way down; on the way up the wrist leads, the hand folds and trails, and is flung open again at the top. The tip lags behind the arm all the way.
- const deep=(.05+1.13*power*(1.7-.7*power))*(1-fl),mid=.12+.4*vee,go=Math.min(1,power*2.2),press=Math.sqrt(Math.max(0,1-Math.abs(wave(beat-.02))))*(beat<down?1:0);
- const arm=(mid+deep*wave(beat))*(1-fl)+.05*strain,hand=(mid-.05+.05*vee+deep*1.04*wave(beat-.075))*(1-fl)+.12*strain,tip=(mid-.02+.1*vee+deep*1.06*wave(beat-.14))*(1-fl)+.2*strain;
- const fold=(.30+.22*hard)*go*rise(beat+.05)**1.2,fore=-(.08+.13*hard)*deep*wave(beat)+.28*br;
- for(let k=0;k<2;k++){const side=k?1:-1,j=crash?.wings[k],flex=1-(1-fl)*(1-fold)*(1-.05-.16*Math.max(0,lean*side)*(1-br)),m=(a,b)=>j?mix(a,b,live):b;
-  holdWing(P,8+k*13,m(.1+.9*fl,flex),hug,m(j?.arm,arm),m(j?.wrist,hand),m(j?.tip,tip),m(0,fore),m(0,(.12*press-.10*rise(beat))*deep),m(0,(.45*press-.5*rise(beat))*deep),m(0,.16*press*deep-.1*rise(beat)*deep+.05*strain),mix(m(.101,.15),.2,hug));}
+ const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl),t=elapsed; // every flight feather flutters by itself in the airstream, harder the faster the bird goes
+ const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),joints.legs);
+ row(5,...joints.tail,ease01((joints.fl-.4)/.55));row(6,t%600,wind,3-feathers,1);row(7,mx,my,mz,.095);
+ for(let k=0;k<2;k++)holdWing(P,8+k*13,joints.wings[k]);
  pigeon.on=true;
  if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},world);
 }

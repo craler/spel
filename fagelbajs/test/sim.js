@@ -20,7 +20,7 @@ function load({root=path.join(__dirname,'..'),seed=1,host='spel.live',store={}}=
  const read=f=>fs.readFileSync(path.join(root,'js',f),'utf8');
  const render=read('render.js'),grab=(name)=>{ // pull one top-level function out of render.js by name
   const i=render.search(new RegExp('^function '+name+'\\(','m'));if(i<0)return '';let d=0,k=render.indexOf('{',i);for(let j=k;j<render.length;j++){if(render[j]==='{')d++;else if(render[j]==='}'&&--d===0)return render.slice(i,j+1);}return '';};
- let src=['core.js','audio.js','city.js','world.js','events.js','flight.js','flight-old.js','game.js','goals.js'].filter(f=>fs.existsSync(path.join(root,'js',f))).map(read) // flight.js is optional: prototypes of a new flight model may live there
+ let src=['core.js','audio.js','city.js','world.js','events.js','flight.js','pigeon.js','flight-old.js','game.js','goals.js'].filter(f=>fs.existsSync(path.join(root,'js',f))).map(read) // flight.js is optional: prototypes of a new flight model may live there
  .join('\n;\n');
  const need=['flightPitch','rawPitch','pitchTarget','cameraPoint','screen','point','setCamera','flyCamera'].map(n=>new RegExp('function '+n+'\\(').test(src)?'':grab(n)).join('\n');
  const tries=(render.match(/^const camTries=[\s\S]*?\]\];\nlet camTry=\d+;/m)||[''])[0],cheek='var povCheek=false;';
