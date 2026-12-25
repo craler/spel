@@ -203,7 +203,7 @@ vec3 roof(vec3 base,vec3 n,vec3 v,float far,vec3 dl){
    float q=a/.58,fq=fa/.58,r=h21(vec2(floor(q),house+(sx?5.:0.)+step(0.,sx?mid.x:mid.y)*9.)),fine=1.-smoothstep(.2,.7,fq),seam=band(q,.075,fq),low=band(q-.075,.08,fq);
    c*=1.+fine*.14*(r-.5);c*=.8+.4*run;c=mix(c,c*1.5+.006,seam);c*=1.-.45*low;c*=1.-.35*band(up/2.4+r,.016,fu/2.4)*fine;c=mix(c,c*1.35,cap);
    if(kind>3.5)c=mix(c,vec3(.075,.06,.042),.55*smoothstep(.55,.85,vnoise(vec2(a*2.,up*.22)+house+7.)));
-   n=normalize(n+across*(r-.5)*.07*fine);rough=kind>3.5?.62:.42;metal=kind<2.5?0.:kind<3.5?.55:.15;
+   n=normalize(n+across*(r-.5)*.07*fine);rough=kind>3.5?.66:.57;metal=kind<2.5?0.:kind<3.5?.4:.12;
   }
   c*=1.-.5*cover(up,.86,.93,fu)*(gable?0.:1.);                    // a rail that holds the snow back
   c=mix(c,vec3(.035),1.-smoothstep(.13-w*.5,.13+w*.5,ed)); // the gutter
