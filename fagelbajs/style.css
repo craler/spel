@@ -50,9 +50,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 #dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,#05070f1f 18%,#05070f8c 62%,#04050af0 118%)}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px #e3263c}
 #flash.on{animation:hurt .6s ease-out}@keyframes hurt{from{opacity:.9}to{opacity:0}}
-/* The hawk: one white blink while everything stands still, then the edges close in for a moment, and let go again. */
+/* The hawk: one white blink while everything stands still, then the edges close in for a moment, and let go again. (Only opacity moves, so that nothing is painted anew.) */
 #flash.worst{animation:struck 1.1s ease-out;box-shadow:inset 0 0 15vmax 1vmax #20030890,inset 0 0 5vmax 1vmax #a3121f90}
-@keyframes struck{0%{opacity:1;background:#fffc}5%{opacity:1;background:#fff3}9%{opacity:1;background:#fff0}40%{opacity:.7;background:#fff0}100%{opacity:0;background:#fff0}}
+#flash.worst::before{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:blink .11s ease-out}
+@keyframes struck{0%,12%{opacity:1}40%{opacity:.7}100%{opacity:0}}@keyframes blink{from{opacity:.85}to{opacity:0}}
 
 /* ---- Crash ---- */
 #crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font-size:clamp(38px,8vw,104px);font-weight:900;line-height:1.1;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none}
