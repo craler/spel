@@ -428,7 +428,7 @@ void main(){
   VANES(vL.x)
  }else if(part<6.5){ // the wing's smooth part: skin and small feathers over the bones
   float s=vL.x,b=vL.y;rim=.2;ao=mix(.5,1.,smoothstep(0.,.4,s));
-  if(below){thin=.2;pass=vec3(.40,.35,.28);float k=s*(s<1.?.73:.26)/.055,sc=abs(fract(k+.5*floor(max(b,0.)/.075))-.5);c=mix(white,dark,.72*band((b+.05*sc*sc)/.075,.27,(fl.y+.1*fl.x)/.075));c=mix(c,slate*3.,.7*smoothstep(-.6,-.95,b));}
+  if(below){thin=.2;pass=vec3(.40,.35,.28);float k=(s<1.?s*.73:.73+(s-1.)*.26)/.055,sc=fract(k)-.5;c=mix(white,dark,.72*band((b+.06*sc*sc+.075*h21(vec2(floor(k),7.)))/.075,.27,(fl.y+.1*fl.x)/.075)*(1.-smoothstep(.36,.5,abs(sc))));c=mix(c,slate*3.,.7*smoothstep(-.6,-.95,b));}
   else{
    c=mix(slate,slate*.62,smoothstep(.95,1.7,s));c=mix(c,slate*1.35,.4*smoothstep(.1,-.8,b));
 #if LEVEL==0
@@ -458,7 +458,7 @@ void main(){
 const hawkOutline=[[0,.47],[.035,.44],[.065,.38],[.075,.31],[.13,.24],[.38,.31],[.56,.29],[.9,.22],[.93,.17],[.82,.14],[.99,.09],[.99,.045],[.82,.06],[.97,-.03],[.95,-.07],[.79,-.02],[.88,-.13],[.84,-.16],[.7,-.08],[.6,-.12],[.36,-.15],[.14,-.13],[.1,-.2],[.14,-.68],[.1,-.72],[0,-.74]],
  hawkFolded=[[0,.47],[.035,.44],[.065,.38],[.09,.31],[.17,.26],[.32,.3],[.42,.24],[.52,.02],[.53,-.05],[.47,-.02],[.53,-.16],[.52,-.2],[.44,-.1],[.5,-.3],[.48,-.34],[.4,-.2],[.42,-.38],[.39,-.4],[.33,-.24],[.28,-.24],[.2,-.22],[.12,-.2],[.08,-.24],[.075,-.7],[.05,-.73],[0,-.74]];
 function hawkShadow(){
- const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.09)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop,dark=fastest?.42:0;
+ const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.4)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop,dark=fastest?.42:0;
  const at=(side,k)=>{const x=mix(hawkOutline[k][0],hawkFolded[k][0],t)*side*half,z=mix(hawkOutline[k][1],hawkFolded[k][1],t)*half,to=fastest?veil:omen;to.vert(ax+x*c+z*s,ay,az-x*s+z*c,0,1,0,.01,.012,.02,dark);};
  for(const side of [-1,1])for(let i=1;i<hawkOutline.length;i++){const to=fastest?veil:omen;to.vert(ax,ay,az,0,1,0,.01,.012,.02,dark);at(side,i-1);at(side,i);}
 }
