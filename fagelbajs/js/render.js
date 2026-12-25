@@ -450,6 +450,7 @@ function wantedSign(fill){
 // a long word is written smaller (see #feedback in style.css). Whoever is wanted has already been at the sign.
 const bigIcon={HÖKEN:'hok','HÖKEN SLOG TILL':'hok',STRIDSVAGNAR:'vagn',POLISHELIKOPTERN:'heli',INSNÄRJD:'nat','AJ!':'utrop'};
 function bigSign(title,sub,yellow,icon){
+ asideIdle=true; // (see stepAside)
  const el=$('feedback'),look='<p class="skylt luft'+(yellow?' gul':'')+' ',danger=bigIcon[title];
  const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 120 112">'+splatter(86,27,29,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
   icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon)+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
@@ -1194,10 +1195,17 @@ function extra(id,html){
 // ---- Warnings about the hawk and the like. They are asked for picture by picture, stand where the wanted sign stood, and stay long enough to be read.
 let warnedAt=-9,warnNow='',warnShown='',warnSince=0;
 function warning(str,icon='utrop'){warnedAt=elapsed;warnNow=icon+'|'+str;}
+// High up, the bird is near the top of the picture, where the big words and the warnings stand: then they keep to the right of it, in the place of the mission.
+let aside=false,asideIdle=true;
+function stepAside(){
+ if(!bannerOn&&!warnShown){asideIdle=true;return;}
+ const m=ui.form!=='tall'&&point([bird.x,bird.y+.9,bird.z]),high=!!m&&m[1]<(ui.form==='pc'?152:84)*ui.u||aside&&!asideIdle;asideIdle=false; // it moves over at any time, but never back in the middle of a word
+ if(high!==aside){aside=high;$('feedback').classList.toggle('vid',high);$('warn').classList.toggle('vid',high);}
+}
 function showWarning(){
  const el=$('warn');
  if(warnNow&&warnNow!==warnShown&&(!warnShown||elapsed-warnSince>.5||!warnNow.startsWith('utrop'))){
-  const [icon,str]=warnNow.split('|');warnShown=warnNow;warnSince=elapsed;el.innerHTML='<p class="skylt gul luft">'+triSign(icon,icon==='utrop'?44:50)+str+'</p>';el.classList.add('on');
+  const [icon,str]=warnNow.split('|');warnShown=warnNow;warnSince=elapsed;asideIdle=true;el.innerHTML='<p class="skylt gul luft">'+triSign(icon,icon==='utrop'?44:50)+str+'</p>';el.classList.add('on');
  }else if(!warnNow&&warnShown&&(state!=='play'||elapsed<=bannerUntil||elapsed-warnedAt>.25&&elapsed-warnSince>.8||elapsed<warnSince)){warnShown='';el.classList.remove('on');}
  warnNow='';
 }
@@ -1265,7 +1273,7 @@ function render(dt=1/60){
  if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();
   // What is worth going out of the way for carries a small round sign with what it pays.
-  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m||feed.length&&m[1]<feedLow&&m[0]<200*ui.u&&elapsed-feed[0].t<1.9)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
+  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m||feed.length&&m[1]<feedLow&&m[0]<200*ui.u&&elapsed-feed[0].t<1.9)return;for(let i=0;i<posts;i+=3)if(postAt[i+2]===what&&Math.abs(postAt[i]-m[0])<30*ui.u&&Math.abs(postAt[i+1]-m[1])<24*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];postAt[posts++]=what;}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
   for(const h of people)if((h.star||h.base>=60)&&!scored.has(h.id))post(h.base,h.x,h.y+2.3,h.z);
   for(const c of cars)if(c.show&&!alarms.has(c.id))post(60,c.x,2.1,c.z);
   for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))post(c.bus?40:50,c.x,c.bus?3.4:1.9,c.z);
@@ -1305,7 +1313,7 @@ function render(dt=1/60){
  }
  // The signs round the edges. Nothing here is touched unless what it says is new.
  const lo=thresholds[wanted-1]||0,hi=thresholds[wanted],fill=wanted===maxWanted?100:Math.round(100*(points-lo)/(hi-lo));
- wantedSign(fill);hud('points',number(points));scoreWide();poopGauge(playing);showWarning();
+ wantedSign(fill);hud('points',number(points));scoreWide();poopGauge(playing);showWarning();stepAside();
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
  for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);

@@ -293,7 +293,7 @@ function award(base,label,p,targetY=0,pos){
 }
 function reset(){
  resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0};chiliEaten.clear();chiliUntil=-1;chiliBack=20;growlAt=0;lag.clear();plume=[];tanks=[];tankWait=0;
- popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;$('feedback').classList.remove('on');wrecks.clear();cars=[];
+ popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;bannerOn=false;$('feedback').classList.remove('on');wrecks.clear();cars=[];
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
