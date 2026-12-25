@@ -39,7 +39,10 @@ float metres(float d){return uPLens.y/(2.*d-1.-uPLens.x);}
 vec3 place(vec2 at,float z){return vec3((at*2.-vec2(1.,1.14))*uPK*z,z);}
 `;
  // What is stored in the big picture is squeezed between 0 and 1 (see tone() in shaders.js). This is the way back to light.
+ // In alpha lies the share of the light that comes straight from the sun. Even at noon the sky gives a part of it, so what says 1 has not told us (leaves, where alpha is
+ // for the edges, splats, lamps): that is left as it was drawn, or the shade meant for the sun alone would take all of its light and make black holes in every tree.
  const LOOSEN=`vec3 loosen(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.016);}
+float told(float a){return 1.-smoothstep(.96,.99,a);}
 `;
  // ---- First, at half size, the way every surface faces and how far off it is, and next to that how much sunlight it throws back.
  const SURFACE=HEAD2+VIEW+LOOSEN+`uniform sampler2D uPPic;
@@ -53,7 +56,7 @@ void main(){
  vec4 off=abs(vec4(2.*l-raw(p-ivec2(2,0),most),2.*r-raw(p+ivec2(2,0),most),2.*b-raw(p-ivec2(0,2),most),2.*t-raw(p+ivec2(0,2),most))-d);
  vec3 dx=off.x<off.y?P-place(at-vec2(px.x,0.),metres(l)):place(at+vec2(px.x,0.),metres(r))-P;
  vec3 dy=off.z<off.w?P-place(at-vec2(0.,px.y),metres(b)):place(at+vec2(0.,px.y),metres(t))-P;
- vec4 c=texture(uPPic,uv);o=vec4(normalize(cross(dy,dx)),z);o1=vec4(min(loosen(c.rgb),3.)*min(c.a,1.),1.);
+ vec4 c=texture(uPPic,uv);o=vec4(normalize(cross(dy,dx)),z);o1=vec4(min(loosen(c.rgb),3.)*mix(.5,c.a,told(c.a)),1.);
 }`;
  // ---- Then, also at half size: how open the corner is, how much sun gets past what stands close, and how much lit air there is on the way. The fourth
  // number is the distance, so that the passes after this one never mix what lies near with what lies far off. And next to that the light that sunny surfaces
@@ -164,7 +167,7 @@ vec3 laid(out float z){
   vec3 w=ray*z;float k=min((dot(w.xz,w.xz)+.12*w.y*w.y)*uHaze.x,1.);k=1.-k*(uHaze.y+(1.-uHaze.y)*k*k*k); // what the haze has left of the thing itself
   float direct=min(t.a,1.),a=pow(half1.r,uPMixes.x);murk=1.-k;
   vec3 alb=clamp(c*1.8,0.,.8),ao=max(vec3(a),((a*(2.0404*alb-.3324)-4.7951*alb+.6417)*a+2.7552*alb+.6903)*a); // light that has bounced in a corner has taken colour from it
-  c*=mix(vec3(1.),mix(ao*(1.+thrown)*uPSharp.y,vec3(1.-uPMixes.y*(1.-half1.g)),direct),k);
+  c*=mix(vec3(1.),mix(ao*(1.+thrown)*uPSharp.y,vec3(1.-uPMixes.y*(1.-half1.g)),direct),k*told(t.a));
  }
  // Sun in the air. The haze in the scene knows nothing of shade, so here the lit air on the way is held against all the air there is: where more of it than usual
  // lies in the sun it glows, where less does the haze is thinner and darker. That gives beams, and no veil over everything.
