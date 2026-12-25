@@ -65,6 +65,7 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/events.js` | Händelser på torgen: konsert, parad och bilsalong |
 | `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
+| `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
 | `js/gl.js` | WebGL 2-rendering: ljus, skuggor, fasader, mark, himmel |
 | `js/post.js` | Ultra: framkallar bilden i efterhand (hörnskugga, studsande sol, strålar, glöd, exponering, skärpedjup). Alla reglage står i `darkroom` och `prints` högst upp |
 | `js/looks.js` | Garderoben: upplåsbara prylar att bära, deras 3D-modeller och tyg, sparade i webbläsaren |
@@ -83,6 +84,9 @@ Bra att veta:
   Tills vidare ligger den gamla flygningen kvar i `flight-old.js` och går att växla till på testsidan (F eller knappen). När den nya går live tas filen bort, tillsammans med allt som nämner `oldFlight`.
 - Kameran (C) växlar mellan bakom, ovanifrån och duvans ögon (`camView`, `setCamera()` i `render.js`).
 - Bajset kommer ur gumpen (`birdPoint()`/`payload()` i `game.js`). En skarp sväng slungar det utåt, och träffytan växer när duvan stiger och krymper i dyk (`spreadNow()`).
+- Så ritas det (`goo.js`): strålen är ett band per droppe som shadern gör runt, med midjor som smalnar och släpper (`buildJets()`). En fläck är en enda ruta där shadern räknar ut form, tjocklek och glans.
+  Den skrivs en gång när den landar (`layStain()`), är blöt i en halv minut och torkar sedan. Fläckarnas sexton former räknas ut på grafikkortet medan menyn visas (`bakeSplats()`).
+  Det som träffas (bil, människa, buss, stridsvagn, staty) ritas en gång till med samma modell, och då syns bara kladdet (`coat()`): det passar därför vad som helst och följer med. Färgerna finns i `gooKinds` (`looks.js`).
 - Topplistan är gemensam och ligger i Supabase (tabellen `scores`, se `scoreApi` i `game.js`). Går den inte att nå visas datorns egen lista.
 - Hemlig luftbroms på Q (visas inte i spelet): vingarna framåt, stjärten utfälld, nosen upp (`brake` i `simulate()`).
 - Polishelikoptern är avstängd (`heliEnabled=false` i `world.js`). Den finns i `updateHeli()` (`world.js`) och `drawHeli()` (`render.js`). Rotorerna är genomskinliga skivor med utsmetade bladstreck (`veil`-batchen i `gl.js`).
@@ -117,7 +121,7 @@ Så hålls bildrutorna billiga (bra att känna till innan något läggs till):
   Rörliga föremål prövas ett och ett mot bilden (`inView()`).
 - Skuggorna från allt som står still ligger i en egen skuggkarta som bara ritas om när duvan flugit 32 m eller något ändrats (`staticShadow()` i `gl.js`, `shadowDirty`).
   Varje bildruta kopieras den och bara det som rör sig ritas ovanpå.
-- Detaljnivå efter avstånd: träd, människor, bilar och bajsfläckar har en enkel modell längre bort; lyktstolpar och fläckarnas upphöjda delar ritas bara nära.
+- Detaljnivå efter avstånd: träd, människor och bilar har en enkel modell längre bort; lyktstolpar ritas bara nära.
 - Ritordning: hus och föremål först, sedan mark, sist himmel. De dyraste pixlarna (mark och himmel) räknas då bara där de syns.
 - Text på 2D-lagret ritas en gång till en liten bild och stämplas sedan ut (`text()` i `render.js`). Text med kontur var tidigare den enskilt dyraste delen av en bildruta.
 - Inget skapas i onödan varje bildruta: fotgängare (`walkersOf()`), bilar (`carFor()`) och duvans kropp (`bodyData()`) görs en gång och uppdateras på plats.

@@ -51,6 +51,7 @@ uniform vec3 uPal[12];uniform vec4 uGoo; // the colours, six for every day and s
 vec3 pal(float k,float hot){return uPal[int(mod(k,hot>.5?uGoo.y:uGoo.x)+(hot>.5?6.:0.)+.5)];}
 `;
 const GOO_LIGHT=GOO_PAL+`
+#define SOLID .998 // all of this is laid over the picture, with its edges blended. Never quite 1: in Ultra a full alpha is taken for something else, see program()
 // c: its own colour. dark: 0 chalk, 1 the nearly black middle. dry: 0 wet, 1 old. thin: 1 where it is only a film. hot: 1 after a chili.
 vec3 goo(vec3 c,float dark,vec3 n,vec3 wp,vec3 v,float dry,float thin,float hot,float open){
  float top=max(c.r,max(c.g,c.b)),pale=1.-smoothstep(.3,.75,(top-min(c.r,min(c.g,c.b)))/top); // the everyday colours have an olive middle, the bright ones a deeper shade of their own
@@ -102,7 +103,7 @@ void main(){
  if((a+film)*edge<.004){o=vec4(0.);return;}
  vec3 v=normalize(uEye-vW),n=normalize(vN*sqrt(max(1.-dot(g,g),.03))+lean*mix(1.,.7,dry));
  float thin=1.-smoothstep(.0,.05,e);a*=mix(1.,.8,thin*thin);
- o=vec4(tone(fogged(goo(vCol,dark,n,vW,v,dry,thin,vHow.y,skyShare(vW,vN)),vW))*a,min(a+film*(1.-a),1.))*edge;
+ o=vec4(tone(fogged(goo(vCol,dark,n,vW,v,dry,thin,vHow.y,skyShare(vW,vN)),vW))*a,min(a+film*(1.-a),SOLID))*edge;
 }`;
 // ---- What sits on cars, people and all else that was hit. The thing itself is drawn once more, by the same vertex shader as always, and here only the goo
 // on it is kept: the shape seen from above, that runs down where it is steep. So it fits whatever it lands on, and goes with it.
@@ -115,12 +116,12 @@ void main(){
  vec2 q=(vL.xz-vHit.xy)/vHow.y,p=vec2(q.x*s+q.y*c,q.x*c-q.y*s)/(1.-.72*exp(-age*15.));if(mod(vHit.w,32.)>15.5)p.y=-p.y;
  vec4 t=texture(uSplat,(vec2(mod(k,4.),floor(k*.25))+.5+.485*clamp(p,-1.,1.))*.25);vec2 g=t.gb*2.-1.;if(mod(vHit.w,32.)>15.5)g.y=-g.y;
  vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;float down=max(vHow.z-vL.y,0.)/vHow.y,steep=1.-max(n.y,0.),run=vnoise(q*11.+seed*7.),e=(t.r-.5)*.25;
- e-=(down*.03+down*down*mix(.4,.08,1.-exp(-age*.5)))*(.2+2.6*run*run);                                    // the further down the less of it, in drips that grow longer
+ e-=steep*(.015+.26*run*run)+(down*.03+down*down*mix(.4,.06,1.-exp(-age*.5)))*(.2+2.6*run*run);            // the steeper and the further down the less of it, in drips that grow longer
  float a=clamp(e/max(fwidth(e),1e-4)+.5,0.,1.)*smoothstep(-.5,-.2,n.y);if(a<.004){o=vec4(0.);return;}
  vec2 l=vec2(s,c)*g.x+vec2(c,-s)*g.y;float ys=sin(vHow.w),yc=cos(vHow.w);                                // the lean of the surface, turned as the thing is turned
  n=normalize(n+vec3(l.x*yc+l.y*ys,0.,l.y*yc-l.x*ys)*(1.-.85*steep)*mix(1.,.7,dry)-vec3(0.,.9,0.)*steep*(1.-smoothstep(.0,.03,e)));
  float dark=t.a*(1.-.6*steep),thin=1.-smoothstep(.0,.05,e);
- o=vec4(tone(fogged(goo(pal(seed,hot),dark,n,vW,v,dry,thin,hot,skyShare(vW,n)),vW)),1.)*a;
+ o=vec4(tone(fogged(goo(pal(seed,hot),dark,n,vW,v,dry,thin,hot,skyShare(vW,n)),vW)),SOLID)*a;
 }`;
 // ---- In the air: one ribbon for each drop, turned to the camera, from half-way to the older neighbour to half-way to the newer. Its middle line bends as
 // the jet does, and the fragment shader makes a round body of it: the drop itself, and the necks towards its neighbours for as long as they hang together.
@@ -175,7 +176,7 @@ void main(){
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
 #endif
  float thin=clamp(1.-R/.11,0.,1.)+pow(1.-up,3.);vec3 c=mix(pal(floor(vK),vF.z),pal(floor(vK)+1.,vF.z),smoothstep(.25,.75,fract(vK)));
- o=vec4(tone(fogged(goo(c,dark,n,vW,v,0.,min(thin,1.),vF.z,.95),vW)),1.)*a;
+ o=vec4(tone(fogged(goo(c,dark,n,vW,v,0.,min(thin,1.),vF.z,.95),vW)),SOLID)*a;
 }`;
 // ---- What the graphics card is given: one row of numbers for each stain and each drop.
 function gooBatch(corners,size,most){
@@ -216,7 +217,7 @@ function gooUniforms(prog){
  lightUniforms(prog);const u=prog.u;
  for(let k=0;k<6;k++)for(let c=0;c<3;c++){gooPal[k*3+c]=gooShade[k%gooShade.length][c];gooPal[18+k*3+c]=hotShade[k%hotShade.length][c];}
  gl.uniform3fv(u['uPal[0]'],gooPal);gl.uniform4f(u.uGoo,gooShade.length,hotShade.length,gooMat===-2?1:0,gooGlow);if(u.uNow)gl.uniform1f(u.uNow,elapsed);if(u.uPx)gl.uniform1f(u.uPx,1/(scale*density));
- if(u.uSplat){gl.uniform1i(u.uSplat,7);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,gooTex);gl.activeTexture(gl.TEXTURE0);}
+ if(u.uSplat){gl.uniform1i(u.uSplat,16);gl.activeTexture(gl.TEXTURE0+16);gl.bindTexture(gl.TEXTURE_2D,gooTex);gl.activeTexture(gl.TEXTURE0);}
 }
 // ---- Stains. Each is written down once, when it lands, and stays on the graphics card: nothing is done with the old ones from picture to picture.
 let stainList=null,stainFirst=null;
