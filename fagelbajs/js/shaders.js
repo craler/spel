@@ -584,8 +584,14 @@ vec3 wall(vec3 base,vec3 n,vec3 v,float far,vec3 dl,float open){
 // ---- Materials with code of their own. Each gives back the light that leaves the surface; main() adds the haze and develops the picture.
 // c is the colour of the thing, n points out of it on the side that is seen, v towards the eye, and open is how much of the sky it sees.
 // ---- 4: leaves
-vec3 leaves(vec3 c,vec3 n,vec3 v,float open){
- return litBy(c,n,vW,0.,60.,open);
+vec3 leaves(vec3 c,vec3 n,vec3 v,float open){ // a hedge: clumps, and leaves in them, with dark between. Seen against the sun some light comes through
+ vec2 q=abs(n.y)>.5?vW.xz:vec2(vW.x+vW.z,vW.y);float far=log2(max(distance(uEye,vW)*.016,1.)),a=textureLod(uNoise,q*(9./64.),far).r,back=max(-dot(v,uSun),0.);
+#if LEVEL==0
+ float b=textureLod(uNoise,q*(23./64.)+.1,far+1.3).r;c*=(.5+.75*a)*(.55+.9*b);n=normalize(n+vec3(a-.5,.4*(b-.5),b-.5)*1.3);
+#else
+ c*=.4+1.2*a;
+#endif
+ return litBy(c,n,vW,0.,60.,open)*(n.y>.5?1.:clamp(.45+.8*vW.y,.45,1.))+c*vec3(1.4,1.5,.5)*uSunCol*(.3*back*back*open);
 }
 // ---- 5: the pigeon's feathers
 vec3 plumage(vec3 c,vec3 n,vec3 v,float open){ // satin; the pigeon itself has a program of its own, BIRD_FS below
@@ -769,7 +775,7 @@ float setts(vec2 t,vec2 f,out float joint,inout vec2 tilt){
  joint=1.-(1.-band(t.x-.93,.14,f.x))*(1.-band(t.y-.93,.14,f.y));tilt=k*abs(k)*1.6*fade;return mix(.5,h21(i),fade);}
 void main(){
  vec2 p=vW.xz,fw=max(fwidth(p),1e-4),cell=floor(p/42.),q=p-cell*42.,tilt=vec2(0.);
- float px=max(fw.x,fw.y),type=floor(texture(uCity,(cell+.5)/64.).r*255.+.5),rough=.9,joint=0.;
+ float px=max(fw.x,fw.y),type=floor(texture(uCity,(cell+.5)/64.).r*255.+.5),gloss=0.,joint=0.; // gloss: 0 matt, 1 wet
  bool rx=q.x<5.||q.x>37.,rz=q.y<5.||q.y>37.;vec3 c;
  // The picture of what the ground is made of (groundPicture in props.js) at three sizes: g as it is, d for what shows close by, w for what varies from street to street.
  vec4 g=texture(uGround,p*(1./11.7));
@@ -781,7 +787,7 @@ void main(){
  vec2 e2=min(q-5.,37.-q);float e=min(e2.x,e2.y),hard=1.,hollow=0.; // hard: water stays on it, hollow: and gathers here
  if(rx||rz){ // ---- the street
   float worn=w.b,old=smoothstep(.45,.6,worn);
-  c=vec3(.043,.047,.055)*(.6+.8*worn)*(.7+.6*d.r);rough=.84;
+  c=vec3(.043,.047,.055)*(.6+.8*worn)*(.7+.6*d.r);gloss=.3;
 #if LEVEL==0
   // Where it has been dug up and mended: a square of newer, darker asphalt with a seam of tar round it.
   vec2 ps=vec2(8.3,6.1),pc=floor(p/ps),pq=p-pc*ps;float ph=h21(pc);
@@ -806,7 +812,7 @@ void main(){
    c*=1.-.45*cover(abs(across-2.93+.09*(g.b-.5)),-1.,.022,fa);                                                          // the seam between two strips of asphalt
 #endif
    if(across<2.85){ // a lane
-    float lane=abs(across-1.45);track=smoothstep(.5,.06,abs(lane-.8));c*=1.+.34*track*(.4+worn);rough-=.14*track;       // tyres have polished two tracks in it
+    float lane=abs(across-1.45);track=smoothstep(.5,.06,abs(lane-.8));c*=1.+.34*track*(.4+worn);gloss+=.3*track;       // tyres have polished two tracks in it
     c=mix(c,vec3(.018,.0175,.017),smoothstep(.62,.0,lane)*(.2+.62*smoothstep(12.,2.5,into))*smoothstep(.3,.68,g.b));    // and between them cars have dripped oil, most of all where they wait
     paint=min(cover(across,-.001,.075,fa)*2.,1.)*band(along/6.,.5,fl/6.)*step(4.,into);                                 // the line in the middle
 #if LEVEL==0
@@ -819,13 +825,13 @@ void main(){
     if(side>0.)paint=(cover(side,2.9,3.,fa)*band(along/1.4,.5,fl/1.4)+cover(side,3.,4.8,fa)*band((at-9.7)/5.6+.009,.018,fl/5.6))*step(4.4,into); // bays
    }
    if(into<3.2)paint=max(paint,cover(into,.5,3.,fl)*cover(across,-9.,4.3,fa)*band((rx?p.x:p.y)/1.1,.5,fa/1.1));          // the crossing
-   if(paint>0.){float keep=smoothstep(.2,.42,.5*g.b+.35*d.r+.35*d.b-.14*track-.12*old+.03);c=mix(c,vec3(.6,.59,.55)*(.72+.4*d.r),paint*keep*.94);rough=mix(rough,.6,paint*keep);} // worn off in flakes, most where tyres pass
+   if(paint>0.){float keep=smoothstep(.2,.42,.5*g.b+.35*d.r+.35*d.b-.14*track-.12*old+.03);c=mix(c,vec3(.6,.59,.55)*(.72+.4*d.r),paint*keep*.94);gloss=mix(gloss,.5,paint*keep);} // worn off in flakes, most where tyres pass
    if(across>4.2){ // the gutter with its drains, and the kerb with its edge rubbed light
 #if LEVEL==0
     vec2 hole=vec2(across-4.56,mod(along,21.)-13.);c=mix(c,vec3(.07,.066,.062)*(1.-.85*band(hole.y/.09,.45,fl/.09)),cover(abs(hole.x),-1.,.2,fa)*cover(abs(hole.y),-1.,.27,fl));
 #endif
     float kerb=cover(across,4.82,5.2,fa);c*=1.-.62*cover(across,4.62,4.82,fa);
-    c=mix(c,mix(vec3(.3,.29,.275)*(.72+.56*d.r),vec3(.42,.41,.39),cover(across,4.8,4.88,fa))*(1.-.5*band(along,.025,fl)),kerb);rough=mix(rough,.75,kerb);hollow=-.6*kerb;
+    c=mix(c,mix(vec3(.3,.29,.275)*(.72+.56*d.r),vec3(.42,.41,.39),cover(across,4.8,4.88,fa))*(1.-.5*band(along,.025,fl)),kerb);gloss=mix(gloss,.25,kerb);hollow=-.6*kerb;
    }
    hollow+=.2*smoothstep(3.7,4.5,across);
   }else{ // where two streets meet: turning wheels
@@ -843,7 +849,7 @@ void main(){
   }
   if(e<3.){ // ---- the pavement: a kerb, a strip of setts, slabs, and setts again. What slabs they are differs from block to block.
    float along=e2.x<e2.y?p.y:p.x,fe=px;
-   if(e<.22){c=vec3(.3,.29,.275)*(.72+.56*d.r)*(1.-.5*band(along,.025,px));rough=.75;}
+   if(e<.22){c=vec3(.3,.29,.275)*(.72+.56*d.r)*(1.-.5*band(along,.025,px));gloss=.25;}
    else if(e<.72||e>2.5){vec2 f=vec2(px/.125);float k=setts(vec2(along,e)/.125,f,joint,tilt);c=mix(vec3(.1,.1,.102),vec3(.22,.205,.19),k)*(.75+.5*d.r);c=mix(c,mix(vec3(.045,.04,.032),vec3(.04,.055,.018),smoothstep(.45,.65,g.b)),joint*.8);}
    else{
     vec2 size=house<.4?vec2(.7,.445):house<.75?vec2(.35,.356):vec2(1.05,.593),t=vec2(along,e-.72)/size,f=vec2(px)/size;t.x+=.5*floor(t.y)*step(house,.4)+.33*floor(t.y)*step(.75,house);
@@ -853,7 +859,7 @@ void main(){
     c*=1.-.55*step(.93,k)*fade*step(.5,house);                                                                         // here and there one that has been changed
     c=mix(c,mix(vec3(.06,.055,.045),vec3(.045,.06,.02),smoothstep(.45,.62,g.b)),joint*.8);
    }
-   c*=1.-.3*smoothstep(.42,.25,g.b);rough=.86;hollow=-.06;
+   c*=1.-.3*smoothstep(.42,.25,g.b);gloss=.25;hollow=-.06;
   }else if(type<.5){ // ---- the yard between the houses: lawn and gravel with an edge of stone between them
    float k=noiseAt(p*.22+7.)-.52;c=mix(grass,gravel*.85,smoothstep(-.008,.008,k));c=mix(c,grass*.9,smoothstep(.6,.78,d.a+.35*(d.b-.5)+.5*smoothstep(.07,.0,k)-.12)*step(0.,k)*.8);hard=smoothstep(-.008,.02,k);c=mix(c,vec3(.24,.235,.22)*(.7+.6*d.r),(1.-smoothstep(.012,.022,abs(k)))*(1.-smoothstep(.1,.4,px)));
   }else if(type>2.5){ // ---- canal street: brick quays, and a hole where the water shows through from below
@@ -872,7 +878,7 @@ void main(){
    else{k=setts(p*vec2(1.4,2.2),fw*vec2(1.4,2.2),joint,tilt);tilt=(vec2(k,fract(k*7.))-.5)*.05;joint*=.6;a*=1.5;}               // or big worn slabs
    c=mix(a,b,k)*(.72+.56*g.b)*(.74+.52*d.r);
    vec2 l=abs(fract(r/7.+.5)-.5)*7.;float line=max(cover(min(l.x,l.y),-1.,.2,px)*step(4.3,far),ring);c=mix(c,vec3(.3,.285,.26)*(.75+.5*d.r),line*.8);
-   c=mix(c,mix(vec3(.05,.045,.038),vec3(.04,.055,.018),smoothstep(.5,.68,g.b)),joint*.72*(1.-.6*line));rough=.8;
+   c=mix(c,mix(vec3(.05,.045,.038),vec3(.04,.055,.018),smoothstep(.5,.68,g.b)),joint*.72*(1.-.6*line));gloss=.35;
   }
  }
  vec3 up=vec3(0.,1.,0.),v=normalize(uEye-vW);float open=skyShare(vW,up);
@@ -881,7 +887,9 @@ void main(){
  hollow+=(1.-g.b)*.62+(1.-w.b)*.38-mix(.78,.63,uWet);float pool=0.,damp=0.,flat1=1.-v.y;
  if(hollow>-.07||uWet>0.){pool=hard*smoothstep(.0,.03,hollow);damp=hard*max(smoothstep(-.07,.0,hollow),.75*uWet);c=mix(c*(1.-.65*damp),c*.25+vec3(.004,.005,.006),pool);}
 #if LEVEL==0
- c=surf(c,normalize(vec3(tilt.x,1.,tilt.y)),vW,v,mix(rough,.5,damp*(1.-.4*joint)),0.,open);
+ // Not surf(): its highlight is as strong for grass as for stone, and over something as dark as the ground that is all one would see of it.
+ gloss=mix(gloss*(1.-.5*joint),1.,damp*.8);float low=flat1*flat1*flat1*flat1;vec3 n=normalize(vec3(tilt.x,1.,tilt.y));
+ c=litBy(c,n,vW,gloss*(.07+.5*low),8.+60.*gloss*gloss,open)+gloss*low*.4*open*skyBase(reflect(-v,n)); // seen flat, and most of all towards a low sun, streets shine
  if(pool>0.){ // it mirrors the sky, and the houses where they stand: the table of open sky knows where that is. (A little more than water really does, so that it reads as water from above.)
   vec3 r=reflect(-v,normalize(vec3(.02*(d.b-.5),1.,.02*(g.r-.5)))),far=r/max(length(r.xz),.2);float seen=min(skyShare(vW+far*7.,up),skyShare(vW+far*16.,up));
   c=mix(c,mix((uSkyCol+uGroundCol)*.1,skyBase(r)*(.8+.6*smoothstep(.5,.72,noiseAt(r.xz/(abs(r.y)+.25)*2.)))+uSunCol*6.*pow(max(dot(r,uSun),1e-4),700.),smoothstep(.12,.5,seen)),pool*(.1+.9*flat1*flat1*flat1*flat1));}

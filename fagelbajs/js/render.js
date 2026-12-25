@@ -471,17 +471,7 @@ const M={
   m.ball(.45,2.32,-.3,.32,.14,.32,[.75,.75,.75],1,0,0,8,4);return m.build();})(),
  // Trees, lamps, people and cars come in a near and a far version: past a few blocks the haze hides the detail,
  // so they are drawn with far fewer triangles. Most of the time a frame takes goes into drawing triangles.
- lamp:new Mesh().tube(0,0,5.4,0,.08,.05,rgb('#24272b'),0,0,0,4,false).box(-.05,5.3,-.05,.05,5.4,.9,rgb('#24272b')).box(-.16,5.18,.62,.16,5.32,1.08,rgb('#fff1c0'),0,0,0,.7).build(), // a plain tapered lamp head
- table:new Mesh().tube(0,0,.98,0,.05,.05,rgb('#5a5d60'),0,0,0,6).tube(0,.98,1.04,0,.62,.62,rgb('#d8d0c0'),0,0,0,10).tube(0,1.04,2.55,0,.03,.03,rgb('#3a3d40'),0,0,0,5)
-  .tube(0,2.2,2.8,0,1.55,.03,WHITE,1,0,0,10,false).build(),
- stall:(()=>{const m=new Mesh(),wood=rgb('#7d5d3f');m.box(-1.7,0,-.7,1.7,1.05,.7,wood);
-  for(const sx of [-1.75,1.75])for(const sz of [-1,1])m.tube(sx,0,2.3,sz,.05,.05,wood,0,0,0,5);
-  m.box(-2,2.25,-1.25,2,2.42,1.25,WHITE,1);
-  for(const [n,c] of ['#c8362c','#e89a2a','#7aa83a','#d9c23a'].entries())m.box(-1.5+n*.8,1.05,-.4,-.9+n*.8,1.3,.4,rgb(c));return m.build();})(),
- bench:new Mesh().box(-.9,.4,-.24,.9,.48,.24,rgb('#70502f')).box(-.9,.48,-.26,.9,.95,-.19,rgb('#70502f')).box(-.82,0,-.2,-.72,.4,.2,rgb('#2a2d30')).box(.72,0,-.2,.82,.4,.2,rgb('#2a2d30')).build(),
- statue:(()=>{const m=new Mesh(),stone=rgb('#8e897e'),bronze=rgb('#3d6b5b');
-  m.box(-.9,0,-.9,.9,2.3,.9,stone,0,0,0,.86).box(-1.15,0,-1.15,1.15,.35,1.15,stone);
-  m.ball(0,3.55,0,.44,1.15,.38,bronze,0,0,0,8,6).ball(0,4.95,0,.27,.3,.27,bronze,0,0,0,8,5).tube(.5,3.9,5.5,.1,.1,.07,bronze,0,0,0,6).tube(-.2,2.3,3,0,.2,.16,bronze,0,0,0,6).tube(.2,2.3,3,0,.2,.16,bronze,0,0,0,6);return m.build();})(),
+ lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bikes:bikesMesh(),bed:bedMesh(),kerb:kerbMesh(), // (props.js)
  chili:chiliMesh(),
  dome:(()=>{const m=new Mesh();for(let j=0;j<3;j++)for(let i=0;i<9;i++){const q=(a,b)=>{const t=a*tau/9,u=b*Math.PI/6,n=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)];return [n,n];};
   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];for(const k of [0,1,2,0,2,3])m.v(c[k][0],c[k][1],WHITE,1);}return m.build();})(),
@@ -533,7 +523,7 @@ function splatMesh(upright,simple){
  return m.build();
 }
 M.cube.cull=M.house.cull=true;
-const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony];
+const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb];
 const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome], shades=Object.values(M.carShades); // (shades are only drawn into the shadow map)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
@@ -564,6 +554,7 @@ function packBlock(i,j){
  for(const [x,z,p] of b.stalls)put('stall',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,yaw] of b.benches)put('bench',x,0,z,yaw);
  if(b.statue)put('statue',b.statue[0],0,b.statue[1],.6);
+ dressStreet(b,put);
  if(b.type===3){ // canal: quay walls down to the water, bridge edges and railings, gabled roofs
   const {x,z}=b,stone=rgb('#5d5850'),iron=rgb('#1e2124');
   for(const wx of [16.2,25.5]){put('cube',x+wx,WATER-.2,z+8,0,.3,.2-WATER,26,stone);put('cube',x+wx-.05,0,z+8,0,.4,.28,26,stone);}
@@ -597,7 +588,8 @@ function fillStatics(keep){
   dressed(g,keep!==blockInView);
   if(g.d<sight.trees)appendTrees(g.tree);
   if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
-  if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);}
+  if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);appendInst(M.bed,g.bed);}else if(g.lawn)appendInst(M.bed,g.bed);
+  if(g.d<sight.small){appendInst(M.bikes,g.bikes);appendInst(M.kerb,g.kerb);appendInst(M.cube,g.low);}
   appendInst(M.bench,g.bench);appendInst(M.statue,g.statue);
  }
  for(const m of statics)m.upload();for(const m of trees)m.upload();
