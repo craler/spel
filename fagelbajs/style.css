@@ -106,14 +106,14 @@ body.touch #tank{display:none}
 
 /* ---- Big words: they grow out of the wanted sign and stand where it stood. --n: how wide the word is, in letters' heights; a long one is written smaller. The small plate under it has the punch line. */
 #feedback,#warn{left:0;right:0;top:var(--st);display:grid;justify-items:center;opacity:0;--s:calc(92*var(--u));--room:calc(100vw - 620*var(--u))}
-#feedback>div{display:grid;justify-items:center;gap:calc(6*var(--u))}
+#feedback>div{display:grid;justify-items:end;gap:calc(6*var(--u))}
 #feedback p,#warn p{margin:0;display:flex;align-items:center}
 #feedback.on,#warn.on{opacity:1}
 #feedback .ord{--r:.14em;--o:.055em;--b:.043em;height:1.217em;padding:0 .41em;gap:.27em;font-size:min(var(--s),calc(var(--room)/var(--n)));font-weight:820;letter-spacing:-.01em;transform-origin:50% 28%}
 #feedback .ord:not(.gul){font-weight:700;padding-left:.3em}#feedback .ord.utan{padding-left:.41em}
 #feedback .ord svg{display:block;width:.63em;height:.63em}#feedback .ord .stj{display:flex;gap:.085em}#feedback .ord .rund{--d:.92em}#feedback .ord .rund svg,#feedback .ord .tri svg{width:100%;height:100%}#feedback .ord .tri{width:.98em;height:.9em}
 #feedback .under{--r:calc(7*var(--u));height:calc(40*var(--u));padding:0 calc(20*var(--u));font-size:calc(20*var(--u));transform-origin:calc(14*var(--u)) calc(10*var(--u))}
-#feedback .ord.gul{padding-right:.62em}#feedback .ord .kladd{left:auto;width:1.3em;height:100%}#feedback .kladd .fl,#feedback .kladd .ri{transform-box:fill-box}
+#feedback .under i{font-style:normal;white-space:pre}#feedback .ord.gul{padding-right:.62em}#feedback .ord .kladd{left:auto;width:1.3em;height:100%}#feedback .kladd .fl,#feedback .kladd .ri{transform-box:fill-box}
 #feedback .ord.prick{height:1.32em;padding-top:.1em}
 #feedback.on .ord{animation:vax .26s cubic-bezier(.2,1.25,.4,1) backwards}#feedback.on .under{animation:gunga .7s .2s ease-out backwards}
 #feedback.on .kladd .fl{transform-origin:50% 50%;animation:slam .12s .75s ease-in backwards}#feedback.on .kladd .ri{transform-origin:50% 0;animation:rinn 1.7s .87s cubic-bezier(.2,.6,.5,1) backwards}
@@ -154,17 +154,22 @@ body.touch #tank{display:none}
 .wide #goal-list,.tall #goal-list{--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(11*var(--u)) calc(16*var(--u));gap:calc(7*var(--u));font-size:calc(15.5*var(--u))}
 .wide #goal-list i,.tall #goal-list i{width:calc(20*var(--u));height:calc(20*var(--u));font-size:calc(13.5*var(--u))}
 .wide #feedback,.wide #warn{left:calc(var(--sl) + var(--pw,150px) + 12*var(--u));right:calc(var(--sr) + 2*var(--kn) + 15*var(--u));--s:calc(54*var(--u));--room:calc(100vw - var(--sl) - var(--sr) - var(--pw,150px) - 2*var(--kn) - 31*var(--u))}
-.wide #feedback>div{gap:calc(4*var(--u));justify-items:end}
+.wide #feedback>div{gap:calc(4*var(--u))}.wide #feedback .under i{display:none}
 .wide #feedback .under,.tall #feedback .under{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(30*var(--u));padding:0 calc(14*var(--u));font-size:calc(15.5*var(--u))}
 .wide #warn p,.tall #warn p{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(44*var(--u));padding:0 calc(16*var(--u)) 0 calc(11*var(--u));gap:calc(9*var(--u));font-size:calc(26*var(--u))}
 .wide #warn svg,.tall #warn svg{width:calc(34*var(--u));height:calc(31*var(--u))}
 .wide #feedback.on~#goal,body.touch #feedback.on~#goal,body.touch #feedback.on~#goal-list,body.touch #warn.on~#goal,.wide #feedback.on~#goal-list,.wide #warn.on~#goal,.tall #feedback.on~#goal,.tall #feedback.on~#goal-list,.tall #feedback.on~#extras,.tall #warn.on~#goal{opacity:0}
+/* High up, where the bird is at the top of the picture (stepAside in render.js): to the right of it, in the place of the mission. */
+.pc #feedback.vid,.pc #warn.vid{left:51.5vw;right:var(--sr);--room:calc(48.5vw - var(--sr) - 8*var(--u))}
+.wide #feedback.vid,.wide #warn.vid,.pc body.touch #feedback.vid,.pc body.touch #warn.vid{left:51.5vw;right:calc(var(--sr) + 2*var(--kn) + 15*var(--u));--room:calc(48.5vw - var(--sr) - 2*var(--kn) - 23*var(--u))}
+.wide #warn.vid p{padding:0 calc(11*var(--u)) 0 calc(9*var(--u));gap:calc(6*var(--u));font-size:calc(19*var(--u))}.pc body.touch #warn.vid p{font-size:calc(30*var(--u))}
+#feedback.vid.on~#goal,#feedback.vid.on~#goal-list,#warn.vid.on~#goal,#warn.vid.on~#goal-list{opacity:0}
 /* Upright: two rows, the wanted sign and the mission in the second one. */
 .tall #meter,.tall #goal{top:calc(var(--st) + 50*var(--u))}.tall #meter{left:var(--sl);transform:none}
 .tall #goal{width:min(calc(200*var(--u)),calc(100vw - 190*var(--u)))}.tall #goal-list{top:calc(var(--st) + 100*var(--u));left:var(--sl);right:var(--sr)}
 .tall #extras{top:calc(var(--st) + 101*var(--u));gap:calc(5*var(--u))}
 .tall #feedback,.tall #warn{top:calc(var(--st) + 50*var(--u));--s:calc(46*var(--u));--room:calc(100vw - 32*var(--u))}
-.tall #feedback>div{gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em;justify-content:center}.tall #feedback .ord.gul{padding-right:.45em}.tall #feedback .ord.prick{padding-top:.08em}
+.tall #feedback>div{justify-items:center;gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em;justify-content:center}.tall #feedback .ord.gul{padding-right:.45em}.tall #feedback .ord.prick{padding-top:.08em}
 /* Two real buttons instead of keys, in the top right corner */
 body.touch .tools,.wide .tools,.tall .tools{top:var(--st);right:var(--sr);bottom:auto;opacity:1}
 body.touch .tools button,.wide .tools button,.tall .tools button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));width:var(--kn);height:var(--kn);padding:0;justify-content:center;pointer-events:auto}

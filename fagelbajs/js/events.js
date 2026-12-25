@@ -25,7 +25,7 @@ function startEvent(){
  cands.sort((a,b)=>b[2]-a[2]);const [i,j]=cands[0],keys=Object.keys(eventKinds).filter(k=>k!==lastKind),kind=keys[Math.floor(Math.random()*keys.length)];lastKind=kind; // random, but never the same kind twice in a row
  const e={kind,i,j,x:i*tile+21,z:j*tile+21,left:kind==='bilsalong'?40:48,age:0,hits:0,serial:++eventSerial,done:false,...eventKinds[kind]};
  events.push(e);shadowDirty=true; // its tables and stalls go, and so do their shadows
- banner(e.title,e.note+' '+e.goal+' träffar ger '+e.bonus+' poäng','',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);
+ banner(e.title,'<i>'+e.note+' </i>'+e.goal+' träffar ger '+e.bonus+' poäng','',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);
  return true;
 }
 // Is any part of this square on screen and near enough to make out? Far away the haze hides it.
