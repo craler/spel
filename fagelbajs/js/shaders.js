@@ -144,7 +144,7 @@ ${LIGHT}
 // with its fan, 10 bare metal, 11 boards, 12 solar panels, 13 a skylight.
 // Bricks of 25 x 6.5 cm in their joints. From afar only their average is left.
 vec3 bricks(vec3 c,vec2 p,vec2 px){
- vec2 bs=vec2(.26,.075),b=p/bs,f=px/bs;b.x+=.5*mod(floor(b.y),2.);
+ vec2 bs=vec2(.26,.075),b=p/bs,f=px/bs;if(f.y>1.6)return mix(c,vec3(.2,.185,.165),.14);b.x+=.5*mod(floor(b.y),2.);
  float r=mix(.42,h21(floor(b)),1.-smoothstep(.3,.9,max(f.x,f.y))),joint=1.-(1.-band(b.x,.045,f.x))*(1.-band(b.y,.15,f.y));
  return mix(c*(.66+.8*r),vec3(.2,.185,.165),joint*.75);
 }
@@ -154,7 +154,7 @@ vec3 bricks(vec3 c,vec2 p,vec2 px){
 vec3 opposite(vec3 r,vec3 n,vec2 at,float side){
  float t=17./max(dot(r,n),.12),y=at.y+r.y*t,u=at.x+(abs(n.x)>.5?r.z:r.x)*t,c=floor(u/13.+side*.37),k=h21(vec2(c,side)),high=5.+24.*k*k+3.*h21(vec2(side,c));
  float soft=clamp(t*.004,.02,.4),sky=smoothstep(high-soft,high+soft,y),up=smoothstep(-.3,.3,y);vec3 o=vec3(0.);
- if(sky<1.){if(up>0.)o=mix(vec3(.3,.28,.25),vec3(.17,.11,.09),step(.6,fract(k*7.)))*(skyLight(-n,.7)+uSunCol*max(dot(-n,uSun),0.)*.75)*(1.-.72*band(u/2.7,.42,.12)*band(y/3.1-.25,.5,.12))*up;
+ if(sky<1.){if(up>0.)o=mix(vec3(.21,.2,.185),vec3(.12,.09,.08),step(.6,fract(k*7.)))*(skyLight(-n,.7)+uSunCol*max(dot(-n,uSun),0.)*.75)*(1.-.72*band(u/2.7,.42,.12)*band(y/3.1-.25,.5,.12))*up;
   if(up<1.)o+=vec3(.075)*(uSkyCol*.8+uSunCol*uSun.y*(.25+.75*step(.5,noiseAt(vec2(u,t)*.09+side))))*(1.-up);}
  if(sky>0.){vec3 s=skyBase(r);s=mix(s,uSunCol*.4,.6*smoothstep(.5,.72,noiseAt(r.xz/(abs(r.y)+.25)*2.)))+uSunCol*5.*pow(max(dot(r,uSun),1e-4),900.);o=mix(o,s,sky);}
  return o;
@@ -193,8 +193,8 @@ vec3 roof(vec3 base,vec3 n,vec3 v,float far,vec3 dl){
   bool sx=hip>.5;float a=sx?p.y:p.x,up=sx?e.x:e.y,fa=sx?dl.z:dl.x,fu=sx?dl.x:dl.z,run=vnoise(vec2(a*1.4,up*.3)+house+(sx?31.:0.)),cap=1.-smoothstep(.1,.1+w,min(gable?9.:abs(e.x-e.y)*.7,min(size.x,size.y)*.5-(gable?e.y:ed)));
   vec3 across=sx?vec3(0.,0.,1.):vec3(1.,0.,0.);
   if(tiles){ // pantiles: rows that throw a little shade on the next, with round backs, some newer than others, and lichen
-   vec2 t=vec2(a/.23,up/.36),f=vec2(fa/.23,fu/.36);float fine=1.-smoothstep(.3,.9,max(f.x,f.y));
-   c*=1.+fine*.55*(h21(floor(t)+house)-.5);c*=1.-.6*band(t.y,.17,f.y);c*=.72+.56*run;
+   vec2 t=vec2(a/.23,up/.36),f=vec2(fa/.23,fu/.36);float fine=1.-smoothstep(.15,.6,max(f.x,f.y));
+   c*=1.+fine*.5*(h21(floor(t)+house)-.5);c*=1.-(.25+.35*fine)*band(t.y,.17,f.y);c*=.72+.56*run;
    c=mix(c,vec3(.13,.125,.09),.5*smoothstep(.56,.8,vnoise(p*.9+house)));c*=1.-.35*cap*(1.-smoothstep(.0,.1,w));
    n=normalize(n+across*(fract(t.x)-.5)*1.1*fine);
   }else{ // sheets with standing seams, each lying a hair differently, and the rain's tracks down them
@@ -221,7 +221,7 @@ vec3 roof(vec3 base,vec3 n,vec3 v,float far,vec3 dl){
   vec2 ps=vec2(4.9,4.1),pc=floor(p/ps),pq=p-pc*ps;float ph=h21(pc+house);
   if(ph>.6){vec2 a=vec2(.5,.6),b=a+vec2(.9+2.6*fract(ph*37.),.8+2.*fract(ph*71.));float in1=cover(pq.x,a.x,b.x,dl.x)*cover(pq.y,a.y,b.y,dl.z),in2=cover(pq.x,a.x+.09,b.x-.09,dl.x)*cover(pq.y,a.y+.09,b.y-.09,dl.z);c*=1.-.6*in1+.32*in2;}
  }else if(kind<1.5){ // gravel, with moss where it stays damp, and a path of concrete slabs
-  c*=(.74+.5*wide)*(1.+near*(1.5*(vnoise(p*13.)-.5)+.5*(grit-.5)));c=mix(c,vec3(.075,.09,.035),.75*smoothstep(.6,.78,vnoise(p*.55+house+9.)+.25*(1.-smoothstep(.3,1.6,ed))));
+  c*=(.74+.5*wide)*(1.+near*(1.5*(vnoise(p*13.)-.5)+.5*(grit-.5)));c=mix(c,vec3(.1,.105,.055),.6*smoothstep(.5,.85,vnoise(p*.55+house+9.)+.25*(1.-smoothstep(.3,1.6,ed))));
   vec2 t=(p-vec2(floor(size.x*.5)-.4,0.))/vec2(.5),f=dl.xz/.5;float slab=cover(t.x,0.,2.,f.x);c=mix(c,vec3(.27,.265,.25)*(.85+.3*h21(floor(t)+house))*(1.-.5*(1.-(1.-band(t.x,.05,f.x))*(1.-band(t.y,.05,f.y)))),slab);
  }else{ // stonecrop: a low carpet in green, yellow and red
   float a=vnoise(p*1.1+house),b=vnoise(p*4.3+house);c=mix(mix(vec3(.05,.064,.022),vec3(.088,.086,.034),a),vec3(.085,.052,.033),smoothstep(.55,.8,b)*.55)*(.35+.65*grit+.65*vnoise(p*17.));
@@ -295,8 +295,8 @@ vec3 facade(vec3 base,inout vec3 n,vec3 v,float far,vec3 dl,out float spec,out v
  float near=1.-smoothstep(45.,130.,far),n1=vnoise(vec2(u,y)*.47+house),n2=vnoise(vec2(u*2.6,y*.15)+house*1.3),dirt=smoothstep(.42,.85,n2);
  if(kind>.5&&kind<1.5)wall=bricks(base,vec2(u,y),px)*(.84+.32*n1);
  else{ // plaster or concrete: it fades in metres, has a grain, and here and there a piece that has been mended
-  float grain=vnoise(vec2(u,y)*6.5);wall*=(.86+.28*n1)*(1.+.16*(grain-.5));
-  if(kind<2.5){float fix=vnoise(vec2(u,y)*.19+house*2.1),e=.006+.12*max(px.x,px.y);wall*=1.+.17*(smoothstep(.67-e,.67+e,fix)-smoothstep(.76-e,.76+e,fix));}
+  wall*=.86+.28*n1;
+  if(near>0.){wall*=1.+.17*near*(noiseAt(vec2(u,y)*6.5)-.5);if(kind<2.5){float e=.012+.25*max(px.x,px.y);wall*=1.+.16*near*(smoothstep(.71-e,.71+e,n1)-smoothstep(.8-e,.8+e,n1));}}
  }
 #endif
  if(kind>2.5){ // panels: a storey high, each cast on another day, with dark seams that have wept

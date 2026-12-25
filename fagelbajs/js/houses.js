@@ -8,7 +8,7 @@ const WALL={plaster:0,brick:1,smooth:2,panel:3,glass:4,gable:5,brickGable:6,chim
 const houseSeed=(wall,roof,share)=>wall+16*roof+Math.floor(share*1024)/1024;
 const wallTone=[ // the colours each kind comes in: painted plaster is never as strong as one remembers it
  ['#c9c5bc','#bcb097','#b5a198','#9ba197','#aea99e','#c2b598','#a59d8f','#b0978a'],
- ['#5f443c','#54403a','#694a40','#8d826a','#7f7663'],
+ ['#5b443d','#51403a','#66493f','#8b816b','#7d7564'],
  ['#cbc8c0','#b3b4b1','#c6bda8','#b6bcb4','#bdb3a5'],
  ['#989690','#8c8c8a','#a39c8e','#a59f98'],
  ['#9fadb2','#9cafa8','#a3a4a4','#8e9ba6']].map(l=>l.map(rgb));
@@ -30,7 +30,7 @@ function dressBlock(b,put){
  let top=7,last=null;
  for(let n=0;n<b.blds.length;n++){
   const [x,z,w,d,h,paint]=b.blds[n];if(paint<0)continue;
-  const o=dress(b,n,last),{wall,roof,R}=o,s=houseSeed(wall,roof,o.share);last=o;o.steep=wall===0&&h>9&&o.pitched&&(s%1)*29%1<.45;top=Math.max(top,h+1);
+  const o=dress(b,n,last),{wall,roof,R}=o,s=houseSeed(wall,roof,o.share);last=o;o.steep=wall===0&&h>9&&o.pitched&&(s%1)*29%1<.45;top=Math.max(top,h+4);
   put(b.gables?'plain':'house',x,0,z,0,w,h,d,o.col,1,s,o.pitched?.07:wall===4?.5:.45,0,o.pitched?(o.steep?.12:.38):wall===1&&!o.inner?.12:0);
   if(b.gables){const [gx,gz,gh,q]=b.gables[n],rise=1.6+1.6*q;top=Math.max(top,gh+4);
    put('gable',gx-2.75,gh,gz-2.5,0,5.5,rise,5,o.col,1,houseSeed(wall===WALL.brick?WALL.brickGable:WALL.gable,q<.5?ROOF.tiles:q<.8?ROOF.black:ROOF.copper,o.share));continue;}
@@ -48,14 +48,16 @@ function dressBlock(b,put){
    if(R(85)<.55){const m=spot(.5,.5,1.8);m&&put('mast',m[0],h,m[1],R(86)*tau,1,.8+.35*R(87),1,WHITE);}
   }else{
    const area=w*d-(o.inner?o.inner[2]*o.inner[3]:0),wide=2+1.4*R(70),grey=R(71)<.5?roofTone.pale:roofTone.metal;
-   const big=spot(wide,1.35);thing('roofs',big,wide,.95+.17*R(72),1.35,grey,WALL.machine,ROOF.machine,.0);
-   if(big&&area>90){const len=Math.min(5.5,(d-3)*.5),duct=spot(.46,len);thing('more',duct,.46,.42,len,roofTone.metal,WALL.metal,ROOF.metal,.16);const two=spot(1.1,1.1);thing('roofs',two,1.1,.85,1.1,grey,WALL.machine,ROOF.machine);}
+   const row=area>200&&spot(7.6,2.7,1.4),big=row||spot(wide,1.35);thing('roofs',big,wide,.95+.17*R(72),1.35,grey,WALL.machine,ROOF.machine);
+   if(row){for(const k of [1,2])thing('more',[row[0]+k*2.55,row[1]],2.1,.95,1.35,grey,WALL.machine,ROOF.machine);thing('more',[row[0]+.3,row[1]+1.95],7,.46,.5,roofTone.metal,WALL.metal,ROOF.metal,.18);} // a row of machines with their duct
+   else if(big&&area>90){const len=Math.min(5.5,(d-3)*.5),duct=spot(.46,len);thing('more',duct,.46,.42,len,roofTone.metal,WALL.metal,ROOF.metal,.16);const two=spot(1.1,1.1);thing('roofs',two,1.1,.85,1.1,grey,WALL.machine,ROOF.machine);}
    if(R(73)<.42&&area>95&&roof!==ROOF.plants){ // solar panels, all tilted the same way
     const rows=area>250?4:2,long=1.03*Math.floor((Math.min(w,o.inner?w:99)-3)*(o.inner?1:.62)/1.03);
     for(let k=0;k<rows;k++){const at=spot(long,1.7);if(at)thing('more',[at[0],at[1]+.05],long,.05,1.66,roofTone.lead,WALL.metal,ROOF.solar,.14,-.24);}}
    else if(R(74)<.5&&area>70){const deck=Math.min(5.4,w-2.2),deep=Math.min(4,d-2.2),at=spot(deck,deep); // a terrace
     if(at){thing('roofs',at,deck,.14,deep,roofTone.deck,WALL.boards,ROOF.boards);put('cafe',at[0]+deck/2,h+.14,at[1]+deep/2,R(75)<.5?0:Math.PI,deck/5.4,1,deep/4,WHITE);}}
-   for(let k=0,c=area>200?4:2;k<c;k++){const at=spot(1.15,1.7);thing('more',at,1.15,.32,1.7,roofTone.pale,WALL.metal,ROOF.skylight);}
+   if(area>200){const at=spot(8.2,1.7,1.4);if(at)for(let k=0;k<4;k++)thing('more',[at[0]+k*2.35,at[1]],1.15,.32,1.7,roofTone.pale,WALL.metal,ROOF.skylight);} // skylights over a stairwell stand in line
+   else for(let k=0;k<2;k++)thing('more',spot(1.15,1.7),1.15,.32,1.7,roofTone.pale,WALL.metal,ROOF.skylight);
    for(let k=0,c=area>150?2:1;k<c;k++){const v=spot(2.1,1.4);v&&put('vent',v[0]+1.05,h,v[1]+.7,R(88+k)<.5?0:Math.PI,1,1,1,WHITE);}
    if(R(76)<.5){const m=spot(.6,.6);m&&put('mast',m[0],h,m[1],R(77)*tau,1,1,1,WHITE);}
   }
@@ -90,7 +92,7 @@ function hangOn(b,o,x,z,w,d,h,s,put){
   if(wall===0&&o.floors>3&&!b.gables){const up=o.floors-2;
    if(share*23%1<.5&&cnt>2)for(const c of cnt>5?[1,cnt-2]:[1])on(q,'near',1,mid(c),3.1,2.1,3.1*up-.35,.55,o.col,1,houseSeed(WALL.plaster,ROOF.hung,share)); // bay windows
    else if(cnt>1)for(let f=2;f<=up;f++)on(q,'balcony',0,mid(cnt>>1),f*3.1+.3,1.75,.92,.6,roofTone.dark);}
-  if(wall<3&&share*13%1<.72)for(let c=0;c+1<cnt;c+=2)if(R(110+no+c)<.42)on(q,'near',1,mid(c)+bay/2,2.62,bay*2-.5,.05,1.05,roofTone.awn[part(R(200+no+c),6)],1,houseSeed(WALL.cloth,ROOF.cloth,R(240+no+c)),.5);
+  if(wall<3&&share*13%1<.72)for(let c=0;c+1<cnt;c+=2)if(R(110+no+c)<.42)on(q,'near',1,mid(c)+bay/2,2.62,bay*2-.5,.05,.95,roofTone.awn[part(R(200+no+c),6)],1,houseSeed(WALL.cloth,ROOF.cloth,R(240+no+c)),.5);
  }
 }
 // ---- The models.
@@ -139,7 +141,7 @@ function cafeMesh(){
 }
 // A balcony, one metre wide (stretched to fit): a slab, a front and two sides of painted sheet, and a rail.
 function balconyMesh(){
- const m=new Mesh(),slab=[.33,.325,.31],rail=[.1,.1,.105],D=.95;
+ const m=new Mesh(),slab=[.33,.325,.31],rail=[.1,.1,.105],D=.8;
  m.box(-.5,0,0,.5,.13,D,slab);m.box(-.5,.18,D-.04,.5,1.06,D,WHITE,1).box(-.5,.18,0,-.485,1.06,D-.04,WHITE,1).box(.485,.18,0,.5,1.06,D-.04,WHITE,1);
  m.box(-.505,1.06,D-.05,.505,1.1,D+.01,rail);return m.build();
 }
