@@ -527,129 +527,125 @@ body.menu :is(.tools,.tests,#feedback,#touch),body.paus #overlay2d,body.crashed 
 
 /* ============================== 4. THE WARDROBE ============================== */
 
-/* The city's lost property office. On the pole: what this is, the five shelves, what lies on the one that is chosen, and the way on. Beside them the bird, and the form for what it has on. */
-#wardrobe{--st:var(--t,0px);--sr:var(--r,0px);--sb:var(--b,0px);--sl:var(--l,0px);position:fixed;inset:0;z-index:6;pointer-events:none;line-height:1}
+/* The city's lost property office. On the post: what this is, the five shelves, what lies on the one that is chosen, and the way on. Beside them the bird, and the form for what it has on.
+   --s, --st, --sb: how far the signs keep from the sides, the top and the bottom, as in the menus. */
+#wardrobe{--s:calc(56*var(--u));--st:calc(48*var(--u));--sb:calc(24*var(--u));position:fixed;inset:0;z-index:6;pointer-events:none;line-height:1}
+.wide #wardrobe{--s:max(calc(20*var(--u)),env(safe-area-inset-left),env(safe-area-inset-right));--st:calc(12*var(--u));--sb:max(calc(12*var(--u)),env(safe-area-inset-bottom))}
+.tall #wardrobe{--s:calc(20*var(--u));--st:max(calc(24*var(--u)),env(safe-area-inset-top) + calc(6*var(--u)));--sb:max(calc(18*var(--u)),env(safe-area-inset-bottom) + calc(4*var(--u)))}
 #wardrobe[hidden]{display:none}
 #wardrobe>*{position:absolute;margin:0;pointer-events:auto}
 :where(#wardrobe button){border:0;padding:0;background:none;letter-spacing:inherit}
-#wardrobe button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px var(--bla)}#wardrobe .pil:focus-visible{outline:0;box-shadow:none}
+#wardrobe button:not(.pil):focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px rgba(var(--natt),.5)}#wardrobe button.tile:focus-visible{outline-color:var(--bla);box-shadow:none}
 body.wardrobe #overlay,body.wardrobe .hud,body.wardrobe .tools,body.wardrobe #touch,body.wardrobe #tip,body.wardrobe #feedback,body.wardrobe #crash-banner{display:none}
 body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it is opened from the grey screen after a crash */
-#wardrobe .stolpe{left:calc(84*var(--u));top:calc(32*var(--u));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:3px 0 6px rgba(var(--natt),.25);pointer-events:none}
-/* What this is, and beside it how much has been handed out: that sign hangs by one screw. */
-#w-head{left:calc(56*var(--u));top:calc(48*var(--u));width:calc(496*var(--u));display:grid;grid-template-columns:1fr calc(112*var(--u));gap:calc(8*var(--u))}
+#wardrobe .stolpe{left:calc(var(--s) + calc(28*var(--u)));top:calc(var(--st) - calc(16*var(--u)));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:calc(3*var(--u)) 0 calc(6*var(--u)) rgba(var(--natt),.25);pointer-events:none}
+/* What this is. Beside it how much has been handed out: that sign hangs by one bolt, and swings when it is pressed. */
+#w-head{left:var(--s);top:var(--st);width:calc(496*var(--u));display:grid;grid-template-columns:minmax(0,1fr) calc(112*var(--u));gap:calc(8*var(--u))}
 #w-head h2,#w-count{margin:0;--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(3*var(--u));height:calc(112*var(--u));display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 #w-head h2{padding:0 calc(30*var(--u));font-size:calc(63*var(--u));letter-spacing:-.012em;font-weight:var(--ljus)}
 #w-head h2 small{margin:calc(2*var(--u)) 0 calc(7*var(--u)) calc(3*var(--u));font-size:calc(15*var(--u));font-weight:600;letter-spacing:.01em}
-#w-count{align-items:center;font-size:calc(15*var(--u));font-weight:600;transform-origin:calc(14*var(--u)) calc(14*var(--u));transform:rotate(3.4deg)}
-#w-count b{margin:calc(5*var(--u)) 0 calc(3*var(--u));font-size:calc(50*var(--u));font-weight:var(--ljus);line-height:.9}
-#w-count::after{content:"";position:absolute;left:calc(9*var(--u));top:calc(9*var(--u));width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:linear-gradient(42deg,transparent 42%,#4c545b 42% 58%,transparent 58%),#c3c9cc;box-shadow:0 1px 2px rgba(var(--natt),.6)}
-#w-count.gung{animation:gung 1.7s ease-out}
-@keyframes gung{0%{transform:rotate(-7deg)}18%{transform:rotate(11deg)}38%{transform:rotate(-1.5deg)}58%{transform:rotate(6deg)}78%{transform:rotate(2deg)}100%{transform:rotate(3.4deg)}}
-/* What the pigeon has left on the signs: see splatArt in looks.js. The drip runs down slowly and stops. */
-.klet{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
-.klet svg{position:absolute;width:var(--k);height:var(--k);margin:calc(var(--k)*-.5) 0 0 calc(var(--k)*-.5);animation:smack .16s ease-out}
-.klet .rinn{animation:rinn 4.5s cubic-bezier(.2,.6,.3,1) both}.klet .droppe{animation:droppe 4.5s cubic-bezier(.2,.6,.3,1) both}
-@keyframes smack{from{transform:scale(.25)}}
-@keyframes rinn{from{transform:scaleY(.02)}}
-@keyframes droppe{from{transform:translateY(calc(var(--d)*-1px))}}
-/* The five shelves. The chosen one is white, like the shelf under it. */
-#w-tabs{left:calc(56*var(--u));top:calc(170*var(--u));width:calc(496*var(--u));height:calc(72*var(--u));display:grid;grid-template-columns:repeat(5,1fr);gap:calc(6*var(--u))}
+#w-count{align-items:center;transform-origin:calc(14*var(--u)) calc(14*var(--u));transform:rotate(3.4deg)}
+#w-count small{font-size:calc(15*var(--u));font-weight:600}#w-count b{margin:calc(5*var(--u)) 0 calc(3*var(--u));font-size:calc(50*var(--u));font-weight:var(--ljus);line-height:.9}
+/* The bolts, as in the menus. The second one of the count has been gone for a while. */
+#w-head h2::after,#w-count::after{content:"";position:absolute;inset:calc(10*var(--u));pointer-events:none;--n:radial-gradient(circle at 50% 38%,#e9edef 0 18%,#9aa3a9 46%,#59626a 60%,#0000 64%);--h:radial-gradient(circle,rgba(var(--natt),.8) 0 44%,#0000 52%);background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--n) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+#w-count::after{background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--h) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+#w-count.gung{animation:w-gung 1.7s ease-out}
+@keyframes w-gung{0%{transform:rotate(-7deg)}18%{transform:rotate(11deg)}38%{transform:rotate(-1.5deg)}58%{transform:rotate(6deg)}78%{transform:rotate(2deg)}100%{transform:rotate(3.4deg)}}
+/* The five shelves. The chosen one is white, like the board under it. */
+#w-tabs{left:var(--s);top:calc(var(--st) + calc(122*var(--u)));width:calc(496*var(--u));height:calc(72*var(--u));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(6*var(--u))}
 #w-tabs button{--r:calc(9*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));display:grid;place-content:center;justify-items:center;gap:calc(6*var(--u));font-size:calc(16*var(--u));transition:transform .12s ease-out}
 #w-tabs svg{width:calc(32*var(--u));height:calc(32*var(--u))}
 #w-tabs button:hover{background-color:#1d56ab}#w-tabs button.on{background-color:var(--vit);color:var(--svart);font-weight:var(--mork)}#w-tabs button:active{transform:scale(.97)}
-.ny{position:absolute;padding:calc(4*var(--u)) calc(6*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--svart);font-size:calc(12*var(--u));font-weight:780;font-style:normal;line-height:1;box-shadow:0 1px 3px rgba(var(--natt),.5)}
-#w-tabs .ny{right:calc(-4*var(--u));top:calc(-5*var(--u))}#w-tabs .on .ny,.tile .ny{background:var(--bla);color:var(--vit)}
+#wardrobe .nyhet{position:absolute;padding:calc(4*var(--u)) calc(6*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--svart);font-size:calc(12*var(--u));font-weight:780;font-style:normal;line-height:1;box-shadow:0 1px 3px rgba(var(--natt),.5)}
+#w-tabs .nyhet{right:calc(-4*var(--u));top:calc(-5*var(--u))}#w-tabs .on .nyhet,#wardrobe .tile .nyhet{background:var(--bla);color:var(--vit)}
 #nav button.news::after{content:"Ny";margin-left:.6em;padding:.24em .45em .2em;border-radius:.3em;background:var(--bla);color:var(--vit);font-size:.72em;vertical-align:.08em}
-/* What lies on the shelf. */
-#w-side{left:calc(56*var(--u));top:calc(250*var(--u));bottom:calc(106*var(--u));width:calc(496*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));padding:calc(13*var(--u))}
-#w-grid{height:100%;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:calc(6*var(--u))}
-#w-grid.fa{grid-template-columns:repeat(3,1fr)}
+/* What lies on the shelf. The last place is empty but for a note. */
+#w-side{left:var(--s);top:calc(var(--st) + calc(202*var(--u)));bottom:calc(var(--sb) + calc(82*var(--u)));width:calc(496*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));padding:calc(13*var(--u))}
+#w-grid{height:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(6*var(--u))}
+#w-grid.fa{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:calc(4*var(--u));border-radius:calc(7*var(--u));color:var(--svart);font-weight:var(--mork)}
 .tile i{position:relative;flex:1;min-height:0;display:grid;place-content:center;border-radius:calc(4*var(--u));background:#d5dade;overflow:hidden}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.tile img[src]{opacity:1}
 .tile b{height:calc(25*var(--u));display:grid;place-content:center;font-size:calc(14.5*var(--u));font-weight:inherit;white-space:nowrap}
-.tile:hover{background:rgba(21,69,140,.13)}
+@media(hover:hover){.tile:hover{background:rgba(21,69,140,.15)}}
 .tile.on{background:var(--bla);color:var(--vit);font-weight:var(--ljus)}
 .tile .rund{--d:calc(58*var(--u))}.fa .tile .rund{--d:calc(76*var(--u))}
 .tile em{position:absolute;right:calc(4*var(--u));top:calc(4*var(--u));display:none}
 .tile .las{padding:calc(4*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--svart)}.tile .las svg{width:calc(13*var(--u));height:calc(13*var(--u));display:block}.tile.locked .las{display:block}
 .tile .ja{width:calc(24*var(--u));height:calc(24*var(--u));border-radius:50%;background:var(--bla);color:var(--vit);box-shadow:0 0 0 calc(2*var(--u)) var(--vit);place-content:center}.tile .ja svg{width:calc(15*var(--u));height:calc(15*var(--u))}.tile.worn .ja{display:grid}
-.tile.new .ny{display:block}.tile.worn .ny{display:none}
+.tile.new .nyhet{display:block}.tile.worn .nyhet{display:none}
 .tile u{position:absolute;left:calc(6*var(--u));right:calc(6*var(--u));bottom:calc(6*var(--u));height:calc(6*var(--u));border-radius:calc(3*var(--u));background:var(--vit);box-shadow:0 0 0 calc(1*var(--u)) var(--vit)}.tile u s{display:block;height:100%;border-radius:inherit;background:var(--bla)}
-.hyllan{display:grid;place-content:center;grid-column:auto/-1;margin:0;padding:calc(6*var(--u)) calc(8*var(--u));color:#3d4248;font:600 calc(13*var(--u))/1.35 var(--blankett);letter-spacing:-.02em;text-align:center}
-#w-back{left:calc(56*var(--u));bottom:calc(24*var(--u));width:calc(496*var(--u));font-size:calc(33*var(--u));padding-left:calc(12*var(--u))}
+.hyllan{display:grid;place-content:center;grid-column:span var(--fri);margin:0;padding:calc(6*var(--u)) calc(8*var(--u));color:#3d4248;font:600 calc(13*var(--u))/1.35 var(--blankett);letter-spacing:-.02em;text-align:center}.fa .hyllan{grid-column:span var(--fri3)}
+#w-back{left:var(--s);bottom:var(--sb);width:calc(496*var(--u));font-size:calc(33*var(--u));padding-left:calc(12*var(--u))}
 /* The bird is turned by dragging: the roundabout sign says so, until it has been done. */
-#w-stage{left:calc(552*var(--u));right:0;top:0;bottom:calc(190*var(--u));cursor:grab;touch-action:none}#w-stage.held{cursor:grabbing}
-#w-stage p{position:absolute;left:50%;bottom:calc(6*var(--u));transform:translateX(-50%);display:flex;align-items:center;gap:calc(10*var(--u));margin:0;font-size:calc(17*var(--u));white-space:nowrap;pointer-events:none;transition:opacity .4s}#w-stage .rund{--d:calc(40*var(--u))}#w-stage.used p{opacity:0}
-#w-actions{right:calc(56*var(--u));top:calc(48*var(--u));display:flex;gap:calc(8*var(--u))}
+#w-stage{left:calc(var(--s) + calc(496*var(--u)));right:0;top:calc(36*var(--u));bottom:calc(var(--sb) + calc(166*var(--u)));cursor:grab;touch-action:none}#w-stage.held{cursor:grabbing}
+#w-stage p{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:calc(10*var(--u));margin:0;font-size:calc(17*var(--u));white-space:nowrap;pointer-events:none;transition:opacity .4s}#w-stage .rund{--d:calc(40*var(--u))}#w-stage.used p{opacity:0}
+#w-actions{right:var(--s);top:var(--st);display:flex;gap:calc(8*var(--u))}
 #w-actions button{height:calc(44*var(--u));padding:0 calc(18*var(--u));font-size:calc(17*var(--u))}#w-actions button:hover{background-color:#1d56ab}#w-actions button:active{background-color:var(--bla-tryck);transform:scale(.97)}
 /* The form for what is on the bird: what it is, and what it takes or that it has been handed out. */
-#w-info{left:calc(576*var(--u));right:calc(56*var(--u));bottom:calc(24*var(--u));min-height:calc(150*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));padding:calc(22*var(--u)) calc(28*var(--u)) calc(20*var(--u));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);gap:0 calc(53*var(--u))}
+#w-info{left:calc(var(--s) + calc(520*var(--u)));right:var(--s);bottom:var(--sb);min-height:calc(154*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));padding:calc(22*var(--u)) calc(28*var(--u)) calc(20*var(--u));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);gap:0 calc(53*var(--u))}
 #w-info::after{content:"";position:absolute;left:53.4%;top:calc(22*var(--u));bottom:calc(20*var(--u));width:calc(2*var(--u));background:currentColor;opacity:.16}
-#w-info small{display:flex;align-items:center;gap:calc(7*var(--u));margin:0 0 calc(9*var(--u));color:#3d4248;font-size:calc(13*var(--u));font-weight:600}
-#w-info small svg{width:calc(12*var(--u));height:calc(12*var(--u))}#w-info small span{display:flex;gap:calc(1.5*var(--u))}
+#w-info>div{display:flex;flex-direction:column;min-width:0;position:relative}
+#w-info small{display:flex;align-items:center;gap:calc(7*var(--u));margin:0 0 calc(9*var(--u));color:#3d4248;font-size:calc(13*var(--u));font-weight:600;white-space:nowrap}
+#w-info small u{text-decoration:none}#w-info small svg{width:calc(12*var(--u));height:calc(12*var(--u))}#w-info small span{display:flex;gap:calc(1.5*var(--u))}
 #w-info h3{margin:0 0 calc(11*var(--u));font-size:calc(34*var(--u));font-weight:780;letter-spacing:-.01em;white-space:nowrap}
 #w-info p{margin:0;font:600 calc(15.5*var(--u))/1.36 var(--blankett);letter-spacing:-.02em}
-#w-info .krav{margin:0 0 calc(12*var(--u));font:var(--mork) calc(18*var(--u))/1.2 var(--skylt);letter-spacing:0}
-#w-info .vag{display:flex;align-items:center;gap:calc(14*var(--u));font-size:calc(18*var(--u))}#w-info .vag svg{flex:1;min-width:0;height:auto}#w-info .vag b{font-weight:inherit;white-space:nowrap}
-#w-info .fin{margin-top:auto;font:600 calc(13*var(--u))/1.3 var(--skylt);letter-spacing:0;color:#3d4248}
-#w-info>div{display:flex;flex-direction:column;min-width:0;position:relative}
-.stampel{position:absolute;right:calc(6*var(--u));top:calc(22*var(--u));transform:rotate(-5deg);padding:calc(9*var(--u)) calc(12*var(--u));border:calc(2.5*var(--u)) solid;border-radius:calc(5*var(--u));color:var(--rod);font-size:calc(20*var(--u));font-weight:820;font-style:normal;white-space:nowrap}
-.stampel.nu{animation:slag .13s ease-in backwards}
-@keyframes slag{from{transform:rotate(-5deg) scale(2.1);opacity:0}}
-/* The row in the ticket: one thing that has come in, or the one that is closest. */
-.nytt{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u));padding:calc(7*var(--u)) calc(12*var(--u)) calc(9*var(--u));background:var(--vit);color:var(--svart);font-weight:var(--mork);line-height:1}
-.nytt small{display:block;margin-bottom:calc(7*var(--u));color:#3d4248;font-size:calc(12*var(--u));font-weight:600}
-.nytt .ifylld{margin:0;font:600 calc(19*var(--u))/1 var(--blankett);letter-spacing:-.02em}.nytt .ifylld span{font-size:.72em}
-.nytt .pil{--h:calc(44*var(--u));padding:0 0 0 calc(4*var(--u));background:none;font-size:calc(17*var(--u))}.nytt .pil::before{content:"";position:absolute;inset:-7px -22px -7px -14px}
-.nytt .vag{flex:0 0 46%;font-size:calc(13*var(--u))}.nytt .vag p{display:flex;justify-content:space-between;gap:calc(8*var(--u));margin:0 0 calc(7*var(--u));line-height:1.15}.nytt .vag span+span{white-space:nowrap}.nytt .vag svg{display:block;width:100%;height:auto}
+#w-info .krav{display:flex;justify-content:space-between;gap:calc(14*var(--u));margin:0 0 calc(11*var(--u));font:var(--mork) calc(18*var(--u))/1.2 var(--skylt);letter-spacing:0}#w-info .krav b{font-weight:inherit;white-space:nowrap}
+#w-info .krav+svg{width:100%;height:auto}
+#w-info .fin{margin-top:auto;padding-top:calc(4*var(--u));font:600 calc(13*var(--u))/1.25 var(--skylt);letter-spacing:0;color:#3d4248}
+#wardrobe .stampel{position:absolute;right:calc(4*var(--u));top:calc(16*var(--u));transform:rotate(-5deg);padding:calc(9*var(--u)) calc(12*var(--u));border:calc(2.5*var(--u)) solid;border-radius:calc(5*var(--u));color:var(--rod);font-size:calc(20*var(--u));font-weight:820;font-style:normal;white-space:nowrap;animation:none}
+#wardrobe .stampel.nu{animation:w-slag .13s .12s ease-in backwards}#wardrobe .prov{display:none}
+@keyframes w-slag{from{transform:rotate(-5deg) scale(2.1);opacity:0}}
+/* The row in the ticket when nothing new has come in (the rest of it is with the ticket, part 3): what is closest, and how far there is left. */
+.nast .vag{flex:0 0 47%;font-size:calc(13*var(--v,var(--u)))}.nast .vag p{display:flex;justify-content:space-between;gap:.6em;margin:0 0 .55em;line-height:1.15}.nast .vag span+span{white-space:nowrap}.nast .vag svg{display:block;width:100%;height:auto}
+.wide .nast .vag p{order:2;margin:0}.wide .nast .vag p:has(+svg) span:first-child{display:none}
 
 /* ---- A phone on its side: the same, but the shelf scrolls ---- */
-.wide #wardrobe .stolpe{left:calc(max(calc(20*var(--u)),var(--sl)) + calc(22*var(--u)));top:calc(4*var(--u));width:calc(8*var(--u))}
-.wide #w-head{left:max(calc(20*var(--u)),var(--sl));top:max(calc(10*var(--u)),var(--st));width:calc(340*var(--u));grid-template-columns:1fr calc(66*var(--u));gap:calc(6*var(--u))}
-.wide #w-head h2,.wide #w-count{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(50*var(--u))}
-.wide #w-head h2{padding:0 calc(16*var(--u));font-size:calc(31*var(--u))}.wide #w-head h2 small{display:none}
-.wide #w-count{font-size:calc(11*var(--u))}.wide #w-count b{margin:calc(3*var(--u)) 0 calc(2*var(--u));font-size:calc(20*var(--u))}.wide #w-count::after{left:calc(5*var(--u));top:calc(5*var(--u));width:calc(7*var(--u));height:calc(7*var(--u))}
-.wide #w-tabs{left:max(calc(20*var(--u)),var(--sl));top:calc(max(calc(10*var(--u)),var(--st)) + calc(56*var(--u)));width:calc(340*var(--u));height:max(44px,calc(46*var(--u)));gap:calc(4*var(--u))}
+.wide #wardrobe .stolpe{left:calc(var(--s) + calc(22*var(--u)));top:calc(var(--st) - calc(9*var(--u)));width:calc(8*var(--u))}
+.wide #w-head{width:calc(340*var(--u));grid-template-columns:minmax(0,1fr) calc(66*var(--u));gap:calc(6*var(--u))}
+.wide #w-head h2,.wide #w-count{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(48*var(--u))}
+.wide #w-head h2{padding:0 calc(16*var(--u));font-size:calc(31*var(--u))}.wide #w-head h2 small,.wide #w-count small:first-child,.tall #w-count small:first-child{display:none}
+.wide #w-count b{margin:0 0 calc(2*var(--u));font-size:calc(22*var(--u))}.wide #w-count small{font-size:calc(11*var(--u))}.wide #w-head h2::after,.wide #w-count::after{inset:calc(6*var(--u))}
+.wide #w-tabs{top:calc(var(--st) + calc(54*var(--u)));width:calc(340*var(--u));height:max(44px,calc(46*var(--u)));gap:calc(4*var(--u))}
 .wide #w-tabs button{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));gap:calc(3*var(--u));font-size:calc(12.5*var(--u))}.wide #w-tabs svg{width:calc(20*var(--u));height:calc(20*var(--u))}
-.wide #w-side{left:max(calc(20*var(--u)),var(--sl));top:calc(max(calc(10*var(--u)),var(--st)) + calc(62*var(--u)) + max(44px,calc(46*var(--u))));bottom:calc(max(calc(12*var(--u)),var(--sb)) + calc(58*var(--u)));width:calc(340*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(8*var(--u))}
-.wide #w-grid,.wide #w-grid.fa{grid-template-columns:repeat(4,1fr);grid-auto-rows:calc(88*var(--u));gap:calc(3*var(--u));overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
-.wide .tile{padding:calc(3*var(--u))}.wide .tile b{height:calc(19*var(--u));font-size:calc(11*var(--u))}.wide .tile .rund,.wide .fa .tile .rund{--d:calc(42*var(--u))}
-.wide .tile .las svg{width:calc(10*var(--u));height:calc(10*var(--u))}.wide .tile .ja{width:calc(19*var(--u));height:calc(19*var(--u))}.wide .tile .ja svg{width:calc(12*var(--u));height:calc(12*var(--u))}
-.wide .hyllan{font-size:calc(12*var(--u))}
-.wide #w-back{left:max(calc(20*var(--u)),var(--sl));bottom:max(calc(12*var(--u)),var(--sb));width:calc(340*var(--u));--h:calc(52*var(--u));font-size:calc(25*var(--u));padding-left:calc(5*var(--u))}
-.wide #w-stage{left:calc(max(calc(20*var(--u)),var(--sl)) + calc(346*var(--u)));bottom:calc(max(calc(12*var(--u)),var(--sb)) + calc(96*var(--u)))}
-.wide #w-stage p{font-size:calc(14*var(--u));gap:calc(7*var(--u))}.wide #w-stage .rund{--d:calc(30*var(--u))}
-.wide #w-actions{right:max(calc(20*var(--u)),var(--sr));top:max(calc(10*var(--u)),var(--st));gap:calc(5*var(--u))}.wide #w-actions button{height:max(44px,calc(40*var(--u)));padding:0 calc(14*var(--u));font-size:calc(14.5*var(--u));--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u))}
-.wide #w-info{left:calc(max(calc(20*var(--u)),var(--sl)) + calc(352*var(--u)));right:max(calc(20*var(--u)),var(--sr));bottom:max(calc(12*var(--u)),var(--sb));min-height:calc(92*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(12*var(--u)) calc(16*var(--u)) calc(11*var(--u));gap:0 calc(28*var(--u))}
-.wide #w-info::after{top:calc(12*var(--u));bottom:calc(11*var(--u));width:calc(1.5*var(--u))}
-.wide #w-info small{margin-bottom:calc(5*var(--u));font-size:calc(11*var(--u));gap:calc(5*var(--u))}.wide #w-info small svg{width:calc(9*var(--u));height:calc(9*var(--u))}
-.wide #w-info h3{margin-bottom:calc(6*var(--u));font-size:calc(22*var(--u))}.wide #w-info p{font-size:calc(12*var(--u))}.wide #w-info .krav{margin-bottom:calc(7*var(--u));font-size:calc(13.5*var(--u))}.wide #w-info .vag{font-size:calc(13.5*var(--u));gap:calc(9*var(--u))}.wide #w-info .fin{font-size:calc(11*var(--u))}
-.wide .stampel{right:calc(2*var(--u));top:calc(14*var(--u));padding:calc(6*var(--u)) calc(8*var(--u));border-width:calc(2*var(--u));font-size:calc(15*var(--u))}
+.wide #wardrobe .nyhet,.tall #wardrobe .nyhet{padding:calc(3*var(--u)) calc(5*var(--u));font-size:calc(10.5*var(--u))}
+.wide #w-side{top:calc(var(--st) + calc(60*var(--u)) + max(44px,calc(46*var(--u))));bottom:calc(var(--sb) + calc(58*var(--u)));width:calc(340*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(7*var(--u)) calc(8*var(--u))}
+.wide #w-grid,.wide #w-grid.fa{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc((100% - calc(5*var(--u)))/1.7);gap:calc(3*var(--u));overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+.wide .tile{padding:calc(3*var(--u))}.wide .tile b{height:calc(20*var(--u));font-size:calc(11*var(--u))}.wide .tile .rund,.wide .fa .tile .rund{--d:calc(46*var(--u))}
+.wide .tile .las svg,.tall .tile .las svg{width:calc(10*var(--u));height:calc(10*var(--u))}.wide .tile .ja,.tall .tile .ja{width:calc(20*var(--u));height:calc(20*var(--u))}.wide .tile .ja svg,.tall .tile .ja svg{width:calc(12*var(--u));height:calc(12*var(--u))}
+.wide .hyllan,.wide .fa .hyllan{grid-column:span var(--fri);font-size:calc(12*var(--u))}
+.wide #w-back{width:calc(340*var(--u));--h:calc(52*var(--u));font-size:calc(25*var(--u));padding-left:calc(5*var(--u))}
+.wide #w-stage{left:calc(var(--s) + calc(346*var(--u)));top:calc(var(--st) + calc(34*var(--u)));bottom:calc(var(--sb) + calc(106*var(--u)))}
+.wide #w-stage p{bottom:calc(9*var(--u));font-size:calc(14*var(--u));gap:calc(7*var(--u))}.wide #w-stage .rund{--d:calc(30*var(--u))}
+.wide #w-actions,.tall #w-actions{gap:calc(5*var(--u))}.wide #w-actions button,.tall #w-actions button{height:max(44px,calc(40*var(--u)));padding:0 calc(14*var(--u));font-size:calc(14.5*var(--u));--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u))}
+.wide #w-info{left:calc(var(--s) + calc(352*var(--u)));min-height:calc(102*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(12*var(--u)) calc(15*var(--u)) calc(10*var(--u));grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:0 calc(24*var(--u))}
+.wide #w-info::after{left:59%;top:calc(12*var(--u));bottom:calc(11*var(--u));width:calc(1.5*var(--u))}
+.wide #w-info small{margin-bottom:calc(6*var(--u));font-size:calc(11*var(--u));gap:calc(5*var(--u))}.wide #w-info small svg{width:calc(9*var(--u));height:calc(9*var(--u))}.wide #w-info small u{display:none}
+.wide #w-info h3{margin-bottom:calc(7*var(--u));font-size:calc(23*var(--u))}.wide #w-info p{font-size:calc(12*var(--u));line-height:1.3}.wide #w-info .krav{margin-bottom:calc(7*var(--u));font-size:calc(13.5*var(--u));line-height:1.15}.wide #w-info .krav b{position:absolute;right:0;top:0;font-size:calc(11*var(--u))}.wide #w-info .k2 small{font-size:calc(10.5*var(--u))}.wide #w-info .fin{font-size:calc(10.5*var(--u));line-height:1.2}
+.wide #wardrobe .stampel{right:0;top:calc(-2*var(--u));padding:calc(5*var(--u)) calc(7*var(--u));border-width:calc(2*var(--u));font-size:calc(14*var(--u))}
 
-/* ---- A phone held upright: the bird in the middle, the shelf in one row that is swiped sideways ---- */
-.tall #wardrobe .stolpe{left:calc(44*var(--u));top:calc(max(calc(14*var(--u)),var(--st)) - calc(8*var(--u)));width:calc(8*var(--u))}
-.tall #w-head{left:calc(20*var(--u));top:max(calc(14*var(--u)),var(--st));width:auto;right:calc(20*var(--u));grid-template-columns:1fr calc(74*var(--u));gap:calc(6*var(--u))}
-.tall #w-head h2,.tall #w-count{--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u));height:calc(62*var(--u))}
-.tall #w-head h2{padding:0 calc(18*var(--u));font-size:calc(35*var(--u))}.tall #w-head h2 small{font-size:calc(11.5*var(--u));margin:calc(1*var(--u)) 0 calc(4*var(--u)) calc(1*var(--u))}
-.tall #w-count{font-size:calc(12*var(--u))}.tall #w-count b{margin:calc(3*var(--u)) 0 calc(2*var(--u));font-size:calc(27*var(--u))}.tall #w-count::after{left:calc(6*var(--u));top:calc(6*var(--u));width:calc(7*var(--u));height:calc(7*var(--u))}
-.tall #w-back{left:calc(20*var(--u));right:calc(20*var(--u));width:auto;bottom:max(calc(14*var(--u)),var(--sb));--h:calc(58*var(--u));font-size:calc(28*var(--u));padding-left:calc(6*var(--u))}
-.tall #w-side{left:calc(20*var(--u));right:calc(20*var(--u));width:auto;top:auto;bottom:calc(max(calc(14*var(--u)),var(--sb)) + calc(65*var(--u)));height:calc(124*var(--u));--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(7*var(--u)) 0}
-.tall #w-grid,.tall #w-grid.fa{display:flex;gap:calc(3*var(--u));margin:0 calc(5*var(--u));padding:0 calc(3*var(--u));overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
-.tall .tile{flex:0 0 calc(96*var(--u));padding:calc(4*var(--u))}.tall .tile b{height:calc(21*var(--u));font-size:calc(12.5*var(--u))}.tall .tile .rund,.tall .fa .tile .rund{--d:calc(54*var(--u))}
-.tall .hyllan{flex:0 0 calc(150*var(--u))}
-.tall #w-tabs{left:calc(20*var(--u));right:calc(20*var(--u));width:auto;top:auto;bottom:calc(max(calc(14*var(--u)),var(--sb)) + calc(195*var(--u)));height:calc(54*var(--u));gap:calc(4*var(--u))}
-.tall #w-tabs button{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));gap:calc(4*var(--u));font-size:calc(13.5*var(--u))}.tall #w-tabs svg{width:calc(24*var(--u));height:calc(24*var(--u))}
-.tall #w-info{left:calc(20*var(--u));right:calc(20*var(--u));bottom:calc(max(calc(14*var(--u)),var(--sb)) + calc(255*var(--u)));min-height:calc(128*var(--u));--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(14*var(--u)) calc(18*var(--u)) calc(13*var(--u));grid-template-columns:none;gap:calc(9*var(--u))}
+/* ---- A phone held upright: the bird on top, the shelf in one row that is swiped sideways ---- */
+.tall #wardrobe .stolpe{left:calc(44*var(--u));top:calc(var(--st) - calc(10*var(--u)));width:calc(8*var(--u))}
+.tall #w-head{width:auto;right:var(--s);grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
+.tall #w-head h2,.tall #w-count{--r:calc(9*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(62*var(--u))}
+.tall #w-head h2{padding:0 calc(18*var(--u));font-size:calc(32*var(--u))}.tall #w-head h2 small{font-size:calc(11.5*var(--u));margin:calc(2*var(--u)) 0 calc(5*var(--u)) calc(1*var(--u))}
+.tall #w-count b{margin:0 0 calc(3*var(--u));font-size:calc(28*var(--u))}.tall #w-count small{font-size:calc(12*var(--u))}.tall #w-head h2::after,.tall #w-count::after{inset:calc(7*var(--u))}
+.tall #w-back{width:auto;right:var(--s);--h:calc(56*var(--u));font-size:calc(27*var(--u));padding-left:calc(6*var(--u))}
+.tall #w-side{right:var(--s);width:auto;top:auto;bottom:calc(var(--sb) + calc(62*var(--u)));height:calc(112*var(--u));--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(6*var(--u)) 0}
+.tall #w-grid,.tall #w-grid.fa{display:flex;gap:calc(2*var(--u));margin:0 calc(5*var(--u));padding:0 calc(3*var(--u));overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+.tall .tile{flex:0 0 calc(94*var(--u));padding:calc(4*var(--u))}.tall .tile b{height:calc(20*var(--u));font-size:calc(12.5*var(--u))}.tall .tile .rund,.tall .fa .tile .rund{--d:calc(52*var(--u))}
+.tall .hyllan{flex:0 0 calc(150*var(--u));font-size:calc(12*var(--u))}
+.tall #w-tabs{right:var(--s);width:auto;top:auto;bottom:calc(var(--sb) + calc(180*var(--u)));height:calc(52*var(--u));gap:calc(4*var(--u))}
+.tall #w-tabs button{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));gap:calc(4*var(--u));font-size:calc(13.5*var(--u))}.tall #w-tabs svg{width:calc(23*var(--u));height:calc(23*var(--u))}
+.tall #w-info{left:var(--s);bottom:calc(var(--sb) + calc(238*var(--u)));height:calc(166*var(--u));min-height:0;--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(14*var(--u)) calc(18*var(--u)) calc(12*var(--u));grid-template:auto 1fr/minmax(0,1fr);gap:calc(8*var(--u))}
 .tall #w-info::after{display:none}
-.tall #w-info small{margin-bottom:calc(6*var(--u));font-size:calc(11.5*var(--u))}.tall #w-info small svg{width:calc(10*var(--u));height:calc(10*var(--u))}
-.tall #w-info h3{margin-bottom:calc(7*var(--u));font-size:calc(25*var(--u))}.tall #w-info p{font-size:calc(13.5*var(--u))}.tall #w-info .krav{margin-bottom:calc(6*var(--u));font-size:calc(14.5*var(--u))}.tall #w-info .vag{font-size:calc(14.5*var(--u))}
-.tall #w-info .krav~small,.tall #w-info .k2 small{display:none}
-.tall #w-stage{left:0;top:calc(max(calc(14*var(--u)),var(--st)) + calc(66*var(--u)));bottom:calc(max(calc(14*var(--u)),var(--sb)) + calc(388*var(--u)))}
+.tall #w-info small{margin-bottom:calc(5*var(--u));font-size:calc(11.5*var(--u))}.tall #w-info small svg{width:calc(10*var(--u));height:calc(10*var(--u))}
+.tall #w-info h3{margin-bottom:calc(6*var(--u));font-size:calc(26*var(--u))}.tall #w-info p{font-size:calc(13.5*var(--u));line-height:1.3}.tall #w-info .krav{margin-bottom:calc(6*var(--u));font-size:calc(14.5*var(--u));line-height:1.15}.tall #w-info .vem::before{content:"Utlämnat till: "}.tall #w-info .fin{padding:0}
+.tall #w-info .k2{position:static}.tall #w-info .k2 small,.tall #w-info .krav~.fin{display:none}
+.tall #w-stage{left:0;top:calc(var(--st) + calc(64*var(--u)));bottom:calc(var(--sb) + calc(410*var(--u)))}
 .tall #w-stage p{font-size:calc(14.5*var(--u));gap:calc(8*var(--u))}.tall #w-stage .rund{--d:calc(32*var(--u))}
-.tall #w-actions{right:calc(20*var(--u));left:calc(20*var(--u));top:calc(max(calc(14*var(--u)),var(--st)) + calc(74*var(--u)));justify-content:space-between;pointer-events:none}.tall #w-actions button{height:max(44px,calc(40*var(--u)));padding:0 calc(14*var(--u));font-size:calc(14.5*var(--u));--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));pointer-events:auto}
-.tall .stampel{right:0;top:calc(-46*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));border-width:calc(2*var(--u));font-size:calc(16*var(--u))}
+.tall #w-actions{left:var(--s);top:calc(var(--st) + calc(71*var(--u)));justify-content:space-between;pointer-events:none}.tall #w-actions button{pointer-events:auto}
+.tall #wardrobe .stampel{right:calc(13*var(--u));top:calc(25*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));border-width:calc(2*var(--u));font-size:calc(16*var(--u))}.tall #wardrobe .prov{display:block;font-size:calc(13.5*var(--u))}
 
 @media(prefers-reduced-motion:no-preference){
  #w-head,#w-tabs,#w-side,#w-info,#w-actions,#w-back{animation:upp .26s cubic-bezier(.2,.9,.3,1) backwards}
