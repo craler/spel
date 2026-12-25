@@ -115,7 +115,7 @@ void main(){
  vec2 q=(vL.xz-vHit.xy)/vHow.y,p=vec2(q.x*s+q.y*c,q.x*c-q.y*s)/(1.-.72*exp(-age*15.));if(mod(vHit.w,32.)>15.5)p.y=-p.y;
  vec4 t=texture(uSplat,(vec2(mod(k,4.),floor(k*.25))+.5+.485*clamp(p,-1.,1.))*.25);vec2 g=t.gb*2.-1.;if(mod(vHit.w,32.)>15.5)g.y=-g.y;
  vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;float down=max(vHow.z-vL.y,0.)/vHow.y,steep=1.-max(n.y,0.),run=vnoise(q*11.+seed*7.),e=(t.r-.5)*.25;
- e-=(down*.03+down*down*mix(.4,.08,1.-exp(-age*.5)))*(.2+2.6*run*run);                                    // the further down the less of it, in drips that grow longer
+ e-=steep*(.015+.26*run*run)+(down*.03+down*down*mix(.4,.06,1.-exp(-age*.5)))*(.2+2.6*run*run);            // the steeper and the further down the less of it, in drips that grow longer
  float a=clamp(e/max(fwidth(e),1e-4)+.5,0.,1.)*smoothstep(-.5,-.2,n.y);if(a<.004){o=vec4(0.);return;}
  vec2 l=vec2(s,c)*g.x+vec2(c,-s)*g.y;float ys=sin(vHow.w),yc=cos(vHow.w);                                // the lean of the surface, turned as the thing is turned
  n=normalize(n+vec3(l.x*yc+l.y*ys,0.,l.y*yc-l.x*ys)*(1.-.85*steep)*mix(1.,.7,dry)-vec3(0.,.9,0.)*steep*(1.-smoothstep(.0,.03,e)));
