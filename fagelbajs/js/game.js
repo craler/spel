@@ -306,7 +306,7 @@ function reset(){
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
- bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0,stumble:0,off:null};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
+ bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
 }
 // body is HTML built from the game's own strings and numbers.
 // It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), and not until there
@@ -391,9 +391,6 @@ function simulate(dt){
  if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
  if(b.stumble>0)stumble(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*3));
- b.nextGlance-=dt;if(b.nextGlance<=0){b.glance=Math.random()<.35?0:(Math.random()-.5)*1.3;b.nextGlance=.7+2.6*Math.random();}
- b.lookYaw=mix(b.lookYaw,clamp(b.bank*.55+b.glance,-.9,.9),1-Math.exp(-dt*7));
- b.lookPitch=mix(b.lookPitch,spraying?-.45:-.06+.1*Math.sin(elapsed*1.3),1-Math.exp(-dt*6));
  trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
  if(solid(b.x,b.y,b.z,.28)&&touch(contact(.28)||{n:[0,1,0]}))return;
  for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of block(i,j).trees){

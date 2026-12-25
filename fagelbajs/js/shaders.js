@@ -932,11 +932,15 @@ void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid o
 // ---- The pigeon and the hawk. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
 // uB, row by row: 0-2 where the bird is and how it is turned · 3 the head: turn, nod, tilt, and 1 if it is dead · 4 the rump in a cramp, and how far the legs hang · 5 the tail: how wide, how low,
 // how tilted; and how far the wings are folded away · 6 time, wind, feathers lost, size · 7 how far it is moved aside in its own eyes' view, and where the shoulders are.
+// The head turns round one axis (row 3 is as long as the turn is large); half a 1 in the last number of row 3 is a closed eye.
 // Then thirteen rows for each wing: 8 elbow and wrist · 9 knuckle, the feathers' own bend, the step between the points · 10 which way the feathers point at the shoulder, the wrist and the knuckle
 // · 11-20 ten points along the wing: how far out, how high, how it slopes and how it is twisted there.
+// Last come NECK: how far the head is moved, and how open the toes are; and HIND: the tail to the side, and how much wider on the right, how much further forwards the right leg is, and how much the breast swells.
 const BIRD_VS=`#version 300 es
 layout(location=0) in vec4 aAt;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aTag;layout(location=3) in vec4 aLook;
-uniform mat4 uVP;uniform vec4 uB[44];out vec3 vW,vN;out vec4 vL,vF;flat out vec4 vT;
+uniform mat4 uVP;uniform vec4 uB[46];out vec3 vW,vN;out vec4 vL,vF;flat out vec4 vT;
+#define NECK uB[44]
+#define HIND uB[45]
 vec2 turn(vec2 p,float a){float s=sin(a),c=cos(a);return vec2(p.x*c+p.y*s,p.y*c-p.x*s);}
 vec3 girth(float z){float q=clamp((z+.6)*10.,0.,8.999);int i=int(q);return mix(uB[34+i].xyz,uB[35+i].xyz,q-float(i));} // the body where it is cut across: the height of its middle, half its width, half its height
 // Where on the flat wing something lies, out and forwards from the shoulder: s along the bones (0 the shoulder, 1 the wrist, 2 the knuckle), v back along the feathers, x across them.
@@ -958,17 +962,19 @@ void hold(int o,vec2 at,float up,inout vec3 n,out vec3 p,out vec3 T){
   vec3 b=vec3(R*(c.yz+up+.014),q);b.y+=c.x+far*.16;b.x*=1.-1.25*far;p=mix(p,b,hug);n=normalize(mix(n,vec3(S*m.x+R*m.y,m.z),hug));T=normalize(mix(T,vec3(S,0.),hug));
  }
 }
+vec3 spin(vec3 p,vec3 r){float a=length(r);if(a<1e-4)return p;r/=a;float c=cos(a);return p*c+cross(r,p)*sin(a)+r*dot(r,p)*(1.-c);}
 void main(){
  vec3 p=aAt.xyz,n=aNor;float part=aTag.x,side=aTag.y;
  if(part<3.5){ // body, eyes, beak and feet
-  if(part>2.5){float a=uB[4].w;vec2 hip=vec2(-.07,-.15);p.yz=hip+turn(p.yz-hip,a);n.yz=turn(n.yz,a);}
-  float w=clamp((p.z-.2)/.07,0.,1.),r=max(-.37-p.z,0.);
-  if(w>0.){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.2); // the head is made smaller and turns on the neck: the same steps as into() in renderBird()
-   p=c+(p-c)*(1.-(1.-uB[7].x)*w)+vec3(0.,uB[7].yz)*w;
-   p-=vec3(0.,.25,.2);p.xy=turn(p.xy,-a.z);n.xy=turn(n.xy,-a.z);p.y+=.05;p.xz=turn(p.xz,a.x);n.xz=turn(n.xz,a.x);p.yz=turn(p.yz,a.y);n.yz=turn(n.yz,a.y);p+=vec3(0.,.2,.2);}
+  if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;vec2 hip=vec2(-.07,-.15);
+   if(p.z<-.312){vec3 q=vec3(side*.04,-.082,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,-.7*open);p=q+d;} // the toes, from the heel on
+   p.yz=hip+turn(p.yz-hip,a);n.yz=turn(n.yz,a);}
+  float w=smoothstep(.17,.36,p.z+.35*p.y),r=max(-.37-p.z,0.); // the neck bends over all its length, from nothing at the shoulders to everything at the skull: the same steps as into() in renderBird()
+  if(part<.5){float g=HIND.w*smoothstep(-.3,-.02,p.z)*(1.-smoothstep(.1,.24,p.z));p.x*=1.+g;p.y+=g*(p.y-.1);}
+  if(w>0.&&part<2.5){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.2);p=c+(p-c)*(1.-(1.-uB[7].x)*w)+vec3(0.,uB[7].yz)*w;c=vec3(0.,.2,.19);p=c+spin(p-c,a)+NECK.xyz*w;n=spin(n,a);}
   if(r>0.&&part<.5){p.x*=1.+r*uB[5].x*2.;p.y-=r*sin(uB[5].y);vec2 c=vec2(0.,.03);p.xy=c+turn(p.xy-c,-uB[5].z*min(r*7.,1.));} // the feathers over the root of the tail go with it
  }else if(part<4.5){ // the tail, a fan: how far back, across and up on the feather, and side is which feather, from -1 to 1
-  float a=side*uB[5].x,s=sin(a),c=cos(a),r=aTag.z<uB[6].z?0.:p.x;vec2 q=r*vec2(s,-c)+p.y*vec2(c,s);
+  float a=side*uB[5].x*(1.+side*HIND.y)+HIND.x,s=sin(a),c=cos(a),r=aTag.z<uB[6].z?0.:p.x;vec2 q=r*vec2(s,-c)+p.y*vec2(c,s);
   p=vec3(q.x,p.z-side*side*r*(.03+.3*r*uB[5].x)+uB[6].y*.05*r*r*sin(uB[6].x*(23.+3.*side)+side*5.),q.y);n=vec3(n.x*c+n.z*s,n.y,n.x*s-n.z*c);
   p.yz=turn(p.yz,uB[5].y);n.yz=turn(n.yz,uB[5].y);p.xy=turn(p.xy,-uB[5].z);n.xy=turn(n.xy,-uB[5].z);p+=vec3(0.,.03,-.33);
  }else{
@@ -997,7 +1003,7 @@ void main(){
 }`;
 const BIRD_FS=`#version 300 es
 precision highp float;
-in vec3 vW,vN;in vec4 vL,vF;flat in vec4 vT;out vec4 o;uniform vec4 uB[44];
+in vec3 vW,vN;in vec4 vL,vF;flat in vec4 vT;out vec4 o;uniform vec4 uB[46];
 ${LIGHT}
 #if LEVEL==0
 // A coat of small feathers laid like roof tiles, their round ends towards the tail. p: across and along, one step for every feather and every row.
@@ -1033,7 +1039,8 @@ void main(){
   float r=length(vF.xy),w=max(ff.x,ff.y);rough=.12;
   c=mix(vec3(.55,.10,.012),vec3(.78,.27,.03),smoothstep(.78,.5,r));c=mix(c,vec3(.006),1.-smoothstep(.45-w,.45+w,r));c=mix(c,vec3(.24,.26,.29),smoothstep(.84-w,.84+w,r));
   em=vec3(1.2)*(1.-smoothstep(.12-w,.12+w,length(vF.xy-vec2(.2,.3))));
-  if(uB[3].w>.5){vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.6,.57,.52),black,(1.-smoothstep(.1-w,.1+w,abs(q.x-q.y)))*(1.-smoothstep(.85,.9,r)));}
+  if(uB[3].w<.51){float l=uB[3].w*2.,k=smoothstep(-w,w,max(vF.y-1.+.9*l,-vF.y-1.+1.25*l))*step(.01,l);c=mix(c,vec3(.2,.17,.17),k);em*=1.-k;rough=mix(rough,.6,k);} // the lids, the lower one does most of the work
+  else{vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.6,.57,.52),black,(1.-smoothstep(.1-w,.1+w,abs(q.x-q.y)))*(1.-smoothstep(.85,.9,r)));}
  }else if(part<2.5){if(e>.5){c=vec3(.62,.60,.57);rough=.7;}else{c=vec3(.045,.043,.046);rough=.35;} // the beak, and the white swelling at its root
  }else if(part<3.5){c=mix(vec3(.46,.075,.07),vec3(.03),smoothstep(.88,.94,t));rough=.45; // pink feet
  }else if(part<4.5){ // the tail, with a broad black band near its end and white along its outer edges

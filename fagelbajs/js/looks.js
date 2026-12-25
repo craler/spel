@@ -109,31 +109,27 @@ const emitLive=(batch,p,n,c)=>batch.vert(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1]
 const lookDetail=()=>state==='play'?.5:1;
 // Hats, glasses and the crown never change shape. Their triangles are worked out once, in the bird's own space, and are
 // after that only carried along each frame. into() is the bird's own way of placing a point of its body in the world (see
-// renderBird); still means a part that does not turn with the head. The head carries what sits on it as one stiff piece,
-// so where its origin and three axes end up is asked for once, and every corner is then placed by plain arithmetic.
-// Only a soft thing (a cap, a headband) lets the corners that lie on the neck, behind z = .27, follow the skin there
-// as it twists: those few are placed one by one.
-const rigidCache=new Map(),carry=new Float64Array(12);
-function rigid(id,into,still,soft,build){
+// renderBird). Where the origin and three axes end up is asked for once, and every corner is then placed by plain arithmetic.
+// share: 1 sits on the head, 0 rides on the body, and what lies round the neck, or on both (no share), follows the skin as the
+// neck bends: for that the places are noted at nine steps up the neck, and a corner is placed between the two that it lies between.
+const rigidCache=new Map(),neckSteps=8,carry=new Float64Array(12*(neckSteps+1));
+function rigid(id,into,share,build){
  const q=lookDetail(),key=id+q;let R=rigidCache.get(key);
  if(!R){
   const rec=new Map();
   build(make((batch,p,n,c)=>{let a=rec.get(batch);if(!a)rec.set(batch,a=[]);a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2]);},q));
   R=[...rec].map(([batch,a])=>({batch,d:new Float32Array(a)}));rigidCache.set(key,R);
  }
- into(0,0,.3,carry,0,still);into(1,0,.3,carry,3,still);into(0,1,.3,carry,6,still);into(0,0,1.3,carry,9,still);
- const ox=carry[0],oy=carry[1],oz=carry[2],ax=carry[3]-ox,ay=carry[4]-oy,az=carry[5]-oz,bx=carry[6]-ox,by=carry[7]-oy,bz=carry[8]-oz,cx=carry[9]-ox,cy=carry[10]-oy,cz=carry[11]-oz;
+ const F=carry,soft=share===undefined;
+ for(let n=0;n<=(soft?neckSteps:0);n++){const k=n*12,w=soft?n/neckSteps:share;into(0,0,0,F,k,w);into(1,0,0,F,k+3,w);into(0,1,0,F,k+6,w);into(0,0,1,F,k+9,w);for(let i=3;i<12;i++)F[k+i]-=F[k+i%3];} // (where it is, and its three axes)
  for(const {batch,d} of R){
   batch.reserve(d.length/9);const out=batch.data;let o=batch.n*STRIDE;batch.n+=d.length/9;
   for(let k=0;k<d.length;k+=9,o+=STRIDE){
-   const x=d[k],y=d[k+1],z=d[k+2],nx=d[k+3],ny=d[k+4],nz=d[k+5];
-   if(soft&&z<.27){
-    into(x,y,z,carry,0,still);into(x+nx*.02,y+ny*.02,z+nz*.02,carry,3,still); // the point, and one just off the surface for its normal
-    const ux=carry[3]-carry[0],uy=carry[4]-carry[1],uz=carry[5]-carry[2],l=Math.hypot(ux,uy,uz)||1;
-    out[o]=carry[0];out[o+1]=carry[1];out[o+2]=carry[2];out[o+3]=ux/l;out[o+4]=uy/l;out[o+5]=uz/l;
-   }else{
-    const w=z-.3;out[o]=ox+ax*x+bx*y+cx*w;out[o+1]=oy+ay*x+by*y+cy*w;out[o+2]=oz+az*x+bz*y+cz*w;
-    out[o+3]=ax*nx+bx*ny+cx*nz;out[o+4]=ay*nx+by*ny+cy*nz;out[o+5]=az*nx+bz*ny+cz*nz;
+   const x=d[k],y=d[k+1],z=d[k+2],nx=d[k+3],ny=d[k+4],nz=d[k+5];let q=0,f=0;
+   if(soft){const w=neckShare(y,z)*neckSteps;q=Math.min(neckSteps-1,Math.floor(w));f=w-q;q*=12;}
+   for(let i=0;i<3;i++,q++){
+    out[o+i]=F[q]+F[q+3]*x+F[q+6]*y+F[q+9]*z;out[o+3+i]=F[q+3]*nx+F[q+6]*ny+F[q+9]*nz;
+    if(f){const p=q+12;out[o+i]+=f*(F[p]+F[p+3]*x+F[p+6]*y+F[p+9]*z-out[o+i]);out[o+3+i]+=f*(F[p+3]*nx+F[p+6]*ny+F[p+9]*nz-out[o+3+i]);}
    }
    out[o+6]=d[k+6];out[o+7]=d[k+7];out[o+8]=d[k+8];out[o+9]=0;out[o+10]=0;out[o+11]=0;
   }
@@ -425,37 +421,37 @@ function buildJetpack(S){
  S.ball([0,y+.02,z-.02],.014,brass,metal,8);
  S.map=null;packStraps(S,dark);
 }
-function drawLook(into,toHead,toBody){
+function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the skin where it lies, toBody one that rides on the body
  const head=wearing('head');
- if(head==='keps')rigid('keps',into,false,true,buildCap);
- if(head==='hatt')rigid('hatt',into,false,false,buildTopHat);
- if(head==='krona')rigid('krona',into,false,false,buildCrown);
+ if(head==='keps')rigid('keps',into,undefined,buildCap);
+ if(head==='hatt')rigid('hatt',into,1,buildTopHat);
+ if(head==='krona')rigid('krona',into,1,buildCrown);
  if(head==='pannband'){
-  rigid('pannband',into,false,true,buildHeadband);
+  rigid('pannband',into,undefined,buildHeadband);
   const b=headbandKnot(),red=rgb('#d01f26'),dark=rgb('#96131a');
-  for(const s of [-1,1])ribbonEnd('band'+s,toHead([b[0]+s*.012,b[1]-.006,b[2]-.012]),13,.027,.02,(i)=>i===1?tint(red,.85):red,dark);
+  for(const s of [-1,1])ribbonEnd('band'+s,onSkin([b[0]+s*.012,b[1]-.006,b[2]-.012]),13,.027,.02,(i)=>i===1?tint(red,.85):red,dark);
  }
- if(head==='mossa')rigid('mossa',into,false,true,buildBeanie);
- if(head==='party')rigid('party',into,false,false,buildPartyHat);
- if(head==='kock')rigid('kock',into,false,false,buildChefHat);
- if(head==='viking')rigid('viking',into,false,false,buildViking);
- if(head==='cowboy')rigid('cowboy',into,false,false,buildCowboy);
- if(head==='gloria')rigid('gloria',into,false,false,buildHalo);
+ if(head==='mossa')rigid('mossa',into,undefined,buildBeanie);
+ if(head==='party')rigid('party',into,1,buildPartyHat);
+ if(head==='kock')rigid('kock',into,1,buildChefHat);
+ if(head==='viking')rigid('viking',into,1,buildViking);
+ if(head==='cowboy')rigid('cowboy',into,1,buildCowboy);
+ if(head==='gloria')rigid('gloria',into,1,buildHalo);
  const eyes=wearing('eyes'),neck=wearing('neck'),back=wearing('back');
- if(eyes==='brillor')rigid('brillor',into,false,false,buildShades);
- if(eyes==='lapp')rigid('lapp',into,false,true,buildPatch);
- if(eyes==='bio')rigid('bio',into,false,false,buildMovieGlasses);
- if(eyes==='monokel'){rigid('monokel',into,false,false,buildMonocle);const gold=rgb('#e6b83e');ribbonEnd('monokel',toHead(monoclePin()),10,.024,.0035,()=>gold,gold);}
- if(neck==='fluga')rigid('fluga',into,true,false,buildBowTie);
- if(neck==='kedja')rigid('kedja',into,true,false,buildChain);
+ if(eyes==='brillor')rigid('brillor',into,1,buildShades);
+ if(eyes==='lapp')rigid('lapp',into,undefined,buildPatch);
+ if(eyes==='bio')rigid('bio',into,1,buildMovieGlasses);
+ if(eyes==='monokel'){rigid('monokel',into,1,buildMonocle);const gold=rgb('#e6b83e');ribbonEnd('monokel',onSkin(monoclePin()),10,.024,.0035,()=>gold,gold);}
+ if(neck==='fluga')rigid('fluga',into,undefined,buildBowTie);
+ if(neck==='kedja')rigid('kedja',into,undefined,buildChain);
  if(neck==='slips'){
-  rigid('slips',into,true,false,buildTie);
+  rigid('slips',into,undefined,buildTie);
   const {c,u,n}=throat(),navy=rgb('#22386b'),red=rgb('#c8202c');
-  ribbonEnd('slips',toBody([c[0],c[1]-u[1]*.014+n[1]*.012,c[2]-u[2]*.014+n[2]*.012]),11,.03,t=>t>.84?.002+.034*(1-t)/.16:.013+.025*t,(i,j)=>j%3===1?red:navy,navy,1);
+  ribbonEnd('slips',onSkin([c[0],c[1]-u[1]*.014+n[1]*.012,c[2]-u[2]*.014+n[2]*.012]),11,.03,t=>t>.84?.002+.034*(1-t)/.16:.013+.025*t,(i,j)=>j%3===1?red:navy,navy,1);
  }
- if(back==='ryggsack')rigid('ryggsack',into,true,false,buildBackpack);
+ if(back==='ryggsack')rigid('ryggsack',into,0,buildBackpack);
  if(back==='jetpack'){
-  rigid('jetpack',into,true,false,buildJetpack);
+  rigid('jetpack',into,0,buildJetpack);
   // the flames: longer the faster the bird flies, flickering, white-hot at the nozzle; a wider faint one is the light round them
   const t=performance.now()/1000,power=clamp(Math.hypot(forwardSpeed(),bird.vy)/30,.35,1.2),S=lookDetail()<1?liveFar:live,white=rgb('#fff6d8'),yellow=rgb('#ffd24a'),orange=rgb('#ff7a1f');
   for(const s of [-1,1]){const len=(.16+.16*power)*(1+.18*Math.sin(t*41+s)+.1*Math.sin(t*67+2*s)),f=jetNozzle(s),path=[];
@@ -463,11 +459,11 @@ function drawLook(into,toHead,toBody){
    S.tube(path,q=>.027*(1-q)**.8+.002,(j)=>j<2?white:j<4?yellow:orange,aglow,8);S.tube(path,q=>.06*(1-q*.8),[.02,.008,.001],glow,6);}
  }
  if(neck==='halsduk'){
-  rigid('halsduk',into,true,false,buildScarf);
+  rigid('halsduk',into,undefined,buildScarf);
   const k=scarfKnot(),blue=rgb('#2f6fbf'),navy=rgb('#255596'),cream=rgb('#ece6d6');
-  for(const [n,dx] of [[0,-.03],[1,.03]])ribbonEnd('scarf'+n,toBody([k[0]+dx,k[1]-.02,k[2]+.01*n]),13,.036,.04,(i,j)=>j===9||j===10?cream:i===1?blue:navy,cream,true); // two cream stripes near the end
+  for(const [n,dx] of [[0,-.03],[1,.03]])ribbonEnd('scarf'+n,onSkin([k[0]+dx,k[1]-.02,k[2]+.01*n]),13,.036,.04,(i,j)=>j===9||j===10?cream:i===1?blue:navy,cream,true); // two cream stripes near the end
  }
- drawCape(toBody);
+ drawCape(onSkin);
 }
 // ---- Garderoben: the wardrobe ------------------------------------------------------------------------------------------
 // A screen of its own: the bird on show up in the sky, to be turned by dragging, and beside it a tab for each part of the
@@ -575,7 +571,7 @@ function lookNext(q){
 }
 // ---- The bird on show. It is not the bird of the game (which may be lying dead in a street) but one of its own, gliding
 // high above the same spot. While it is drawn it stands in for the real one, so that everything that draws a bird just works.
-const stageBird={...restFlight(),...restMoves(),x:0,y:0,z:0,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:.22,brake:0,snare:0,lookYaw:0,lookPitch:-.04,squirm:0,vb:0,vp:.03};
+const stageBird={...restFlight(),...restMoves(),x:0,y:0,z:0,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:.22,brake:0,snare:0,squirm:0,vb:0,vp:.03};
 function onStage(draw,pooping){
  const real={bird,crash,drops,thrown,hawk,splash,mist,plume};
  stageBird.x=bird.x;stageBird.z=bird.z;stageBird.y=76;
@@ -604,23 +600,23 @@ function drawWardrobe(dt){
  if(W.queue.length)makeThumb(W.queue.shift()); // one small picture a frame until every tile has its own
  if(!W.box){const r=$('w-stage').getBoundingClientRect();W.box=[r.left+r.width/2,r.top+r.height*.5,Math.min(r.width,r.height*1.2)];}
  onStage(()=>{
-  stageBird.lookYaw=.25*Math.sin(t*.8);stageBird.lookPitch=-.04+.05*Math.sin(t*.5);clothDt=Math.min(dt||1/60,.05);updateCape(clothDt);
+  clothDt=Math.min(dt||1/60,.05);updateCape(clothDt);
   stageCamera(W.aim,W.yaw,W.tilt,W.dist,W.span,W.box[0],W.box[1],W.box[2]);draw3D();
  },W.slot==='poop');
 }
 // The picture on a tile: the bird wearing only that thing, drawn in the middle of the screen and copied from there.
 // (The frame that is shown is drawn afterwards, on top, so this one is never seen.)
 function makeThumb(l){
- const size=Math.round(128*Math.min(devicePixelRatio||1,2)),side=Math.min(width,height)*.5,v=thumbView[l.id],was=tryOn,phase=wingPhase;
+ const size=Math.round(128*Math.min(devicePixelRatio||1,2)),side=Math.min(width,height)*.5,v=thumbView[l.id],was=tryOn,phase=wingPhase,now={...stageBird};
  tryOn={head:null,eyes:null,neck:null,back:null,poop:null,[l.slot]:l.id};applyLook();wingPhase=3.3;
  onStage(()=>{
-  stageBird.lookYaw=0;stageBird.lookPitch=-.04;clothDt=1/60;
+  Object.assign(stageBird,restMoves(),{effort:.22});clothDt=1/60;
   if(['mantel','pannband','halsduk','slips','monokel'].includes(l.id))for(let i=0;i<45;i++){updateCape(1/60);dyn.n=0;goo.n=0;glow.n=0;for(const b of extraBatches)b.n=0;renderBird();} // let the cloth settle in the wind first
   stageCamera(v.aim,v.yaw,v.tilt,v.dist,v.span,width/2,height*.43,side);draw3D();
   const c=document.createElement('canvas'),px=side*density;c.width=c.height=size;
   c.getContext('2d').drawImage(glCanvas,width/2*density-px/2,height*.43*density-px/2,px,px,0,0,size,size);W.thumbs[l.id]=c.toDataURL('image/jpeg',.88);
  },l.slot==='poop');
- tryOn=was;applyLook();wingPhase=phase;
+ tryOn=was;applyLook();wingPhase=phase;Object.assign(stageBird,now);
  const img=document.querySelector('#w-grid [data-item="'+l.id+'"] img');if(img)img.src=W.thumbs[l.id];
 }
 // Progress is counted at the end of every flight, and when an event is completed.
@@ -635,27 +631,22 @@ function countFlight(){
 // shoulders, pulled by gravity and by the air streaming past the bird, with a little flutter that grows with speed.
 // Points that end up inside the bird's body are pushed back out, so the cape drapes over the back and tail.
 const cape={cols:8,rows:17,pts:null,acc:0,pins:null},capeFlare=.07; // how much wider each row is than the one before
-function toBirdLocal([X,Y,Z]){ // the inverse of birdPoint()
- const b=bird,bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
- const dx=X-b.x,dy=Y-b.y,dz=Z-b.z,bx=dx*cy-dz*sy,bz=dx*sy+dz*cy,by=dy*cp-bz*sp,z=dy*sp+bz*cp;
- return [bx*cb-by*sb,bx*sb+by*cb,z];
-}
 // The cloth asks thousands of times a frame whether a point is inside the bird. So the bird's place and its three axes
 // are noted once per step (noteBird), and the body's cross-sections are read from a table instead of being worked out.
 const B={ox:0,oy:0,oz:0,x:[1,0,0],y:[0,1,0],z:[0,0,1]},ringZ0=-.49,ringZ1=.444,ringN=96;
 const ringTable=(()=>{const t=new Float32Array((ringN+1)*3);for(let k=0;k<=ringN;k++){const r=ringAt(mix(ringZ0,ringZ1,k/ringN));t[k*3]=r[1];t[k*3+1]=r[2];t[k*3+2]=r[3];}return t;})();
 function noteBird(){
- const o=birdPoint([0,0,0]),x=birdPoint([1,0,0]),y=birdPoint([0,1,0]),z=birdPoint([0,0,1]);
+ const o=bodyPoint([0,0,0]),x=bodyPoint([1,0,0]),y=bodyPoint([0,1,0]),z=bodyPoint([0,0,1]);
  B.ox=o[0];B.oy=o[1];B.oz=o[2];B.x=[x[0]-o[0],x[1]-o[1],x[2]-o[2]];B.y=[y[0]-o[0],y[1]-o[1],y[2]-o[2]];B.z=[z[0]-o[0],z[1]-o[1],z[2]-o[2]];
 }
-function capePin(i){const t=i/(cape.cols-1),a=mix(.62,Math.PI-.62,t);return birdPoint(headPt(.08,a,.022));}
+const capeHem=i=>headPt(.08,mix(.62,Math.PI-.62,i/(cape.cols-1)),.022),capePin=i=>bodyPoint(capeHem(i)); // where it is pinned: on the bird, and in the world
 function resetCape(){
- cape.pts=[];for(let j=0;j<cape.rows;j++)for(let i=0;i<cape.cols;i++){const p=capePin(i),q=toBirdLocal(p),w=birdPoint([q[0]*(1+j*capeFlare),q[1]+.03,q[2]-j*.075]);cape.pts.push({p:w,o:w.slice()});}
+ cape.pts=[];for(let j=0;j<cape.rows;j++)for(let i=0;i<cape.cols;i++){const q=capeHem(i),w=bodyPoint([q[0]*(1+j*capeFlare),q[1]+.03,q[2]-j*.075]);cape.pts.push({p:w,o:w.slice()});}
  cape.rest=[];for(let i=0;i<cape.cols-1;i++){const a=capePin(i),b=capePin(i+1);cape.rest.push(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]));}
 }
 function updateCape(dt){
  if(wearing('back')!=='mantel'){cape.pts=null;return;}
- noteBird();const pins=Array.from({length:cape.cols},(_,i)=>capePin(i));
+ birdMoves(bird);noteBird();const pins=Array.from({length:cape.cols},(_,i)=>capePin(i));
  if(!cape.pts||Math.hypot(...[0,1,2].map(k=>cape.pts[0].p[k]-pins[0][k]))>3+60*dt){resetCape();cape.pins=pins;}
  const C=cape.cols,R=cape.rows,P=cape.pts,seg=.075,h=1/240,speed=Math.hypot(forwardSpeed(),bird.vy),air=airAt(),from=cape.pins||pins;
  const side=[pins[C-1][0]-pins[0][0],pins[C-1][1]-pins[0][1],pins[C-1][2]-pins[0][2]],sl=Math.hypot(...side)||1;side[0]/=sl;side[1]/=sl;side[2]/=sl; // across the shoulders
@@ -693,7 +684,7 @@ function refine(G){
 }
 // The cape as it is drawn: crimson velvet outside with a gold border, a gold lining inside, a gold collar with a clasp on
 // each shoulder and a chain across the chest, and on the back, in gold, the emblem of the trade.
-function drawCape(toBody){
+function drawCape(onSkin){
  if(wearing('back')!=='mantel'||!cape.pts)return;
  const C=cape.cols,R=cape.rows,red=rgb('#b8102a'),deep=rgb('#7a0a1b'),gold=rgb('#e6b33a'),lining=rgb('#d9a52e');
  const raw=[];for(let j=0;j<R;j++)raw.push(cape.pts.slice(j*C,j*C+C).map(q=>q.p));
@@ -712,9 +703,9 @@ function drawCape(toBody){
    metal.vert(prev[0],prev[1],prev[2],out[0],out[1],out[2],gold[0],gold[1],gold[2]);metal.vert(p[0],p[1],p[2],out[0],out[1],out[2],gold[0],gold[1],gold[2]);prev=p;}
  }
  // collar, clasps and chain
- const collar=[raw[0],raw[0].map(p=>{const l=toBirdLocal(p);return birdPoint([l[0]*1.06,l[1]+.032,l[2]+.02]);})];S.surface(collar,false,gold,metal);
- for(const a of [.62,Math.PI-.62])S.ball(toBody(headPt(.095,a,.03)),.024,gold,metal,8,.6);
- S.tube(Array.from({length:15},(_,k)=>toBody(headPt(.115,.62-k/14*(Math.PI+1.24),.012+.012*Math.sin(k/14*Math.PI)))),.0055,(j)=>j%2?gold:tint(gold,.7),metal,5);
+ const collar=[raw[0],raw[0].map((_,i)=>{const l=capeHem(i);return bodyPoint([l[0]*1.06,l[1]+.032,l[2]+.02]);})];S.surface(collar,false,gold,metal);
+ for(const a of [.62,Math.PI-.62])S.ball(onSkin(headPt(.095,a,.03)),.024,gold,metal,8,.6);
+ S.tube(Array.from({length:15},(_,k)=>onSkin(headPt(.115,.62-k/14*(Math.PI+1.24),.012+.012*Math.sin(k/14*Math.PI)))),.0055,(j)=>j%2?gold:tint(gold,.7),metal,5);
 }
 
 // ---- Loose cloth ends (scarf ends, headband tails): a chain of points hanging from a pin, simulated like the cape:
@@ -754,7 +745,7 @@ function ribbonEnd(id,pin,n,seg,width,col,edge,flat){
  let ch=chains[id];
  if(!ch||Math.hypot(ch.p[0].p[0]-pin[0],ch.p[0].p[1]-pin[1],ch.p[0].p[2]-pin[2])>1){ch=chains[id]={p:Array.from({length:n},(_,i)=>{const p=[pin[0],pin[1]-i*seg,pin[2]];return {p,o:p.slice()};}),acc:0,seed:Math.random()*9};}
  noteBird();stepChain(ch,pin,seg,clothDt,Math.hypot(forwardSpeed(),bird.vy));
- const o=birdPoint([0,0,0]),up=birdPoint([0,1,0]).map((v,i)=>v-o[i]),right=birdPoint([1,0,0]).map((v,i)=>v-o[i]),G=[];
+ const o=bodyPoint([0,0,0]),up=bodyPoint([0,1,0]).map((v,i)=>v-o[i]),right=bodyPoint([1,0,0]).map((v,i)=>v-o[i]),G=[];
  for(let i=0;i<n;i++){const a=ch.p[Math.max(0,i-1)].p,b=ch.p[Math.min(n-1,i+1)].p,d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dl=Math.hypot(...d)||1;
   let w=flat?right:[d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]];const l=Math.hypot(...w)||1,s=(typeof width==='function'?width(i/(n-1)):width*(flat?1:1-.25*i/n))/l,p=ch.p[i].p;
   const f=[(d[1]*w[2]-d[2]*w[1])/dl/l*.006,(d[2]*w[0]-d[0]*w[2])/dl/l*.006,(d[0]*w[1]-d[1]*w[0])/dl/l*.006]; // the fold stands a little proud
