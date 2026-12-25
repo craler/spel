@@ -49,7 +49,7 @@ function updateHawk(dt){
   // T: how long until it is closest, near: how close that will be if nothing changes.
   const wx=Vx-h.vx,wy=Vy-h.vy,wz=Vz-h.vz,T=Math.max(0,-(rx*wx+ry*wy+rz*wz)/(wx*wx+wy*wy+wz*wz)),near=Math.hypot(rx+wx*T,ry+wy*T,rz+wz*T);
   const tx=rx+Vx*T,ty=ry+Vy*T,tz=rz+Vz*T,l=Math.hypot(tx,ty,tz)||1;
-  // In the last half second it is committed: a bird that is turning hard when it arrives slips past.
+  // In the last half second it is committed: a bird that is turning hard when it arrives slips past. Behind a bird that dives it has to pull out earlier.
   const cos=steer(tx/l,ty/l,tz/l,T<commit?0:bend*h.skill+.14*clamp((b.y-45)/30,0,1));
   h.x+=h.vx*dt;h.y+=h.vy*dt;h.z+=h.vz*dt;h.dread=1;h.size=mix(h.size,2.6,ease(3));h.miss=Math.min(h.miss,d);cast=clamp(T/h.time,0,1);
   if(T<.26&&near<5){const k=clamp((.25-T)/.19,0,1);h.strike=Math.max(h.strike,k*k*(3-2*k));} // the wings are flung open and the legs shoot forward
@@ -57,7 +57,7 @@ function updateHawk(dt){
   if(!h.near&&T>0&&T<.27&&near<2&&d<13&&shield<=0){h.near=1;h.s0=b.askTurn||0;h.u0=b.askUp||0;closeIn();}
   if(h.near)lastChance(h,b,dt,T);
   if(d<1.9&&shield<=0){const w=Math.hypot(wx,wy,wz)||1;return strike(h,b,[-wx/w,-wy/w,-wz/w]);}
-  else if((cos<0&&d>3)||h.y<14||h.t<=0||solid(h.x,h.y,h.z)){
+  else if((cos<0&&d>3)||h.y<(b.tuck>.5?17:14)||h.t<=0||solid(h.x,h.y,h.z)){
    if(h.miss<9&&state==='play'){run.dodges++;addPoints(30);feedLine('HÖKEN MISSADE',30);popups.push({x:b.x,y:b.y+1.2,z:b.z,text:'+30',t:elapsed,gold:true});
     if(h.miss<4.2){swish();shake=Math.max(shake,.55);joltCamera([-wx/50,-wy/50,-wz/50],.3);shed(2,0);}else whoosh();} // the wind of its wings
    leave();

@@ -35,14 +35,14 @@ function knockCamera(){
  const r=Math.atan2(j.sr,j.cr)+j.r;camera.x+=j.ax;camera.y+=j.ay;camera.z+=j.az;camera.cr=Math.cos(r);camera.sr=Math.sin(r);
 }
 // While the hawk holds on the camera is pulled in close and swings round to the side where the pigeon can be seen under it; the two
-// stay where the bird was in the picture, or come down towards the middle of it if that was high up.
+// come down to the middle of the picture, clear of the sign that says what has happened.
 function closeUp(j){
  const b=bird,on=state==='play'&&b.grip>0;if(!on&&j.close<.004){j.close=0;return;}
  if(halt<=0)j.close+=(on-j.close)*(1-Math.exp(-Math.min(realStep,.1)*(on?7:4.5)));
  const c=camera,k=j.close,x=c.x-b.x,y=c.y-b.y,z=c.z-b.z,flat=Math.hypot(x,z);if(state!=='play'||flat<.5)return;
  const far=Math.hypot(flat,y)*(1-(calmer.matches?.12:.33)*k),up=Math.atan2(y,flat),down=calmer.matches?0:.24*k*Math.max(0,up),turn=calmer.matches?0:.55*b.rolled*j.free*k,ct=Math.cos(turn),st=Math.sin(turn),r=far*Math.cos(up-down)/flat;
  c.x=b.x+(x*ct+z*st)*r;c.z=b.z+(z*ct-x*st)*r;c.y=b.y+far*Math.sin(up-down);
- const yaw=Math.atan2(c.s,c.c)+turn,tilt=Math.atan2(c.sp??0,c.cp??1),pitch=tilt-down-(calmer.matches?.2:.7)*k*Math.max(0,tilt-up-.1);c.s=Math.sin(yaw);c.c=Math.cos(yaw);c.sp=Math.sin(pitch);c.cp=Math.cos(pitch);
+ const yaw=Math.atan2(c.s,c.c)+turn,tilt=Math.atan2(c.sp??0,c.cp??1),pitch=tilt-down-(calmer.matches?.25:.95)*k*Math.max(0,tilt-up+.05);c.s=Math.sin(yaw);c.c=Math.cos(yaw);c.sp=Math.sin(pitch);c.cp=Math.cos(pitch);
 }
 const joltAxes=[['x','vx'],['y','vy'],['z','vz'],['r','vr']];
 
