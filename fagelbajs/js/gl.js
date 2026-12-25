@@ -25,11 +25,12 @@ function rgb(str){
 // A shader program for one graphics level. The card compiles it on its own time: nothing here waits for it. The first use asks for the result.
 // Level 0 has two builds: in the one for Ultra, tone() lets the light through as it is, and what a solid surface leaves in alpha is `direct` (see the
 // LIGHT block in shaders.js). p and u always belong to the build in use, so whoever makes a program need not know about it.
+const twins=[]; // the second builds, so that post.warm() can have them made ahead of time
 function program(vs,fs,level=gfx){
  const made=[],two=level===0&&(vs+fs).includes('tone(');
  const build=(high=ultra)=>made[+(high&&two)]||(made[+(high&&two)]=compile(vs,high&&two&&fs.includes('float direct')?fs.replace('void main(){','void main1(){')+'\nvoid main(){main1();if(o.a>.999)o.a=direct;}':fs,
   '#define LEVEL '+level+(high&&two?'\n#define ULTRA':'')+(heliEnabled?'\n#define SPOT':'')));
- build();return {build,get p(){return build().p;},get u(){return build().u;}};
+ if(two)twins.push(build);build();return {get p(){return build().p;},get u(){return build().u;}};
 }
 function compile(vs,fs,defines){
  const p=gl.createProgram(),shaders=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([type,src])=>{

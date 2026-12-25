@@ -63,19 +63,23 @@ function newLap(){
 
 // ---- The measuring
 let probe=null,probeResult=null,probeNote='',hush=''; // probe: the run that is on, if any. hush: the key or tap that ended it, which must not do anything else as well
-const levelNames=['Snygg','Snabb','Snabbast'];
+const levelNames=['Snygg','Snabb','Snabbast'],levelName=n=>n<0?'Ultra':levelNames[n];
+function meterRounds(more){ // Ultra comes last of the levels, and only if the device can do it at all
+ const rounds=levelNames.map((name,level)=>({name,level,part:1})),level=levelInUse();if(canUltra())rounds.push({name:'Ultra',level:-1,part:1});
+ if(more){if(!fastest)rounds.push({name:'Utan rörliga skuggor',level,part:1,still:true});rounds.push({name:'75 % skärpa',level,part:.75});}
+ return rounds;
+}
 function startMeter(more){
  if(probe)return;
- const rounds=levelNames.map((name,level)=>({name,level,part:1}));
- if(more){if(!fastest)rounds.push({name:'Utan rörliga skuggor',level:gfx,part:1,still:true});rounds.push({name:'75 % skärpa',level:gfx,part:.75});}
+ const rounds=meterRounds(more);
  const overlayHid=$('overlay').hidden,crashed=document.body.classList.contains('crashed'),banner=$('crash-banner').hidden,note=[$('feedback').className,$('feedback').innerHTML];
- const was={gfx,density,lastTune,quickFor,muted,master,wind,flights},own={frame,keepPace,startCrash,hurt,snare,finish,addPoints,checkFeats,saveStats,eatChili,togglePause,flyBird,drawFrame},put=save.put,random=Math.random;
+ const was={level:levelInUse(),density,lastTune,quickFor,muted,master,wind,flights},own={frame,keepPace,startCrash,hurt,snare,finish,addPoints,checkFeats,saveStats,eatChili,togglePause,flyBird,drawFrame},put=save.put,random=Math.random;
  muted=true;setAudio();master=wind=null; // no sound, not even a silent one: it would all come out at once if the audio is asleep in a pause
  const world=keepWorld();
- probe={rounds,i:-1,t0:0,last:0,gaps:[],js:[],lap:bakeLap(),wide:innerWidth,upright:innerHeight>innerWidth,done:[],frame,wake:null,now:0,level:gfx,
+ probe={rounds,i:-1,t0:0,last:0,gaps:[],js:[],lap:bakeLap(),wide:innerWidth,upright:innerHeight>innerWidth,done:[],frame,wake:null,now:0,level:levelInUse(),
   putBack(){
    ({frame,keepPace,startCrash,hurt,snare,finish,addPoints,checkFeats,saveStats,eatChili,togglePause,flyBird,drawFrame}=own);save.put=put;Math.random=random;delete gl.blitFramebuffer;
-   world();({muted,master,wind,flights}=was);setAudio();setLevel(was.gfx);({density,lastTune,quickFor}=was);fit();shadowDirty=true;cape.pts=null;if(looksLive)updateCape(0); // the cape was left hanging in the air of the route
+   world();({muted,master,wind,flights}=was);setAudio();setLevel(was.level);({density,lastTune,quickFor}=was);fit();shadowDirty=true;cape.pts=null;if(looksLive)updateCape(0); // the cape was left hanging in the air of the route
    $('overlay').hidden=overlayHid;$('crash-banner').hidden=banner;document.body.classList.remove('measuring');document.body.classList.add('menu');document.body.classList.toggle('crashed',crashed);[$('feedback').className,$('feedback').innerHTML]=note;
   }};
  // Nothing may end the flight, pay for it or note it anywhere, and nothing may trade the picture for speed.
@@ -94,7 +98,7 @@ function nextRound(){
  const p=probe,r=p.rounds[++p.i];if(!r){endMeter();return;}
  setLevel(r.level);density=topDensity()*r.part;fit();newLap();blockGeo.clear();shadowDirty=true;p.t0=0;p.gaps=[];p.js=[];
  // Without moving shadows: the stored shadows of the city are copied only when they have been drawn anew, and nothing is added to them.
- if(r.still){let last=null;const copy=WebGL2RenderingContext.prototype.blitFramebuffer,draw=drawFrame;gl.blitFramebuffer=(...a)=>{if(shadowAt!==last){last=shadowAt;copy.apply(gl,a);}};drawFrame=(casters,scene,decals)=>draw([],scene,decals);r.undo=()=>{delete gl.blitFramebuffer;drawFrame=draw;};}
+ if(r.still){let last=null;const copy=WebGL2RenderingContext.prototype.blitFramebuffer,draw=drawFrame;gl.blitFramebuffer=(...a)=>{if(a[8]!==gl.DEPTH_BUFFER_BIT)copy.apply(gl,a);else if(shadowAt!==last){last=shadowAt;copy.apply(gl,a);}};drawFrame=(casters,scene,decals)=>draw([],scene,decals);r.undo=()=>{delete gl.blitFramebuffer;drawFrame=draw;};}
 }
 function meterFrame(now){ // stands in for frame() in main.js while it measures
  const p=probe;if(!p){frame(now);return;}
@@ -145,7 +149,7 @@ function deviceLine(){
  return [system+(browser?' '+browser:''),card,(navigator.hardwareConcurrency||'?')+' kärnor','skärm '+size+', fönster '+innerWidth+'×'+innerHeight+', dpr '+String(Math.round((devicePixelRatio||1)*100)/100).replace('.',',')].join(' · ');
 }
 function resultLine(q){
- return 'Prestanda '+meterVersion+' · '+deviceLine()+' · cirka '+q.hz+' Hz · kantutjämning '+(gl.getContextAttributes().antialias?'på':'av')+' · grafik '+qualityNames[quality]+' ('+levelNames[q.level]+')'+
+ return 'Prestanda '+meterVersion+' · '+deviceLine()+' · cirka '+q.hz+' Hz · kantutjämning '+(gl.getContextAttributes().antialias?'på':'av')+' · grafik '+qualityNames[quality]+' ('+levelName(q.level)+')'+
   ' | ms per bild: median / 95 % / 99 % / längsta | '+q.rounds.map(r=>r.name+' '+komma(r.mp,2)+' MP: '+[r.median,r.p95,r.p99,r.max].map(v=>komma(v)).join(' / ')+', JS '+komma(r.js)+', över 20 ms '+komma(r.slow)+' %').join(' | ');
 }
 function resultTable(q){
@@ -156,9 +160,9 @@ function resultTable(q){
 const minutes=n=>{const s=Math.ceil((1+n*(lap.to-lap.from))/5)*5;return Math.floor(s/60)+' min '+(s%60?s%60+' s':'');};
 views.meter=()=>['Prestanda',(probeNote?'<p class="meternote">'+esc(probeNote)+'</p>':'')+
  (probeResult?resultTable(probeResult)+'<p class="cause">Skärmen visar cirka '+probeResult.hz+' bilder i sekunden. Kopiera raden och skicka den:</p><code id="meterline">'+esc(probeResult.line)+'</code><button class="back" data-measure="copy">Kopiera</button>':
-  '<p class="cause">Duvan flyger samma runda på Snygg, Snabb och Snabbast medan spelet tar tid på varje bild. Rör ingenting så länge. Inget sparas och inget skickas.</p>')+
- '<button class="back" data-measure="three">'+(probeResult?'Mät igen':'Mät')+' · '+minutes(3)+'</button><button class="back" data-measure="more">Mät mer · '+minutes(gfx<2?5:4)+'</button>'+
- '<p class="cause">Mät mer provar också '+(gfx<2?'utan rörliga skuggor och ':'')+'med lägre upplösning, på '+levelNames[gfx]+'.</p>'];
+  '<p class="cause">Duvan flyger samma runda på '+(canUltra()?'Snygg, Snabb, Snabbast och Ultra':'Snygg, Snabb och Snabbast')+' medan spelet tar tid på varje bild. Rör ingenting så länge. Inget sparas och inget skickas.</p>')+
+ '<button class="back" data-measure="three">'+(probeResult?'Mät igen':'Mät')+' · '+minutes(meterRounds().length)+'</button><button class="back" data-measure="more">Mät mer · '+minutes(meterRounds(true).length)+'</button>'+
+ '<p class="cause">Mät mer provar också '+(gfx<2?'utan rörliga skuggor och ':'')+'med lägre upplösning, på '+levelName(levelInUse())+'.</p>'];
 const meterVersion=((document.currentScript&&document.currentScript.src||'').split('v=')[1]||'utan nummer');
 {const s=document.createElement('style');s.textContent=`#metersign{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:7px 16px;border-radius:12px;background:var(--glass);font-size:12.5px;text-align:center;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 body.measuring .tools{visibility:hidden}

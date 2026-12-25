@@ -171,9 +171,10 @@ vec3 printed(vec3 c){
  const LAST=LAY+PRINT+`void main(){float z;o=vec4(printed(laid(z)),1.);}`;
  const SHOW=HEAD+LIGHT+LOOSEN+PRINT+`uniform sampler2D uPic,uSoft;
 void main(){vec4 c=texelFetch(uPic,ivec2(gl_FragCoord.xy),0),s=texture(uSoft,uv);o=vec4(printed(mix(loosen(c.rgb),s.rgb,max(smoothstep(.25,1.,abs(c.a)),s.a))),1.);}`;
- let P=null,T=null,flip=0,last=0,fresh=true;
+ let P=null,T=null,flip=0,last=0,fresh=true,warmed=0;
  const make=(fs,defines='',vs=QUAD)=>compile(vs,fs,'#define LEVEL 0'+defines);
  function warm(){ // the programs, compiled ahead of the time they are needed
+  for(;warmed<twins.length;warmed++)twins[warmed](true);
   return P||(P={air:make(AIR,'\n#define SLICES 2\n#define STEPS 4\n#define TOUCH 8\n#define BEAM 16'),smooth:make(SMOOTH),halve:make(HALVE),widen:make(WIDEN),meter:make(METER),last:make(LAST,'',LAST_VS),whole:make(WHOLE),blur:make(BLUR),show:make(SHOW,'',LAST_VS)});
  }
  function sheet(w,h,format=gl.RGBA16F,filter=gl.LINEAR){ // a picture to draw into and read from
