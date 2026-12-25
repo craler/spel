@@ -42,15 +42,15 @@ function updateHawk(dt){
    const side=Math.random()<.5?-.22:.22,qx=-.79*s+side*c,qy=.57,qz=-.79*c-side*s,Vx=s*v,Vy=b.vy*.5,Vz=c*v,along=qx*Vx+qy*Vy+qz*Vz;
    const W=Math.max(16,along+Math.sqrt(Math.max(0,along*along+speed*speed-Vx*Vx-Vy*Vy-Vz*Vz))); // how fast it closes in
    h.ox=h.x-b.x-qx*W*T;h.oy=h.y-b.y-qy*W*T;h.oz=h.z-b.z-qz*W*T;h.x-=h.ox;h.y-=h.oy;h.z-=h.oz;h.time=T;cast=1;
-   h.vx=Vx-qx*W;h.vy=Vy-qy*W;h.vz=Vz-qz*W;h.mode='stoop';h.t=4.5;h.skill=1+hawkSkill[3]*(2*Math.random()-1);h.miss=99;h.near=h.jx=h.jy=0;whoosh();
+   h.vx=Vx-qx*W;h.vy=Vy-qy*W;h.vz=Vz-qz*W;h.mode='stoop';h.t=4.5;h.skill=1+.08*(2*Math.random()-1);h.miss=99;h.near=h.jx=h.jy=0;whoosh();
   }
  }else if(h.mode==='stoop'){
-  const v=forwardSpeed(),Vx=Math.sin(b.angle)*v,Vy=b.vy*(b.vy>0?hawkSkill[2]:.5),Vz=Math.cos(b.angle)*v,rx=b.x-h.x,ry=b.y-h.y,rz=b.z-h.z,d=Math.hypot(rx,ry,rz);
+  const v=forwardSpeed(),Vx=Math.sin(b.angle)*v,[commit,bend,lead]=hawkAim[+fierce],Vy=b.vy*(b.vy>0?lead*h.skill:.5),Vz=Math.cos(b.angle)*v,rx=b.x-h.x,ry=b.y-h.y,rz=b.z-h.z,d=Math.hypot(rx,ry,rz);
   // T: how long until it is closest, near: how close that will be if nothing changes.
   const wx=Vx-h.vx,wy=Vy-h.vy,wz=Vz-h.vz,T=Math.max(0,-(rx*wx+ry*wy+rz*wz)/(wx*wx+wy*wy+wz*wz)),near=Math.hypot(rx+wx*T,ry+wy*T,rz+wz*T);
   const tx=rx+Vx*T,ty=ry+Vy*T,tz=rz+Vz*T,l=Math.hypot(tx,ty,tz)||1;
   // In the last half second it is committed: a bird that is turning hard when it arrives slips past.
-  const cos=steer(tx/l,ty/l,tz/l,T<(fierce?hawkCommit[1]:hawkCommit[0])?0:(fierce?hawkSkill[1]:hawkSkill[0])*h.skill+.14*clamp((b.y-45)/30,0,1));
+  const cos=steer(tx/l,ty/l,tz/l,T<commit?0:bend*h.skill+.14*clamp((b.y-45)/30,0,1));
   h.x+=h.vx*dt;h.y+=h.vy*dt;h.z+=h.vz*dt;h.dread=1;h.size=mix(h.size,2.6,ease(3));h.miss=Math.min(h.miss,d);cast=clamp(T/h.time,0,1);
   if(T<.26&&near<5){const k=clamp((.25-T)/.19,0,1);h.strike=Math.max(h.strike,k*k*(3-2*k));} // the wings are flung open and the legs shoot forward
   h.tuck=mix(h.tuck,h.strike>0?0:1,ease(h.strike>0?16:6));
@@ -65,8 +65,8 @@ function updateHawk(dt){
  }else if(h.mode==='grip'){
   b.grip=Math.max(0,h.t);h.strike=1;h.grab=1;h.tuck=0;h.dread=1;h.lean+=(b.rolled*.95-h.lean)*ease(9);clutch(h,b);
   if(h.t<=0||b.daze<=0)tearLoose(h,b);
- }else{ // away, low and heavy at first if it has something in its claws, so that it is seen, and then up to start circling again
-  h.out+=dt;const flat=Math.hypot(h.vx,h.vz)||1,up=h.grab>.5?mix(.1,.69,ramp(h.out,.45,1.5)):.69,on=Math.sqrt(1-up*up);steer(h.vx/flat*on,up,h.vz/flat*on,2.6);
+ }else{ // away: with something in its claws first forwards and down through the picture, so that it is seen, and then up to start circling again
+  h.out+=dt;const flat=Math.hypot(h.vx,h.vz)||1,up=h.grab>.5?mix(-.42*clamp((h.y-7)/7,0,1),.69,ramp(h.out,.55,1.5)):.69,on=Math.sqrt(1-up*up);steer(h.vx/flat*on,up,h.vz/flat*on,2.6);
   const speed=Math.hypot(h.vx,h.vy,h.vz),slow=Math.max(24,speed*Math.exp(-dt*1.3))/speed;
   h.vx*=slow;h.vy*=slow;h.vz*=slow;h.x+=h.vx*dt;h.y+=h.vy*dt;h.z+=h.vz*dt;
   h.tuck=mix(h.tuck,0,ease(3));h.strike=mix(h.strike,0,ease(h.grab>.5?2.4:7));h.dread=mix(h.dread,0,ease(2));h.size=mix(h.size,2.3,ease(2));
@@ -79,9 +79,9 @@ function updateHawk(dt){
  moveHawk(h,dt);wingSound(h);
  h.beat-=dt;if(h.dread>.3&&h.beat<=0){heartbeat(h.dread);h.beat=mix(1,.36,h.dread);}
 }
-// It can not bend its way any more in the last so many seconds: at three stars, and from four. And how hard it turns before that, at three and at four; how much
-// of a climb it sees coming; and how much better or worse one attack is than another. Measured so that it hits as often as before it came from behind.
-const hawkCommit=[.5,.45],hawkSkill=[.24,.275,.22,.15];
+// How good it is, at three stars and from four: it can not bend its way any more in the last so many seconds, it turns so hard before that (radians a second), and
+// it sees so much of a climb coming. One attack is up to a twelfth better or worse than another. Measured so that it hits as often as before it came from behind.
+const hawkAim=[[.42,.31,.27],[.42,.303,.31]];
 // The last moment, in slow motion. A key or a thumb that goes another way than before throws the bird aside (or down, or up): begun early enough it is away.
 function lastChance(h,b,dt,T){
  if(T>.04)slowDown(calmer.matches?.5:.27,.33);else{slowmo=Math.min(slowmo,.03);if(T<=0)h.near=0;} // (it lets go just before the blow, which lands at full speed)
@@ -93,7 +93,10 @@ function lastChance(h,b,dt,T){
 }
 // It hits. n: which way it was going, seen from the bird.
 function strike(h,b,n){
- h.mode='grip';h.t=b.grip=gripTime;h.near=h.jx=h.jy=0;h.strike=h.grab=h.fling=h.clutch=1;h.tuck=0;b.daze=gripTime+dazeTime;b.rolled=n[0]*Math.cos(b.angle)-n[2]*Math.sin(b.angle)<0?-1:1;h.lean=b.rolled*.3;
+ h.mode='grip';h.t=b.grip=gripTime;h.near=h.jx=h.jy=0;h.strike=h.grab=h.fling=h.clutch=1;h.tuck=0;b.daze=gripTime+dazeTime;b.rolled=n[0]*Math.cos(b.angle)-n[2]*Math.sin(b.angle)<0?-1:1;
+ // The camera is to swing round to the side the pigeon hangs on (closeUp in blow.js): so it is rolled that way where there is no house for the camera to end up in.
+ const free=q=>{const s=Math.sin(b.angle),c=Math.cos(b.angle);return !solid(b.x-c*q*3.4-s*5,b.y+2,b.z+s*q*3.4-c*5,.8);};
+ if(!free(b.rolled)&&free(-b.rolled))b.rolled*=-1;jolt.free=+free(b.rolled);h.lean=b.rolled*.3;
  hawkStrike();clutch(h,b);h.sx=h.x;h.sy=h.y;h.sz=h.z;
  hurt('HÖKEN SLOG TILL',{n,depth:0,hawk:true,cause:'Höken tog dig.'});
 }
@@ -112,14 +115,14 @@ function wingSound(h){
 }
 // The bird tears itself loose: feathers are left behind, and the hawk leaves ahead of the camera, with one of them in its claws.
 function tearLoose(h,b){
- const a=b.angle-b.rolled*.16,v=Math.max(22,forwardSpeed()+9);b.grip=0;b.moult=3.6;b.nextDown=0;
- h.mode='climb';h.t=2.8;h.out=0;h.vx=Math.sin(a)*v;h.vy=2.2;h.vz=Math.cos(a)*v;
+ const a=b.angle+b.rolled*.2,v=Math.max(21,forwardSpeed()+6);b.grip=0;b.moult=3.6;b.nextDown=0;
+ h.mode='climb';h.t=2.8;h.out=0;h.vx=Math.sin(a)*v;h.vy=-9*clamp((b.y-7)/7,0,1);h.vz=Math.cos(a)*v;
  for(let k=0;k<13;k++)fling(k%4===3?1:k===5?2:0,6,[0,.4,0],1,.7);
  loose(2,h.x,h.y,h.z,0,0,0).held=h;ripLoose();joltCamera([-b.rolled*.5,.7,0],.32);
 }
 function carryFeather(h){
  const f=plume.find(f=>f.held);if(!f)return;
- const s=Math.sin(h.yaw),c=Math.cos(h.yaw),k=1-.75*(1-h.strike),z=hawkFeet[2]*k-.1;f.x=h.x+s*z;f.y=h.y+hawkFeet[1]*mix(.7,1,h.strike)-.05;f.z=h.z+c*z;f.heading=h.yaw+1.2;f.tumble[0]=.5+.4*Math.sin(h.flap);f.tumble[1]=.6;f.len=.55;f.age=Math.min(f.age,1);
+ hawkClaw(h,f);f.heading=h.yaw+1.2;f.tumble[0]=.5+.4*Math.sin(h.flap);f.tumble[1]=.6;f.len=.6;f.age=Math.min(f.age,1);
  if(h.mode==='circle')f.held=null;
 }
 // ---- What it is like in its claws, and just after. Pressed down and rolled, but never into anything: less and less the closer the ground or a roof is.
@@ -205,7 +208,13 @@ function hawkLeg(P,o,h,F,side,along){
  dx/=d;dy/=d;dz/=d;const a=(d*d+L1*L1-L2*L2)/(2*d),high=Math.sqrt(Math.max(0,L1*L1-a*a));let vy=mix(1,-.2,out),vz=mix(0,-1,out),q=vy*dy+vz*dz;let ux=-q*dx,uy=vy-q*dy,uz=vz-q*dz;q=high/(Math.hypot(ux,uy,uz)||1);
  let i=o*4;P[i++]=kx;P[i++]=ky;P[i++]=kz;P[i++]=mix(.75,1,out);P[i++]=kx+dx*a+ux*q;P[i++]=ky+dy*a+uy*q;P[i++]=kz+dz*a+uz*q;P[i++]=mix(mix(.5,-.22,out),1.45,c);P[i++]=kx+dx*d;P[i++]=ky+dy*d;P[i++]=kz+dz*d;P[i++]=mix(.3,1,out);
 }
-const hawkWay=[0,0,0];
+const hawkWay=[0,0,0],hawkHold=new Float32Array(24);
+// The place inside its right claw, in the world: for a feather that it takes with it.
+function hawkClaw(h,out){
+ const F=hawkFrame(h),P=hawkHold,v=Math.hypot(h.vx,h.vy,h.vz)||1;for(let r=0;r<3;r++)hawkWay[r]=(h.vx*F[r*3]+h.vy*F[r*3+1]+h.vz*F[r*3+2])/v;
+ hawkLeg(P,0,h,F,1,hawkWay);const x=P[8]*1.12-P[4]*.12,y=P[9]*1.12-P[5]*.12,z=P[10]*1.12-P[6]*.12;
+ out.x=h.x+x*F[0]+y*F[3]+z*F[6];out.y=h.y+x*F[1]+y*F[4]+z*F[7];out.z=h.z+x*F[2]+y*F[5]+z*F[8];return out;
+}
 // The rows for the card, worked out anew for every picture (see HAWK_VS).
 function drawHawk(){
  const h=hawk,P=hawkBird.rows,F=hawkFrame(h),t=h.tuck||0,fl=h.fling||0,c=h.clutch||0,power=h.power||0,v=Math.hypot(h.vx,h.vy,h.vz)||1,beat=h.flap/tau-Math.floor(h.flap/tau),size=1;
@@ -217,25 +226,25 @@ function drawHawk(){
  const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;},still=h.mode==='circle'||h.mode==='lock';
  row(3,h.hy||0,h.hp||0,clamp(h.bank*(still?1.1:.75),-.7,.7),Math.max(fl*(1-.4*c),h.mode==='lock'?clamp(h.t*1.5-1.2,0,1):0));
  row(4,Math.max(mix(.2+.2*Math.abs(h.bank)+.05*lift*power,.05,t*(1-fl)),mix(.74,.5,c)*fl),.05+.55*fl*(1-.5*c)-.08*deep*wave(beat-.2),.45*h.bank,hawkEase(t*1.2-.2)*(1-fl)*.55);
- row(5,elapsed%600,clamp(v/22,.4,2.2)*(1+fl),h.y+.35,size);
+ row(5,elapsed%600,clamp(v/22,.4,2.2)*(1+fl),Math.max(h.y,h.sy??h.y)+.35,size);
  for(let r=0;r<3;r++)hawkWay[r]=(h.vx*F[r*3]+h.vy*F[r*3+1]+h.vz*F[r*3+2])/v;
  hawkLeg(P,6,h,F,-1,hawkWay);hawkLeg(P,9,h,F,1,hawkWay);
  const w0=wave(beat),w1=wave(beat-.075),w2=wave(beat-.15),tuck=t*(1-fl),up=.4*fl*(1-.4*c);
  for(let k=0;k<2;k++){const side=k?1:-1,turn=Math.max(0,h.bank*side);
   bendWing(P,12+k*13,1-(1-.62*tuck)*(1-(.34*deep+.1*fl)*lift)*(1-.05-.12*turn),hawkEase(tuck*1.3-.3)*.1,
-   .1*open+up+(.82*deep)*w0,.05*open+up*.8+(.9*deep)*w1,.13*open+up*.75+(.98*deep)*w2,.3*fl*(1-.7*c)-.16*deep*w0+.05*tuck,.3*fl+.06*power,
+   .1*open+up*1.55+(.82*deep)*w0,.05*open+up*.8+(.9*deep)*w1,.13*open+up*.3+(.98*deep)*w2,.3*fl*(1-.7*c)-.16*deep*w0+.05*tuck,.3*fl+.06*power,
    (.10*press-.1*lift)*deep-.12*fl,(.42*press-.5*lift)*deep-.2*fl,.13+.06*fl+(.2*press-.16*lift)*deep-.1*tuck);}
  hawkBird.on=true;
 }
 
 // ---- 3. How it is drawn. A mesh that lies ready on the card in the hawk's own metres (x right, y up, z forwards, the origin in its chest), bent there by HAWK_VS.
 // Its own program and mesh are made in the menu, one step a picture, and shown once in no size at all: so nothing has to be waited for when it comes.
-const hawkBird={on:false,rows:new Float32Array(38*4),level:-1,steps:0,prog:[],mesh:[],
+const hawkBird={on:false,rows:new Float32Array(38*4),level:-1,steps:0,prog:[],mesh:[],work:[],
  warm(){
   if(this.level!==gfx){this.level=gfx;this.steps=0;}
   if(this.steps>40||++this.steps<10)return;
   if(this.steps===10)this.prog[gfx]||=program(HAWK_VS,hawkPlumage(),gfx);
-  if(this.steps===20)this.mesh[gfx?1:0]||=hawkMesh(gfx?1:0);
+  if(this.steps>=20&&!this.mesh[gfx?1:0]){const n=gfx?1:0,work=this.work[n]||=hawkParts(n),part=work.next();if(part.done)this.mesh[n]=part.value;else this.steps=20;}
  },
  draw(){
   const wake=this.steps===40&&!this.on;if(!this.on&&!wake)return;
@@ -254,38 +263,41 @@ function hawkSkin(R,s,c){
  const [z,y,w,h]=R,head=hawkEase((z-.5)/.12)*(1-hawkEase((z-.8)/.06)),bump=(at,wide)=>Math.exp(-(((s-at)/wide)**2));
  return [w*c*(1+head*(.11*bump(.42,.2)-.09*bump(.08,.2))),y+h*s*(1-.17*head*Math.max(0,s)**3),z];
 }
-function hawkMesh(n){
+function hawkMesh(n){const work=hawkParts(n);for(;;){const part=work.next();if(part.done)return part.value;}}
+function* hawkParts(n){ // it stops for breath after each part, so that it can be made over several pictures
  const V=[],I=[],of=(a,b)=>n?b:a;let count=0;
- const put=(at,nor,tag,look)=>{const l=Math.hypot(...nor)||1;V.push(at[0],at[1],at[2],at[3]||0,nor[0]/l,nor[1]/l,nor[2]/l,tag[0],tag[1],tag[2]||0,tag[3]||0,look[0]||0,look[1]||0,look[2]||0,look[3]||0);return count++;};
+ const put=(at,nor,tag,look)=>{const l=Math.sqrt(nor[0]*nor[0]+nor[1]*nor[1]+nor[2]*nor[2])||1;V.push(at[0],at[1],at[2],at[3]||0,nor[0]/l,nor[1]/l,nor[2]/l,tag[0],tag[1],tag[2]||0,tag[3]||0,look[0]||0,look[1]||0,look[2]||0,look[3]||0);return count++;};
  const sheet=(rows,cols,at,round)=>{const o=count;for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)put(...at(j,i));
   for(let j=1;j<rows;j++)for(let i=round?0:1;i<cols;i++){const k=round?(i+1)%cols:i-1,a=o+(j-1)*cols,b=o+j*cols;I.push(a+i,a+k,b+k,a+i,b+k,b+i);}return o;};
  const close=(row,cols,at,round)=>{const p=put(...at);for(let i=round?0:1;i<cols;i++)I.push(row+i,row+(round?(i+1)%cols:i-1),p);};
- const R=n?hawkRings.filter((_,k)=>k%2===0||k===hawkRings.length-1):hawkRings,N=of(26,14);
+ const R=n?hawkRings.filter((_,k)=>k%2===0||k===hawkRings.length-1):hawkRings,N=of(26,18);
  { // body and head
-  const at=(j,i)=>{const a=i*tau/N+Math.PI/2;return [...hawkSkin(R[clamp(j,0,R.length-1)],Math.sin(a),Math.cos(a)),a];};
-  const o=sheet(R.length,N,(j,i)=>{const p=at(j,i),a=at(j,i+1),b=at(j,i-1),c=at(j+1,i),d=at(j-1,i),u=[0,1,2].map(k=>a[k]-b[k]),v=[0,1,2].map(k=>c[k]-d[k]);
-   return [p.slice(0,3),[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],[0,0],[Math.sin(p[3]),Math.cos(p[3])]];},true);
+  const G=R.map(q=>Array.from({length:N},(_,i)=>{const a=i*tau/N+Math.PI/2,g=hawkSkin(q,Math.sin(a),Math.cos(a));g.push(a);return g;})),at=(j,i)=>G[clamp(j,0,R.length-1)][(i+N)%N];
+  const o=sheet(R.length,N,(j,i)=>{const p=at(j,i),a=at(j,i+1),b=at(j,i-1),c=at(j+1,i),d=at(j-1,i),u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v=[c[0]-d[0],c[1]-d[1],c[2]-d[2]];
+   return [[p[0],p[1],p[2]],[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],[0,0],[Math.sin(p[3]),Math.cos(p[3])]];},true);
   close(o,N,[[0,R[0][1],R[0][0]-.02],[0,0,-1],[0,0],[.3,0]],true);close(o+(R.length-1)*N,N,[[0,R.at(-1)[1],R.at(-1)[0]+.012],[0,0,1],[0,0],[.3,0]],true);
   // The white fluff under the root of the tail.
-  const M=of(9,6),K=of(6,4),fluff=(j,i)=>{const b=(j+.6)/(K+.2)*Math.PI,a=i/M*tau,r=1+.1*Math.sin(a*3+j*2);return [.125*Math.sin(b)*Math.cos(a)*r,-.045+.085*Math.sin(b)*Math.sin(a)*r,-.69-.27*Math.cos(b)];};
-  const f=sheet(K,M,(j,i)=>{const p=fluff(j,i);return [p,[p[0]/.0156,(p[1]+.045)/.0072,(p[2]+.69)/.073],[0,0],[-1,0,2]];},true);for(const [r,z] of [[f,-.96],[f+(K-1)*M,-.42]])close(r,M,[[0,-.045,z],[0,0,z<-.7?-1:1],[0,0],[-1,0,2]],true);
+  const M=of(9,6),K=of(6,4),fluff=(j,i)=>{const b=(j+.6)/(K+.2)*Math.PI,a=i/M*tau,r=1+.13*Math.sin(a*4+j*2.2),up=Math.sin(a);return [.118*Math.sin(b)*Math.cos(a)*r,-.055+(up>0?.035:.1)*Math.sin(b)*up*r,-.71-.3*Math.cos(b)*(1+.06*Math.sin(a*5))];};
+  const f=sheet(K,M,(j,i)=>{const p=fluff(j,i);return [p,[p[0]/.0139,(p[1]+.055)/.006,(p[2]+.71)/.09],[0,0],[-1,i/M*tau,2]];},true);for(const [r,z] of [[f,-1.03],[f+(K-1)*M,-.42]])close(r,M,[[0,-.06,z],[0,0,z<-.7?-1:1],[0,0],[-1,2,2]],true);
  }
+ yield;
  const ring=z=>{let k=1;while(k<hawkRings.length-1&&hawkRings[k][0]<z)k++;const a=hawkRings[k-1],b=hawkRings[k],t=(z-a[0])/(b[0]-a[0]);return [0,1,2,3].map(c=>mix(a[c],b[c],t));};
  for(const s of [-1,1]){
   // An eye: big, in the curve of the head. What it looks like is worked out pixel by pixel.
-  const M=of(16,9),r=.032,on=(a,b,out)=>{const g=ring(.738+a),q=(.133+b-g[1])/g[3];return [s*(hawkSkin(g,q,Math.sqrt(1-q*q))[0]+out),.133+b,.738+a];};
+  const M=of(16,12),r=.032,on=(a,b,out)=>{const g=ring(.738+a),q=(.133+b-g[1])/g[3];return [s*(hawkSkin(g,q,Math.sqrt(1-q*q))[0]+out),.133+b,.738+a];};
   let o=sheet(1,M,(_,i)=>{const a=i/M*tau,x=Math.cos(a),y=Math.sin(a);return [on(r*x,r*y,.003),[s,.6*y,.45+.6*x],[1,s],[x,y]];},true);close(o,M,[on(0,0,.012),[s,0,.45],[1,s],[0,0]],true);
   // The brow over it: a ledge that slopes down towards the beak. That is what makes a hawk look angry.
   const B=of(7,5),brow=(j,i)=>{const t=i/(B-1),z=mix(.845,.59,t),q=mix(.07,.5,t**1.1)+[.2,.02,-.09][j],g=ring(z),p=hawkSkin(g,q,Math.sqrt(1-q*q));return [s*(p[0]+[.001,.034*Math.sin(Math.PI*Math.min(1,t**.8+.01))**.8+.002,.0][j]),p[1]+[0,.004,0][j],z];};
   o=sheet(3,B,(j,i)=>[brow(j,i),[s*[.6,1,.5][j],[.9,.25,-.9][j],.1],[0,s],[.5,.8,1,j]]);
   // Beak: tag 2, the lower half also 1 in the last place, so that it can open.
   // Legs: along the bone from the knee to the ankle (0), from there to the foot (1), and the toes (2).
-  const T=of(9,6),K=of(6,4);o=sheet(K,T,(j,i)=>{const a=i/T*tau,t=j/(K-1),r=(.05+.1*(1-t)**.8*(1-.35*t))*(1+.07*Math.sin(a*3+j*2.4));return [[Math.cos(a),Math.sin(a),t*1.04-.02,r],[Math.cos(a),Math.sin(a),-.35],[3,s,0],[t,a/tau]];},true);
+  const T=of(9,7),K=of(6,5);o=sheet(K,T,(j,i)=>{const a=i/T*tau,t=j/(K-1),r=(.05+.1*(1-t)**.8*(1-.35*t))*(1+.07*Math.sin(a*3+j*2.4));return [[Math.cos(a),Math.sin(a),t*1.04-.02,r],[Math.cos(a),Math.sin(a),-.35],[3,s,0],[t,a/tau]];},true);
   sheet(of(4,3),of(7,5),(j,i)=>{const M=of(7,5),a=i/M*tau,t=j/of(3,2);return [[Math.cos(a),Math.sin(a),t,[.038,.031,.031,.04][of(j,j?j+1:0)]],[Math.cos(a),Math.sin(a),0],[3,s,1],[t,a/tau]];},true);
   for(const [turn,long,claw] of [[-.62,.2,.13],[.02,.275,.13],[.62,.2,.14],[Math.PI,.17,.17]]){ // three toes ahead and one behind, each with its claw (s from 1 to 2)
-   const M=of(6,4),S=of([0,.35,.7,1,1.001,1.3,1.65,2],[0,.55,1,1.001,1.5,2]),thick=q=>q<=1?.031-.008*q+.004*Math.cos(q*15):.0215*(2-q)**.75+.0012;
+   const M=of(6,4),S=of([0,.35,.7,1,1.001,1.3,1.65,2],[0,.5,1,1.001,1.35,1.7,2]),thick=q=>q<=1?.031-.008*q+.004*Math.cos(q*15):.0215*(2-q)**.75+.0012;
    sheet(S.length,M,(j,i)=>{const a=i/M*tau,q=S[j];return [[turn*(.75+.25)*1,q,Math.cos(a)*thick(q),Math.sin(a)*thick(q)],[Math.cos(a),Math.sin(a),0],[3,s,2,long],[q,a/tau,claw]];},true);
   }
+  yield;
  }
  { // the beak: the yellow cere, the hook, and the lower half that opens
   const M=of(9,6),half=(P,low)=>{const o=sheet(P.length-1,M,(j,i)=>{const [z,y,w,h,lean]=P[j],a=i/M*tau+Math.PI/2,s=Math.sin(a),c=Math.cos(a);return [[w*c,y+h*s*Math.cos(lean),z+h*s*Math.sin(lean)],[c/w,s/h*Math.cos(lean),s/h*Math.sin(lean)+8],[2,0,0,low],[j/(P.length-1),s,low?1:z<.9?0:1]];},true),e=P.at(-1);close(o+(P.length-2)*M,M,[[0,e[1],e[0]],[0,-.8,.6],[2,0,0,low],[1,0,1]],true);};
@@ -297,15 +309,16 @@ function hawkMesh(n){
  const feather=(place,L,v0,W,tag,look,back=0,notch=0)=>{const along=of(notch?[0,.25,.42,.52,.62,.78,.9,.965,1]:[0,.3,.6,.8,.9,.965,1],notch?[0,.4,.6,.88,1]:[0,.55,.9,1]),m=along.length,c=across.length;
   const o=sheet(m-1,c,(j,i)=>{const t=along[j],x=across[i],v=mix(v0,L,t);return [place(v,x*W*shape(t,notch)-back*t*t,.006*(1-x*x)*2+.01*x),[-.45*x,1,.08],tag,[v/L,x,v,look||0]];});
   close(o+(m-2)*c,c,[place(L,-back,.004),[0,1,.1],tag,[1,0,L,look||0]]);};
- {const K=of(12,8);for(let k=0;k<K;k++){const t=k/(K-1)*2-1;feather((v,w,h)=>[v,w,h+.006*(1-Math.abs(t))],.98-.07*t*t,0,of(.072,.095),[4,t],hash(k,5,31));}}
+ {const K=of(12,10);for(let k=0;k<K;k++){const t=k/(K-1)*2-1;feather((v,w,h)=>[v,w,h+.006*(1-Math.abs(t))],.98-.07*t*t,0,of(.072,.08),[4,t],hash(k,5,31));}}
  for(const s of [-1,1]){
+  yield;
   // The smooth part of a wing: over the bones from the front edge and back over the roots of the flight feathers, a skin above and one below.
-  const cols=of(16,8),reach=q=>q<1?.31-.02*q:mix(.29,.25,q-1),thick=q=>q<1?mix(.09,.05,q):mix(.05,.014,q-1),S=Array.from({length:cols+1},(_,i)=>i/cols*2),rows=[of([0,.03,.1,.22,.42,.7,1],[0,.12,.45,1]),of([0,.08,.4,1],[0,.35,1])],front=.27; // front: this share of the chord lies ahead of the bones
+  const cols=of(16,10),reach=q=>q<1?.31-.02*q:mix(.29,.25,q-1),thick=q=>q<1?mix(.12,.052,q**.7):mix(.052,.014,q-1),S=Array.from({length:cols+1},(_,i)=>i/cols*2),rows=[of([0,.03,.1,.22,.42,.7,1],[0,.12,.45,1]),of([0,.08,.4,1],[0,.35,1])],front=.27; // front: this share of the chord lies ahead of the bones
   const prof=(q,f,k)=>thick(q)*(k?-.26:1)*Math.sin(Math.PI*Math.min(1,(f*.985)**.62))**.8+(k?-.006:.006)*Math.min(1,f*9);
   for(const k of [0,1])sheet(S.length,rows[k].length,(j,i)=>{const q=S[j],f=rows[k][i],v=f<front?f/front-1:(f-front)/(1-front)*reach(q),e=.02,sl=(prof(q,Math.min(1,f+e),k)-prof(q,Math.max(0,f-e),k))/(2*e*.62);
    return [[q,v,0,prof(q,f,k)],k?[0,-1,-sl]:[0,1,sl].map((v,x)=>x===2&&f<.05?v+2.5:v),[5+k,s],[f,0,f*.42,0]];});
   // Secondaries: they make the broad, bulging rear edge. Primaries: ten, and the outer six stand apart like fingers.
-  const M=of(13,8);for(let i=0;i<M;i++){const q=(i+.4)/M;feather((v,w,h)=>[q,v,w,h-.006],.53+.075*Math.sin(Math.PI*Math.min(1,q*1.05)),.08,of(.06,.082),[7,s,0,i],hash(i,s+2,31));}
+  const M=of(13,10);for(let i=0;i<M;i++){const q=(i+.4)/M;feather((v,w,h)=>[q,v,w,h-.006],.53+.075*Math.sin(Math.PI*Math.min(1,q*1.05)),.08,of(.06,.07),[7,s,0,i],hash(i,s+2,31));}
   const long=[.62,.67,.74,.82,.89,.94,.965,.94,.85,.69];
   for(let i=0;i<10;i++){const q=i/9,f=clamp((i-3)/6,0,1);feather((v,w,h)=>[1+q,v,w,h-.004],long[i],.08,of(i<4?.066:.071,i<4?.075:.074),[8,s,f,12+i],hash(i,s+5,37),.05*q,i<4?0:mix(.6,.44,f));}
  }
@@ -323,6 +336,7 @@ vec2 turn(vec2 p,float a){float s=sin(a),c=cos(a);return vec2(p.x*c+p.y*s,p.y*c-
 void main(){
  vec3 p=aAt.xyz,n=aNor;float part=aTag.x,side=aTag.y;
  if(part<2.5){ // body, eyes and beak
+  float back=smoothstep(-.4,-.66,p.z);if(back>0.){vec2 a=uB[4].yz*back;p-=vec3(0.,.0,-.46);p.yz=turn(p.yz,a.x);n.yz=turn(n.yz,a.x);p.xy=turn(p.xy,-a.y);n.xy=turn(n.xy,-a.y);p+=vec3(0.,.0,-.46);} // the rump goes with the tail
   if(aTag.w>.5){float a=-.55*uB[3].w;p.yz=turn(p.yz-vec2(.085,.8),a)+vec2(.085,.8);n.yz=turn(n.yz,a);}
   float w=smoothstep(.36,.56,p.z);
   if(w>0.){vec3 a=uB[3].xyz*w,o=vec3(0.,.1,.44);p-=o;p.xy=turn(p.xy,-a.z);n.xy=turn(n.xy,-a.z);p.xz=turn(p.xz,a.x);n.xz=turn(n.xz,a.x);p.yz=turn(p.yz,a.y);n.yz=turn(n.yz,a.y);p+=o;}
@@ -343,7 +357,7 @@ void main(){
   p.yz=turn(p.yz,uB[4].y);n.yz=turn(n.yz,uB[4].y);p.xy=turn(p.xy,-uB[4].z);n.xy=turn(n.xy,-uB[4].z);p+=vec3(0.,.02,-.5);
  }else{ // a wing: how far out along the bones (0 the shoulder, 1 the wrist, 2 the knuckle), how far back along the feathers, out across them, and up
   int o=side<0.?12:25;vec4 J=uB[o],K=uB[o+1],A=uB[o+2];vec2 b,l;float s=aAt.x,v=aAt.y,up=aAt.w,a;
-  if(s<1.){float q=1.-s;b=2.*q*s*J.xy+s*s*J.zw;a=mix(A.x,A.y,s);l=s*J.zw+vec2(.02*s,.1+.12*s*q);}
+  if(s<1.){float q=1.-s;b=2.*q*s*J.xy+s*s*J.zw;a=mix(A.x,A.y,s);l=s*J.zw+vec2(.02*s,.1+.05*s*q);}
   else{float q=s-1.;b=mix(J.zw,K.xy,q);a=mix(A.y,A.z,q*(.72+.28*q));l=mix(J.zw+vec2(.02,.1),K.xy+.03*vec2(-sin(a),cos(a)),q);}
   vec2 d=vec2(cos(a),sin(a)),x=vec2(-d.y,d.x);
   if(part>6.5)up+=v*v*(K.z*(part>7.5?.45+1.25*aTag.z:.3)+uB[5].y*.012*sin(uB[5].x*(15.+aTag.w*1.7)+aTag.w*2.1));
@@ -364,25 +378,29 @@ precision highp float;
 in vec3 vW,vN;in vec4 vL,vF;flat in vec4 vT;out vec4 o;uniform vec4 uB[38];
 ${LIGHT}
 #if LEVEL==0
+// The fine slanting lines of a feather's vane, seen only from very close.
+#define VANES(l) {float q=(l)*95.-abs(e)*4.,w=1.-smoothstep(.2,.7,fwidth(q));if(w>0.)c*=1.-.3*w*(.5+.5*sin(q*6.283))*(.4+.6*abs(sin(q*.61+e*3.)));}
 // Small feathers laid like roof tiles, their round ends towards the tail (falling y). Returns how dark the seams are and how light the ends.
 float tiles(vec2 p){
  float j=floor(p.y),d=length(vec2(fract(p.x+.5*j)-.5,p.y-j-1.)*vec2(1.5,1.));
  if(d<1.)return .10*smoothstep(.4,1.,d);
  float e=length(vec2(fract(p.x+.5*j-.5)-.5,p.y-j)*vec2(1.5,1.));return .10*smoothstep(.4,1.,e)-.3*(1.-smoothstep(0.,.45,d-1.));
 }
+#else
+#define VANES(l)
 #endif
 void main(){
  vec3 v=normalize(uEye-vW),n=normalize(vN);float part=vT.x,face=dot(n,v);bool below=part>5.5&&part<6.5||part>3.5&&face<0.;if(face<0.){n=-n;face=-face;}
- vec4 fl=fwidth(vL)+1e-5,ff=fwidth(vF)+1e-5;vec3 c,em=vec3(0.);float spec=.04,shine=14.,thin=0.,rim=.35,t=vF.x,e=vF.y;
- const vec3 slate=vec3(.042,.054,.075),crown=vec3(.012,.0145,.02),white=vec3(.70,.69,.65),dark=vec3(.05,.048,.05),horn=vec3(.016,.017,.021),yellow=vec3(.70,.43,.03);
+ vec4 fl=fwidth(vL)+1e-5,ff=fwidth(vF)+1e-5;vec3 c,em=vec3(0.),pass=vec3(0.);float spec=.04,shine=14.,thin=0.,rim=.35,t=vF.x,e=vF.y;
+ const vec3 slate=vec3(.052,.057,.066),crown=vec3(.013,.0135,.016),white=vec3(.70,.69,.65),dark=vec3(.05,.048,.05),horn=vec3(.016,.017,.021),yellow=vec3(.70,.43,.03);
  if(part<.5){ // the skin
   float z=vL.z,a=atan(t,abs(e)),wob=.006*sin(a*19.)*step(-.9,-abs(t))+.02*(noiseAt(vL.xz*26.+vL.y*19.)-.5);
-  if(vF.z>1.5)c=white*1.05;
+  if(vF.z>1.5){float k=noiseAt(vec2(vF.y*9.,z*7.))-.5+.5*(noiseAt(vec2(vF.y*31.,z*16.))-.5);c=white*(.86+.5*k);n=normalize(n+vec3(uB[0].x,uB[1].x,uB[2].x)*k*1.1);thin=.3;pass=c*.7;rim=.6;}
   else if(vF.z>.5)c=mix(white,crown,smoothstep(.15,.75,vF.w)); // the brow: white above, black along its edge
   else{
    // White below, with fine dark bars all the way across, a little ragged like the feathers they lie on; they thin out at the throat and under the tail.
-   float bar=band((z+wob)/.037,.36,fl.z/.037),some=smoothstep(.6,.46,z)*smoothstep(-.7,-.42,z);
-   vec3 breast=mix(white,dark,bar*.9*some);breast=mix(breast,white*.62,.35*band(a*7.,.2,ff.x*7.)*smoothstep(.42,.6,z));
+   float bar=band((z+wob)/.031,.36,fl.z/.031),some=smoothstep(.6,.46,z)*smoothstep(-.7,-.42,z);
+   vec3 breast=mix(white,dark*1.5,bar*.88*some);breast=mix(breast,white*.62,.35*band(a*7.,.2,ff.x*7.)*smoothstep(.42,.6,z));
    float edge=.12+wob*4.-.1*smoothstep(.1,.45,z),line=min(.07+(.845-z)*1.68,.62); // where the back begins; and the line of the brow
    c=mix(breast,slate,smoothstep(edge-.07,edge+.07,t));
    float head=smoothstep(.40,.50,z);
@@ -406,12 +424,13 @@ void main(){
   if(vT.z<.5){float bar=band(vL.z*9.+.25*sin(vF.y*31.),.32,fl.z*9.);c=mix(white,dark,bar*.7);}
   else{c=yellow*(1.-.22*band(vT.z<1.5?vL.z*11.:vL.y*7.,.24,(vT.z<1.5?fl.z*11.:fl.y*7.)));spec=.16;shine=22.;if(vT.z>1.5&&t>1.0005){c=horn;spec=.75;shine=60.;}}
  }else if(part<4.5){ // the tail: five broad dark bands and a thin white tip
-  float bar=band(t*5.3+.18,.46,ff.x*5.3)*(1.-smoothstep(.95,.96,t));
-  c=mix(below?vec3(.50,.49,.46):vec3(.125,.135,.15),below?vec3(.085,.08,.08):crown*1.2,bar);c=mix(c,white*.8,cover(t,.972,2.,ff.x));thin=.4;rim=.15;
-  float fine=1.-smoothstep(.25,.8,ff.y);c*=1.-.35*fine*cover(e,-.05,.05,ff.y);
+  float bar=band(t*5.2+.2+.1*vF.w+.05*abs(e),.44,ff.x*5.2)*(1.-smoothstep(.95,.96,t)),fine=1.-smoothstep(.25,.8,ff.y);
+  c=mix(below?vec3(.50,.49,.46):vec3(.135,.13,.125)*(.85+.3*vF.w),below?vec3(.085,.08,.08):vec3(.017,.0165,.018),bar);c=mix(c,white*.8,cover(t,.972,2.,ff.x));thin=.55;pass=mix(vec3(.40,.34,.26),vec3(.035,.03,.027),bar)*(1.-.45*fine*(1.-smoothstep(-1.,-.3,e)));rim=.15;
+  c*=1.-.4*fine*(1.-smoothstep(-1.,-.5,e));c=mix(c,c*1.9+.012,fine*.5*cover(e,.84,2.,ff.y));c=mix(c,vec3(.10,.09,.08),fine*.7*cover(e,-.045,.045,ff.y)); // shade from the next feather, a pale edge, the quill
+  VANES(vL.x)
  }else if(part<6.5){ // the wing's smooth part: skin and small feathers over the bones
   float s=vL.x,b=vL.y;rim=.2;
-  if(below){float k=s*(s<1.?.73:.26)/.055,sc=abs(fract(k+.5*floor(max(b,0.)/.075))-.5);c=mix(white,dark,.72*band((b+.05*sc*sc)/.075,.27,(fl.y+.1*fl.x)/.075));c=mix(c,slate*3.,.7*smoothstep(-.6,-.95,b));}
+  if(below){thin=.2;pass=vec3(.40,.35,.28);float k=s*(s<1.?.73:.26)/.055,sc=abs(fract(k+.5*floor(max(b,0.)/.075))-.5);c=mix(white,dark,.72*band((b+.05*sc*sc)/.075,.27,(fl.y+.1*fl.x)/.075));c=mix(c,slate*3.,.7*smoothstep(-.6,-.95,b));}
   else{
    c=mix(slate,slate*.62,smoothstep(.95,1.7,s));c=mix(c,slate*1.35,.4*smoothstep(.1,-.8,b));
 #if LEVEL==0
@@ -419,14 +438,12 @@ void main(){
 #endif
   }
  }else{ // a flight feather: t from root to tip, e across it, from the edge that hides under its neighbour to the one in the open
-  float hand=step(7.5,part),bar=band(t*(hand>.5?6.3:4.6)+.1*vF.w+.03*e,.36,ff.x*6.);thin=.5;rim=.1;
-  if(below)c=mix(mix(vec3(.56,.55,.52),vec3(.075),bar*.88),vec3(.07,.072,.08),smoothstep(hand>.5?.8:.9,1.,t)*(hand>.5?.9:.6));
+  float hand=step(7.5,part),bar=band(t*(hand>.5?6.3:4.6)+.1*vF.w+.03*e,.36,ff.x*6.),tip=smoothstep(hand>.5?.8:.9,1.,t);thin=.55;rim=.1;pass=mix(vec3(.42,.36,.28),vec3(.06,.052,.045),max(bar*.85,tip*hand*.9));
+  if(below)c=mix(mix(vec3(.56,.55,.52),vec3(.075),bar*.88),vec3(.07,.072,.08),tip*(hand>.5?.9:.6));
   else{c=mix(slate*.95,slate*.5,hand*smoothstep(.2,.9,t));c*=1.-.42*bar;c=mix(c,slate*1.7,.6*cover(t,.975,2.,ff.x));}
   float fine=1.-smoothstep(.25,.8,ff.y);
   c*=1.-.45*mix(.3,1.-smoothstep(-1.,-.35,e),fine);c*=1.-.4*fine*cover(e,-.05,.05,ff.y);if(!below)c=mix(c,slate*2.,.4*fine*cover(e,.86,2.,ff.y)); // shade, quill and a pale edge
-#if LEVEL==0
-  float barb=1.-smoothstep(.15,.5,fl.y*70.);if(barb>0.)c*=1.-.12*barb*band(vL.y*70.+abs(e)*2.6,.4,fl.y*70.);
-#endif
+  VANES(vL.y)
  }
  // The light is that of litBy(), and besides, the sun shines through what is thin. Its own great shadow (hawkShadow) lies level through it, so the shadow map is read from just above that.
  vec3 at=vW+uSun*max(0.,(uB[5].z-vW.y)/uSun.y);float nl=dot(n,uSun),sh=shadow(at,n);
@@ -434,7 +451,7 @@ void main(){
  sh*=mix(1.,.62,smoothstep(.56,.78,vnoise(vW.xz*.011+uTime*.012)));
 #endif
  vec3 h=normalize(v+uSun);
- c=c*(skyLight(n,skyShare(vW,n))+uSunCol*sh*(max(nl,0.)+thin*max(-nl,0.)))+uSunCol*sh*spec*pow(max(dot(n,h),1e-4),shine)+em;
+ c=c*(skyLight(n,skyShare(vW,n))+uSunCol*sh*max(nl,0.))+pass*uSunCol*(sh*thin*max(-nl,0.))+uSunCol*sh*spec*pow(max(dot(n,h),1e-4),shine)+em;
  float edge=1.-face;edge*=edge*edge;c+=rim*edge*(uSkyCol*(.5+.5*n.y)+.35*uSunCol*sh*max(-dot(v,uSun),0.));
  o=vec4(tone(fogged(c,vW)),1.);
 }`;
@@ -443,7 +460,7 @@ void main(){
 const hawkOutline=[[0,.47],[.035,.44],[.065,.38],[.075,.31],[.13,.24],[.38,.31],[.56,.29],[.9,.22],[.93,.17],[.82,.14],[.99,.09],[.99,.045],[.82,.06],[.97,-.03],[.95,-.07],[.79,-.02],[.88,-.13],[.84,-.16],[.7,-.08],[.6,-.12],[.36,-.15],[.14,-.13],[.1,-.2],[.14,-.68],[.1,-.72],[0,-.74]],
  hawkFolded=[[0,.47],[.035,.44],[.065,.38],[.09,.31],[.17,.26],[.32,.3],[.42,.24],[.52,.02],[.53,-.05],[.47,-.02],[.53,-.16],[.52,-.2],[.44,-.1],[.5,-.3],[.48,-.34],[.4,-.2],[.42,-.38],[.39,-.4],[.33,-.24],[.28,-.24],[.2,-.22],[.12,-.2],[.08,-.24],[.075,-.7],[.05,-.73],[0,-.74]];
 function hawkShadow(){
- const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,drop=fastest?(h.sy-.09)/L[1]:0,ax=h.sx-L[0]*drop,ay=h.sy-L[1]*drop,az=h.sz-L[2]*drop,dark=fastest?.42:0;
+ const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.09)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop,dark=fastest?.42:0;
  const at=(side,k)=>{const x=mix(hawkOutline[k][0],hawkFolded[k][0],t)*side*half,z=mix(hawkOutline[k][1],hawkFolded[k][1],t)*half,to=fastest?veil:omen;to.vert(ax+x*c+z*s,ay,az-x*s+z*c,0,1,0,.01,.012,.02,dark);};
  for(const side of [-1,1])for(let i=1;i<hawkOutline.length;i++){const to=fastest?veil:omen;to.vert(ax,ay,az,0,1,0,.01,.012,.02,dark);at(side,i-1);at(side,i);}
 }
