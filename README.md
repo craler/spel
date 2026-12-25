@@ -66,6 +66,7 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/gl.js` | WebGL 2-rendering: ljus, skuggor, fasader, mark, himmel |
+| `js/post.js` | Ultra: framkallar bilden i efterhand (hörnskugga, studsande sol, strålar, glöd, exponering, skärpedjup). Alla reglage står i `darkroom` och `prints` högst upp |
 | `js/looks.js` | Garderoben: upplåsbara prylar att bära, deras 3D-modeller och tyg, sparade i webbläsaren |
 | `js/render.js` | Kamera, duvan, 3D-scenen och 2D-lagret (sikte, varningar, HUD) |
 | `js/main.js` | Tangentbord, pekskärm, tips och spel-loopen |
@@ -102,7 +103,9 @@ Bra att veta:
 - Prylarnas modeller byggs en gång (`rigid()`), i en enklare version under flygning och i full detalj i menyer och garderob (`lookDetail()`). Varje bildruta flyttas de bara med huvudet.
   Mantel, halsduksändar och pannbandets band är riktigt tyg (Verlet, `updateCape()`/`stepChain()`) som hålls utanför kroppen med `pushOutOfBird()`.
 - Material väljs med färgens alfa (`gl.js`): 0 matt, 1 fasad, 2 självlysande, 3 tyg (ljusare i kanten), −1 blankt, −2 metall (speglar himmel och mark). Batcherna `cloth`, `gloss`, `metal` och `aglow` (lyser själv: gloria, lågor) används av prylarna.
-- Grafik (Inställningar): Auto, Snygg, Snabb eller Snabbast (`quality`/`gfx` i `core.js`, `setLevel()` i `main.js`).
+- Grafik (Inställningar): Auto, Ultra, Snygg, Snabb eller Snabbast (`quality`/`gfx` i `core.js`, `setLevel()` i `main.js`).
+  Ultra (`ultra`, nivå −1) ritar samma scen som Snygg men i linjärt ljus med 16 bitar per färg (`#define ULTRA` i shaderna), och `post.js` gör bilden klar. Alfakanalen säger hur stor del av ljuset som kommer rakt från solen (`direct`), så att hörnen bara mörknar i skuggan.
+  Auto tar bara till Ultra på en stark dator (minst sex kärnor, aldrig telefon eller surfplatta) när Snygg gått lugnt i 26 s, och backar för gott om det hackar (`fagelbajs.autoCeil`). Klarar kortet inte Ultra finns valet inte (`canUltra()` i `gl.js`).
   Snabb: mindre skuggkarta med ett sampel, 9 × 9 kvarter, enklare duvkropp och shaders, lägre upplösning. Snabbast: inga riktiga skuggor (mjuka skuggfläckar i stället, `blob()` i `render.js`),
   7 × 7 kvarter och tätare dis, människor bara inom 80 m, ännu lägre upplösning och ingen rök.
 - Auto (`keepPace()` i `main.js`) går direkt till Snabbast om bildrutorna kommer för långsamt, och provar sedan nivåerna ovanför en i taget när det går lugnt. En ändring behålls bara om den
