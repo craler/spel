@@ -199,8 +199,8 @@ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),
 // camera that middle lies. far: the same for a second, coarser map that reaches as far as the eye (Snabbast does with one). open: blocks a picture whose view of the sky may be worked out.
 const sights=[
  {blocks:9,trees:7,treeLod:[56,128],lamps:5,haze:1,shadow:[2048,78,50],far:[2048,310,90],open:4},
- {blocks:7,trees:5,treeLod:[0,112],lamps:4,haze:1.1,shadow:[1024,86,56],far:[1024,250,70],open:2},
- {blocks:6,trees:4,treeLod:[0,76],lamps:3,haze:1.2,shadow:[1024,155,95],far:null,open:1}];
+ {blocks:7,trees:5,treeLod:[0,70],lamps:4,haze:1.1,shadow:[1024,86,56],far:[1024,250,70],open:2},
+ {blocks:6,trees:4,treeLod:[0,40],lamps:3,haze:1.2,shadow:[1024,155,95],far:null,open:1}];
 let sight=sights[gfx];
 // ---- Shadow maps. Buildings, trees and street furniture stand still, so their shadows are drawn into a map of their own
 // (staticMap) only when the bird has moved a little way or something has changed. Every frame that map is copied and only the things

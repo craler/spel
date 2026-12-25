@@ -80,17 +80,19 @@ function leafPicture(N){
  for(let n=0;n<112;n++){const k=n/112,a=n*2.39996+rnd()*.6,r=square(.86*Math.sqrt(1-k)*(.86+.2*rnd()),a),l=.23+.07*rnd();leaf(0,r*Math.cos(a)-.5*l*Math.cos(a),r*Math.sin(a)-.5*l*Math.sin(a),a+(rnd()-.5)*2.2,l,0,.5+.36*k+.14*rnd(),lean(),lean());}
  for(let n=0;n<17;n++){const x=(((n*7)%17)/16-.5)*1.72,top=-.9+.55*(x*x)+.24*rnd(),end=.98-.5*x*x-.3*rnd(),b=(rnd()-.5)*.35;for(let y=top,k=0;y<end;y+=.075,k++)leaf(1,x+b*(y-top)+.02*(rnd()-.5),y-.05,Math.PI/2+(k&1?1:-1)*(.35+.6*rnd()),.13+.045*rnd(),1,.52+.3*n/17+.18*rnd(),lean(),lean());}
  for(let n=0;n<62;n++){const k=n/62,a=n*2.39996+rnd()*.6,r=square(.8*Math.sqrt(1-k)*(.86+.2*rnd()),a),l=.37+.1*rnd();leaf(2,r*Math.cos(a)-.5*l*Math.cos(a),r*Math.sin(a)-.5*l*Math.sin(a),a+(rnd()-.5)*2,l,2,.5+.36*k+.14*rnd(),lean(),lean());}
- for(let n=0;n<74;n++){const r=.93*Math.sqrt(rnd())*(.4+.6*rnd()),a=n*2.39996;leaf(3,r*Math.cos(a),r*Math.sin(a),rnd()*tau,.05+.035*rnd(),n%3?0:2,.45+.55*rnd(),lean(),lean());}
+ for(let n=0;n<120;n++){const r=.95*Math.sqrt(rnd())*(.4+.6*rnd()),a=n*2.39996;leaf(3,r*Math.cos(a),r*Math.sin(a),rnd()*tau,.03+.022*rnd(),n%3?0:2,.45+.55*rnd(),lean(),lean());}
  return px;
 }
-let leafTex=null,leafSize=0;
-function bindLeaves(){
- gl.activeTexture(gl.TEXTURE8);const N=gfx?128:192;
- if(leafSize<N){ // made the first time it is needed, and once more if the graphics are turned up
-  if(!leafTex)leafTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,leafTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N*2,N*2,0,gl.RGBA,gl.UNSIGNED_BYTE,leafPicture(N));gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);leafSize=N;
+// The pictures of leaves and ground on the card: made the first time they are needed, and once more if the graphics are turned up. unit: where it is
+// bound, big and small: its size at Snygg and at the faster levels, which also look things up in it in a cheaper way. Gives back the size it has.
+const pictures=[];
+function bindPicture(unit,big,small,make,wrap){
+ const q=pictures[unit]||(pictures[unit]={t:gl.createTexture(),n:0,level:-1}),N=gfx?small:big;gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,q.t);
+ if(q.level!==gfx){
+  if(q.n<N){const px=make(N),w=Math.sqrt(px.length/4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,w,0,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.generateMipmap(gl.TEXTURE_2D);q.n=N;}
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gfx?gl.LINEAR_MIPMAP_NEAREST:gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,wrap],[gl.TEXTURE_WRAP_T,wrap]])gl.texParameteri(gl.TEXTURE_2D,k,v);q.level=gfx;
  }
- gl.bindTexture(gl.TEXTURE_2D,leafTex);gl.activeTexture(gl.TEXTURE0);
+ gl.activeTexture(gl.TEXTURE0);return q.n;
 }
 // What each tree is: a linden, a birch or a maple, how its crown is stretched and spread, and the colour of its leaves (in linear light). Some have begun to turn, and here
 // and there stands a red maple.
@@ -118,7 +120,7 @@ function appendTrees(arr){ // the trees of a block, each to the model that its d
 let treeShade=false,progTreeDepth=null; // (true while the shadows of what stands still are drawn)
 function drawTrees(M){ // M: the light's view, when it is their shadows that are drawn
  if(!trees[0].n&&!trees[1].n&&!trees[2].n)return;
- const prog=M?progTreeDepth||(progTreeDepth=program(TREE_VS.replace('300 es','300 es\n#define DEPTH'),TREE_DEPTH_FS)):progTree,u=prog.u;bindLeaves();
+ const prog=M?progTreeDepth||(progTreeDepth=program(TREE_VS.replace('300 es','300 es\n#define DEPTH'),TREE_DEPTH_FS)):progTree,u=prog.u,leafSize=bindPicture(8,192,128,leafPicture,gl.CLAMP_TO_EDGE);
  if(M){gl.useProgram(prog.p);gl.uniformMatrix4fv(u.uVP,false,M);gl.uniform1i(u.uLeaf,8);gl.uniform4f(u.uFace,sky.dir[0],sky.dir[1],sky.dir[2],0);}
  else{lightUniforms(prog);gl.uniform1i(u.uLeaf,8);gl.uniform4f(u.uFace,camera.x,camera.y,camera.z,1);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);} // smooth edges on the leaves, where the picture has them
  for(let n=0;n<3;n++)if(trees[n].n){gl.uniform3f(u.uLod,sight.treeLod[0],sight.treeLod[1],M?n:leafSize/(2*scale*density));trees[n].draw();} // (the last one: in the picture, how many points of the leaf picture there are to a pixel at one metre)
@@ -148,10 +150,4 @@ function groundPicture(N){
  }
  return px;
 }
-let groundTex=null;
-function bindGround(){
- gl.activeTexture(gl.TEXTURE9);
- if(!groundTex){const N=gfx?256:512;groundTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,groundTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,groundPicture(N));gl.generateMipmap(gl.TEXTURE_2D);
-  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);}
- gl.bindTexture(gl.TEXTURE_2D,groundTex);gl.uniform1i(progGround.u.uGround,9);gl.activeTexture(gl.TEXTURE0);
-}
+function bindGround(){bindPicture(9,512,256,groundPicture,gl.REPEAT);gl.uniform1i(progGround.u.uGround,9);}
