@@ -405,7 +405,7 @@ function simulate(dt){
  else{if(b.skim>.12&&elapsed-b.lastSkim>2){b.lastSkim=elapsed;run.near++;feedLine('NÄRA ÖGAT',10);addPoints(10);tone(900,1300,.07,'triangle',.04);}b.skim=0;}
  const wingCycle=Math.floor(wingPhase/tau);
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
- if(b.effort>.5&&Math.floor(wingPhase/tau)>wingCycle)wingBeat();
+ if(b.flap>.4&&Math.floor(wingPhase/tau)>wingCycle)wingBeat(b.depth); // heard as the wings come down, the deeper the louder
  // Chili: grab one by flying through it; while it burns the tank stays full, the gut growls and the picture trembles.
  for(let i=Math.floor(b.x/tile)-1,i1=i+2;i<=i1;i++)for(let j=Math.floor(b.z/tile)-1,j1=j+2;j<=j1;j++){
   const blk=block(i,j),c=chiliAt(blk);if(c&&(b.x-c[0])**2+(b.y-c[1])**2+(b.z-c[2])**2<3.4*3.4)eatChili(blk);
