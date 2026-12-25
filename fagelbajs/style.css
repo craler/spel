@@ -72,6 +72,10 @@ body{--m:calc(24*var(--u));--kn:max(46px,calc(44*var(--u)));--st:max(var(--t,0px
 .hud{position:fixed;margin:0;padding:0;line-height:1;white-space:nowrap;pointer-events:none;transition:opacity .15s}
 .hud[hidden],.hud [hidden]{display:none!important}
 body.menu .hud,body.crashed .hud,body.replay .hud{visibility:hidden}
+/* The dark edges when the hawk is near, and the red flash of a hit */
+#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent 36%,#1a0408a6 78%,#000d 125%)}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px #e3263c}
+#flash.on{animation:hurt .6s ease-out}@keyframes hurt{from{opacity:.9}to{opacity:0}}
 
 /* ---- Points, and the feathers: they are the lives. For every feather that is lost the sign hangs a little worse; with one left it has lost a screw. */
 #score{left:var(--sl);top:var(--st);height:calc(56*var(--u));padding:0 calc(20*var(--u));display:flex;align-items:center;gap:calc(18*var(--u));transform-origin:calc(12*var(--u)) calc(12*var(--u));transition:transform .55s cubic-bezier(.3,2.9,.5,1)}
