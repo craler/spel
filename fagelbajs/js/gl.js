@@ -242,10 +242,10 @@ function updateOpen(){
 // metres of soft shadow edge for every metre up to what throws the shadow. clouds: how much of the sky they fill and how dark the shadows are that they send over
 // the city. wet (0 when left out, up to 1): how wet the streets are after rain.
 const skies=[
- {name:'kvällssol',dir:[-.56,.45,.66],sun:[5.4,3.3,1.5],sky:[.30,.43,.78],ground:[.25,.19,.14],fog:[.30,.42,.68],fogSun:[1.45,.63,.20],zenith:[.03,.13,.48],haze:[.0036,.0042,.0050],glow:1,soft:.012,disc:7,clouds:[.42,.4]},
- {name:'middag',dir:[.42,.86,.46],sun:[4.7,4.35,3.7],sky:[.30,.46,.88],ground:[.27,.25,.21],fog:[.36,.60,1.0],fogSun:[.66,.84,1.04],zenith:[.018,.09,.46],haze:[.0021,.0026,.0034],glow:.15,soft:.010,disc:9,clouds:[.5,.5]},
- {name:'morgon',dir:[.68,.45,-.55],sun:[2.8,2.35,1.75],sky:[.46,.58,.78],ground:[.29,.30,.32],fog:[.52,.63,.76],fogSun:[1.15,1.0,.80],zenith:[.26,.42,.70],haze:[.0074,.0079,.0086],low:.05,glow:.7,soft:.025,disc:.9,clouds:[0,0]},
- {name:'skymning',dir:[-.7,.38,-.5],sun:[3.0,1.15,.46],sky:[.23,.31,.68],ground:[.14,.13,.18],fog:[.20,.24,.50],fogSun:[1.4,.50,.19],zenith:[.022,.05,.24],haze:[.0036,.0040,.0046],glow:2.6,soft:.02,disc:6,clouds:[.35,.2]},
+ {name:'kvällssol',dir:[-.56,.45,.66],sun:[5.4,3.3,1.5],sky:[.30,.43,.78],ground:[.25,.19,.14],fog:[.30,.42,.68],fogSun:[1.45,.63,.20],zenith:[.03,.13,.48],haze:[.0028,.0033,.0041],glow:1,soft:.012,disc:7,clouds:[.42,.4]},
+ {name:'middag',dir:[.42,.86,.46],sun:[4.7,4.35,3.7],sky:[.30,.46,.88],ground:[.27,.25,.21],fog:[.36,.60,1.0],fogSun:[.66,.84,1.04],zenith:[.018,.09,.46],haze:[.0017,.0022,.0030],glow:.15,soft:.010,disc:9,clouds:[.5,.5]},
+ {name:'morgon',dir:[.68,.45,-.55],sun:[2.8,2.35,1.75],sky:[.41,.53,.75],ground:[.25,.26,.28],fog:[.50,.62,.76],fogSun:[1.15,1.0,.80],zenith:[.24,.40,.70],haze:[.0053,.0058,.0066],low:.05,glow:.7,soft:.025,disc:.9,clouds:[0,0]},
+ {name:'skymning',dir:[-.7,.38,-.5],sun:[3.0,1.15,.46],sky:[.23,.31,.68],ground:[.14,.13,.18],fog:[.20,.24,.50],fogSun:[1.4,.50,.19],zenith:[.022,.05,.24],haze:[.0029,.0032,.0038],glow:2.6,soft:.02,disc:6,clouds:[.35,.2]},
 ];
 for(const s of skies){const l=Math.hypot(...s.dir);s.dir=s.dir.map(v=>v/l);}
 let sky=skies[0],fogBoost=1; // fogBoost thickens the haze, for the wardrobe, where the city is only a backdrop

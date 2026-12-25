@@ -178,7 +178,7 @@ vec3 surf(vec3 alb,vec3 n,vec3 wp,vec3 v,float rough,float metal,float open){
 // into the others, so that what is very bright bleaches to white and never turns neon. Then the curve: straight in the shade and through the middle, so that
 // the dark parts keep their detail, and a long roll-off up to white. Last a touch of cool in the shade and of warm in the light.
 vec3 tone(vec3 c){
- c=max(c,0.);c+=(dot(c,vec3(.25,.6,.15))-c)*.05;vec3 s=sqrt(c),o=min(c*(40.2685*s+31.7806)/(s*((40.4557*s+19.8755)*s+27.0007)+1.),1.);
+ c=max(c,0.);c+=(dot(c,vec3(.25,.6,.15))-c)*.05;vec3 s=sqrt(c),o=min(c*(95.7928*s+23.3677)/(s*((96.4972*s+9.1916)*s+31.5367)+1.),1.);
  return o+o*(1.-o)*(dot(o,vec3(.3,.6,.1))-.42)*vec3(.2,.03,-.24);
 }
 `;
