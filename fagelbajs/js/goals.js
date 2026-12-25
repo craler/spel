@@ -115,14 +115,23 @@ function goalHud(playing){
  if(line!==goalLine){goalLine=line;$('goal-line').innerHTML=stopLine(222,stops,won?1:sum/m.n,{r:5.5,h:15});}
  $('goal').classList.toggle('won',won);$('goal-list').classList.toggle('on',playing&&elapsed<goalIntro);
 }
-// ---- On the panels: the level, and the three missions with their bars. ended: what endGoals() returned, on the end screen, where the
-// missions that were done are shown first and then give way to the new ones.
-const goalRow=(m,i)=>'<span>'+goalText(m,i)+'</span>'+(m.n>1?'<b>'+goalCount(m,i)+'</b><u><s style="width:'+Math.floor(100*goalSum(m,i)/m.n)+'%"></s></u>':'');
+// ---- On the signs and the ticket. A mission is a row with a box to cross on the ticket, and a bus line with stops at the pause, where the pigeon is the bus.
+const goalRow=(m,i)=>tickBox(m.done)+goalText(m,i)+'<span class="tn">'+goalCount(m,i)+'</span>';
+const goalStop=(m,i)=>'<li><p><span>'+goalText(m,i)+'</span><span class="tn">'+goalCount(m,i)+'</span></p>'+busLine(m.n<=6?m.n:5,goalSum(m,i)/m.n,true)+'</li>';
+const busStop=()=>'<div class="hallplats"><h2 class="skylt lyse tavelhuvud">Uppdrag<small>Nästa avgång: när du vill</small></h2><ul class="skylt vit lyse tavla">'+goals.now.map(goalStop).join('')+'</ul></div>';
+// The level as a line to the next one, and the three missions. ended: what endGoals() returned, on the ticket: the missions that were done are crossed first, and then give way to the new ones.
 function goalPanel(ended){
  const L=levelNow();
- return '<div class="level"><b>Nivå '+L.l+'</b><span>'+L.title+'</span>'+(ended&&ended.level<L.l?'<em>NY NIVÅ</em>':'')+'<i aria-label="'+L.got+' av '+L.cost+' uppdrag till nästa nivå">'+'●'.repeat(L.got)+'○'.repeat(L.cost-L.got)+'</i></div>'+
-  '<ul class="goals">'+goals.now.map((m,i)=>{
-   const [was,won,fresh]=ended?ended.seen[i]:[goalRow(m,i),m.done];
-   return '<li class="'+(won?'won':'')+(fresh?' swap':'')+'"><div>'+was+'</div>'+(fresh?'<div><em>Nytt</em>'+goalRow(m,i)+'</div>':'')+'</li>';
+ return '<div class="hel niva"><p><span>'+(ended&&ended.level<L.l?'<em>Ny nivå</em> ':'')+'Nivå '+L.l+', '+L.title+'</span><span>Nivå '+(L.l+1)+'</span></p>'+busLine(L.cost,L.got/L.cost)+'</div>'+
+  '<ul class="hel kryss">'+goals.now.map((m,i)=>{
+   const [was,,fresh]=ended?ended.seen[i]:[goalRow(m,i)];
+   return '<li class="'+(fresh?'swap':'')+'"><div>'+was+'</div>'+(fresh?'<div><em>Nytt</em>'+goalText(m,i)+'<span class="tn">'+goalCount(m,i)+'</span></div>':'')+'</li>';
   }).join('')+'</ul>';
+}
+// What stands on the post beside the name: the level, what a bird of that level is called, and the record or how far it is to the next level.
+function postSigns(){
+ const L=levelNow(),left=L.cost-L.got;
+ $('level').textContent=L.l;$('rank').textContent=L.title;
+ $('info').innerHTML=state==='pause'?(['Inget','Ett','Två','Tre'][left]??left)+'<i class="pcbara"> uppdrag</i> kvar till nivå '+(L.l+1):best?'Rekord '+number(best):'Inga klagomål än';
+ $('place').textContent=state==='pause'?'Hållplats':'Kornhalls spelhörna';soil(L.l-1);
 }

@@ -19,6 +19,8 @@
  <symbol id="i-nat" viewBox="0 0 100 100"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" d="M12 30 70 88M30 12 88 70M12 60 40 88M60 12 88 40M88 30 30 88M70 12 12 70M88 60 60 88M40 12 12 40"/></symbol>
  <symbol id="i-utrop" viewBox="0 0 100 100"><path fill="currentColor" d="M40 8H60L56 64H44ZM50 74A9 9 0 1 1 50 92 9 9 0 1 1 50 74Z"/></symbol>
  <symbol id="i-chili" viewBox="0 0 100 100"><path fill="#e0261d" stroke="#f7f7f2" stroke-width="6" stroke-linejoin="round" d="M28 26C44 14 60 24 65 42 70 62 74 76 92 88 66 94 42 82 32 60 26 47 22 34 28 26Z"/><path fill="none" stroke="#f7f7f2" stroke-width="9" stroke-linecap="round" d="M31 27C26 22 21 14 11 12"/></symbol>
+ <symbol id="i-bak" viewBox="0 0 100 100"><path fill="currentColor" d="M95 40.5V59.5H44L64 80H39L5 50 39 20H64L44 40.5Z"/></symbol>
+ <symbol id="i-upp" viewBox="0 0 100 100"><path fill="currentColor" d="M41 92H59V48L78 67V43L50 10 22 43V67L41 48Z"/></symbol>
 </svg>
 <canvas id="world" aria-label="Flygspel"></canvas><canvas id="overlay2d" aria-hidden="true"></canvas>
 <div id="dread"></div><div id="flash"></div>
@@ -33,19 +35,21 @@
 <div class="tests hud"><button id="flight-swap" class="skylt vit luft" hidden>Flygning: nya</button><button id="chase-swap" class="skylt vit luft" hidden>Kamera: nuvarande</button></div>
 <div id="touch" class="hud" hidden><div id="steer-zone"></div><div id="stick"><svg viewBox="0 0 144 144"><circle cx="72" cy="72" r="69" fill="#0a1326" fill-opacity=".22" stroke="#0a1326" stroke-opacity=".5" stroke-width="5.5"/><circle cx="72" cy="72" r="69" fill="none" stroke="#fff" stroke-width="2.6"/></svg><div id="knob" class="rund"></div></div><div id="thumb-zone"><b id="t-dive" class="rund"></b><b id="t-fire" class="rund"></b></div></div>
 <div id="tip" class="hud skylt vit luft" role="status"></div>
-<div id="crash-banner" hidden>wasted</div>
+<section id="crash-banner" class="lapp" role="status" hidden><div class="blankett"><header><i>P</i>Parkeringsanmärkning</header><strong>WASTED</strong><p class="ifylld" id="cause"></p></div></section>
 <div id="wardrobe" hidden>
  <header id="w-head"><button id="w-back">← Tillbaka</button><h2>Garderob</h2><span id="w-count"></span></header>
  <div id="w-stage" aria-label="Duvan. Dra för att vrida."><span>Dra för att vrida</span></div>
  <aside id="w-side"><nav id="w-tabs"></nav><div id="w-grid"></div><div id="w-info"></div>
   <div id="w-actions"><button id="w-clear">Ta av allt</button><button id="w-random">Slumpa</button></div><p id="w-note"></p></aside>
 </div>
-<div id="overlay"><section class="panel"><small class="kicker">KORNHALLS SPELHÖRNA / 01</small><h1 id="title">Duv-Diarré</h1>
+<div id="overlay"><section class="panel" data-kind="menu"><i class="stolpe" aria-hidden="true"></i>
+ <header class="namn"><h1 class="skylt lyse gata"><small id="place">Kornhalls spelhörna</small><span id="title">Duv-Diarré</span><i class="kladd" aria-hidden="true"></i></h1>
+  <p class="skylt lyse nr"><small>Nivå</small><b id="level">1</b><i class="kladd" aria-hidden="true"></i></p>
+  <p class="skylt vit lyse info"><span id="rank"></span><span id="info" class="tn"></span><i class="kladd" aria-hidden="true"></i></p></header>
  <div id="brief"></div><div id="view" hidden></div>
- <button id="go" autofocus>Nytt spel →</button>
+ <button id="go" class="pil" autofocus>Nytt spel</button>
  <div id="more" hidden></div>
- <nav id="nav"><button data-view="scores">Topplista</button><button data-view="feats">Bedrifter</button><button data-view="settings">Inställningar</button><button data-view="help">Så spelar du</button></nav>
- <a href="../">Till Kornhalls spelhörna</a></section></div>
+ <nav id="nav" class="skylt vit lyse"><button data-view="scores">Topplista</button><button data-view="feats">Bedrifter</button><button data-view="settings">Inställningar</button><button data-view="help">Så spelar du</button><a href="../">Spelhörnan</a><i class="kladd" aria-hidden="true"></i></nav></section></div>
 <script src="./js/core.js?v=2a5"></script><script src="./js/signs.js?v=2a5"></script><script src="./js/audio.js?v=2a5"></script><script src="./js/city.js?v=2a5"></script><script src="./js/world.js?v=2a5"></script><script src="./js/hawk.js?v=2a5"></script><script src="./js/blow.js?v=2a5"></script><script src="./js/events.js?v=2a5"></script>
 <script src="./js/flight.js?v=2a5"></script><script src="./js/pigeon.js?v=2a5"></script><script src="./js/flight-old.js?v=2a5"></script><script src="./js/game.js?v=2a5"></script><script src="./js/goals.js?v=2a5"></script><script src="./js/shaders.js?v=2a5"></script><script src="./js/goo.js?v=2a5"></script><script src="./js/gl.js?v=2a5"></script><script src="./js/feathers.js?v=2a5"></script><script src="./js/folk.js?v=2a5"></script><script src="./js/props.js?v=2a5"></script><script src="./js/houses.js?v=2a5"></script><script src="./js/post.js?v=2a5"></script><script src="./js/render.js?v=2a5"></script><script src="./js/looks.js?v=2a5"></script><script src="./js/main.js?v=2a5"></script>
 </html>
