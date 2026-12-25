@@ -102,6 +102,7 @@ function eventCars(){
  for(const e of events)if(e.kind==='bilsalong')for(let n=0;n<6;n++){const a=n/6*tau+.3,x=e.x+Math.cos(a)*9,z=e.z+Math.sin(a)*9,id='ev'+e.serial+':'+n;
   if(!wrecks.has(id))cars.push({id,parked:true,show:true,x,z,yaw:Math.atan2(Math.cos(a),Math.sin(a)),speed:0,cab:false,hatch:n%2===1,color:showPaint[n]});}
 }
+const rightHand=h=>{const s=Math.sin(h.yaw),c=Math.cos(h.yaw);return [h.x+.2*c+.27*s,h.z-.2*s+.27*c];}; // where the right hand holds a pole
 // Props: the stage with speakers and lights, flags and drums for the parade, a red carpet and spotlights for the cars.
 function drawEvent(){for(const e of events)propsOf(e);}
 function propsOf(e){
@@ -115,9 +116,9 @@ function propsOf(e){
  }else if(e.kind==='parad'){
   for(const h of people){
    if(!h.event||scored.has(h.id))continue;
-   if(h.label==='TAMBURMAJOREN'){const up=1.6+.5*Math.abs(Math.sin(elapsed*3));ribbon([h.x,1.1,h.z],[h.x+.15,1.1+up,h.z],.025,rgb('#c9a56a'));M.ball.add(h.x+.15,1.15+up,h.z,0,.08,.08,.08,rgb('#f2c230'),-1);}
-   else if(h.flag){ribbon([h.x,1,h.z],[h.x,3.6,h.z],.03,rgb('#5a3a22'));const w=Math.sin(elapsed*4+h.phase)*.15; // a waving flag
-    M.box.add(h.x,2.75,h.z,h.yaw+Math.PI/2+w,.03,.8,1.25,rgb(h.c==='#1f3f9a'?'#1f3f9a':'#f2c230'));M.box.add(h.x,2.75,h.z,h.yaw+Math.PI/2+w,.035,.25,1.25,rgb('#f2c230'));}
+   if(h.label==='TAMBURMAJOREN'){const up=1.6+.5*Math.abs(Math.sin(elapsed*3));const [x,z]=rightHand(h);ribbon([x,1.1,z],[x+.15,1.1+up,z],.025,rgb('#c9a56a'));M.ball.add(x+.15,1.15+up,z,0,.08,.08,.08,rgb('#f2c230'),-1);}
+   else if(h.flag){const [x,z]=rightHand(h);ribbon([x,.9,z],[x,3.6,z],.03,rgb('#5a3a22'));const w=Math.sin(elapsed*4+h.phase)*.15; // a waving flag
+    M.box.add(x,2.75,z,h.yaw+Math.PI/2+w,.03,.8,1.25,rgb(h.c==='#1f3f9a'?'#1f3f9a':'#f2c230'));M.box.add(x,2.75,z,h.yaw+Math.PI/2+w,.035,.25,1.25,rgb('#f2c230'));}
    else if(h.drum){const fx=Math.sin(h.yaw)*.32,fz=Math.cos(h.yaw)*.32;M.ball.add(h.x+fx,1.0,h.z+fz,0,.26,.2,.26,rgb('#e8e4da'));M.ball.add(h.x+fx,1.0,h.z+fz,0,.27,.05,.27,rgb('#c8443a'));}
   }
  }else{
