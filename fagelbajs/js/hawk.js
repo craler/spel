@@ -160,9 +160,9 @@ function moveHawk(h,dt){
  h.power=mix(h.power||0,busy,ease(busy?9:5));if(!grip)h.flap+=dt*13; // (in the grip clutch() sees to that)
  h.fling=mix(h.fling||0,Math.max(h.strike||0,grip||h.mode==='stoop'&&d<v*.22?1:0),ease(climb?4:22));
  h.clutch=mix(h.clutch||0,Math.max(h.grab||0,grip?1:0),ease(climb?2.5:30));
- // The head is locked on the pigeon, as far as the neck can turn, whatever the body does.
+ // The head is locked on the pigeon, as far as the neck can turn, whatever the body does. When it holds it, it looks down at it past its shoulder with one eye, and jabs.
  const F=hawkFrame(h),x=dx*F[0]+dy*F[1]+dz*F[2],y=dx*F[3]+dy*F[4]+dz*F[5]-.12,z=dx*F[6]+dy*F[7]+dz*F[8]-.5,see=climb?ease(5)*.4:ease(16);
- h.hy=mix(h.hy||0,climb?0:clamp(Math.atan2(x,Math.max(z,.4)),-1.3,1.3),see);h.hp=mix(h.hp||0,climb?-.1:clamp(Math.atan2(y,Math.hypot(x,z)),-1.25,.7),see);
+ h.hy=mix(h.hy||0,climb?0:grip?(h.bank<0?-1.05:1.05):clamp(Math.atan2(x,Math.max(z,.4)),-1.3,1.3),see);h.hp=mix(h.hp||0,climb?-.1:grip?-.5-.35*Math.sin(h.flap):clamp(Math.atan2(y,Math.hypot(x,z)),-1.25,.7),see);
 }
 // How it is turned: its right, its up and its nose, as directions in the world. The nose lies along the way it flies, but when it strikes the body rears up behind the feet.
 const hawkAxes=new Float64Array(9);
