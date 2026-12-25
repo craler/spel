@@ -151,3 +151,91 @@ function groundPicture(N){
  return px;
 }
 function bindGround(){bindPicture(9,512,256,groundPicture,gl.REPEAT);gl.uniform1i(progGround.u.uGround,9);}
+// ---- Street furniture. Everything here is seen from above first: slats, stripes, ribs and what lies on the tables. WHITE with a one after it takes the
+// colour of the instance. Only the parasols, the stalls, the statue and the lamp posts reach higher than 1.2 m, since nothing else here can be flown into.
+const iron=rgb('#23272a'),wood=rgb('#74512f'),paleWood=rgb('#92704a'),cream=rgb('#e6dfcd'),steel=rgb('#8e9498');
+// A soft bump on n corners: a plant, or a fruit. t: it takes the colour of the instance.
+function bump(m,x,y,z,r,h,n,c,t=0,turn=0){
+ const at=i=>[x+r*Math.cos(turn+i*tau/n),y,z+r*Math.sin(turn+i*tau/n)],out=i=>[.8*Math.cos(turn+i*tau/n),.6,.8*Math.sin(turn+i*tau/n)],dark=c.map(v=>v*.62);
+ for(let i=0;i<n;i++){m.v(at(i+1),out(i+1),dark,t);m.v(at(i),out(i),dark,t);m.v([x,y+h,z],[0,1,0],c,t);}
+}
+function lampMesh(){ // (its head hangs where nightLights in render.js puts the glow: .85 m out, 5.22 m up)
+ const m=new Mesh();m.tube(0,0,.5,0,.12,.1,iron,0,0,0,6).tube(0,.5,4.98,0,.06,.045,iron,0,0,0,5,false).beam([0,4.94,0],[0,5.39,.2],.035,iron).beam([0,5.38,.17],[0,5.41,.66],.03,iron);
+ m.loft([[.52,5.3,5.42,.08,.05],[.76,5.24,5.45,.17,.1],[1.14,5.25,5.36,.12,.07]],rgb('#3b4145'));m.quad([-.13,5.235,.62],[.13,5.235,.62],[.1,5.235,1.08],[-.1,5.235,1.08],rgb('#fff1c0'));return m.build();
+}
+function benchMesh(){ // slats on cast legs, with a litter bin at its side
+ const m=new Mesh();for(let n=0;n<3;n++)m.box(-.9,.42,-.2+n*.15,.9,.46,-.075+n*.15,n%2?paleWood:wood);
+ for(let n=0;n<2;n++)m.box(-.9,.58+n*.18,-.29-n*.04,.9,.72+n*.18,-.25-n*.04,n?wood:paleWood);
+ for(const x of [-.78,.7])m.box(x,0,-.24,x+.08,.42,.24,iron,0,0,0,.75).beam([x+.04,.4,-.21],[x+.04,.92,-.33],.025,iron);
+ m.tube(1.38,.08,.8,0,.2,.22,rgb('#2d4036'),0,0,0,8,false).tube(1.38,.78,.85,0,.24,.21,iron,0,0,0,8).tube(1.38,0,.09,0,.06,.06,iron,0,0,0,4,false);return m.build();
+}
+function tableMesh(){ // a bar table with two stools and something on it, under a parasol with eight panels that sag between their ribs
+ const m=new Mesh(),at=(r,a,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
+ m.tube(0,0,.05,0,.27,.24,steel,0,0,0,8).tube(0,.05,.98,0,.04,.04,steel,0,0,0,5,false).tube(0,.98,1.03,0,.58,.58,rgb('#cbbfa8'),0,0,0,12).tube(0,1.03,2.7,0,.028,.028,paleWood,0,0,0,5,false);
+ for(let n=0;n<8;n++){const a=n*tau/8,b=a+tau/8,c=(a+b)/2,q=n%2?[1,1,1]:[.78,.78,.78],hem=q.map(v=>v*.88),o0=at(1.55,a,2.2),o1=at(1.55,b,2.2),mid=at(1.4,c,2.21),i0=at(.75,a,2.5),i1=at(.75,b,2.5),low0=at(1.56,a,2.03),low1=at(1.56,b,2.03),low=at(1.43,c,2);
+  m.tri(o0,i0,mid,q,1);m.tri(mid,i0,i1,q,1);m.tri(mid,i1,o1,q,1);m.quad(i1,i0,at(.06,a,2.74),at(.06,b,2.74),q,1);m.quad(o0,mid,low,low0,hem,1);m.quad(mid,o1,low1,low,hem,1);}
+ m.tube(0,2.7,2.84,0,.3,.02,[.92,.92,.92],1,0,0,8,false);
+ for(const [x,z] of [[.2,.16],[-.24,-.1]])m.tube(x,1.03,1.05,z,.09,.09,cream,0,0,0,6).tube(x,1.05,1.13,z,.035,.045,cream,0,0,0,5);
+ m.box(-.02,1.03,-.34,.2,1.06,-.2,rgb('#a8663a')); // a bun
+ for(const [x,z] of [[.36,-.95],[-.36,.95]]){m.tube(x,.68,.73,z,.18,.18,wood,0,0,0,7);for(let n=0;n<3;n++){const a=n*tau/3;m.beam([x,.68,z],[x+.2*Math.cos(a),0,z+.2*Math.sin(a)],.014,iron);}}
+ return m.build();
+}
+function stallMesh(){ // a market stall: a striped roof with a scalloped hem, crates of fruit on the counter and more of them beside it
+ const m=new Mesh();m.box(-1.7,.0,-.62,1.7,.86,.62,[.8,.8,.8],1).box(-1.8,.86,-.72,1.8,.92,.72,paleWood);
+ for(const x of [-1.85,1.85])for(const z of [-1.05,1.05])m.beam([x,0,z],[x,2.28,z],.03,wood);m.beam([-1.95,2.62,0],[1.95,2.62,0],.03,wood);
+ for(let n=0;n<10;n++){const x=-2+n*.4,X=x+.4,t=n%2,c=t?WHITE:cream,h=c.map(v=>v*.88);for(const s of [-1,1]){m.quad([x,2.66,0],[X,2.66,0],[X,2.22,s*1.35],[x,2.22,s*1.35],c,t);m.quad([x,2.22,s*1.35],[X,2.22,s*1.35],[X-.04,2.02,s*1.37],[x+.04,2.02,s*1.37],h,t);m.tri([x+.04,2.02,s*1.37],[X-.04,2.02,s*1.37],[x+.2,1.94,s*1.37],h,t);}}
+ for(const x of [-2,2])m.tri([x,2.66,0],[x,2.22,1.35],[x,2.22,-1.35],cream,0);
+ const fruit=['#b3281f','#d98a1c','#6f8f2c','#c9b02c','#8a2b46','#c7541e'].map(rgb),crate=(x,y,z,c,k)=>{m.box(x-.25,y,z-.19,x+.25,y+.2,z+.19,k%2?wood:paleWood);
+  for(let n=0;n<8;n++)bump(m,x-.17+.115*(n%4),y+.17,z-.09+.18*(n>>2),.085,.11+.03*hash(n,k,3),5,c.map(w=>w*(.8+.4*hash(k,n,4))),0,n);};
+ for(let n=0;n<6;n++)crate(-1.42+n*.57,.92,n%2?.3:.24,fruit[n],n);for(let n=0;n<5;n++)crate(-1.2+n*.6,.92,-.38,fruit[(n+3)%6],n+6);
+ crate(2.35,0,.3,fruit[2],12);crate(2.4,0,-.2,fruit[0],13);crate(-2.4,0,-.1,fruit[1],14);return m.build();
+}
+function statueMesh(){ // on a stepped plinth of granite stands somebody important, pointing at the future, with what pigeons think of it on hat and shoulders
+ const m=new Mesh(),stone=rgb('#8f8a80'),pale=rgb('#a29d92'),bronze=rgb('#3f6d5e'),dark=rgb('#2f4f45'),lime=rgb('#e9e6d8'),grey=rgb('#7f8796');
+ m.box(-1.4,0,-1.4,1.4,.17,1.4,pale).box(-1.12,.17,-1.12,1.12,.36,1.12,stone).box(-.88,.36,-.88,.88,2.16,.88,stone,0,0,0,.93).box(-.94,2.16,-.94,.94,2.32,.94,pale).box(-.42,1.05,.8,.42,1.55,.87,dark);
+ m.tube(-.17,2.32,3,.02,.15,.13,bronze,0,0,0,6).tube(.17,2.32,3,-.02,.15,.13,bronze,0,0,0,6).tube(0,2.72,3.72,0,.43,.29,bronze,0,0,0,9,false).ball(0,3.9,0,.38,.5,.27,bronze,0,0,0,9,6).ball(0,4.62,.02,.19,.25,.21,bronze,0,0,0,8,6);
+ m.tube(0,4.76,4.8,.02,.33,.33,dark,0,0,0,10).tube(0,4.8,5.06,.02,.2,.18,dark,0,0,0,9);
+ m.beam([.33,4.2,.02],[.72,4.42,.42],.085,bronze).beam([.7,4.4,.4],[1.02,4.72,.8],.065,bronze).beam([-.34,4.2,0],[-.5,3.66,.1],.085,bronze).beam([-.5,3.7,.08],[-.3,3.42,.36],.065,bronze).box(-.4,3.34,.3,-.12,3.4,.56,dark);
+ m.ball(.02,5.07,.04,.15,.035,.13,lime,0,0,0,7,4).beam([.1,5.0,.2],[.13,4.8,.22],.028,lime).ball(.3,4.27,.02,.13,.05,.12,lime,0,0,0,6,4).beam([.32,4.2,.14],[.34,3.9,.2],.022,lime).beam([-.2,4.28,.12],[-.21,4.02,.24],.02,lime).beam([-.5,2.31,.95],[-.5,1.8,.93],.03,lime);
+ m.ball(.03,5.19,0,.075,.08,.15,grey,0,0,0,7,5).ball(.03,5.3,.11,.05,.055,.055,rgb('#4c5a63'),0,0,0,6,4).box(-.01,5.15,-.25,.07,5.18,-.1,rgb('#5a6170'));return m.build();
+}
+function bikesMesh(){ // four bikes in a rack, no two alike
+ const m=new Mesh(),tyre=rgb('#17181a'),paint=['#1f262b','#7d2b25','#2c5a63','#b9b29f'].map(rgb),hoop=(x,z,lean)=>{for(let i=0;i<10;i++){const at=(k,r)=>{const a=k*tau/10,y=.34+r*Math.sin(a);return [x+lean*y,y,z+r*Math.cos(a)];};m.quad(at(i,.34),at(i+1,.34),at(i+1,.285),at(i,.285),tyre);}};
+ for(let n=0;n<4;n++){const x=(n-1.5)*.64,l=.16*(hash(n,1,7)-.35),d=.12*(hash(n,2,7)-.5),c=paint[n],P=(y,z)=>[x+l*y,y,z+d];hoop(x,.53+d,l);hoop(x,-.53+d,l);
+  for(const [a,b] of [[P(.34,-.53),P(.32,-.06)],[P(.32,-.06),P(.8,.36)],[P(.82,-.2),P(.32,-.06)],[P(.8,.36),P(.8,-.19)],[P(.92,.32),P(.34,.53)]])m.beam(a,b,.018,c);
+  m.box(x+l*.95-.25,.93,.27+d,x+l*.95+.25,.96,.31+d,iron).box(x+l*.86-.07,.84,-.34+d,x+l*.86+.07,.9,-.08+d,rgb('#33241a'));if(n%3===0)m.box(x+l*.8-.17,.66,.46+d,x+l*.8+.17,.88,.74+d,paleWood);}
+ m.beam([-1.35,.06,.55],[1.35,.06,.55],.025,steel).beam([-1.35,.36,.55],[1.35,.36,.55],.02,steel);return m.build();
+}
+function bedMesh(){ // a stone trough full of flowers. In a park it is sunk into the lawn, so that only the flowers and the edge show
+ const m=new Mesh();m.box(-1.5,0,-.44,1.5,.44,.44,rgb('#8f897d')).box(-1.42,.4,-.36,1.42,.45,.36,rgb('#2c2118'));
+ for(let n=0;n<30;n++)bump(m,-1.32+2.64*(n*.61803%1),.42,-.27+.54*hash(n,1,8),.17+.07*hash(n,2,8),.15+.11*hash(n,3,8),6,[[.055,.11,.028],[.075,.13,.034],[.04,.085,.028],[.09,.125,.045]][n%4],0,n);
+ for(let n=0;n<64;n++){const x=-1.36+2.72*(n*.75488%1),z=-.33+.66*(n*.56984%1),y=.53+.1*hash(n,4,8),r=.05+.03*hash(n,5,8),a=n,u=[r*Math.cos(a),r*.5*Math.cos(n*3),r*Math.sin(a)],v=[-r*Math.sin(a),r*.5*Math.sin(n*5),r*Math.cos(a)],k=n%7,c=k<5?[1,1,1].map(q=>q*(.75+.4*hash(n,6,8))):k<6?[.72,.68,.58]:[.68,.42,.03]; // the flowers on them
+  m.quad([x+u[0]+v[0],y+u[1]+v[1],z+u[2]+v[2]],[x+u[0]-v[0],y+u[1]-v[1],z+u[2]-v[2]],[x-u[0]-v[0],y-u[1]-v[1],z-u[2]-v[2]],[x-u[0]+v[0],y-u[1]+v[1],z-u[2]+v[2]],c,k<5?1:0);}
+ return m.build();
+}
+function kerbMesh(){ // what stands along a kerb: the cabinet of the electric company with stickers on it, a yellow letter box, a parking meter and two bollards
+ const m=new Mesh(),grey=rgb('#68736b');m.box(-1.5,0,-.2,-.35,.1,.2,rgb('#55585a')).box(-1.47,.1,-.18,-.38,1.08,.18,grey).box(-1.53,1.08,-.23,-.32,1.13,.23,rgb('#7d877f')).box(-.94,.14,.18,-.92,1.04,.19,iron);
+ for(const [x,y,w,h,c] of [[-1.3,.7,.16,.12,'#c43a2c'],[-1.08,.55,.1,.14,'#e6dfcd'],[-.7,.8,.2,.1,'#2b6a8a'],[-.62,.42,.12,.12,'#d9b32a']])m.quad([x,y,.186],[x+w,y,.186],[x+w,y+h,.186],[x,y+h,.186],rgb(c));
+ m.beam([.35,0,0],[.35,.55,0],.035,iron).box(.13,.5,-.17,.57,1.08,.17,rgb('#dcaa14')).box(.1,1.08,-.2,.6,1.13,.2,rgb('#b98d10')).box(.2,.92,.17,.5,.95,.18,iron).box(.24,.64,.17,.46,.8,.18,rgb('#2a3f74'));
+ m.beam([1.2,0,0],[1.2,.9,0],.025,steel).box(1.09,.86,-.07,1.31,1.16,.07,rgb('#3b4650')).box(1.13,1.0,.07,1.27,1.1,.075,rgb('#a9b8a2'));
+ for(const x of [1.9,2.7])m.tube(x,0,.82,0,.075,.06,iron,0,0,0,6).tube(x,.68,.75,0,.075,.075,cream,0,0,0,6,false);return m.build();
+}
+// Where the small things of a block stand (for packBlock in render.js). People walk 6.45 m into a block: what stands by the kerb keeps to one side of them, and
+// what stands by the houses to the other. 'low' are boxes (bollards, hedges) that are only drawn nearby.
+const bedPaint=['#b8323a','#d06a8c','#6a3f8f','#d8d3c4','#c9541f'].map(rgb),hedge=[.03,.056,.018];
+function dressStreet(b,put){
+ const R=n=>hash(b.i,b.j,n),{x,z,type}=b,pick=n=>bedPaint[Math.floor(R(n)*bedPaint.length)];
+ if(R(300)<.5)put('bikes',x+(type===2?27.5:13+R(301)*3),0,z+(type===2?8.5:8.02),R(302)<.5?0:Math.PI);
+ if(R(303)<.35&&type!==1)put('bikes',x+(type===2?8.5:8.02),0,z+26+R(304)*4,Math.PI/2);
+ if(R(305)<.6)put('kerb',x+(R(306)<.5?20.6:27.4),0,z+5.62,0);
+ if(R(307)<.5)put('kerb',x+5.62,0,z+(R(308)<.5?20.6:27.4),Math.PI/2);
+ if(type===0&&R(309)<.5)put('bench',x+22+R(310)*6,0,z+7.62,Math.PI);
+ if(type===1){ // a bed on the inside of the ring of gravel, on each side of the middle, and hedges towards the street
+  for(let n=0;n<4;n++){const a=n*tau/4;put('bed',x+21+Math.cos(a)*5.72,-.3,z+21+Math.sin(a)*5.72,Math.PI/2-a,1.1,1,1.15,pick(311));}
+  for(const [u,v,yaw] of [[21,9.75,0],[21,32.25,0],[9.75,21,Math.PI/2],[32.25,21,Math.PI/2]])for(const k of [-1,1])if(R(320+u+v*3+k)<.8)put('low',x+u+(yaw?-.35:k*5-4),0,z+v+(yaw?k*5+4:-.35),yaw,8*.95,.72+.1*R(330+u+k),.7,hedge,4,R(331+v));
+ }
+ if(type===2){
+  for(let n=0;n<4;n++){const a=n*tau/4+tau/8;put('bed',x+21+Math.cos(a)*8.3,0,z+21+Math.sin(a)*8.3,Math.PI/2-a,1,1,1,pick(312));}
+  for(let n=0;n<7;n++)for(const [u,v] of [[11+n*3.4,5.42],[11+n*3.4,36.58],[5.42,11+n*3.4],[36.58,11+n*3.4]]){put('low',x+u-.07,0,z+v-.07,0,.14,.86,.14,iron);} // bollards, so that nobody drives in
+ }
+}
