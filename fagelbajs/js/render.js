@@ -582,7 +582,7 @@ function strand(p,q,w0,w1,col){
 }
 const splatCol=[...rgb('#f4f1e6')], smoke=rgb('#6c6a70'), bits=rgb('#4f4a26'), amber=rgb('#ffb020'), balloonPaint=['#d8362c','#f0b828','#2f7fc0','#3fa060','#e8742a'], rope=rgb('#c9a56a'), olive=rgb('#56633c'), charred=rgb('#2e302c');
 function buildMoving(){
- spot.on=0;goo.mat=gooMat;for(const m of moving)m.clear();for(const m of decals)m.clear();dyn.n=0;omen.n=0;goo.n=0;glow.n=0;veil.n=0;for(const t of extraBatches)t.n=0;
+ spot.on=0;goo.mat=gooMat;for(const m of moving)m.clear();for(const m of decals)m.clear();dyn.n=0;omen.n=0;goo.n=0;glow.n=0;veil.n=0;patches.n=0;for(const t of extraBatches)t.n=0;
  {const l=Math.hypot(sky.dir[0],sky.dir[2])||1;shadeX=-sky.dir[0]/l;shadeZ=-sky.dir[2]/l;shadeYaw=Math.atan2(shadeX,shadeZ);}
  const winding=new Set(thrown.filter(o=>o.windup>0).map(o=>o.owner));
  const far2=(fastest?30:45)**2,range=fastest?80:130;
@@ -724,7 +724,7 @@ function buildMoving(){
  if(heli)drawHeli();
  for(const f of plume)drawFeather(f); // loose feathers from a crash
  if(camView!==2||crash||povCheek)renderBird();
- for(const m of moving)m.upload();for(const m of decals)m.upload();dyn.upload();omen.upload();goo.upload();glow.upload();veil.upload();for(const t of extraBatches)t.upload();
+ for(const m of moving)m.upload();for(const m of decals)m.upload();dyn.upload();omen.upload();goo.upload();glow.upload();veil.upload();patches.upload();for(const t of extraBatches)t.upload();
 }
 // One loose feather: a quill with two curved vanes, the outer one narrower, darker towards the tip.
 const featherShades=[['#eef1f6','#c7cfdd'],['#9aa7c2','#5d6a8c'],['#7f8cab','#454f6e'],['#d9dfe9','#8f9bb6']].map(p=>p.map(rgb));
@@ -772,18 +772,8 @@ function nightLights(){
 // its foot for the first seconds.
 // Snabbast has no real shadows, and without any, people, cars and trees seem to float. A soft dark patch under each of
 // them costs next to nothing and puts them back on the ground. The one under the bird also shows how high it is flying.
-const blobCol=[.012,.014,.02];
 let shadeX=0,shadeZ=1,shadeYaw=0; // which way shadows fall this flight: away from the sun, along the ground
-function blob(x,y,z,rx,rz,yaw,alpha){
- const s=Math.sin(yaw),c=Math.cos(yaw),N=10,k=.72,[r,g,b]=blobCol,soft=.001; // (an alpha of exactly 0 means "solid" to the shader)
- const v=(px,pz,q,al)=>veil.vert(x+(px*c+pz*s)*q,y,z+(pz*c-px*s)*q,0,1,0,r,g,b,al);
- let ox=rx,oz=0;
- for(let i=1;i<=N;i++){const a=i/N*tau,px=Math.cos(a)*rx,pz=Math.sin(a)*rz; // a dark core and a soft rim
-  veil.vert(x,y,z,0,1,0,r,g,b,alpha);v(px,pz,k,alpha);v(ox,oz,k,alpha);
-  v(ox,oz,k,alpha);v(px,pz,k,alpha);v(px,pz,1,soft);
-  v(ox,oz,k,alpha);v(px,pz,1,soft);v(ox,oz,1,soft);
-  ox=px;oz=pz;}
-}
+function blob(x,y,z,rx,rz,yaw,alpha){patches.add(x,y,z,yaw,rx*.967,rz*.967,alpha);} // (a circle this size covers as much as the ten-sided patch the sizes were tuned with)
 function blobShadows(){
  for(const g of visBlocks){ // trees, straight from the blocks that are in view
   const t=g.tree;if(!t||g.d>2.5)continue;

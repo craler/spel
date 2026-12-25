@@ -336,6 +336,37 @@ function triBatch(mat=0){
 // dyn is drawn normally; omen only casts a shadow (the hawk's oversized silhouette).
 const cloth=triBatch(3), gloss=triBatch(-1), metal=triBatch(-2), aglow=triBatch(2), extraBatches=[cloth,gloss,metal,aglow]; // what the bird wears: fabric, shiny things, gold, and what shines by itself (a halo, a flame)
 const dyn=triBatch(), omen=triBatch(), goo=triBatch(-1), glow=triBatch(2), veil=triBatch(); // veil: see-through, like spinning rotor discs // glow: light added on top, like the searchlight
+// Soft dark patches on the ground, the shadows of the fastest graphics (see blob() in render.js). Each is one square of seven numbers,
+// where it used to be ninety corners worked out and sent again for every picture: that alone was five sixths of all that Snabbast sent.
+// The round shape and its soft rim are made in the fragment shader, which does nothing else; the colour is near black in the light
+// and haze of the sky in use, the same as lit() and fogged() give. A program of its own, made the first time it is needed, so the other levels pay nothing.
+const PATCH_VS=`#version 300 es
+layout(location=0) in vec2 aPos;layout(location=4) in vec4 iPos;layout(location=5) in vec3 iSize;uniform mat4 uVP;out vec2 vP;out vec4 vC;
+${LIGHT}
+void main(){
+ vec2 q=aPos*iSize.xy;float s=sin(iPos.w),c=cos(iPos.w);vec3 p=iPos.xyz+vec3(q.x*c+q.y*s,0.,q.y*c-q.x*s);
+ vP=aPos;vC=vec4(tone(fogged(vec3(.012,.014,.02)*(uSkyCol+uSunCol*uSun.y),p)),iSize.z);gl_Position=uVP*vec4(p,1.);
+}`;
+const PATCH_FS=`#version 300 es
+precision mediump float;
+in vec2 vP;in vec4 vC;out vec4 o;
+void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+const patches={data:new Float32Array(7*128),n:0,prog:null,vao:null,buf:null,
+ add(x,y,z,yaw,rx,rz,alpha){
+  if((this.n+1)*7>this.data.length){const g=new Float32Array(this.data.length*2);g.set(this.data);this.data=g;}
+  const d=this.data,o=this.n++*7;d[o]=x;d[o+1]=y;d[o+2]=z;d[o+3]=yaw;d[o+4]=rx;d[o+5]=rz;d[o+6]=alpha;
+ },
+ upload(){
+  if(!this.n)return;
+  if(!this.prog){
+   this.prog=program(PATCH_VS,PATCH_FS);this.vao=gl.createVertexArray();gl.bindVertexArray(this.vao);
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);attribs([[0,2,0]],2,0);
+   this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);attribs([[4,4,0],[5,3,4]],7,1);gl.bindVertexArray(null);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.data.subarray(0,this.n*7),gl.DYNAMIC_DRAW);
+ },
+ draw(){lightUniforms(this.prog);gl.bindVertexArray(this.vao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,this.n);}
+};
 // Fullscreen / ground quad.
 const quadVao=gl.createVertexArray();gl.bindVertexArray(quadVao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);attribs([[0,2,0]],2,0);gl.bindVertexArray(null);
@@ -448,6 +479,7 @@ function drawFrame(casters,scene,decals){
  for(const m of decals)m.draw();
  // See-through things (smoke, and the soft shadow patches of the fastest graphics) share the decals' pull towards the camera:
  // the ground is one huge quad, and what lies a few centimetres above it would otherwise flicker or vanish.
+ if(patches.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);patches.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}
  if(veil.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);veil.draw();gl.disable(gl.BLEND);}
  gl.disable(gl.POLYGON_OFFSET_FILL);
  if(glow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);glow.draw();gl.disable(gl.BLEND);}

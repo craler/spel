@@ -30,7 +30,7 @@ const views={
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
   return ['Topplista',board().length?scoreList():'<p class="cause">Inga flygningar än.</p>'];},
  feats:()=>['Bedrifter',featList(true)],
- settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
+ settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
  help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng på en minut startar jakten.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li><li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt och hökar tar en, väggar och träd tar alla.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
 };
 function openView(name){
@@ -46,7 +46,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
  else if(b.dataset.view)openView(b.dataset.view);
  else if(b.dataset.set){
   const what=b.dataset.set;
-  if(what==='volumes'){openView('volumes');return;}
+  if(what==='volumes'||what==='meter'){openView(what);e.currentTarget.scrollTop=0;return;}
   if(what==='pitch'){reversePitch=!reversePitch;try{localStorage.setItem('fagelbajs.upClimbs',reversePitch?'yes':'no');}catch{}}
   if(what==='sound'){muted=!muted;setAudio();}
   if(what==='camera')view();
@@ -207,3 +207,5 @@ document.querySelector('.panel').addEventListener('input',e=>{
 });
 document.querySelector('.panel').addEventListener('change',e=>{const r=e.target.closest('input[data-vol]');if(r)audition(r.dataset.vol);});
 document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('button[data-volreset]'))return;Object.assign(vol,volDefault);saveVol();openView('volumes');});
+// The performance meter (Inställningar → Prestanda) is a file of its own that only the test site loads.
+if(testSite){const s=document.createElement('script');s.src=document.currentScript.src.replace('main.js','meter.js');document.body.append(s);}
