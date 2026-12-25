@@ -141,9 +141,9 @@ function groundPicture(N){
   let x=rnd()*N+N,y=rnd()*N+N;const a=rnd()*tau,l=4+6*rnd(),c=60+190*rnd()*(.6+.4*rnd()),dx=Math.cos(a),dy=Math.sin(a);
   for(let k=0;k<l;k++){const v=c*(.55+.45*k/l);x+=dx;y+=dy;const i=x|0,j=(y&W)*N,o=(j+(i&W))*4+3;px[o]=v;px[(j+(i+1&W))*4+3]=v;px[((y+1&W)*N+(i&W))*4+3]=v*.8;}
  }
- const cracks=[];for(let n=0;n<9;n++)cracks.push([rnd()*N,rnd()*N,rnd()*tau,N*(.35+.5*rnd())]);
+ const cracks=[];for(let n=0;n<11;n++)cracks.push([rnd()*N,rnd()*N,(rnd()<.6?0:tau/4)+(rnd()-.5)*.9,N*(.4+.6*rnd())]);
  while(cracks.length){let [x,y,a,l]=cracks.pop();const main=a;
-  for(;l>0;l-=1.6){a+=(rnd()-.5)*1.4+(main-a)*.12;x+=1.6*Math.cos(a);y+=1.6*Math.sin(a);const i=Math.floor(x),j=Math.floor(y),fx=i+.5-x,fy=j+.5-y;if(l>40&&rnd()<.02)cracks.push([x,y,a+(rnd()<.5?-1:1)*(.7+.6*rnd()),l*.45]);
+  for(;l>0;l-=1.6){a+=(rnd()-.5)*1.1+(main-a)*.16;x+=1.6*Math.cos(a);y+=1.6*Math.sin(a);const i=Math.floor(x),j=Math.floor(y),fx=i+.5-x,fy=j+.5-y;if(l>60&&rnd()<.011)cracks.push([x,y,a+(rnd()<.5?-1:1)*(.8+.7*rnd()),l*.4]);
    for(let v=-4;v<=4;v++)for(let u=-4,r=(j+v&W)*N;u<=4;u++){const q=(u+fx)*(u+fx)+(v+fy)*(v+fy);if(q<25){const o=(r+(i+u&W))*4+1,d=Math.sqrt(q)*51;if(d<px[o])px[o]=d;}}}
  }
  return px;
