@@ -34,6 +34,12 @@ float noiseAt(vec2 p){return textureLod(uNoise,p*(1./64.),0.).r;}
 // whole step (stripes, windows, slabs); cover: the share that lies between a and b. Far away both settle on the average by themselves.
 float band(float x,float w,float fw){float a=x-fw*.5,b=x+fw*.5;return (floor(b)*w+min(fract(b),w)-floor(a)*w-min(fract(a),w))/fw;}
 float cover(float x,float a,float b,float fw){return clamp((min(x+fw*.5,b)-max(x-fw*.5,a))/fw,0.,1.);}
+#ifdef ULTRA
+// How much of the light at this pixel comes straight from the sun, 0 to 1. Whoever adds up sun and sky says it here (litBy, surf); what nobody has said
+// anything about counts as all sun. It ends up in alpha, and post.js darkens corners only in the rest: shade in a sunny place looks like dirt.
+float direct=1.;
+void sunShare(vec3 sky,vec3 all){direct=clamp(1.-dot(sky,vec3(1.))/max(dot(all,vec3(1.)),1e-4),0.,1.);}
+#endif
 // How much of the sun gets to a place, 0 to 1. n: the way the surface faces, which must be towards the sun (whoever asks checks that first: it saves the taps).
 #if LEVEL==0
 // Sharp where a shadow starts and softer the further it is from what throws it, as from a sun that is a disc and not a point. Five taps settle most of the
@@ -142,6 +148,9 @@ vec3 litBy(vec3 alb,vec3 n,vec3 wp,float spec,float shine,float open){
  if(uSpot>0.){vec3 L=uSpotPos-wp;float d=length(L);L/=d;float cone=smoothstep(.972,.993,dot(-L,uSpotDir));
   c+=alb*vec3(1.,.95,.82)*uSpot*cone*max(dot(n,L),0.)*900./(400.+d*d);}
 #endif
+#ifdef ULTRA
+ sunShare(alb*skyLight(n,open),c);
+#endif
  return c;
 }
 vec3 lit(vec3 alb,vec3 n,vec3 wp,float spec){return litBy(alb,n,wp,spec,60.,skyShare(wp,n));}
@@ -164,12 +173,21 @@ vec3 surf(vec3 alb,vec3 n,vec3 wp,vec3 v,float rough,float metal,float open){
  vec3 c=alb*(1.-metal)*(skyLight(n,open)+uSunCol*(nl*sh)); // what goes in and comes out again in all directions
  c+=uSunCol*F*min(a2/(d*d)*.5/mix(2.*nl*nv,nl+nv,a),40.)*nl*sh;                           // the sun's highlight
  vec3 r=reflect(-v,n),far=mix(uGroundCol,uSkyCol,r.y*.5+.5),env=rough<.6?mix(mirror(r),far,smoothstep(.0,.6,rough)):far;
- float g=1.-nv,g2=g*g;return c+env*(f0+(max(vec3(1.-rough),f0)-f0)*(g2*g2*g))*(.22+.78*open); // and what it mirrors
+ float g=1.-nv,g2=g*g;env*=(f0+(max(vec3(1.-rough),f0)-f0)*(g2*g2*g))*(.22+.78*open); // and what it mirrors
+#ifdef ULTRA
+ sunShare(alb*(1.-metal)*skyLight(n,open)+env,c+env);
+#endif
+ return c+env;
 #else
  float shine=2./max(rough*rough*rough*rough,.0008),edge=1.-max(dot(n,v),0.);edge*=edge;
  vec3 f0=mix(vec3(.04),alb,metal);return litBy(alb*(1.-metal*.6),n,wp,min(.12*shine*mix(.04,.7,metal),2.),min(shine,400.),open)+uSkyCol*(f0*.8*metal+(1.-rough)*.5*edge*edge)*open;
 #endif
 }
+#ifdef ULTRA
+// Ultra develops the finished picture afterwards (post.js), so here the light is only squeezed to fit between 0 and 1, which can be undone. That way the
+// edges are smoothed by what the eye sees: one drop of sunlight among four does not make the whole pixel white.
+vec3 tone(vec3 c){c=min(max(c,0.),60.);return c/(1.+max(c.r,max(c.g,c.b)));}
+#else
 // The picture is developed like film. In: the light in the scene, linear. Out: what the screen shows, its own curve included. First a little of every colour spills
 // into the others, so that what is very bright bleaches to white and never turns neon. Then the curve: straight in the shade and through the middle, so that
 // the dark parts keep their detail, and a long roll-off up to white. Last a touch of cool in the shade and of warm in the light.
@@ -177,6 +195,7 @@ vec3 tone(vec3 c){
  c=max(c,0.);c+=(dot(c,vec3(.25,.6,.15))-c)*.05;vec3 s=sqrt(c),o=min(c*(40.2685*s+31.7806)/(s*((40.4557*s+19.8755)*s+27.0007)+1.),1.);
  return o+o*(1.-o)*(dot(o,vec3(.3,.6,.1))-.42)*vec3(.2,.03,-.24);
 }
+#endif
 `;
 // ---- Everything solid
 const VS=`#version 300 es

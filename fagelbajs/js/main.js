@@ -3,12 +3,16 @@
 // ---- Start menu: the controls as a picture, and sub-pages for the high scores, feats, settings and rules.
 // Switch fast graphics on or off while running: smaller and simpler shadows, fewer blocks drawn, cheaper shaders,
 // lower resolution and fewer old stains. Edge smoothing follows on the next page load.
-function topDensity(){const d=devicePixelRatio||1;return fastest?Math.min(d,1)*.7:fast?Math.min(d,1)*.85:Math.min(d,1.5);}
+// Ultra is as sharp as the screen itself, up to two of its pixels each way and six million in all.
+function topDensity(){const d=devicePixelRatio||1;return ultra?Math.min(d,2,Math.sqrt(6e6/Math.max(1,innerWidth*innerHeight))):fastest?Math.min(d,1)*.7:fast?Math.min(d,1)*.85:Math.min(d,1.5);}
+const levelInUse=()=>ultra?-1:gfx;
+// n: -1 Ultra, 0 Snygg, 1 Snabb, 2 Snabbast. Ultra is only a way to develop the picture of Snygg: what is drawn, and how far, is the same.
 function setLevel(n){
- if(n===gfx)return;gfx=n;fast=n>=1;fastest=n>=2;sight=sights[n];useLevel();shadowSizes();density=topDensity();fit();
+ const up=n<0&&canUltra();n=Math.max(0,n);
+ if(n===gfx&&up===ultra)return;const other=n!==gfx;gfx=n;fast=n>=1;fastest=n>=2;ultra=up;sight=sights[n];useLevel();if(other)shadowSizes();if(!ultra)post.close();density=topDensity();fit();
  lastTune=paceNow||performance.now();quickFor=0; // let the frame times settle at the new level before the resolution is judged
 }
-const qualityNames={auto:'Auto',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
+const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
 const keycap=(key,does,wide)=>'<div class="key'+(wide?' wide':'')+'"><kbd>'+key+'</kbd><span>'+does+'</span></div>';
 function controlsPicture(){
  if(touchMode)return '<div class="pads"><div><i class="pad"></i><span>Spaken styr</span></div><div><i class="round">DYK</i><span>Störtdyk</span></div><div><i class="round">BAJSA</i><span>Bajsa</span></div></div>';
@@ -30,7 +34,7 @@ const views={
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
   return ['Topplista',board().length?scoreList()+sendNote():'<p class="cause">Inga flygningar än.</p>'];},
  feats:()=>['Bedrifter',goalPanel()+featList(true)],
- settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
+ settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]+')':''),'graphics')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
  help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng startar jakten.</li><li><b>Tre uppdrag</b> åt gången. Klara dem så stiger duvan i nivå.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen eller ner i marken är det slut.</li><li><b>Röd ring</b> betyder att marken kommer: dra upp.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
 };
 function openView(name){
@@ -50,7 +54,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   if(what==='pitch'){reversePitch=!reversePitch;try{localStorage.setItem('fagelbajs.upClimbs',reversePitch?'yes':'no');}catch{}}
   if(what==='sound'){muted=!muted;setAudio();}
   if(what==='camera')view();
-  if(what==='graphics'){quality={auto:'high',high:'fast',fast:'fastest',fastest:'auto'}[quality];try{localStorage.setItem('fagelbajs.quality',quality);}catch{}setLevel(levelOf(quality));Object.assign(pace,{clock:0,calm:0,trial:null,capped:false,resTrial:null,resLocked:false});pace.triedUp.clear();}
+  if(what==='graphics'){quality={auto:canUltra()?'ultra':'high',ultra:'high',high:'fast',fast:'fastest',fastest:'auto'}[quality];try{localStorage.setItem('fagelbajs.quality',quality);}catch{}setLevel(levelOf(quality));Object.assign(pace,{clock:0,calm:0,rough:0,trial:null,capped:false,resTrial:null,resLocked:false});pace.triedUp.clear();}
   openView('settings');
  }
 });
@@ -64,7 +68,7 @@ function noteFlight(){if(state==='play'||state==='pause'||state==='crash')save.p
 addEventListener('pagehide',noteFlight);
 {const u=save.json('unfinished',{});if(Number.isFinite(u.points)){save.put('unfinished',{});stats.total+=u.points;stats.maxStars=Math.max(stats.maxStars,u.wanted||0);stats.hits=(stats.hits||0)+(u.hits||0);stats.cars=(stats.cars||0)+(u.cars||0);stats.clean=Math.max(stats.clean||0,u.clean||0);best=Math.max(best,u.points);saveStats();save.put('best',String(best));}}
 // The graphics card can be taken away from the page (a phone that needs its memory): start over with everything saved.
-glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')togglePause();});
+glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(state==='play')togglePause();if(ultra){noUltra();if(quality==='ultra')save.put('quality','high');}}); // (and with something lighter, if it was Ultra)
 glCanvas.addEventListener('webglcontextrestored',()=>location.reload());
 // ---- What is held down. A press counts until one picture has used it, however short it was: on a slow computer a quick tap can begin and
 // end between two pictures. And of two opposite directions the one pressed last wins; let go of it, and the first one is back.
@@ -221,16 +225,19 @@ homeMenu();
 // (a phone in power-saving mode, say) nothing helps, and then the game should at least stay sharp and good-looking.
 // Only flying counts: a menu or a hidden tab says nothing about how the game itself runs.
 let paceNow=0; // the time of the frame being judged
-const pace={clock:0,calm:0,trial:null,capped:null,resTrial:null,resLocked:false,triedUp:new Set()};
-function setAuto(n){autoLevel=n;try{localStorage.setItem('fagelbajs.autoLevel',String(n));}catch{}setLevel(n);}
-// A step up that proved too much is remembered for a week, so it is not tried again on every visit.
+const pace={clock:0,calm:0,rough:0,trial:null,capped:null,resTrial:null,resLocked:false,triedUp:new Set()};
+function setAuto(n){autoLevel=Math.max(0,n);autoUltra=n<0;try{localStorage.setItem('fagelbajs.autoLevel',String(autoLevel));localStorage.setItem('fagelbajs.autoUltra',autoUltra?'yes':'no');}catch{}setLevel(n);}
+// Auto may go as far as Ultra, but only on a computer with some strength in it: a phone or a tablet that can do it would soon be hot and out of battery.
+const strong=!/Android|iPhone|iPad|iPod|Mobi|Tablet/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)&&!matchMedia('(pointer:coarse)').matches&&navigator.hardwareConcurrency>=6;
+function noUltra(){try{localStorage.setItem('fagelbajs.autoUltra','no');localStorage.setItem('fagelbajs.autoCeil',JSON.stringify({level:-1,at:Date.now()}));}catch{}}
+// A step up that proved too much is remembered for a week, so it is not tried again on every visit. Ultra gets one chance only (and can always be chosen by hand).
 function cappedLately(){try{return Date.now()-(+localStorage.getItem('fagelbajs.paceCap')||0)<864e5;}catch{return false;}}
-function ceilingAllows(n){try{const c=JSON.parse(localStorage.getItem('fagelbajs.autoCeil')||'null');return !(c&&n<=c.level&&Date.now()-c.at<6048e5);}catch{return true;}}
+function ceilingAllows(n){try{const c=JSON.parse(localStorage.getItem('fagelbajs.autoCeil')||'null');return !(c&&n<=c.level&&(c.level<0||Date.now()-c.at<6048e5));}catch{return true;}}
 function keepPace(real,now){
  paceNow=now;frameTime=mix(frameTime,real,.04);quickFor=frameTime<1/52?quickFor+real:0;
  if(navigator.webdriver)return;
  if(pace.capped===null)pace.capped=quality==='auto'&&cappedLately();
- const slow=frameTime>1/40;pace.clock+=real;pace.calm=frameTime<1/55?pace.calm+real:0;
+ const slow=frameTime>1/40;pace.clock+=real;pace.calm=frameTime<1/55?pace.calm+real:0;pace.rough=frameTime>1/50?pace.rough+real:0;
  if(quality==='auto'&&!pace.capped){
   if(pace.trial){ // four seconds after a change: keep it, or take it back
    if(pace.clock<4)return;
@@ -239,10 +246,13 @@ function keepPace(real,now){
    else if(!t.down&&slow){setAuto(t.from);try{localStorage.setItem('fagelbajs.autoCeil',JSON.stringify({level:t.to,at:Date.now()}));}catch{}} // the step up was too much
    return;
   }
+  // Ultra is a luxury: two seconds that are not smooth, and it is Snygg again for good.
+  if(ultra){if(pace.clock>3&&pace.rough>2){noUltra();setAuto(0);pace.clock=pace.calm=0;}return;}
   // Too slow: go straight to the lightest graphics. If that helps, the levels above are tried one at a time once things are calm.
   if(pace.clock>4&&slow&&gfx<2){pace.trial={down:true,before:frameTime,from:gfx};pace.clock=0;setAuto(2);return;}
   if(pace.calm>11&&gfx>0&&!pace.triedUp.has(gfx-1))warmLevel(gfx-1); // (its shaders are ready by the time they are needed)
   if(pace.calm>15&&gfx>0&&!pace.triedUp.has(gfx-1)&&ceilingAllows(gfx-1)){pace.triedUp.add(gfx-1);pace.trial={down:false,from:gfx,to:gfx-1};pace.clock=0;pace.calm=0;setAuto(gfx-1);return;}
+  if(!gfx&&pace.calm>18&&strong&&!pace.triedUp.has(-1)&&ceilingAllows(-1)&&canUltra()){if(pace.calm<26)post.warm();else{pace.triedUp.add(-1);pace.clock=pace.rough=0;setAuto(-1);}return;}
   if(gfx<2)return; // the resolution is only touched once the graphics level cannot go any lower
  }
  if(pace.capped||pace.resLocked)return;
