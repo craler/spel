@@ -70,7 +70,7 @@ body{--m:calc(24*var(--u));--kn:max(46px,calc(44*var(--u)));--st:max(var(--t,0px
 .wide body{--m:calc(12*var(--u));--sl:max(var(--l,0px),calc(20*var(--u)));--sr:max(var(--r,0px),calc(20*var(--u)))}
 .tall body{--m:calc(14*var(--u))}
 .hud{position:fixed;margin:0;padding:0;line-height:1;white-space:nowrap;pointer-events:none;transition:opacity .15s}
-.hud[hidden],.hud [hidden]{display:none}
+.hud[hidden],.hud [hidden]{display:none!important}
 body.menu .hud,body.crashed .hud,body.replay .hud{visibility:hidden}
 
 /* ---- Points, and the feathers: they are the lives. For every feather that is lost the sign hangs a little worse; with one left it has lost a screw. */
@@ -89,7 +89,7 @@ body.menu .hud,body.crashed .hud,body.replay .hud{visibility:hidden}
 #meter{left:50%;top:var(--st);height:calc(56*var(--u));padding:0 calc(20*var(--u));display:flex;align-items:center;transform:translateX(-50%)}
 #stars{display:flex;gap:calc(5*var(--u))}
 #stars svg{display:block;position:relative;width:calc(26*var(--u));height:calc(26*var(--u))}
-.kladd{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+#stars .kladd,#feedback .kladd{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:hidden;border-radius:inherit}
 /* ---- The mission that is closest, as a bus line; for the first seconds all three of them on a board */
 #goal{right:var(--sr);top:var(--st);width:calc(262*var(--u));height:calc(56*var(--u));padding:calc(10*var(--u)) calc(20*var(--u)) 0}
 #goal p{margin:0;font-size:calc(17*var(--u))}#goal b{font-weight:inherit}
@@ -113,7 +113,8 @@ body.touch #tank{display:none}
 #feedback .ord:not(.gul){font-weight:700;padding-left:.3em}#feedback .ord.utan{padding-left:.41em}
 #feedback .ord svg{display:block;width:.63em;height:.63em}#feedback .ord .stj{display:flex;gap:.085em}#feedback .ord .rund{--d:.92em}#feedback .ord .rund svg,#feedback .ord .tri svg{width:100%;height:100%}#feedback .ord .tri{width:.98em;height:.9em}
 #feedback .under{--r:calc(7*var(--u));height:calc(40*var(--u));padding:0 calc(20*var(--u));font-size:calc(20*var(--u));transform-origin:calc(14*var(--u)) calc(10*var(--u))}
-#feedback .ord .kladd{width:100%;height:100%}#feedback .kladd path{transform-box:fill-box}
+#feedback .ord.gul{padding-right:.62em}#feedback .ord .kladd{left:auto;width:1.3em;height:100%}#feedback .kladd .fl,#feedback .kladd .ri{transform-box:fill-box}
+#feedback .ord.prick{height:1.32em;padding-top:.1em}
 #feedback.on .ord{animation:vax .26s cubic-bezier(.2,1.25,.4,1) backwards}#feedback.on .under{animation:gunga .7s .2s ease-out backwards}
 #feedback.on .kladd .fl{transform-origin:50% 50%;animation:slam .12s .75s ease-in backwards}#feedback.on .kladd .ri{transform-origin:50% 0;animation:rinn 1.7s .87s cubic-bezier(.2,.6,.5,1) backwards}
 @keyframes gunga{0%{transform:rotate(38deg);opacity:0}30%{transform:rotate(-7deg);opacity:1}55%{transform:rotate(4deg)}78%{transform:rotate(-1.6deg)}100%{transform:none}}
@@ -122,7 +123,7 @@ body.touch #tank{display:none}
 #warn p{--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(3*var(--u));height:calc(68*var(--u));padding:0 calc(24*var(--u)) 0 calc(18*var(--u));gap:calc(14*var(--u));font-size:calc(40*var(--u));font-weight:800;letter-spacing:-.005em}
 #warn.on p{animation:vax .16s cubic-bezier(.2,1.25,.4,1)}
 #warn svg{display:block;width:calc(52*var(--u));height:calc(48*var(--u))}#warn svg svg{width:auto;height:auto}
-#feedback.on~#meter,#warn.on~#meter{opacity:0}
+#feedback.on~#meter,#warn.on~#meter,#goal-list.on~#goal{opacity:0}
 
 /* ---- Keyboard: the three keys nobody guesses, on small signs for the first seconds of the first flights and when the mouse is moved */
 .tools{right:calc(var(--sr) + 88*var(--u));bottom:var(--sb);display:flex;gap:calc(6*var(--u));opacity:0}
@@ -162,7 +163,7 @@ body.touch #tank{display:none}
 .tall #goal{width:min(calc(200*var(--u)),calc(100vw - 190*var(--u)))}.tall #goal-list{top:calc(var(--st) + 100*var(--u));left:var(--sl);right:var(--sr)}
 .tall #extras{top:calc(var(--st) + 101*var(--u));gap:calc(5*var(--u))}
 .tall #feedback,.tall #warn{top:calc(var(--st) + 50*var(--u));--s:calc(46*var(--u));--room:calc(100vw - 32*var(--u))}
-.tall #feedback>div{gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em!important;justify-content:center}
+.tall #feedback>div{gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em;justify-content:center}.tall #feedback .ord.gul{padding-right:.45em}.tall #feedback .ord.prick{padding-top:.08em}
 /* Two real buttons instead of keys, in the top right corner */
 body.touch .tools,.wide .tools,.tall .tools{top:var(--st);right:var(--sr);bottom:auto;opacity:1}
 body.touch .tools button,.wide .tools button,.tall .tools button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));width:var(--kn);height:var(--kn);padding:0;justify-content:center;pointer-events:auto}
@@ -179,8 +180,8 @@ body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inse
 #steer-zone,#thumb-zone{position:absolute;bottom:0;pointer-events:auto;touch-action:none}
 #steer-zone{left:0;width:45%;height:65%}
 #thumb-zone{right:0;width:min(54%,calc(var(--r) + 196px));height:calc(var(--b) + 194px)}
-#stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px;opacity:.75}#stick.on{opacity:1}
-#stick>svg{display:block}
+#stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px}
+#stick>svg{display:block;opacity:.8}#stick.on>svg{opacity:1}
 #knob{position:absolute;left:42px;top:42px;--d:60px}
 /* The two circles just touch. A thumb on the seam holds both, see thumbHolds in main.js. */
 #thumb-zone .rund{position:absolute;transition:transform .08s}

@@ -135,8 +135,10 @@ function hudOf(e,row){
  if(seen){ // on a post over the square itself
   if(far<30)return;const sp=plate(e.name+' '+far+' m',Math.round(16*u)),y=m[1]-20*u;ctx.beginPath();ctx.moveTo(m[0],y+sp.h/2);ctx.lineTo(m[0],m[1]+16*u);ctx.lineWidth=6*u;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();stamp(sp,m[0],y);return;
  }
- const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,reach=Math.min(width,height),left=dx<0,sp=signpost(e.name+' '+far+' m',Math.round(20*u),left);
- ctx.save();ctx.translate(width/2+dx*Math.min(reach*.42,width/2-sp.w/2-8),Math.max(fromEdge()+sp.h,height*.46+dy*reach*.36));ctx.rotate(clamp(Math.atan2(dy,Math.abs(dx)),-1,1)*(left?-1:1)+.03*Math.sin(elapsed*5));stamp(sp,0,0);ctx.restore();
+ // Otherwise a signpost at the edge it is behind, clear of the bird, the thumbs and the list of hits, and turned towards it.
+ const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,left=dx<0,f=ui.form,sp=signpost(e.name+' '+far+' m',Math.round((f==='pc'?21:16)*u),left);
+ const y=height*(f==='tall'?.27:f==='wide'?(left?.48:.36):clamp(.46+dy*.3,left?.42:.24,.66))+row*sp.h*1.4;
+ ctx.save();ctx.translate(left?Math.max(touchMode?safeEdge.l:0,24*u)+sp.w/2:width-Math.max(touchMode?safeEdge.r:0,24*u)-sp.w/2,y);ctx.rotate(clamp(Math.atan2(dy,Math.abs(dx)),-.38,.38)*(left?-1:1)+.025*Math.sin(elapsed*5));stamp(sp,0,0);ctx.restore();
 }
 // The arrow shaped sign on the 2D layer: it points to the left or the right, and is turned from there to where the thing is.
 function signpost(str,px,left){

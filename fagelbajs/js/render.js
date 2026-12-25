@@ -372,6 +372,7 @@ function postSign(what){
   if(typeof what==='string')printIcon(g,what,10.5,9.5,21,signCol.vit);else{g.font=signFont(what>99?14:17.5,760);g.textAlign='center';g.fillStyle=signCol.vit;g.fillText(String(what),20.8,20+(what>99?5:6.2));}
  });
 }
+let posts=0;const postAt=new Float32Array(100); // where they stand in this picture: a couple shares one sign
 const putPost=(sp,x,y,k)=>ctx.drawImage(sp.c,x-21*k,y-57*k,42*k,60*k); // its foot in x,y
 // The warning triangle, 40 wide
 function triangle(id){
@@ -427,18 +428,22 @@ function drawHitmarker([x,y]){
  ctx.lineWidth=markerGold?7:5.5;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=markerGold?4:3;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();
 }
 // The wanted sign: blue until the first star. The next star fills up from the left as the chaos grows, and for every star the sign has got dirtier.
-const splats=[[88,82,15,0],[9,16,12,1],[71,4,13,0],[25,97,14,0],[97,30,14,1]]; // where on the sign (percent), how large, and whether it runs
-function splatter(x,y,r,seed,run){ // a fresh one: white, with a dark heart, on a picture 190 wide and 56 high
- let d='';const n=9,at=(k,q)=>{const a=k/n*tau+seed,l=r*q*(.72+.5*hash(seed,k%n,5));return (x+Math.cos(a)*l*1.15).toFixed(1)+' '+(y+Math.sin(a)*l).toFixed(1);};
- for(let k=0;k<n;k++)d+=(k?'':'M'+at(0,1))+'Q'+at(k+.5,.5+.9*hash(seed,k,9))+' '+at(k+1,1);
- const w=r*.17,drops=[0,1,2].map(k=>{const a=hash(seed,k,2)*tau,l=r*(1.35+.5*hash(seed,k,3));return '<circle cx="'+(x+Math.cos(a)*l*1.2).toFixed(1)+'" cy="'+(y+Math.sin(a)*l).toFixed(1)+'" r="'+(r*(.09+.08*hash(seed,k,4))).toFixed(1)+'"/>';}).join('');
- return '<g fill="#fbfaf2">'+(run?'<path class="ri" d="M'+(x-w)+' '+y+'v'+r*2.1+'a'+w*1.25+' '+w*1.25+' 0 1 0 '+w*2+' 0V'+y+'Z"/>':'')+'<g class="fl"><path d="'+d+'Z"/>'+drops+'<path fill="#8b8a63" fill-opacity=".85" d="M'+(x-r*.3)+' '+(y-r*.1)+'q'+r*.12+' -'+r*.3+' '+r*.42+' -'+r*.12+'t'+r*.1+' '+r*.34+'t-'+r*.36+' .5t-'+r*.16+' -'+r*.3+'Z"/></g></g>';
+const splats=[[95,14,12,1],[4,84,13,0],[80,96,11,0],[17,5,11,1],[60,2,10,0]]; // where on the sign (percent), how large, and whether it runs
+// A fresh one, r large: a white blot that burst when it hit, the dark string in it, drops that flew further, and for one that runs three drips on their way down.
+const blots=['M0-23C3-23 8-25 11-24C13-23 10-17 13-17C17-17 26-23 30-24C33-24 35-23 34-21C33-19 24-13 24-10C23-7 28-6 30-3C32-1 35 1 35 3C34 5 27 6 26 8C25 10 26 12 28 15C30 18 38 25 39 28C40 31 39 33 36 32C33 31 24 23 19 22C15 20 12 21 9 23C6 24 3 30 0 30C-3 31-5 26-8 24C-10 22-11 19-14 19C-17 18-23 21-25 20C-27 19-22 13-25 12C-28 10-37 11-43 11C-48 10-55 10-57 9C-60 8-60 6-57 4C-53 2-42 1-37-1C-32-2-29-4-27-6C-25-9-28-13-27-15C-25-17-19-14-18-16C-17-18-22-26-21-28C-21-31-20-32-18-31C-15-30-10-23-7-21C-4-20-3-23 0-23Z',
+ 'M0-20C2-20 6-27 9-27C11-26 11-21 13-19C16-17 20-15 25-14C30-13 40-14 44-13C48-12 49-11 47-10C44-8 31-5 29-2C27 1 34 5 32 7C31 10 23 10 22 13C21 16 25 21 24 24C24 26 23 28 21 27C18 27 14 21 10 21C7 21 3 28 0 28C-3 27-4 19-9 20C-14 21-25 32-29 34C-33 36-35 36-34 33C-33 30-23 21-22 17C-22 13-31 12-32 9C-33 7-27 3-28 0C-29-3-35-8-36-11C-37-13-36-14-34-14C-32-15-25-12-22-13C-19-14-19-18-17-20C-15-23-12-28-10-29C-7-31-6-30-5-28C-3-27-2-21 0-20Z'],
+ blotString='M-14-6C-9-14-1-10-2-3-3 3 6 6 10 0 14-6 21-3 18 4 14 11 3 10-3 6-7 4-10 6-13 3-16 0-16-3-14-6Z';
+function splatter(x,y,r,seed,run){
+ const k=r/40,at=(d,o)=>{const a=hash(seed,d,2)*tau;return '<circle cx="'+(Math.cos(a)*o*1.2).toFixed(1)+'" cy="'+(Math.sin(a)*o*.85).toFixed(1)+'" r="'+(1.6+3*hash(seed,d,4)).toFixed(1)+'"/>';};
+ const drip=(X,l,w)=>'<path class="ri" d="M'+(X-w)+' 4H'+(X+w)+'L'+(X+w*.75)+' '+l+'A'+w*1.15+' '+w*1.3+' 0 1 1 '+(X-w*.75)+' '+l+'Z"/>',long=64+26*hash(seed,7,1);
+ return '<g transform="translate('+x+' '+y+') scale('+k.toFixed(3)+')"><g fill="#fdfcf6">'+(run?drip(-3,long,4.6)+drip(13,long*.62,3.4)+drip(-17,long*.42,3):'')+
+  '<g class="fl"><g transform="rotate('+Math.round((hash(seed,1,1)-.5)*(run?50:300))+') scale('+(hash(seed,3,1)<.5?-1:1)+' 1)"><path d="'+blots[seed%2]+'"/>'+at(1,47)+at(2,58)+at(3,44)+at(4,66)+at(5,52)+'<path fill="#6f6d49" d="'+blotString+'"/></g></g></g></g>';
 }
 let wantedSays='';
 function wantedSign(fill){
  const key=wanted+'|'+Math.round(fill/4)+'|'+(points>0);if(key===wantedSays)return;wantedSays=key;
  const el=$('meter');el.classList.toggle('gul',wanted>0);el.hidden=!points;el.setAttribute('aria-valuenow',String(fill));el.setAttribute('aria-valuetext',wanted+' av '+maxWanted+' stjärnor');
- $('stars').innerHTML=(wanted?'<svg class="kladd" viewBox="0 0 190 56" preserveAspectRatio="none">'+splats.slice(0,wanted).map(([x,y,r,run],k)=>splatter(x*1.9,y*.56,r*.8,k+3,run)).join('')+'</svg>':'')+
+ $('stars').innerHTML=(wanted?'<svg class="kladd" viewBox="0 0 190 56" preserveAspectRatio="none">'+splats.slice(0,wanted).map(([x,y,r,run],k)=>splatter(x*1.9,y*.56,r,k+3,run)).join('')+'</svg>':'')+
   Array.from({length:maxWanted},(_,i)=>starSign(i<wanted?1:i===wanted?fill/100:0,wanted?'#14171b':'#f7f7f2')).join('');
 }
 // The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is about how many letters' heights wide all of it is:
@@ -446,9 +451,9 @@ function wantedSign(fill){
 const bigIcon={HÖKEN:'hok','HÖKEN SLOG TILL':'hok',STRIDSVAGNAR:'vagn',POLISHELIKOPTERN:'heli',INSNÄRJD:'nat','AJ!':'utrop'};
 function bigSign(title,sub,yellow,icon){
  const el=$('feedback'),look='<p class="skylt luft'+(yellow?' gul':'')+' ',danger=bigIcon[title];
- const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 700 112" preserveAspectRatio="none">'+splatter(664,14,25,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
+ const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 120 112">'+splatter(86,27,29,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
   icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon)+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
- el.innerHTML='<div>'+look+'ord'+(pic?'':' utan')+'">'+pic+'<span>'+title+'</span></p>'+(sub?look+'under">'+sub+'</p>':'')+'</div>';
+ el.innerHTML='<div>'+look+'ord'+(pic?'':' utan')+(/[ÅÄÖ]/.test(title)?' prick':'')+'">'+pic+'<span>'+title+'</span></p>'+(sub?look+'under">'+sub+'</p>':'')+'</div>';
  el.style.setProperty('--n',(title.length*.6+(icon==='stars'?.715*wanted+.2:pic?1.25:0)+.95).toFixed(2));el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
 }
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
@@ -1130,7 +1135,7 @@ function drawThreats(){
   if(elapsed>bannerUntil)warning(h.mode==='lock'?'Höken siktar på dig':'Höken dyker. Sväng','hok');
   // A warning sign near the edge of the picture shows where it is coming from.
   const v=cameraPoint([h.x,h.y,h.z]),l=Math.hypot(v[0],v[1])||1,dx=v[0]/l,dy=-v[1]/l,reach=Math.min(width,height),x=width/2+dx*reach*.38,y=Math.max(fromEdge()+30*U,height*.46+dy*reach*.34),big=(h.mode==='stoop'?1.35:1.05)*U*(1+.07*Math.sin(elapsed*(h.mode==='stoop'?26:14)));
-  ctx.save();ctx.translate(x+dx*31*big,y+dy*31*big);ctx.rotate(Math.atan2(dy,dx));ctx.scale(big,big);ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-4,-11);ctx.lineTo(-4,11);ctx.closePath();
+  ctx.save();ctx.translate(x+dx*31*big,y+dy*31*big);ctx.rotate(Math.atan2(dy,dx));ctx.scale(big,big);ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-7,-12);ctx.lineTo(-2,0);ctx.lineTo(-7,12);ctx.closePath();
   ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle=signCol.rod;ctx.stroke();ctx.fillStyle=signCol.gul;ctx.fill();ctx.restore();
   stamp(triangle('hok'),x,y,big);
  }else if(danger&&elapsed>bannerUntil)warning(danger,'utrop');
@@ -1255,7 +1260,7 @@ function render(dt=1/60){
  if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();
   // What is worth going out of the way for carries a small round sign with what it pays.
-  const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(m)putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
+  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
   for(const h of people)if((h.star||h.base>=60)&&!scored.has(h.id))post(h.base,h.x,h.y+2.3,h.z);
   for(const c of cars)if(c.show&&!alarms.has(c.id))post(60,c.x,2.1,c.z);
   for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))post(c.bus?40:50,c.x,c.bus?3.4:1.9,c.z);
