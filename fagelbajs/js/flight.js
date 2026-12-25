@@ -128,7 +128,10 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  const pull=pitch>0?F.pullHard:F.pullSoft,rate=(pitch>0?F.climbRate:F.pullRate)*DEG;
  let upMost=Math.min(rate,pull/v),least=-9,snap=F.snap;const pushed=dive||pitch<-.15; // pushed: down because the player wants it down
  b.late=0;
- if(net)to=-Math.asin(clamp(F.netSink/Math.max(v,6),0,.9));
+ if(net){ // the weight of the net pulls it down, more slowly close to the ground. With the nose held up it never gets all the way.
+  const left=Math.max(0,b.y-F.floor-(b.land=groundUnder(b,4))),sink=net<1?Math.min(F.netSink*net,left):Math.min(F.netSink,1.2+.6*left);
+  to=-Math.asin(clamp(sink/Math.max(v,6),0,.9));if(net===1)b.late=clamp(1.6-left/sink,0,1);
+ }
  else{
   // The ground below, felt a little softly so that a roof edge does not jerk the bird.
   const reach=v*v/Math.min(F.skimPull,v*2.2),down=Math.sin(Math.max(0,-b.path));

@@ -375,7 +375,7 @@ function simulate(dt){
  let steer=+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft'), pitch=(+held('KeyS','ArrowDown')-+held('KeyW','ArrowUp'))*(reversePitch?-1:1);
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
  // Caught in a net: barely any steering, no climbing, and the weight of it pulls the bird down. Holding the nose up shortens it.
- const net=b.snare>0;if(net){b.snare-=dt*(pitch>0?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
+ const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.snare-=dt*(net<1?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
