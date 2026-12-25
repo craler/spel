@@ -253,8 +253,8 @@ function renderBird(){
  row(3,hy,hp,hr,crash&&crash.age>.25?1:0);
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl),t=elapsed; // every flight feather flutters by itself in the airstream, harder the faster the bird goes
  const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),joints.legs);
- row(5,...joints.tail,joints.hug);row(6,t%600,wind,3-feathers,1);row(7,size,up,on,.095);
- for(let k=0;k<2;k++){holdWing(P,8+k*13,joints.wings[k]);P[(34+k)*4+3]=joints.wings[k][11];}
+ row(5,...joints.tail,0);row(6,t%600,wind,3-feathers,1);row(7,size,up,on,.095);
+ for(let k=0;k<2;k++){const W=joints.wings[k];holdWing(P,8+k*13,W);P[(34+k)*4+3]=W[11];P[(36+k)*4+3]=W[12];}
  pigeon.on=true;
  if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},world);
 }
