@@ -3,10 +3,23 @@
 // (program() in gl.js puts LEVEL first: 0 Snygg, 1 Snabb, 2 Snabbast), so a level never pays for what only another one shows.
 // ---- What all of them share: the sun and its shadows, the light from the sky, the haze and how the picture is developed.
 const LIGHT=`
-uniform vec3 uSun,uSunCol,uSkyCol,uGroundCol,uFogCol,uFogSun,uZenith,uEye;uniform vec2 uHaze;uniform float uTime,uTexel,uWet;
+uniform vec3 uSun,uSunCol,uSkyCol,uGroundCol,uFogCol,uFogSun,uZenith,uEye;uniform vec2 uHaze,uClouds;uniform float uTime,uTexel,uWet;
 uniform highp sampler2DShadow uShadow;uniform mat4 uLight;uniform sampler2D uOpen,uNoise;
 #if LEVEL<2
 uniform highp sampler2DShadow uShadowFar;uniform mat4 uLightFar;
+#endif
+#if LEVEL==0
+// The near shadow map once more, read as plain depths. uFit: how much of the map one metre is, across, along and in depth, and how wide the sun is
+// (metres of soft edge to each side for every metre up to what throws the shadow). uFitFar: the same for the far map, and the size of one of its pixels.
+uniform highp sampler2D uDepth;uniform vec4 uFit,uFitFar;
+// Points in a disc whose places along any line are as evenly spread as they can be, so that a soft edge has no steps in it.
+#ifdef ULTRA
+#define DISC 24
+const vec2 disc[24]=vec2[24](vec2(-.17,-.11),vec2(.24,-.08),vec2(-.14,.23),vec2(.25,.27),vec2(.01,-.40),vec2(-.53,-.10),vec2(-.06,.54),vec2(.46,-.32),vec2(.55,.12),vec2(-.34,-.46),vec2(-.51,.30),vec2(.15,-.71),vec2(.38,.63),vec2(-.27,.79),vec2(-.83,-.27),vec2(-.86,.18),vec2(.79,-.38),vec2(-.57,-.66),vec2(.87,.06),vec2(-.65,.59),vec2(.48,-.73),vec2(-.15,-.87),vec2(.73,.50),vec2(.17,.88));
+#else
+#define DISC 12
+const vec2 disc[12]=vec2[12](vec2(.22,-.12),vec2(-.27,-.22),vec2(-.25,.30),vec2(.26,.40),vec2(.49,-.57),vec2(.76,-.16),vec2(.02,-.80),vec2(-.81,-.06),vec2(-.54,-.61),vec2(-.61,.55),vec2(.70,.45),vec2(.04,.85));
+#endif
 #endif
 #ifdef SPOT
 uniform vec3 uSpotPos,uSpotDir;uniform float uSpot;
@@ -21,23 +34,46 @@ float noiseAt(vec2 p){return textureLod(uNoise,p*(1./64.),0.).r;}
 // whole step (stripes, windows, slabs); cover: the share that lies between a and b. Far away both settle on the average by themselves.
 float band(float x,float w,float fw){float a=x-fw*.5,b=x+fw*.5;return (floor(b)*w+min(fract(b),w)-floor(a)*w-min(fract(a),w))/fw;}
 float cover(float x,float a,float b,float fw){return clamp((min(x+fw*.5,b)-max(x-fw*.5,a))/fw,0.,1.);}
+// How much of the sun gets to a place, 0 to 1. n: the way the surface faces, which must be towards the sun (whoever asks checks that first: it saves the taps).
+#if LEVEL==0
+// Sharp where a shadow starts and softer the further it is from what throws it, as from a sun that is a disc and not a point. Five taps settle most of the
+// picture: all in the sun or all in the shade. Only along the edges do we look closer at how far up it is to what is in the way, and filter as wide as that asks for.
+float shadow(vec3 wp,vec3 n){
+ vec4 lp=uLight*vec4(wp+n*.04,1.);vec3 c=lp.xyz*.5+.5,m=mat3(uLight)*n/uFit.xyz;float edge=max(abs(lp.x),abs(lp.y)),s=1.;
+ vec2 k=clamp(m.xy/max(-m.z,.2),-4.,4.); // how fast the surface falls away from the sun: a tap beside the point is held up against the surface there
+ if(edge<.985){
+  float z=c.z-(.02+dot(abs(k),uTexel/uFit.xy))*uFit.z,R=uFit.w*48.;vec2 a=vec2(.92,.38)*R,b=vec2(-a.y,a.x);
+#define SUNNY(o) textureLod(uShadow,vec3(c.xy+(o)*uFit.xy,z+dot(k,o)*uFit.z),0.)
+#define ABOVE(o) ((z-textureLod(uDepth,c.xy+(o)*uFit.xy,0.).r)/uFit.z+dot(k,o))
+  float mid=SUNNY(vec2(0.));vec4 up=vec4(ABOVE(a),ABOVE(b),ABOVE(-a),ABOVE(-b)); // metres up to what is in the way, less than nothing where the way is clear
+  if(mid<.01&&all(greaterThan(up,vec4(0.))))s=0.;
+  else if(mid<.99||any(greaterThan(up,vec4(0.)))){
+   a=(a+b)*.35;b=vec2(-a.y,a.x);vec4 in4=vec4(ABOVE(a),ABOVE(b),ABOVE(-a),ABOVE(-b)); // four more half way in
+   // Something low only counts close by: its own soft edge is narrow.
+   vec4 w=step(0.,up)*min((up*uFit.w+.06)/R,1.),v=step(0.,in4)*min((in4*uFit.w+.06)/(.5*R),1.);w*=w;v*=v;float all4=dot(w+v,vec4(1.));s=mid;
+   if(all4>.05){float r=min((dot(up,w)+dot(in4,v))/all4*uFit.w,R),t=0.;vec2 o=vec2(.055,.02);
+    if(r<.1)s=.25*(SUNNY(o)+SUNNY(-o)+SUNNY(vec2(-o.y,o.x))+SUNNY(vec2(o.y,-o.x)));
+    else{for(int i=0;i<DISC;i++)t+=SUNNY(disc[i]*r);s=t/float(DISC);s*=s*(3.-2.*s);}}
+  }
+ }
+ if(edge>.9){ // further off, the coarser map
+  vec3 q=(uLightFar*vec4(wp+n*.1,1.)).xyz*.5+.5;float z=q.z-(.05+1.4*dot(abs(k),uFitFar.w/uFitFar.xy))*uFitFar.z;vec2 o=vec2(.75,.3)*uFitFar.w,e=k*uFitFar.z/uFitFar.xy;
+#define FAR(o) textureLod(uShadowFar,vec3(q.xy+(o),z+dot(e,o)),0.)
+  s=mix(s,.25*(FAR(o)+FAR(-o)+FAR(vec2(-o.y,o.x))+FAR(vec2(o.y,-o.x))),smoothstep(.9,.98,edge));}
+ return s;
+}
+#else
 float shadow(vec3 wp,vec3 n){
  vec4 lp=uLight*vec4(wp+n*.12,1.);vec3 c=lp.xyz*.5+.5;float edge=max(abs(lp.x),abs(lp.y));
 #if LEVEL==2
- return max(texture(uShadow,vec3(c.xy,c.z-.0009)),clamp(edge*12.5-11.25,0.,1.));
+ return max(texture(uShadow,vec3(c.xy,c.z-.0006)),clamp(edge*12.5-11.25,0.,1.));
 #else
- float s=1.;
-#if LEVEL==0
- // Four taps, each already filtered over 2 x 2 texels by the sampler: as soft as nine plain ones for less than half the work.
- float o=.75*uTexel,z=c.z-.0006;
- if(edge<.99)s=.25*(texture(uShadow,vec3(c.xy+vec2(-o,-o),z))+texture(uShadow,vec3(c.xy+vec2(o,-o),z))+texture(uShadow,vec3(c.xy+vec2(-o,o),z))+texture(uShadow,vec3(c.xy+vec2(o,o),z)));
-#else
- if(edge<.99)s=texture(uShadow,vec3(c.xy,c.z-.0009));
-#endif
- if(edge>.88){vec3 q=(uLightFar*vec4(wp+n*.35,1.)).xyz*.5+.5;s=mix(s,texture(uShadowFar,vec3(q.xy,q.z-.0007)),smoothstep(.88,.98,edge));} // further off, the coarser map
+ float s=1.;if(edge<.99)s=texture(uShadow,vec3(c.xy,c.z-.0005));
+ if(edge>.88){vec3 q=(uLightFar*vec4(wp+n*.35,1.)).xyz*.5+.5;s=mix(s,texture(uShadowFar,vec3(q.xy,q.z-.0005)),smoothstep(.88,.98,edge));} // further off, the coarser map
  return s;
 #endif
 }
+#endif
 // How much of the sky a place sees, from the table that openSky() in city.js fills in: four heights above the street in four channels.
 float skyShare(vec3 wp,vec3 n){
  vec4 t=texture(uOpen,(wp.xz+n.xz*2.65)*(1./672.)); // the table starts over after sixteen blocks
@@ -57,15 +93,21 @@ vec3 skyBase(vec3 d){return mix(air(d),uZenith,sqrt(max(d.y,0.)));}
 vec3 fogged(vec3 c,vec3 wp){
  vec3 v=wp-uEye;float k=min((dot(v.xz,v.xz)+.12*v.y*v.y)*uHaze.x,1.);
  return mix(c,skyBase(normalize(v)),k*(uHaze.y+(1.-uHaze.y)*k*k*k));}
+// The sun as it gets to a surface that may be turned away from it, under the shadows of the drifting clouds.
+float sunAt(vec3 wp,vec3 n){
+ if(dot(n,uSun)<=0.)return 0.;
+#if LEVEL==0
+ return shadow(wp,n)*(1.-uClouds.y*smoothstep(.56,.78,vnoise(wp.xz*.011+uTime*.012)));
+#else
+ return shadow(wp,n);
+#endif
+}
 // Light that does not come straight from the sun. From above it is the colour of the sky, from below what the ground throws back, and the half of the
 // sky where the sun stands is brighter than the other: that is what gives a wall in the shade its shape.
 vec3 skyLight(vec3 n,float open){return mix(uGroundCol,uSkyCol,n.y*.5+.5)*(.22+.78*open)*(1.+.38*dot(n.xz,uSun.xz));}
 // spec: how bright the reflection of the sun is, shine: how small and sharp. open: how much of the sky is seen.
 vec3 litBy(vec3 alb,vec3 n,vec3 wp,float spec,float shine,float open){
- float sh=shadow(wp,n);
-#if LEVEL==0
- sh*=mix(1.,.55,smoothstep(.56,.78,vnoise(wp.xz*.011+uTime*.012))); // drifting cloud shadows
-#endif
+ float sh=sunAt(wp,n);
  vec3 c=alb*(skyLight(n,open)+uSunCol*(max(dot(n,uSun),0.)*sh));
  if(spec>0.){vec3 h=normalize(normalize(uEye-wp)+uSun);c+=uSunCol*spec*pow(max(dot(n,h),1e-4),shine)*sh;}
 #ifdef SPOT
@@ -90,7 +132,7 @@ vec3 mirror(vec3 r){
 // alb is what the thing is really painted with, in linear light: asphalt .05, grass .06, brick .15, concrete .3, white paint .75.
 vec3 surf(vec3 alb,vec3 n,vec3 wp,vec3 v,float rough,float metal,float open){
 #if LEVEL==0
- float sh=shadow(wp,n)*mix(1.,.55,smoothstep(.56,.78,vnoise(wp.xz*.011+uTime*.012)));
+ float sh=sunAt(wp,n);
  float a=max(rough*rough,.02),a2=a*a,nv=max(dot(n,v),.02),nl=max(dot(n,uSun),0.);vec3 h=normalize(v+uSun);float nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,e=1.-max(dot(v,h),0.),e2=e*e;
  vec3 f0=mix(vec3(.04),alb,metal),F=f0+(1.-f0)*(e2*e2*e);
  vec3 c=alb*(1.-metal)*(skyLight(n,open)+uSunCol*(nl*sh)); // what goes in and comes out again in all directions
