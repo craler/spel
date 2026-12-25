@@ -517,10 +517,11 @@ function supportAt(x,z){
 }
 // ---- Brushing a wall. As long as it is not hit head on it costs a feather and not the flight: the bird is thrown off and stumbles along
 // it for a moment, flapping. On the last feather, or harder into the surface than this (m/s; soft things forgive more), it is over.
+// The street forgives nothing.
 const brushMost=12,stumbleTime=.75;
 function touch(surface,soft=1){ // true: it is over
  const b=bird,n=surface.n,v=forwardSpeed(),V=[Math.sin(b.angle)*v,b.vy,Math.cos(b.angle)*v],into=-(V[0]*n[0]+V[1]*n[1]+V[2]*n[2]);
- if(into>brushMost*soft||feathers<2&&shield<=0){startCrash(surface);return true;}
+ if(surface.ground||into>brushMost*soft||feathers<2&&shield<=0){startCrash(surface);return true;}
  let d=(surface.depth||0)+.05;for(let k=0;k<12&&(!k||solid(b.x,b.y,b.z,.3));k++,d=.3){b.x+=n[0]*d;b.y+=n[1]*d;b.z+=n[2]*d;}
  if(into<=0)return false;
  for(let i=0;i<3;i++)V[i]+=into*n[i]; // what is left of the speed runs along the surface

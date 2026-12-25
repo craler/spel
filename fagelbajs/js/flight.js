@@ -25,11 +25,11 @@ const FLIGHT={
  pushRate:120,tuckRate:165,push:52, // how fast the path may bend down (deg/s), and the hardest push at high speed (m/s2)
  pullRate:118,pullSoft:62,   // letting go of a dive: the path bends back to level at most this fast, this hard
  climbRate:150,pullHard:88,  // the same when the player pulls up
- pullMax:125,      // the hardest pull there is: saves a late pull-out near the ground
- skimPull:44,      // held all the way down with the arrow, it starts to level out where the curve needs this pull
+ pullMax:125,      // the hardest pull there is: pulling up saves a late pull-out near the ground. Only letting go gives pullHard, and holding on gives nothing
+ skimPull:44,      // hands off, it starts to level out where the curve needs this pull
  settle:5.2,       // how the path eases into the angle asked for. Higher: stops the bend later and shorter
  snap:15,          // how quickly a bend starts. Higher: more direct, less weight
- floor:3.5,        // with open wings it levels out at this height by itself, just over the buses, instead of hitting the street or a roof
+ floor:3.5,        // hands off, it levels out at this height by itself, just over the buses. Held down it flies into the street, and that is the end
  ceiling:82,
  // -- Turning. The bank is the one that such a turn needs at that speed, so the picture and the turn always agree
  turnRate:92,      // deg/s at cruising speed, full stick
@@ -53,7 +53,7 @@ const FLIGHT={
  noseMost:15,
  bankShow:.07,     // the roll is drawn this much (radians, at 45 degrees) deeper than it is
  rushFrom:15,rushTo:38, // from no feeling of speed to the full one, see rushNow
- late:.3           // in a tuck the aim ring turns red this many seconds before it is too late to let go
+ late:.55          // on the way down the aim ring turns red this many seconds before it is too late to let go
 };
 const DEG=Math.PI/180, ramp=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}, ease=(rate,dt)=>1-Math.exp(-rate*dt);
 // What the flight keeps on the bird besides x, y, z, angle, bank, speed (the true airspeed) and vy: see reset() in game.js.
@@ -126,25 +126,24 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  // -- Up and down: the stick asks for an angle, the path bends there. How sharply it can bend depends on the speed.
  let to=(dive?-F.tuckAngle+pitch*F.tuckReach:pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
  const pull=pitch>0?F.pullHard:F.pullSoft,rate=(pitch>0?F.climbRate:F.pullRate)*DEG;
- let upMost=Math.min(rate,pull/v),least=-9,snap=F.snap,skims=false; // skims: down at the lowest height, with the arrow still held
+ let upMost=Math.min(rate,pull/v),least=-9,snap=F.snap;const pushed=dive||pitch<-.15; // pushed: down because the player wants it down
  b.late=0;
  if(net)to=-Math.asin(clamp(F.netSink/Math.max(v,6),0,.9));
  else{
   // The ground below, felt a little softly so that a roof edge does not jerk the bird.
-  const curve=Math.min(F.skimPull,v*2.2),reach=v*v/curve,down=Math.sin(Math.max(0,-b.path));
+  const reach=v*v/Math.min(F.skimPull,v*2.2),down=Math.sin(Math.max(0,-b.path));
   const land=b.y>F.floor?groundUnder(b,Math.max(v*.45,Math.min(34,reach*down+4))):0;
   b.land+=(land-b.land)*ease(land>b.land?14:5,dt);
   const left=b.y-F.floor-b.land;
-  if(!dive&&b.y<F.ceiling*.95){ // Open wings: never into the ground. left is the height left above the lowest it goes.
-   skims=left<2;
+  if(!pushed&&b.y<F.ceiling*.95){ // Hands off, or pulling up: the bird wants to stay clear of the ground. left is the height left above the lowest it goes.
    if(left<=0)to=Math.max(to,Math.min(-left*.12,2.6/v*Math.min(1,-left))); // a little too low: it is lifted back up, gently
    else to=Math.max(to,-Math.acos(clamp(1-left/reach,-1,1)));
    if(b.path<0){ // the pull it takes to level out in the height that is left
     const need=v*v*(1-Math.cos(b.path))/Math.max(left,.25);
-    if(need>pull*.85||(pitch<0&&need>curve*.9)){least=Math.min(F.pullMax,need*1.12)/v*ramp(-b.path,.01,.12);upMost=Math.max(upMost,least);snap*=1.6;}
+    if(need>pull*.85){least=Math.min(pitch>0?F.pullMax:F.pullHard,need*1.12)/v*ramp(-b.path,.01,.12);upMost=Math.max(upMost,least);snap*=1.6;}
    }
-  }else if(dive&&b.path<-.3){ // Folded wings: nothing saves it but letting go in time. b.late warns, 0..1.
-   const room=b.y-b.land-1-v*v*(1-Math.cos(b.path))/F.pullMax-v*down*.16;b.late=clamp(1-room/(v*down*F.late),0,1);
+  }else if(pushed&&b.path<-.08){ // Nothing saves it but letting go in time. b.late warns, 0..1; past that only pulling up hard does.
+   const room=b.y-b.land-1-v*v*(1-Math.cos(b.path))/F.pullHard-v*down*.16;b.late=clamp(1-room/(v*down*F.late),0,1);
   }
   if(to>0)to=Math.min(to,Math.acos(clamp(1-Math.max(0,F.ceiling-b.y)*46/(v*v),0,1)));
   to+=lost*.05*Math.sin(time*6.1);
@@ -153,7 +152,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(snap,dt); // folded wings cannot pull
  const was=b.path;b.path=clamp(b.path+b.pathRate*dt,-1.45,1.45);
  // -- The energy budget.
- const fall=-g*Math.sin((was+b.path)/2),diving=(dive||pitch<-.15&&!skims)&&!net&&brake<.1;
+ const fall=-g*Math.sin((was+b.path)/2),diving=pushed&&!net&&brake<.1;
  let air=(F.drag+F.d1*over+F.d2*over*over)*mix(1,F.tuckDrag,b.tuck);
  if(diving&&b.path<=0&&v<30)air=Math.min(air,Math.max(0,fall)); // tipping over never costs speed
  const drag=air+F.turnCost*Math.abs(b.turn)*Math.max(0,v-9)+F.pullCost*Math.max(0,b.pathRate)*v
@@ -162,7 +161,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  // glide until a little speed is lost, beat until it is back.
  const goal=mix(F.cruise,F.climbSpeed,clamp(pitch,0,1)),can=F.flap*(1-.08*lost)*(1-ramp(v,F.flapFrom,F.flapTo))*open;
  let push=diving||net?0:clamp((goal-v)*3+drag-fall,0,can)*(1-brake);
- if(!diving&&!net&&(pitch<=.05||skims)&&Math.abs(b.path)<.16){
+ if(!diving&&!net&&pitch<=.05&&Math.abs(b.path)<.16){
   if(v<F.cruise-b.lazy)b.beatOn=1;else if(v>F.cruise+.12&&b.beatOn){b.beatOn=0;b.lazy=.35+.5*Math.random();}
   push=b.beatOn?clamp((F.cruise+.5-v)*1.6+drag,0,can)*(1-brake):0;
  }else if(!diving)b.beatOn=1;

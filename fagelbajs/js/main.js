@@ -31,7 +31,7 @@ const views={
   return ['Topplista',board().length?scoreList()+sendNote():'<p class="cause">Inga flygningar än.</p>'];},
  feats:()=>['Bedrifter',goalPanel()+featList(true)],
  settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
- help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng startar jakten.</li><li><b>Tre uppdrag</b> åt gången. Klara dem så stiger duvan i nivå.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen är det slut.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
+ help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng startar jakten.</li><li><b>Tre uppdrag</b> åt gången. Klara dem så stiger duvan i nivå.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen eller ner i marken är det slut.</li><li><b>Röd ring</b> betyder att marken kommer: dra upp.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -174,7 +174,8 @@ const tipTexts={
  fire:['Håll Space när ringen är grön','Håll BAJSA när ringen är grön'],
  goal:['Uppe till höger ser du ditt uppdrag','Uppe till höger ser du ditt uppdrag'],
  steer:['←/→ svänger · ↑/↓ ändrar höjden','Dra vänster tumme för att styra'],
- dive:['Shift = störtdyk, ger dubbelt','DYK = störtdyk, ger dubbelt']
+ dive:['Shift = störtdyk, ger dubbelt','DYK = störtdyk, ger dubbelt'],
+ ground:['Röd ring = dra upp, annars tar marken dig','Röd ring = dra upp, annars tar marken dig']
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
 function pickTip(){
@@ -188,6 +189,8 @@ function pickTip(){
  // Steering and diving are only mentioned to someone who has flown eight seconds without trying them, once a flight, for seven seconds at most.
  const unknown=what=>!L[what]&&elapsed>=8&&elapsed-(L.told[what]??=elapsed)<7;
  if(L.hit!==undefined&&elapsed-L.hit<5)return flights<2&&elapsed>goalIntro?'goal':'';
+ if(bird.path<-.3&&!oldFlight)L.falls??=elapsed;
+ if(elapsed-L.falls<4)return 'ground'; // the first way down of a flight
  if(unknown('steer'))return 'steer';
  if(L.hit===undefined)return elapsed>=.5?'fire':'';
  return unknown('dive')?'dive':'';
