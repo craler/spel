@@ -40,20 +40,22 @@ const tickBox=on=>'<svg viewBox="0 0 18 18"><path d="M1 1H17V17H1Z" fill="none" 
 // stopLine made of boxes (.linje in style.css): as wide as the place it stands in, whatever that is. White signs only.
 const busLine=(n,p,bus)=>'<div class="linje"><u style="width:'+100*p+'%"></u>'+Array.from({length:n+1},(_,i)=>bus&&Math.abs(i/n-p)<.055?'':'<i class="'+(i/n<=p+1e-6?'on':'')+'" style="left:'+100*i/n+'%"></i>').join('')+
  (bus?'<span style="left:'+100*p+'%">'+roundSign('duvan',{size:76,w:0})+'</span>':'')+'</div>';
-// ---- The pigeon has been there. A splat: a thick white blob with fingers of very different length that end in a drop, more drops thrown out ahead of them, a little of what was darker,
-// and a drip that runs down from it with a bead at the end (drip: how far, in hundredths of its size). n: which one of all there are.
+// ---- The pigeon has been there. A splat: a lumpy white blot that was thrown one way, so that most of its fingers and drops point there, something darker near one edge of it,
+// and two or three drips that run down from it, each with a bead at the end (drip: how far the longest goes, in hundredths of its size). n: which one of all there are.
 function splatSign(n,drip=50,x=''){
- const r=k=>hash(n,k,3),f=v=>v.toFixed(1),N=8+Math.floor(3*r(0)),at=r(1)*tau;let shape='<ellipse rx="'+f(19+4*r(90))+'" ry="'+f(16+3*r(91))+'"/>';
- for(let i=0;i<N;i++){
-  const a=at+(i+.75*r(i+2))*tau/N,long=19+26*r(i+12)**2,w=4+4.5*r(i+22),q=w*(.75+.4*r(i+32)),neck=w*.42,m=f(long*.72);
-  shape+='<g transform="rotate('+f(a*360/tau)+')"><path d="M8-'+f(w*1.7)+'Q'+m+'-'+f(neck)+' '+f(long)+'-'+f(neck*1.15)+'V'+f(neck*1.15)+'Q'+m+' '+f(neck)+' 8 '+f(w*1.7)+'Z"/><ellipse cx="'+f(long)+'" rx="'+f(q*1.25)+'" ry="'+f(q)+'"/>'+
-   (r(i+42)>.35?'<ellipse cx="'+f(long+q+5+13*r(i+52))+'" cy="'+f(5*r(i+62)-2.5)+'" rx="'+f(1.4+2.6*r(i+72)**2)+'" ry="'+f(1+1.7*r(i+72)**2)+'"/>':'')+'</g>';
+ const r=k=>hash(n,k,3),f=v=>v.toFixed(1),way=r(1)*tau,ball=(x,y,q,s=1)=>'<ellipse cx="'+f(x)+'" cy="'+f(y)+'" rx="'+f(q)+'" ry="'+f(q*s)+'"/>';let shape=ball(0,0,15+3*r(90),.86);
+ for(let i=0;i<6;i++){const a=way+i*tau/6+r(i+2),d=8+7*r(i+8)+(i?0:4);shape+=ball(d*Math.cos(a),.85*d*Math.sin(a),6+6*r(i+14),.9);}
+ for(let i=0;i<6;i++){
+  const a=way+(i<4?1.15:3)*(2*r(i+20)-1),long=(i<4?24:16)+19*r(i+26)**1.5,w=2.6+3.6*r(i+32),q=w*(.8+.5*r(i+38)),neck=w*.38,m=f(long*.66);
+  shape+='<g transform="rotate('+f(a*360/tau)+')"><path d="M6-'+f(w*1.6)+'Q'+m+'-'+f(neck)+' '+f(long)+'-'+f(neck*1.2)+'V'+f(neck*1.2)+'Q'+m+' '+f(neck)+' 6 '+f(w*1.6)+'Z"/>'+ball(long,0,q*1.35,.74)+(r(i+44)>.3?ball(long+q+4+11*r(i+50),6*r(i+56)-3,1+2.3*r(i+62)**2,.75):'')+'</g>';
  }
- const px=f(-8+16*r(80)),w=4.6+2.6*r(81),end=f(14+drip);
- if(drip)shape+='<path class="rinn" pathLength="100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="'+f(w)+'" d="M'+px+' 6V'+end+'"/><circle class="droppe" style="--fall:'+f(-drip)+'px" cx="'+px+'" cy="'+end+'" r="'+f(w*.76)+'"/>';
- const coat=(c,dx,dy,o=1)=>'<g fill="currentColor" color="'+c+'" opacity="'+o+'" transform="translate('+dx+' '+dy+')">'+shape+'</g>';
- return '<svg viewBox="-50 -50 100 100" '+x+'>'+coat('#0b1530',1.6,2.9,.4)+coat('#cfcebd',.5,1.1)+coat('#fdfcf7',-.4,-.5)+
-  '<g transform="translate('+f(-5+10*r(82))+' '+f(-5+8*r(83))+') rotate('+f(-60+120*r(84))+')" fill="#6d7055"><path opacity=".5" d="M-10 1C-9-5-2-6 3-5 9-4 12 0 7 3 2 6-1 3-4 5-7 6-11 5-10 1Z"/><path opacity=".75" d="M-5 0C-3-3 2-3 4-1 5 1 1 1-1 2-3 3-6 2-5 0Z"/><circle cx="12" cy="-6" r="1.2"/><circle cx="-13" cy="-3" r="1"/><circle cx="4" cy="9" r="1.1"/></g></svg>';
+ if(drip)for(let i=0;i<3;i++){
+  const px=f((i?i===1?-9:10:1)+7*r(i+68)-3.5),w=(i?2.6:4.2)+2.2*r(i+72),far=drip*(i?.18+.42*r(i+76):1),end=f(9+far);
+  shape+='<path class="rinn" pathLength="100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="'+f(w)+'" d="M'+px+' 2V'+end+'"/><circle class="droppe" style="--fall:'+f(-far)+'px" cx="'+px+'" cy="'+end+'" r="'+f(w*.74)+'"/>';
+ }
+ const coat=(c,dx,dy,o=1)=>'<g fill="currentColor" color="'+c+'" opacity="'+o+'" transform="translate('+dx+' '+dy+')">'+shape+'</g>',e=way+2+2*r(80);
+ return '<svg viewBox="-50 -50 100 100" '+x+'>'+coat('#0b1530',1.5,2.8,.38)+coat('#cdccb9',.6,1.2)+coat('#fdfcf7',-.3,-.4)+
+  '<g transform="translate('+f(8*Math.cos(e))+' '+f(6*Math.sin(e))+') rotate('+f(40+90*r(84))+')" fill="none" stroke="#63664b" stroke-linecap="round"><path stroke-width="5" opacity=".3" d="M-9 3C-7-3-3-2 0 0 3 2 7 2 9-3"/><path stroke-width="2.6" opacity=".62" d="M-7 2C-5-2-2-1 1 1"/></g></svg>';
 }
 // The signs get dirtier for every level: none at first, then one place more each time. Where: the sign, how far across and down it, how large in the units of the drawing, how far it drips. Beside the letters, never on them.
 const soiled={pc:[['.gata',.925,.3,50,64],['.nr',.15,.94,38,0],['#nav',.95,.2,42,66],['.gata',.6,.02,38,12],['.info',.5,.25,30,12],['.gata',.985,.93,46,0],['#nav',.49,.98,44,0],['.nr',.95,.06,36,24],['.gata',.02,.99,44,0]],

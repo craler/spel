@@ -154,20 +154,20 @@ function resultTable(q){
   row('Längsta',r=>komma(r.max))+row('JavaScript',r=>komma(r.js))+row('Över 20 ms',r=>Math.round(r.slow)+' %')+'</table>';
 }
 const minutes=n=>{const s=Math.ceil((1+n*(lap.to-lap.from))/5)*5;return Math.floor(s/60)+' min '+(s%60?s%60+' s':'');};
-views.meter=()=>['Prestanda',(probeNote?'<p class="meternote">'+esc(probeNote)+'</p>':'')+
+views.meter=()=>['Prestanda','Fartkontroll av datorn',(probeNote?'<p class="meternote">'+esc(probeNote)+'</p>':'')+
  (probeResult?resultTable(probeResult)+'<p class="cause">Skärmen visar cirka '+probeResult.hz+' bilder i sekunden. Kopiera raden och skicka den:</p><code id="meterline">'+esc(probeResult.line)+'</code><button class="back" data-measure="copy">Kopiera</button>':
   '<p class="cause">Duvan flyger samma runda på Snygg, Snabb och Snabbast medan spelet tar tid på varje bild. Rör ingenting så länge. Inget sparas och inget skickas.</p>')+
  '<button class="back" data-measure="three">'+(probeResult?'Mät igen':'Mät')+' · '+minutes(3)+'</button><button class="back" data-measure="more">Mät mer · '+minutes(gfx<2?5:4)+'</button>'+
  '<p class="cause">Mät mer provar också '+(gfx<2?'utan rörliga skuggor och ':'')+'med lägre upplösning, på '+levelNames[gfx]+'.</p>'];
 const meterVersion=((document.currentScript&&document.currentScript.src||'').split('v=')[1]||'utan nummer');
-{const s=document.createElement('style');s.textContent=`#metersign{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:7px 16px;border-radius:12px;background:var(--glass);font-size:12.5px;text-align:center;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+{const s=document.createElement('style');s.textContent=`#metersign{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:9px 18px 10px;border:2px solid #f7f7f2;border-radius:9px;outline:3px solid #15458c;background:#15458c;color:#f7f7f2;font:600 13px/1.3 Skylt,sans-serif;text-align:center;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 body.measuring .tools{visibility:hidden}
-#metersign b{display:block;color:var(--gold);font-size:15px}
-#view table{width:100%;margin:0 0 10px;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-#view table th{padding:4px 3px;color:#aab3bf;font-size:11.5px;font-weight:700;text-align:left;vertical-align:bottom;line-height:1.15}#view table tr:first-child th+th{color:var(--gold);text-align:right}
-#view table td{padding:4px 3px;color:#fff;text-align:right;white-space:nowrap}#view table tr+tr{border-top:1px solid #ffffff1a}
-#meterline{display:block;max-height:7.5em;overflow:auto;padding:8px 10px;border-radius:8px;background:#ffffff12;font-size:11.5px;line-height:1.45;user-select:text;-webkit-user-select:text;touch-action:auto;word-break:break-word}
-#view [data-measure]{margin:10px 8px 0 0}#view [data-measure=copy]{background:var(--gold);color:var(--ink)}#view [data-measure]+.cause{margin-top:8px;font-size:12.5px}.meternote{margin:0 0 10px;color:var(--gold)}`;document.body.append(s);}
+#metersign b{display:block;font-size:17px}
+#view table{width:100%;margin:0 0 12px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+#view table th{padding:5px 3px;font-weight:700;text-align:left;vertical-align:bottom;line-height:1.15}#view table tr:first-child th+th{text-align:right}
+#view table td{padding:5px 3px;text-align:right;white-space:nowrap}#view table tr+tr{border-top:1px solid #14171b2e}
+#meterline{display:block;max-height:7.5em;margin:8px 0 0;overflow:auto;padding:9px 11px;border:2px solid #14171b;border-radius:7px;background:#fff;font-size:12px;line-height:1.45;user-select:text;-webkit-user-select:text;touch-action:auto;word-break:break-word}
+#view [data-measure]{margin-bottom:2px}#view [data-measure]+.cause{margin-top:10px;font-size:14px}.meternote{margin:0 0 12px;font-weight:700}`;document.body.append(s);}
 
 // ---- Starting, copying and stopping
 document.querySelector('.panel').addEventListener('click',e=>{

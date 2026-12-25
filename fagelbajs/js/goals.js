@@ -132,4 +132,5 @@ function postSigns(){
  $('level').textContent=L.l;$('rank').textContent=L.title;
  $('info').innerHTML=state==='pause'?(['Inget','Ett','Två','Tre'][left]??left)+'<i class="pcbara"> uppdrag</i> kvar till nivå '+(L.l+1):best?'Rekord '+number(best):'Inga klagomål än';
  $('place').textContent=state==='pause'?'Hållplats':'Kornhalls spelhörna';soil(L.l-1);
+ if(state!=='menu')for(const q of document.querySelectorAll('.gata .ny'))q.remove(); // what was thrown at the sign before the flight has been washed off: here it is read
 }
