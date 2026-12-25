@@ -938,7 +938,7 @@ in vec2 vP;in vec4 vC;out vec4 o;
 void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
 // ---- The pigeon and the hawk. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
 // uB, row by row: 0-2 where the bird is and how it is turned · 3 the head: turn, nod, tilt, and 1 if it is dead · 4 the rump in a cramp, and how far the legs hang · 5 the tail: how wide, how low,
-// how tilted; and how far the wings are folded away · 6 time, wind, feathers lost, size · 7 how far it is moved aside in its own eyes' view, and where the shoulders are.
+// how tilted · 6 time, wind, feathers lost, size · 7 how far it is moved aside in its own eyes' view, and where the shoulders are.
 // The head turns round one axis (row 3 is as long as the turn is large); half a 1 in the last number of row 3 is a closed eye.
 // Then thirteen rows for each wing: 8 elbow and wrist · 9 knuckle, the feathers' own bend, the step between the points · 10 which way the feathers point at the shoulder, the wrist and the knuckle
 // · 11-20 ten points along the wing: how far out, how high, how it slopes and how it is twisted there.
@@ -963,10 +963,11 @@ void hold(int o,vec2 at,float up,inout vec3 n,out vec3 p,out vec3 T){
  vec2 P=(2.*t3-3.*t2+1.)*e.xy+(3.*t2-2.*t3)*f.xy+h*((t3-2.*t2+t)*vec2(cos(e.z),sin(e.z))+(t3-t2)*vec2(cos(f.z),sin(f.z)));
  float z=mix(e.z,f.z,t),w=mix(e.w,f.w,t);T=vec3(cos(z),sin(z),0.);vec3 U=vec3(-T.y,T.x,0.),F=vec3(0.,0.,cos(w))-sin(w)*U,m=n;U=cos(w)*U+vec3(0.,0.,sin(w));
  p=vec3(P,0.)+T*(at.x-g*h)+F*at.y+U*up;n=T*m.x+U*m.y+F*m.z;p.z+=uB[7].w;
- float hug=uB[5].w;
- if(hug>0.){ // over the back, down the side, and the long feathers closing over the rump
-  float q=at.y+uB[7].w,far=max(-.3-q,0.);vec3 c=girth(max(q,-.3));float k=.34+at.x*2./(c.y+c.z);vec2 R=vec2(sin(k),cos(k)),S=vec2(R.y,-R.x);
-  vec3 b=vec3(R*(c.yz+up+.014),q);b.y+=c.x+far*.16;b.x*=1.-1.25*far;p=mix(p,b,hug);n=normalize(mix(n,vec3(S*m.x+R*m.y,m.z),hug));T=normalize(mix(T,vec3(S,0.),hug));
+ float hug=uB[o<10?36:37].w;
+ if(hug>0.){ // folded: over the back and down the side, the wrists a little out from the breast, and the long feathers close over the rump and cross above the tail
+  float q=at.y+uB[7].w,f=smoothstep(.22,.66,-q);vec3 c=girth(max(q,-.5));
+  float k=mix(mix(.34,.10,smoothstep(0.,.25,-q))+at.x*5.6,at.x*2.5-.5,f),r=up+.014+.045*smoothstep(.05,.17,at.x)*smoothstep(-.3,.1,q);vec2 R=vec2(sin(k),cos(k)),S=vec2(R.y,-R.x);
+  vec3 b=vec3(R*(c.yz+r),q);b.y+=c.x+(o<10?.0:.012)*f-.12*max(-.5-q,0.);p=mix(p,b,hug);n=normalize(mix(n,vec3(S*m.x+R*m.y,m.z),hug));T=normalize(mix(T,vec3(S,0.),hug));
  }
 }
 vec3 spin(vec3 p,vec3 r){float a=length(r);if(a<1e-4)return p;r/=a;float c=cos(a);return p*c+cross(r,p)*sin(a)+r*dot(r,p)*(1.-c);}
