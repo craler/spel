@@ -1160,6 +1160,7 @@ void main(){
   if(part<8.5||part>10.5){float barb=1.-smoothstep(.16,.38,fwidth(r)/.006);if(barb>0.)c*=1.+barb*.10*sin((r-abs(e-shaft)*.02)*1047.);}
 #endif
  }
+vec3 even=n; // (the shadows are looked up with the even skin: with the lean of every feather the wing's shadow on the belly would crack like old paint)
 #if LEVEL==0
  {vec3 a=dFdx(vW),b=dFdy(vW),k,r1=cross(b,n),r2=cross(n,a);vec2 g=dFdx(lay),h=dFdy(lay);
  if(fine>0.){ // lean the light the way the feathers lean
@@ -1169,9 +1170,13 @@ void main(){
 #endif
  // The light is that of surf(), softer where it turns away, and besides the sun shines through what is thin.
  if(part<.5||part>3.5){float k=smoothstep(.01,.09,c.g+f0.g*.3);f0*=.3+.7*k;rough=mix(.75,rough,k);} // (black feathers are duller than grey ones)
- float nl=dot(n,uSun),nv=max(dot(n,v),.03),open=skyShare(vW,n)*ao,sh=shadow(vW,nl<0.&&thin>0.?-n:n);
+ float nl=dot(n,uSun),nv=max(dot(n,v),.03),open=skyShare(vW,n)*ao,sh;even*=nl<0.&&thin>0.?-1.:1.;
 #if LEVEL==0
+ // Four looks at the shadow, a few centimetres apart: a bird this close shows the steps in the map.
+ vec3 s1=normalize(cross(uSun,vec3(0.,1.,0.)))*.03,s2=cross(s1,uSun);sh=.25*(shadow(vW+s1+s2*.4,even)+shadow(vW-s1-s2*.4,even)+shadow(vW+s2-s1*.4,even)+shadow(vW-s2+s1*.4,even));
  sh*=1.-uClouds.y*smoothstep(.56,.78,vnoise(vW.xz*.011+uTime*.012));
+#else
+ sh=shadow(vW,even);
 #endif
  vec3 day=uSunCol*sh,h=normalize(v+uSun);float soft=max((nl+.12)/1.12,0.);
  vec3 r=c*(skyLight(n,open)+day*(soft*mix(.55,1.,ao)))+em*uSunCol*.3+day*thin*max(-nl,0.)*(c*.9+vec3(.05,.035,.018));

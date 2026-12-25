@@ -157,9 +157,9 @@ in vec3 vW;in vec2 vS;flat in vec4 vR,vF;flat in vec3 vEye;in vec3 vSide,vAxis;i
 ${LIGHT}${GOO_LIGHT}
 // Half as wide as this the jet is at s along it: the drop, the neck on either side, and the two run together.
 float girth(float s){
- float x=s/vR.y,d=vR.x*sqrt(max(1.-x*x,0.)),end=s<0.?vF.x:vF.y,neck=s<0.?vR.z:vR.w,k=abs(s)/max(end,1e-3);
+ float end=s<0.?vF.x:vF.y,neck=s<0.?vR.z:vR.w,k=abs(s)/max(end,1e-3),x=s/(neck>0.?min(vR.y,max(end,1e-3)):vR.y),d=vR.x*sqrt(max(1.-x*x,0.)); // (held by its neighbour it ends where the neck does, or there is a step between a large drop and a small one)
  if(neck==0.)return d;k=min(k,1.);
- float f=neck>0.?mix(max(neck,vR.x*.55),neck,k*k*(3.-2.*k)):-neck*mix(1.-k,sqrt(1.-k),.45),b=vR.x*.6,h=max(b-abs(d-f),0.)/b;return max(d,f)+h*h*b*.25;
+ float f=neck>0.?mix(max(neck,vR.x*.55),neck,k*k*(3.-2.*k)):-neck*mix(1.-k,sqrt(1.-k),.45),b=vR.x*.6,h=max(b-abs(d-f),0.)/b;return max(d,f)+h*h*b*.25*(neck>0.?1.-k*k:1.);
 }
 void main(){
  float s=vS.x,px=fwidth(vS.y),R=girth(s),x=vS.y;
@@ -183,7 +183,7 @@ void main(){
  // Marbled: clouds of olive, drawn out along the way, with dark threads that wind through them.
  float turn=phi*.55+vK*.7,w=noiseAt(vec2(vK*1.3+4.,turn*1.7)),cloud=smoothstep(.42,.8,noiseAt(vec2(vK*.9+w*1.3+9.,turn*1.5+40.))),small=smoothstep(.1,.34,px/max(R,1e-4)),dark=cloud*mix(.27,.5,small);
  if(small<1.)dark+=(1.-small)*(1.-smoothstep(.02,.09+.13*cloud,abs(noiseAt(vec2(vK*2.1+w*2.6,turn*3.1+w*3.3+70.))-.5)))*(.1+.62*cloud); // (the threads fade where they would only flicker)
- dark*=smoothstep(.012,.05,vR.x)*(max(vR.z,vR.w)>0.?1.:.6); // (loose drops are paler: half a black one is hard to follow with the eye)
+ dark=min(dark,.6)*smoothstep(.012,.05,vR.x)*(max(vR.z,vR.w)>0.?1.:.6); // (loose drops are paler: half a black one is hard to follow with the eye)
 #if LEVEL==0
  if(px<.02){ // close up: folds in the surface
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
@@ -305,7 +305,7 @@ function buildJets(){
   const wob=1+(d.big?.16:.1)*Math.sin(d.age*(d.big?17:26)+d.seed)*Math.min(1,d.age*3),r=spine[s+6]*wob,long=(d.big?1+.7*(1-loose):1.25+clamp(v*.02,0,.6)+2.1*(1-loose))/wob/wob,l=r*long,back=linked(i+1,n),hot=+!!d.hot;
   jet(x+ux*l,y+uy*l,z+uz*l,0,x-ux*l,y-uy*l,z-uz*l,0,x,y,z,r,d.seed,long,hot,1);
   const o=(jetRows.n-1)*16;if(linked(i,n))jetEnd(o,i,i-1,r);
-  if(back)jetEnd(o+4,i,i+1,r);else if(i===n-1&&vent){const D=jetRows.data;D[o+4]=vent[0];D[o+5]=vent[1];D[o+6]=vent[2];D[o+7]=.045;}
+  if(back)jetEnd(o+4,i,i+1,r);else if(i===n-1&&vent){const D=jetRows.data;D[o+4]=vent[0];D[o+5]=vent[1];D[o+6]=vent[2];D[o+7]=Math.min(.045,r*.92);}
   if(back){const q=drops[i+1],a=(d.age+q.age)/2-snapAge(q); // the little one that is left over between two
    if(a>0&&hash(q.seed,8,1)<.75)droplet((x+spine[s+10])/2,(y+spine[s+11])/2,(z+spine[s+12])/2,ux,uy,uz,Math.min(r,spine[s+13])*(.25+.25*hash(q.seed,8,2)),1.2+2*Math.exp(-a*9),d.seed+.5,hot);}
  }
