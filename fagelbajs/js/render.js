@@ -207,39 +207,46 @@ function birdMesh(n){
 // How far up or down the beak points: the flight (flight.js) keeps it along the path, leading a little into every bend.
 function flightPitch(){return bird.vp??Math.atan2(bird.vy,Math.max(.01,forwardSpeed()));}
 // The bird as drawFrame() meets it: in the picture, and (coarser) in the shadow map.
-const pigeon={on:false,rows:new Float32Array(34*4),mesh:[],draw(){if(this.on)this.put(progBird,this.mesh[gfx]||=birdMesh(gfx),viewM,progMesh);},
+const pigeon={on:false,rows:new Float32Array(36*4),mesh:[],draw(){if(this.on)this.put(progBird,this.mesh[gfx]||=birdMesh(gfx),viewM,progMesh);},
  put(prog,m,M,back){if(back===progMesh)lightUniforms(prog);else{gl.useProgram(prog.p);gl.uniformMatrix4fv(prog.u.uVP,false,M);}
   gl.uniform4fv(prog.u['uB[0]'],this.rows);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0);gl.useProgram(back.p);}};
 const pigeonShade={draw(){if(pigeon.on)pigeon.put(progBirdShade,pigeon.mesh[3]||=birdMesh(3),lightM,progDepth);}};
+// How far up the neck a point of the body lies: nothing at the shoulders, 1 from the skull on.
+const neckShare=(y,z)=>{const t=clamp((z+.35*y-.17)/.19,0,1);return t*t*(3-2*t);};
+// Where a point of the body is in the picture: as birdPoint(), and on top of that what the beat of the wings does to the body (bodyMoves in pigeon.js) and how it tumbles in a crash.
+function bodyPoint([x,y,z]){
+ const b=bird,bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod,sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ y+=joints.bob;z+=joints.surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
+ return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
+}
 function renderBird(){
- const b=bird,P=pigeon.rows,{bob,squirm,head:[hy,hp,hr]}=birdMoves(b),bank=(b.vb??b.bank)*1.02+(crash?.roll??0),pitch=flightPitch()+(crash?.pitch??0);
+ const b=bird,P=pigeon.rows,{bob,surge,squirm,squat,girth,spin,reach}=birdMoves(b),bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod;
  const sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
- // In its own eyes' view the camera sits close beside the cheek: there the bird is drawn a little further away, so that it does not fill the picture.
- const own=camView===2&&!crash&&!previewLooks(),mx=0,my=0,mz=0;
- function world([x,y,z]){
-  x+=mx;y+=bob+my;z+=mz;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
-  return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
- }
- function into(x,y,z,out,k,still){ // a point of the body to where it is in the world, the same way as BIRD_VS does it. still: it does not follow the head (the scarf)
-  const w=still?0:clamp((z-.2)/.07,0,1);
-  if(w){
-   const cr=Math.cos(hr*w),sr=Math.sin(hr*w),ca=Math.cos(hy*w),sa=Math.sin(hy*w),ce=Math.cos(hp*w),se=Math.sin(hp*w);
-   const x0=x*cr-(y-.25)*sr,py=x*sr+(y-.25)*cr+.05,pz=z-.2,x1=x0*ca+pz*sa,z1=-x0*sa+pz*ca;x=x1;y=py*ce+z1*se+.2;z=z1*ce-py*se+.2;
+ const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;},t=elapsed;
+ const rump=(squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0)+.17*squat,side=squirm*.016*Math.sin(t*47),lift=squirm*.01*Math.sin(t*41+1); // in a cramp (rumpBend in game.js), or squatting to poop
+ const angle=Math.hypot(spin[0],spin[1],spin[2]),ux=spin[0]/(angle||1),uy=spin[1]/(angle||1),uz=spin[2]/(angle||1);
+ // A point of the bird to where it is in the world, the same way as BIRD_VS does it. share: how much of the head's movement it takes part in, if that is not given by where it lies.
+ function into(x,y,z,out,k,share){
+  const w=share??neckShare(y,z);
+  if(share===undefined&&girth&&z>-.3&&z<.24){const g=girth*ease01((z+.3)/.28)*(1-ease01((z-.1)/.14));x*=1+g;y+=g*(y-.1);}
+  if(w>0){
+   const a=angle*w,s=Math.sin(a),c=Math.cos(a),y0=y-.2,z0=z-.19,q=(ux*x+uy*y0+uz*z0)*(1-c),x1=x*c+(uy*z0-uz*y0)*s+ux*q+reach[0]*w,y1=y0*c+(uz*x-ux*z0)*s+uy*q+reach[1]*w;
+   z=.19+z0*c+(ux*y0-uy*x)*s+uz*q+reach[2]*w;x=x1;y=.2+y1;
   }
-  if(squirm&&z<-.06){const q=rumpBend([x,y,z]);x=q[0];y=q[1];z=q[2];}
-  x+=mx;y+=bob+my;z+=mz;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
+  if(rump&&z<-.06){const w=clamp((-.06-z)/.34,0,1),a=rump*w*w,s=Math.sin(a),c=Math.cos(a),dy=y-.06,dz=z+.06;x+=w*side;y=.06+dy*c+dz*s+w*lift;z=-.06+dz*c-dy*s;}
+  y+=bob;z+=surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
   out[k]=b.x+bx*cy+bz*sy;out[k+1]=b.y+by*cp+z*sp;out[k+2]=b.z-bx*sy+bz*cy;
  }
- const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;};
  {const x1=sb*cy-sp*cb*sy,y1=cb*cp,z1=-sb*sy-sp*cb*cy;
-  row(0,cb*cy+sp*sb*sy,x1,cp*sy,b.x+bob*x1);row(1,-sb*cp,y1,sp,b.y+bob*y1);row(2,-cb*sy+sp*sb*cy,z1,cp*cy,b.z+bob*z1);}
- row(3,hy,hp,hr,crash&&crash.age>.25?1:0);
- const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl),t=elapsed; // every flight feather flutters by itself in the airstream, harder the faster the bird goes
- const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),joints.legs);
- row(5,...joints.tail,ease01((joints.fl-.4)/.55));row(6,t%600,wind,3-feathers,1);row(7,mx,my,mz,.095);
+  row(0,cb*cy+sp*sb*sy,x1,cp*sy,b.x+bob*x1+surge*cp*sy);row(1,-sb*cp,y1,sp,b.y+bob*y1+surge*sp);row(2,-cb*sy+sp*sb*cy,z1,cp*cy,b.z+bob*z1+surge*cp*cy);}
+ row(3,spin[0],spin[1],spin[2],crash&&crash.age>.25?1:.5*joints.lid);
+ const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl); // every flight feather flutters by itself in the airstream, harder the faster the bird goes
+ const [wide,low,tilt,aside,more]=joints.tail;row(4,rump,side,lift,joints.legs);
+ row(5,wide,low,tilt,ease01((joints.fl-.4)/.55));row(6,(b.age||t)%600,wind,3-feathers,1);row(7,0,0,0,.095);
  for(let k=0;k<2;k++)holdWing(P,8+k*13,joints.wings[k]);
+ row(34,reach[0],reach[1],reach[2],joints.toes);row(35,aside,more,joints.stride,girth);
  pigeon.on=true;
- if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},world);
+ if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},bodyPoint);
 }
 // Outlined text is among the most expensive things a 2D canvas draws, and the same strings (the stars over the targets,
 // the score feed, warnings) are drawn frame after frame. So every string is drawn once into a small picture of its own
