@@ -1155,7 +1155,7 @@ function previewLooks(){return looksLive&&state!=='play'&&state!=='crash'&&wardr
 function render(dt=1/60){
  const p=payload(),tt=landingTime(p),aim=at(p,tt),playing=state==='play';
  if(!crash||!rig)setCamera(dt);
- if(previewLooks())drawWardrobe(dt);else draw3D();
+ if(previewLooks())drawWardrobe(dt);else if(state==='menu')drawMenu();else draw3D();
  ctx.clearRect(0,0,width,height);
  if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();

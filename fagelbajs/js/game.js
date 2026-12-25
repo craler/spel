@@ -57,10 +57,10 @@ function finish(heading,cause,action,now){
   '<div class="hel avgift"><small>Avgift</small><p class="summa tn"><b>'+number(points)+'</b> poäng</p>'+(record?'<em class="stampel">Nytt rekord</em>':points?'<em class="stampel tom tn">Rekord '+number(best)+'</em>':'<em class="stampel">Frikänd</em>')+'</div>'+
   goalPanel(missions)+(looksLive?lookNews():'')+'</div><p class="fin"><span>'+smallPrint[flights%smallPrint.length]+'</span><button type="button" class="vand-lank" data-turn="1">Se baksidan</button></p></div>'+
   (listed?'<form id="save" class="talong"><label for="name">På topplistan! Välj ett namn:</label>'+(testSite?'':'<small>Alla kan se det.</small>')+'<div class="rad"><span class="reg"><i>S</i><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"></span><button class="skylt spara">Spara</button></div></form>':'')+'</div></div></section>';
- const more='<section class="lapp baksida"><div class="blankett">'+head+'Baksidan<small>Bajsa ej på denna sida.</small></header><div class="falt">'+field('Plats',placeName(),'plats')+field('I luften',mins+':'+secs)+field('Träffar',hits)+field('Bilar',carsHit)+field('Bästa kombo','×'+bestCombo)+
-  field('Stjärnor',wanted+' av 5')+field('Skyltmål',run.stars)+field('Rekord',number(best))+'<div class="hel" id="board">'+(board().length?scoreList()+sendNote():'<p class="cause">Topplistan är tom. Än så länge.</p>')+'</div>'+
+ const more='<section class="lapp baksida"><div class="blankett">'+head+'Baksidan<small>Bajsa ej på denna sida.</small><i class="kladd">'+splatSign(flights+40,26,'style="left:52%;top:46%;--d:calc(52*var(--v))"')+'</i></header><div class="falt">'+field('Plats',placeName(),'plats')+field('I luften',mins+':'+secs)+field('Träffar',hits)+field('Bilar',carsHit)+field('Bästa kombo','×'+bestCombo)+
+  field('Stjärnor',wanted+' av 5')+field('Skyltmål',run.stars,'smalt')+field('Rekord',number(best))+'<div class="hel" id="board">'+(board().length?scoreList()+sendNote():'<p class="cause">Topplistan är tom. Än så länge.</p>')+'</div>'+
   '<nav class="hel lankar">'+[['looks','Garderob'],['scores','Topplista'],['feats','Bedrifter'],['settings','Inställningar']].filter(v=>looksLive||v[0]!=='looks').map(([v,name])=>'<button type="button" data-view="'+v+'">'+name+'</button>').join('')+'</nav></div>'+
-  '<p class="fin"><span>Duvan har läst och förstått.</span><button type="button" class="vand-lank" data-turn="0">Se framsidan</button></p></div></section>';
+  '<p class="fin"><span class="skrivet">Duvans underskrift: '+signIcon('fot')+'</span><button type="button" class="vand-lank" data-turn="0">Se framsidan</button></p></div></section>';
  endPanel=()=>{
   endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);fitTicket(true);
   const form=$('save');if(!form)return;
@@ -79,12 +79,14 @@ function finish(heading,cause,action,now){
  if(!killClip||now)endPanel();
 }
 const crashCause=c=>c.cause?c.cause:c.thrown?'Träffad av frukt.':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.';
+// What is said about it while the head of the ticket is large. On the ticket there is only room for the cause.
+const crashNote={'Marken vann.':'Den låg där hela tiden.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.'};
 // What the authorities have to say. Another line for every flight.
 const smallPrint=['Kan överklagas hos närmaste katt.','Betalas i brödsmulor inom åtta dagar.','Fjädrar återlämnas ej.','Du har rätt till en advokat, men inte råd.','Utdömd av P-vakt 117, nedbajsad.','Kvittot får ej användas som toapapper.','Det hjälper inte att säga kutter.','Fiskmåsar betalar dubbelt.','Blanketten tål fukt. Den har fått vänja sig.','Du har rätt att tiga. Magen har inte det.','Avgiften dras från fågelbordet.','Duvan är varnad. Duvan lyssnade inte.','Gäller även statyer.','Vittnen: elva. Alla behöver tvätta håret.'];
-const vehicles=['Duva, grå, utan ljus','Duva, ej besiktigad','Duva, läcker baktill','Duva, saknar körkort','Duva, för fullastad','Duva, dålig broms'],streets=['Stuprörsgatan','Splattgränd','Kuttervägen','Brödsmulegatan','Fjädergatan','Takåsvägen','Hala gatan','Paraplygatan','Statyplan'];
+const vehicles=['Duva, utan ljus','Duva, läcker','Duva, obesiktigad','Duva, överlastad','Duva, dubbdäck','Duva, tjuvåkare'],streets=['Stuprörsgatan','Splattgränd','Kuttervägen','Brödsmulegatan','Fjädergatan','Takåsvägen','Hala gatan','Paraplygatan','Statyplan'];
 // Who was flying: with what it wears, every other time there is something to tell.
 function vehicleName(){
- const on=looksLive&&flights%2&&['head','neck','back','eyes'].map(slot=>lookList.find(l=>l.id===wornNow(slot))).find(l=>l&&l.name.length<13);
+ const on=looksLive&&flights%2&&['head','neck','back','eyes'].map(slot=>lookList.find(l=>l.id===wornNow(slot))).find(l=>l&&l.name.length<12);
  return on?'Duva, '+on.name[0].toLowerCase()+on.name.slice(1):vehicles[flights%vehicles.length];
 }
 const placeName=()=>{const i=Math.floor(bird.x/tile),j=Math.floor(bird.z/tile);return streets[Math.floor(hash(i,1,5)*streets.length)]+' '+(1+Math.floor(hash(i,j,6)*97));};
@@ -669,6 +671,6 @@ function advanceCrash(dt){
  if(c.ground)crashView(c,dt);
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
- if(c.age>.5&&$('crash-banner').hidden){$('cause').textContent=crashCause(c);$('crash-banner').hidden=false;}
+ if(c.age>.5&&$('crash-banner').hidden){const why=crashCause(c);$('cause').textContent=why+(crashNote[why]?' '+crashNote[why]:'');$('crash-banner').hidden=false;}
  if(c.age>=(clipComing()?crashTimeReplay:crashTime))endCrash();
 }
