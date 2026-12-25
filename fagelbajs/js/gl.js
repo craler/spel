@@ -174,12 +174,12 @@ const quadVao=gl.createVertexArray();gl.bindVertexArray(quadVao);gl.bindBuffer(g
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);attribs([[0,2,0]],2,0);gl.bindVertexArray(null);
 // ---- What each graphics level shows: Snygg, Snabb and Snabbast.
 // blocks: how many blocks are drawn each way. trees: within how many blocks trees are drawn at all, and treeLod: within how many metres with
-// every cluster of leaves, and with most of them (see treeMesh in props.js). lamps: street lamps, small: bikes, letter boxes and other small things.
+// every cluster of leaves, and with most of them (see treeMesh in props.js). lamps: street lamps, small: benches, flowers, letter boxes, bikes and other small things.
 // (Far off there are only houses: twelve triangles each, so a long view costs next to nothing.) haze: how thick the air is; it always closes just before
 // the last block, so nobody sees the city end. shadow: pixels each way in the shadow map, and how many metres it reaches from the bird. far: the same for a
 // second, coarser map that reaches as far as the eye (Snabbast does with one). open: blocks a picture whose view of the sky may be worked out.
 const sights=[
- {blocks:9,trees:7,treeLod:[56,128],lamps:5,small:4,haze:1,shadow:[2048,141],far:[2048,400],open:4},
+ {blocks:9,trees:7,treeLod:[56,128],lamps:5,small:5,haze:1,shadow:[2048,141],far:[2048,400],open:4},
  {blocks:7,trees:5,treeLod:[0,70],lamps:4,small:3,haze:1.1,shadow:[1024,141],far:[1024,310],open:2},
  {blocks:6,trees:4,treeLod:[0,40],lamps:3,small:2,haze:1.2,shadow:[1024,215],far:null,open:1}];
 let sight=sights[gfx];

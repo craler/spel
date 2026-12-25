@@ -436,7 +436,9 @@ const M={
   m.ball(.45,2.32,-.3,.32,.14,.32,[.75,.75,.75],1,0,0,8,4);return m.build();})(),
  // Trees, lamps, people and cars come in a near and a far version: past a few blocks the haze hides the detail,
  // so they are drawn with far fewer triangles. Most of the time a frame takes goes into drawing triangles.
- lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bikes:bikesMesh(),bed:bedMesh(),kerb:kerbMesh(), // (props.js)
+ // Street furniture (props.js), and a plain version of each for the faster levels.
+ lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bed:bedMesh(),kerb:kerbMesh(),bikes:bikesMesh(),
+ plain:{lamp:lampMesh(1),table:tableMesh(1),stall:stallMesh(1),bench:benchMesh(1),statue:statueMesh(1),bed:bedMesh(1),kerb:kerbMesh(1)},
 // Splatter shapes: an uneven blob with a few long rays (flat for the ground, upright for walls) and a drip.
  chili:chiliMesh(),
  splat:splatMesh(false),splatWall:splatMesh(true),splatFar:splatMesh(false,true),splatWallFar:splatMesh(true,true),
@@ -532,7 +534,7 @@ function splatMesh(upright,simple){
  return m.build();
 }
 M.cube.cull=true;
-const statics=[M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.bikes,M.bed,M.kerb];
+const statics=[M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
 const moving=[...M.people,...M.peopleFar,M.umbrella,M.car,M.carFar,M.hatchFar,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome];
 const decals=[M.splat,M.splatWall,M.splatFar,M.splatWallFar,M.drip];
 const roofKit=rgb('#8b8f92');
@@ -568,7 +570,7 @@ function packBlock(i,j){
  for(const [x,z,p] of b.tables)put('table',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,p] of b.stalls)put('stall',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,yaw] of b.benches)put('bench',x,0,z,yaw);
- if(b.statue)put('statue',b.statue[0],0,b.statue[1],.6);
+ if(b.statue)put('statue',b.statue[0],0,b.statue[1],statueTurn);
  dressStreet(b,put);
  if(b.type===3){ // canal: quay walls down to the water, bridge edges and railings, gabled roofs
   const {x,z}=b,stone=rgb('#5d5850'),iron=rgb('#1e2124');
@@ -593,6 +595,7 @@ function appendInst(m,arr){
 function fillStatics(keep){
  const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile);
  const n=sight.blocks;
+ const F=gfx?M.plain:M;
  visBlocks.length=0;
  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++){
   const g=packBlock(i,j);if(!keep(g))continue;
@@ -604,10 +607,11 @@ function fillStatics(keep){
   appendInst(M.cube,g.cube);
   if(g.d<sight.trees)appendTrees(g.tree);
   appendInst(M.gable,g.gable);
-  if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
-  if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);appendInst(M.bed,g.bed);}else if(g.lawn)appendInst(M.bed,g.bed);
-  if(g.d<sight.small){appendInst(M.bikes,g.bikes);appendInst(M.kerb,g.kerb);appendInst(M.cube,g.low);}
-  appendInst(M.bench,g.bench);appendInst(M.statue,g.statue);
+  if(g.d<sight.lamps)appendInst(F.lamp,g.lamp);
+  const near=g.d<sight.small;
+  if(!onEventSquare(g.i,g.j)){appendInst(F.table,g.table);appendInst(F.stall,g.stall);if(near)appendInst(F.bed,g.bed);}
+  appendInst(F.statue,g.statue);
+  if(near){appendInst(F.bench,g.bench);appendInst(F.kerb,g.kerb);appendInst(M.cube,g.low);if(!gfx&&g.d<sight.small-1)appendInst(M.bikes,g.bikes);}
  }
  for(const m of statics)m.upload();for(const m of trees)m.upload();
 }
