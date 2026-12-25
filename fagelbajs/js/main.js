@@ -80,9 +80,10 @@ onkeydown=e=>{
  if(!gameKeys.includes(e.code))return;
  e.preventDefault();keys.add(e.code);if(e.repeat)return;
  if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyB'&&testSite&&!e.repeat){povCheek=!povCheek;rig=null;feedLine('POV: '+(povCheek?'bredvid kinden':'original'));}
-  if(e.code==='KeyV'&&testSite&&!e.repeat){camTry=(camTry+1)%camTries.length;feedLine('KAMERA '+(camTry+1)+': '+camTries[camTry][0]);}if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape')togglePause();
+  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape')togglePause();
 };
 if(testSite){gameKeys.push('KeyV','KeyB','KeyF');$('flight-swap').hidden=false;$('flight-swap').onclick=()=>{if(state==='play')swapFlight();$('flight-swap').blur();};}
+if(testSite){chaseLabel();$('chase-swap').hidden=false;$('chase-swap').onclick=()=>{if(state==='play')swapCamera();$('chase-swap').blur();};}
 onkeyup=e=>{keys.delete(e.code);if(e.code==='Space'&&e.target===$('go'))e.preventDefault();}; // (the browser itself would press the button on the way up)
 // ---- Touch: a thumb stick on the left, dive and spray buttons on the right.
 const touchUI=$('touch'), stick=$('stick'), knob=$('knob');

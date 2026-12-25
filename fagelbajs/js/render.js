@@ -1,12 +1,34 @@
 'use strict';
 // Camera, bird mesh, scene assembly for the WebGL renderer and the 2D overlay (sight, warnings, HUD).
-// Chase cameras to compare. Only the first is in the game; on the test site V steps through the others during a flight.
+// The cameras behind the bird. Players get the first. On the test site V, or the button, switches between them during a flight.
 // back and rise: how far behind and above the bird; shoulder: how far to the side; zoom below 1 is a wider view;
 // roll: how much the picture leans with the bird; lag: how quickly the camera swings round behind it (higher = stiffer).
-const camTries=[['Nuvarande',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11}],['Nära och lågt',{back:4.8,rise:2.5,shoulder:.75,zoom:.9,roll:0,lag:11}],
- ['Överblick',{back:9.5,rise:5.8,shoulder:1.2,zoom:1.05,roll:0,lag:11}],['Mitt bakom, vidvinkel',{back:6.2,rise:3.3,shoulder:0,zoom:.8,roll:0,lag:11}],
- ['Följsam: lutar och släpar i svängar',{back:6.8,rise:3.6,shoulder:1.05,zoom:.95,roll:.32,lag:2.6}]];
-let camTry=0; // the one in use (0 is the original camera)
+// The flight camera (see flyCamera) keeps its distance, its side and its stiffness from the first. What is its own is how the
+// picture tips. All the numbers for that are here: angles in degrees, below the horizon is +, shares of the picture from the top.
+const camTries=[['Nuvarande',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11}],
+ ['Flygkamera',{fly:true,back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11,
+  // -- Level flight. look: how far down the picture is tipped. over: how high the camera sits above the bird, seen from the bird.
+  look:15,over:21,                 // low between the houses: as today, with the horizon in the picture
+  lookHigh:20,overHigh:29,lowTo:10,highFrom:24, // higher up: all of it from the second height (metres)
+  ring:.75,clear:128,              // the picture tips down just enough to keep the landing spot this far up from the lower edge: a share of the
+                                   // height, and at least so many pixels (on a phone the thumbs and the status are there)
+  sky:.15,widest:.8,               // and it is just wide enough to get the skyline in, this far down from the upper edge, but never wider than this
+  under:3,overMost:9,              // the bird is at most so far above and below the middle of the view
+  // -- Dive and climb. The flight path decides how much of each view there is: all of it at dive and climb degrees.
+  dive:60,diveLook:51,diveUnder:3, // the street comes straight at you. look must be less than dive, or the landing spot leaves the picture
+  climb:44,climbLook:-4,climbLookHigh:8,climbUnder:13,climbMost:1.25, // sky and roof edges ahead; less of it high up, where nothing is in the way
+  climbEase:8,                     // how quickly the climb view comes and goes: a short tap on the key should not rock the picture
+  // -- Speed
+  wideFast:.12,wideTuck:.07,       // a wider view at full speed and with folded wings
+  diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
+                                   // makes up for by moving in, so that the bird keeps its size
+  // -- How it moves: a spring without bounce. lead: it aims for where the path will be in so many seconds.
+  spring:17,lead:.07,most:1500     // most: hardest turn of the picture, degrees/s2
+ }]];
+let camTry=0; // the one in use: today's camera, always so in the live game
+if(testSite)camTry=save.num('chase',0,camTries.length-1);
+const chaseLabel=()=>{$('chase-swap').textContent='Kamera: '+(camTry?'ny':'nuvarande');};
+function swapCamera(){camTry=(camTry+1)%camTries.length;save.put('chase',camTry);chaseLabel();feedLine('KAMERA: '+camTries[camTry][0].toUpperCase());}
 // Through the bird's eyes: true is the view from beside the cheek, with the eye and the side of the head in the picture;
 // false is the original, from in front of the face with no bird in sight. On the test site B switches between them.
 let povCheek=true;
@@ -27,7 +49,8 @@ function setCamera(dt){
   if(shake>.01){const q=shake*.12;camera.x+=q*Math.sin(elapsed*71);camera.y+=q*.6*Math.sin(elapsed*97+1);shake*=Math.exp(-dt*7);}
   return;
  }
- if(rig&&rig.pov)rig=null;
+ if(!above&&!crash&&camTries[camTry][1].fly)return flyCamera(dt,camTries[camTry][1]);
+ if(rig&&(rig.pov||rig.fly))rig=null;
  const p=payload(),aim=at(p,Math.max(0,flightTime(p,0)));
  const blend=1-Math.exp(-dt*7);
  const T=camTries[camTry][1];
@@ -58,6 +81,42 @@ function setCamera(dt){
  camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
  scale=Math.min(width*.88,height*(above?.85:.97))*(1-.085*bird.tuck-.1*rushNow())*(above?1:T.zoom);
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
+}
+// The flight camera: it stands where today's camera stands and turns just as stiffly, but the picture tips with the flight path
+// instead of towards the landing spot. Level flight has the horizon in it, a dive looks down the dive, a climb looks up.
+function flyCamera(dt,T){
+ const b=bird,v=forwardSpeed(),V=Math.max(4,Math.hypot(v,b.vy)),fresh=!rig||!rig.fly;
+ if(fresh)rig={fly:true,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0};
+ rig.yaw+=(wrap(b.angle-rig.yaw+Math.PI,tau)-Math.PI)*ease(T.lag,dt);
+ const s=Math.sin(rig.yaw),c=Math.cos(rig.yaw),y=Math.max(1,b.y),high=ramp(y,T.lowTo,T.highFrom),H=Math.max(99,height),full=Math.max(1,Math.min(width*.88,H*.97));
+ const over0=mix(T.over,T.overHigh,high),up0=T.back*Math.tan(over0*DEG),t=(Math.sqrt(36+2*gravity*y)-6)/gravity;
+ // How far down the landing spot is in level flight at a speed, and how wide the view must be to hold both it and the skyline at cruising speed.
+ const down=v=>Math.atan2(up0+y,T.back+v*t),A=Math.max(.1,Math.min(T.ring,1-T.clear/H)-.43),B=.43-T.sky,W=Math.tan(down(FLIGHT.cruise)-Math.atan((up0+y)/230));
+ const fit=Math.max(T.widest*full,H*(A+B+Math.sqrt((A+B)**2+4*W*W*A*B))/(2*W)),room=(full+fit-Math.hypot(full-fit,.06*H))/2; // the smaller of the two, with a soft corner
+ const path=(Math.atan2(b.vy,Math.max(v,2))+(oldFlight?0:b.pathRate*T.lead))/DEG,dive=clamp(-path/T.dive,0,1.25); // where it is flying, a moment ahead
+ scale=mix(room,full,T.diveWide*Math.min(1,dive))*(1-T.wideFast*rushNow()-T.wideTuck*b.tuck);
+ const need=(down(V)-Math.atan(A*H/scale))/DEG,least=mix(T.look,T.lookHigh,high),look=(least+need+Math.hypot(least-need,2))/2; // the larger
+ const over=clamp(over0,look-T.under,look+T.overMost);
+ rig.up=mix(rig.up,clamp(path/T.climb,0,T.climbMost),fresh?1:ease(T.climbEase,dt));
+ const up=rig.up*(1-Math.min(1,dive)),rise0=mix(T.climbLook,T.climbLookHigh,ramp(y,20,60));
+ const lookTo=(look+(T.diveLook-look)*dive+(rise0-look)*up)*DEG,overTo=(over+(T.diveLook+T.diveUnder-over)*dive+(rise0+T.climbUnder-over)*up)*DEG;
+ if(fresh){rig.pitch=lookTo;rig.over=overTo;}
+ for(let n=Math.max(1,Math.ceil(dt*239)),h=dt/n,w=T.spring,most=T.most*DEG;n--;){
+  rig.turnP+=clamp((lookTo-rig.pitch)*w*w-2*w*rig.turnP,-most,most)*h;rig.pitch+=rig.turnP*h;
+  rig.turnO+=clamp((overTo-rig.over)*w*w-2*w*rig.turnO,-most,most)*h;rig.over+=rig.turnO*h;
+ }
+ const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full)),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
+ camera={x:b.x-s*back+c*T.shoulder,y:Math.max(.8,b.y+rise),z:b.z-c*back-s*T.shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:1,sr:0};
+ const rush=b.tuck*clamp((V-9)/40,.2,1),tremble=(.02+.1*rush*rush)*rush; // the faster the dive, the harder the picture trembles
+ camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
+ if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
+}
+// The point in the picture that the wind lines spread from: the middle of the view with today's camera, and with the flight camera
+// the point the bird is flying towards, which is where everything in the picture spreads from too.
+function windFrom(){
+ if(!rig||!rig.fly)return [width/2,height*.43];
+ const v=forwardSpeed(),p=screen(cameraPoint([camera.x+Math.sin(bird.angle)*v*99,camera.y+bird.vy*99,camera.z+Math.cos(bird.angle)*v*99]));
+ return [clamp(p[0],width*.25,width*.75),clamp(p[1],height*.18,height*.7)];
 }
 function cameraPoint([x,y,z]){
  const c=camera,dx=x-c.x,dy=y-c.y,dz=z-c.z,f=dx*c.s+dz*c.c,X=dx*c.c-dz*c.s,Y=dy*c.cp+f*c.sp;
@@ -1113,7 +1172,7 @@ function render(dt=1/60){
   // Fast level flight (speed carried out of a dive) keeps a few thinner lines going.
   const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=oldFlight?Math.max(bird.fold*clamp((airspeed-12)/36,0,1),.5*clamp((airspeed-22)/20,0,1)):rushNow()*(.6+.4*bird.tuck);
   if(rush>.12){
-   ctx.save();ctx.translate(width/2,height*.43);ctx.strokeStyle='#fff';ctx.lineCap='round';const reach=Math.hypot(width,height)/2;
+   ctx.save();ctx.translate(...windFrom());ctx.strokeStyle='#fff';ctx.lineCap='round';const reach=Math.hypot(width,height)/2;
    for(let i=0;i<36;i++){
     const a=i*tau/36+hash(i,4,1),f=(elapsed*(2.6+2*rush)+hash(i,2,5))%1,r0=reach*(.42+.5*f),r1=r0+reach*.2*rush;
     ctx.globalAlpha=.5*rush*(1-f);ctx.lineWidth=1.5+2*hash(i,6,3);ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke();
