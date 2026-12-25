@@ -322,8 +322,8 @@ function textSprite(str,px,fill,weight){
  const key=str+'|'+px+'|'+fill+'|'+weight;let sp=textCache.get(key);if(sp)return sp;
  const font=weight+' '+px+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',line=Math.max(3,px*.22),pad=Math.ceil(line)+2;
  ctx.font=font;const w=ctx.measureText(str).width,cw=Math.ceil(w+2*pad),ch=Math.ceil(px*1.5+2*pad);
- const c=document.createElement('canvas');c.width=Math.ceil(cw*density);c.height=Math.ceil(ch*density);
- const g=c.getContext('2d');g.scale(density,density);g.font=font;g.lineJoin='round';g.lineWidth=line;g.strokeStyle='#0b0e14d9';
+ const c=document.createElement('canvas');c.width=Math.ceil(cw*ink);c.height=Math.ceil(ch*ink);
+ const g=c.getContext('2d');g.scale(ink,ink);g.font=font;g.lineJoin='round';g.lineWidth=line;g.strokeStyle='#0b0e14d9';
  const bx=pad,by=pad+px*1.1;g.strokeText(str,bx,by);g.fillStyle=fill;g.fillText(str,bx,by);
  sp={c,w,bx,by,cw,ch};
  if(textCache.size>240)textCache.delete(textCache.keys().next().value); // the oldest one goes

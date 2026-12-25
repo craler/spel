@@ -203,11 +203,13 @@ function showTips(){
 }
 // The picture is rendered at up to 1.5 device pixels. If the machine cannot keep up, the resolution steps down.
 let density=topDensity(),frameTime=1/60,lastTune=0;
+let ink=1; // the same for the signs that are drawn on top of it: letters and thin rings stay sharp also where the city is drawn coarser
 let pausedDrawn=false,quickFor=0;
 function fit(){
  pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
- for(const c of [glCanvas,overlay]){c.width=Math.round(width*density);c.height=Math.round(height*density);}
- ctx.setTransform(density,0,0,density,0,0);
+ ink=Math.min(devicePixelRatio||1,fastest?1.25:fast?1.5:2);
+ for(const [c,k] of [[glCanvas,density],[overlay,ink]]){c.width=Math.round(width*k);c.height=Math.round(height*k);}
+ ctx.setTransform(ink,0,0,ink,0,0);
 }
 onresize=fit;fit();
 reset();gather();traffic();let prev=0;
