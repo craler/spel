@@ -457,8 +457,11 @@ void main(){
 // the sun projects it onto the streets undistorted, so the shadow always reads as a hawk. The lightest graphics have no shadows of what moves: there it is laid on the street as a dark patch.
 const hawkOutline=[[0,.47],[.035,.44],[.065,.38],[.075,.31],[.13,.24],[.38,.31],[.56,.29],[.9,.22],[.93,.17],[.82,.14],[.99,.09],[.99,.045],[.82,.06],[.97,-.03],[.95,-.07],[.79,-.02],[.88,-.13],[.84,-.16],[.7,-.08],[.6,-.12],[.36,-.15],[.14,-.13],[.1,-.2],[.14,-.68],[.1,-.72],[0,-.74]],
  hawkFolded=[[0,.47],[.035,.44],[.065,.38],[.09,.31],[.17,.26],[.32,.3],[.42,.24],[.52,.02],[.53,-.05],[.47,-.02],[.53,-.16],[.52,-.2],[.44,-.1],[.5,-.3],[.48,-.34],[.4,-.2],[.42,-.38],[.39,-.4],[.33,-.24],[.28,-.24],[.2,-.22],[.12,-.2],[.08,-.24],[.075,-.7],[.05,-.73],[0,-.74]];
+// The triangles: a fan from the middle past the roots of the fingers, and then the fingers. None lies over another, or the patch would be darker there.
+const hawkFan=[0,1,2,3,4,5,6,7,8,9,12,15,18,19,20,21,22,23,24,25],hawkTips=[9,10,11,9,11,12,12,13,14,12,14,15,15,16,17,15,17,18];
 function hawkShadow(){
- const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.4)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop,dark=fastest?.42:0;
- const at=(side,k)=>{const x=mix(hawkOutline[k][0],hawkFolded[k][0],t)*side*half,z=mix(hawkOutline[k][1],hawkFolded[k][1],t)*half,to=fastest?veil:omen;to.vert(ax+x*c+z*s,ay,az-x*s+z*c,0,1,0,.01,.012,.02,dark);};
- for(const side of [-1,1])for(let i=1;i<hawkOutline.length;i++){const to=fastest?veil:omen;to.vert(ax,ay,az,0,1,0,.01,.012,.02,dark);at(side,i-1);at(side,i);}
+ const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,to=fastest?veil:omen,dark=fastest?.55:0;
+ const X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.3)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop;
+ const at=(side,k)=>{const x=mix(hawkOutline[k][0],hawkFolded[k][0],t)*side*half,z=mix(hawkOutline[k][1],hawkFolded[k][1],t)*half;to.vert(ax+x*c+z*s,ay,az-x*s+z*c,0,1,0,.01,.012,.02,dark);};
+ for(const side of [-1,1]){for(let n=1;n<hawkFan.length;n++){to.vert(ax,ay,az,0,1,0,.01,.012,.02,dark);at(side,hawkFan[n-1]);at(side,hawkFan[n]);}for(const k of hawkTips)at(side,k);}
 }
