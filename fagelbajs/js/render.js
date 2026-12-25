@@ -710,12 +710,10 @@ function buildMoving(){
  drawEvent();
  hawkBird.on=false;hawkBird.warm();if(hawk){drawHawk();hawkShadow();}
  if(heli)drawHeli();
- for(const f of plume)drawFeather(f); // loose feathers from a crash
+ quills.fill(); // loose feathers
  pigeon.on=false;if(camView!==2||crash||povCheek)renderBird();
  for(const m of moving)m.upload();for(const m of decals)m.upload();dyn.upload();omen.upload();goo.upload();glow.upload();veil.upload();patches.upload();for(const t of extraBatches)t.upload();
 }
-// One loose feather: a quill with two curved vanes, the outer one narrower, darker towards the tip.
-const featherShades=[['#eef1f6','#c7cfdd'],['#9aa7c2','#5d6a8c'],['#7f8cab','#454f6e'],['#d9dfe9','#8f9bb6']].map(p=>p.map(rgb));
 // Night: every street lamp glows and throws a warm pool on the pavement, and vehicles have headlights that light
 // the road ahead and red tail lights. The pools are added light that fades to nothing at their edge.
 const lampGlow=rgb('#ffd38a'),headGlow=rgb('#fff4d6'),tailGlow=rgb('#ff2a1c');
@@ -822,22 +820,6 @@ function drawHeli(){
  for(let s=1;s<steps.length;s++){const r0=ringAt(steps[s-1]),r1=ringAt(steps[s]),c0=shade(steps[s-1]),c1=shade(steps[s]);
   for(let i=0;i<N;i++){glow.smooth([r0[i],r1[i],r1[i+1]],[nn,nn,nn],[c0,c1,c1]);glow.smooth([r0[i],r1[i+1],r0[i+1]],[nn,nn,nn],[c0,c1,c0]);}}
  M.ball.add(o[0],o[1],o[2],0,.3,.3,.3,rgb('#fff6d0'),2);
-}
-function drawFeather(f){
- const calm=1-Math.exp(-f.age*1.6),grounded=f.y<=.04;
- const roll=grounded?0:mix(f.tumble[0],.75*Math.sin(f.sway),calm),pitch=grounded?0:mix(f.tumble[1],.25*Math.cos(f.sway),calm);
- const yaw=f.heading,sr=Math.sin(roll),cr=Math.cos(roll),sp=Math.sin(pitch),cp=Math.cos(pitch),sy=Math.sin(yaw),cy=Math.cos(yaw),L=f.len;
- const w=([x,y,z])=>{x*=L;y*=L;z*=L;const x1=x*cr-y*sr,y1=x*sr+y*cr,y2=y1*cp-z*sp,z2=y1*sp+z*cp;return [f.x+x1*cy+z2*sy,f.y+y2,f.z-x1*sy+z2*cy];};
- const [base,tip]=featherShades[f.shade],n=6;
- for(const side of [-1,1]){
-  const reach=f.wide*(side<0?1:.62);
-  for(let i=0;i<n;i++){
-   const t0=i/n,t1=(i+1)/n,curve=t=>-.12*t*t+f.curl*t*t*.3,width=t=>reach*Math.sin(Math.PI*Math.pow(t,.75))*(1-.25*t);
-   const a=[0,curve(t0),t0-.5],b=[0,curve(t1),t1-.5],c=[side*width(t1),curve(t1)-.04,t1-.5-.06],d=[side*width(t0),curve(t0)-.04,t0-.5-.06];
-   const col=t1>.7?tip:base;dyn.tri(w(a),w(b),w(c),col);dyn.tri(w(a),w(c),w(d),col);
-  }
- }
- const q=featherShades[0][0];ribbon(w([0,.01,-.62]),w([0,-.11,.5]),.006*(L/.2),q); // the quill
 }
 // A thin strip between two points that always faces the camera.
 function ribbon(p,q,w,col){
@@ -1036,6 +1018,7 @@ function previewLooks(){return looksLive&&state!=='play'&&state!=='crash'&&wardr
 function render(dt=1/60){
  const p=payload(),tt=landingTime(p),aim=at(p,tt),playing=state==='play';
  if(!crash||!rig)setCamera(dt);
+ knockCamera();
  if(previewLooks())drawWardrobe(dt);else draw3D();
  ctx.clearRect(0,0,width,height);
  if(!crash&&state!=='menu'&&!previewLooks()){

@@ -329,6 +329,7 @@ function drawFrame(casters,scene,decals){
  if(patches.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);patches.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}
  if(veil.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);veil.draw();gl.disable(gl.BLEND);}
  gl.disable(gl.POLYGON_OFFSET_FILL);
+ quills.draw(); // loose feathers, see feathers.js
  if(glow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);glow.draw();gl.disable(gl.BLEND);}
  gl.depthMask(true);gl.bindVertexArray(null);
 }

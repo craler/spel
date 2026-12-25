@@ -262,12 +262,12 @@ const stepTime=since=>since>.25?.05:Math.min(.1,Math.max(0,since));
 function frame(now){
  requestAnimationFrame(frame);
  if(state!=='play')letGo();
- const since=(now-prev)/1000,real=stepTime(since),dt=real*(slowmo>0?.35:1);prev=now;slowmo=Math.max(0,slowmo-real);
+ const since=(now-prev)/1000,real=stepTime(since),dt=gameTime(real);prev=now; // (stops and slow motion: blow.js)
  // While paused the picture stands still, so it is drawn once and then left alone.
  if(state==='pause'&&pausedDrawn&&!previewLooks())return;
  if(state==='pause')pausedDrawn=true;
  if(state==='play')keepPace(Math.min(.25,since),now); // the true time between frames
- if(state==='play'){ // two steps a picture, more when it stands for a long time. People and traffic move once, on the last one
+ if(state==='play'&&dt>0){ // two steps a picture, more when it stands for a long time. People and traffic move once, on the last one
   const n=Math.max(2,Math.ceil(dt/.026));for(let k=1;k<=n&&state==='play';k++){halfStep=k<n;simulate(dt/n);}
   halfStep=false;if(state==='play')record();
  }
