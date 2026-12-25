@@ -205,13 +205,20 @@ function showTips(){
 let density=topDensity(),frameTime=1/60,lastTune=0;
 let ink=1; // the same for the signs that are drawn on top of it: letters and thin rings stay sharp also where the city is drawn coarser
 let pausedDrawn=false,quickFor=0;
+// The menus and the signs are drawn for three pictures: a computer (768 high), a phone on its side (390 high) and a phone held upright (390 wide).
+// ui: which of them suits this window, and how many pixels one of theirs is here. style.css has the first as the class of <html> and the second as --u.
+let ui={form:'pc',u:1};
+function uiFor(w,h){const form=h>w?'tall':h<500?'wide':'pc';return {form,u:form==='tall'?Math.min(w/390,h/740):form==='wide'?Math.min(h/390,w/760):Math.min(h/768,w/1200,1.7)};}
 function fit(){
- pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
+ pausedDrawn=false;textCache.clear();width=innerWidth;height=innerHeight;ui=uiFor(width,height);document.documentElement.className=ui.form;document.documentElement.style.setProperty('--u',ui.u.toFixed(4)+'px');
+ if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
  ink=Math.min(devicePixelRatio||1,fastest?1.25:fast?1.5:2);
  for(const [c,k] of [[glCanvas,density],[overlay,ink]]){c.width=Math.round(width*k);c.height=Math.round(height*k);}
  ctx.setTransform(ink,0,0,ink,0,0);
 }
 onresize=fit;fit();
+// The letters come with the page like everything else. What the 2D layer wrote before they were there is written again.
+if(document.fonts?.load)Promise.all(['20px Titel','20px Rad','600 20px Familjen'].map(f=>document.fonts.load(f))).then(()=>{textCache.clear();pausedDrawn=false;},()=>{});
 reset();gather();traffic();let prev=0;
 applyLook();
 muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();$('camera').textContent='Vy: '+viewNames[camView];
