@@ -31,6 +31,15 @@ test('the crown of every tree model is the ball that the rules crash the bird in
   for(let n=0;n<60;n++){const y=1-2*(n+.5)/60,a=n*2.4,r=Math.sqrt(1-y*y),d=[r*Math.cos(a),y,r*Math.sin(a)],far=Math.max(...mid.map(p=>p[0]*d[0]+p[1]*d[1]+p[2]*d[2]))+.7*h;
    if(far<(kind<2?1.7:1.6)||far>2.75)return 'model '+kind+' reaches '+far.toFixed(2)+' towards '+d.map(v=>v.toFixed(1));}}});
 // ---- the rules
+test('houses: nothing on a roof over 1.2 m, over the edge or inside a tower, nothing on a wall that sticks out a metre, the same every time, and the block is left as it was',()=>{
+ const s=src('js/houses.js'),G=load({root});return G.eval('var rgb=c=>c,WHITE=[1,1,1];'+s.slice(s.indexOf('const WALL='),s.indexOf('// How far off')).replace(/^const /gm,'var ')+s.slice(s.indexOf('function hangOn('),s.indexOf('// ---- The models.'))+`(()=>{const bad=[];let n=0;
+  for(let i=-12;i<12;i++)for(let j=-12;j<12;j++){const b=block(i,j),was=JSON.stringify(b);let h=null,all='';const put=(list,x,y,z,yaw,sx,sy,sz,col,mat,a0,a1=0,a2=0)=>{all+=[list,x,y,z,sx,sy,sz,a0];n++;
+    if(list==='house'||list==='plain'){h=b.blds.find(o=>o[0]===x&&o[1]===z);if(!h||h[2]!==sx||h[3]!==sz||h[4]!==sy)bad.push('size '+[i,j]);}
+    else if(list==='roofs'||list==='more'){const t=b.blds.find(o=>o!==h&&o[4]>h[4]&&x+sx>o[0]&&x<o[0]+o[2]&&z+sz>o[1]&&z<o[1]+o[3]);
+     if(y+sy+sz*Math.abs(Math.sin(a2))-h[4]>1.2||x<h[0]||z<h[1]||x+sx>h[0]+h[2]||z+sz>h[1]+h[3]||t)bad.push(list+' '+[i,j,x-h[0],z-h[1],sy].map(v=>+v.toFixed(2)));}
+    else if(list==='near'&&Math.min(sx,sz)>=1)bad.push('sticks out '+[i,j]);};
+   dressBlock(b,put);const first=all;all='';dressBlock(b,put);if(all!==first)bad.push('differs '+[i,j]);if(JSON.stringify(b)!==was)bad.push('changed '+[i,j]);}
+  return n<5000?'only '+n+' things':bad.slice(0,5).join(' | ');})()`);});
 test('60 s of random play from 12 places: no exception, no NaN, stars always follow the points',()=>{
  for(let n=1;n<=12;n++){const G=load({root,seed:n*977});G.start();G.eval(`bird.x=${(n%5)*42*7};bird.z=${n*42*3};bird.y=30;points=${n%3*1800};addPoints(1)`);let r=n;const rnd=()=>(r=r*16807%2147483647)/2147483647;let k=[];
   for(let i=0;i<3600;i++){if(i%15===0)k=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','Space','Space','KeyQ'].filter(()=>rnd()<.35);G.step({keys:k,dt:[1/60,1/30,1/20,1/120][n%4]});
