@@ -71,7 +71,7 @@ const ease01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 // What they remember. age: how long this bird has been in the air, in seconds.
 // idle: 1 in the menu, half of that in the wardrobe, where it does not throw its head about so much that you cannot see what it has on.
 const restBody=()=>({age:0,idle:0,heave:0,sag:0,sagV:0, // heave: how far the beat lifts the body; sag: how far it is pressed down in a pull-out, or sinks in a glide in the menu
- lookYaw:0,lookPitch:-.08,lookRoll:0,fromYaw:0,fromPitch:-.08,fromRoll:0,toYaw:0,toPitch:-.08,toRoll:0,jump:1,jumpTime:.1,seen:0,looks:0,hold:1,aside:0,cheers:0, // see lookAround
+ lookYaw:0,lookPitch:-.08,lookRoll:0,fromYaw:0,fromPitch:-.08,fromRoll:0,toYaw:0,toPitch:-.08,toRoll:0,jump:1,jumpTime:.1,seen:0,looks:0,hold:1,aside:0,cheers:0,wary:0, // see lookAround
  lid:1,nextBlink:1.5,flow:0,dry:9,squat:0,wag:0, // lid: how far through a blink; flow, dry: how long it has pooped, and how long ago it stopped
  tailWide:.1,tailWideV:0,tailLow:0,tailLowV:0,tailTilt:0,tailTiltV:0,legs:-.46,legsV:0});
 // A soft spring: b[x] goes towards `to`, and a little past it if z is below 1. w: how quickly, in radians a second; b[v]: how fast it is going.
@@ -131,7 +131,7 @@ function lookAround(b,dt,flow,idle){
   if(b.aside===2||path<-.6)jumpTo(b,.25*s*dice(b,3),clamp(aim,-1.05,path*.95-.1),0,.7+.9*dice(b,4),path<-.6?0:3);else if(b.aside===3)jumpTo(b,s*(1.3+.5*dice(b,3)),-.65,.2*s,.3+.25*dice(b,4),2);else jumpTo(b,.25*s*dice(b,3),clamp(aim,-1.05,-.45),0,.45+.5*dice(b,4),3);
   return;
  }
- if(chased&&b.hold<=0&&!b.aside&&ripe){lookAt(b,hawk.x,hawk.y,hawk.z,.22+.2*dice(b,1),1);return;}
+ if(!chased)b.wary=0;else if(ripe&&(!b.wary||b.hold<=0&&!b.aside)){b.wary=1;lookAt(b,hawk.x,hawk.y,hawk.z,.22+.2*dice(b,1),1);return;} // over the shoulder: at once when the hawk comes close, then again and again
  const off=ahead-b.lookYaw,up=level-b.lookPitch;
  if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9)jumpTo(b,ahead*(1+.2*dice(b,1)),level,0,chased?.7+.8*dice(b,2):.5+2.2*dice(b,2)**1.5);return;}
  if((Math.abs(off)>(.34+.14*dice(b,9))||Math.abs(up)>.2)&&(ripe||Math.abs(off)>.62||Math.abs(up)>.35)){jumpTo(b,ahead*(1.05+.25*dice(b,1)),level,0,Math.max(b.hold,.3));return;}
