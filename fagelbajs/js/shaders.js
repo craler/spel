@@ -1012,8 +1012,8 @@ void hold(int o,vec2 at,float up,float lift,inout vec3 n,out vec3 p,out vec3 T){
  p=vec3(P,0.)+T*(at.x-g*h)+F*at.y+U*up;n=T*m.x+U*m.y+F*m.z;p.z+=uB[7].w;
  float hug=uB[o<10?36:37].w;
  if(hug>0.){ // folded: over the back and down the side, the wrists a little out from the breast, and the long feathers close over the rump and cross above the tail
-  float q=at.y+uB[7].w,f=smoothstep(.22,.66,-q);vec3 c=girth(max(q,-.5));
-  float k=mix(mix(.34,.10,smoothstep(0.,.25,-q))+at.x*5.6,at.x*2.5-.5,f),r=up+.014+.045*smoothstep(.05,.17,at.x)*smoothstep(-.3,.1,q);vec2 R=vec2(sin(k),cos(k)),S=vec2(R.y,-R.x);
+  float q=at.y+uB[7].w,f=smoothstep(.2,.6,-q);vec3 c=girth(max(q,-.5));
+  float k=mix(mix(.34,.12,smoothstep(0.,.25,-q))+at.x*7.,at.x*2.5-.5,f),e=smoothstep(.03,.12,at.x)*smoothstep(.2,.15,at.x)*smoothstep(-.3,.1,q),r=up+.012+.03*e;vec2 R=vec2(sin(k),cos(k)),S=vec2(R.y,-R.x);
   vec3 b=vec3(R*(c.yz+r),q);b.y+=c.x+(o<10?.0:.012)*f-.12*max(-.5-q,0.);p=mix(p,b,hug);n=normalize(mix(n,vec3(S*m.x+R*m.y,m.z),hug));T=normalize(mix(T,vec3(S,0.),hug));
  }
  // A wing that is far down drapes over the side of the body, lift above it, instead of going through it.

@@ -62,10 +62,10 @@ function voice(index,volume,rate=1){
  source.buffer=bank;source.playbackRate.value=rate;gain.gain.value=volume;source.connect(gain);gain.connect(master);
  source.start(0,offset,duration);return source;
 }
-function wingBeat(){
- if(!bank)return;
+function wingBeat(depth=.8){ // a light, quick rustle in level flight, a full deep stroke when it climbs or brakes
+ if(!bank)return;const k=clamp((depth-.45)/.5,0,1);
  const next=lastWing?1+((lastWing-1+1+Math.floor(Math.random()*7))%8):1+Math.floor(Math.random()*8);
- lastWing=next;voice(next,.43*vol.vingar,.94+.12*Math.random());
+ lastWing=next;voice(next,mix(.2,.42,k)*vol.vingar,mix(1.14,.9,k)+.1*Math.random());
 }
 function windLevel(){
  if(!wind)return;
