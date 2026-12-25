@@ -550,9 +550,9 @@ function fillStatics(keep){
 }
 const blockInView=g=>inView(g.x,g.top/2,g.z,g.r);
 function buildStatics(){fillStatics(blockInView);}
-// For the stored shadow map: everything static that the map covers, in view or not, drawn straight into it.
-function drawShadowStatics(ax,az,reach){
- const R=reach+tile*.75;fillStatics(g=>Math.abs(g.x-ax)<R&&Math.abs(g.z-az)<R);
+// For the stored shadow maps: everything static that throws a shadow into the map of M, in view or not, drawn straight into it.
+function drawShadowStatics(M){
+ fillStatics(g=>throwsInto(M,g.x,g.top/2,g.z,g.r));
  for(const m of statics)m.draw();
 }
 let gooMat=-1; // -1 wet and glossy, -2 polished gold

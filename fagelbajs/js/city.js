@@ -110,6 +110,53 @@ function openSky(i,j){
  }
  return out;
 }
+// What the shade gets back from the sunlit houses across the street, for the same places and the same rays as openSky(). Low sun: the street lies in shade, but
+// the walls that face the sun glow, and that warm light is what makes the difference between a dead shadow and a living one. Four numbers a spot, 0 to 255:
+// how much of what the pavement sees above it is sunlit wall (times how squarely the sun meets it), the same for a wall that faces away from the sun east or
+// west and for one that does north or south, and how much of the ground round about lies in the sun. sun: the direction to it. shadeFloor: up to what height the
+// houses keep the sun from each spot of a block.
+const shadeGrids=new Map();let shadeSun=null;
+function shadeFloor(i,j,sun){
+ if(shadeSun!==sun){shadeGrids.clear();shadeSun=sun;}
+ const key=i+','+j;let g=shadeGrids.get(key);if(g)return g;g=new Float32Array(OPEN*OPEN);
+ const flat=Math.hypot(sun[0],sun[2]),drop=sun[1]/flat,step=3.6,near=[];
+ for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)near.push(heightGrid(i+a,j+b));
+ for(let k=1;k<=11;k++){const dx=Math.round(sun[0]/flat*step*k/openStep),dz=Math.round(sun[2]/flat*step*k/openStep),less=drop*step*k;
+  for(let n=0;n<OPEN;n++)for(let m=0;m<OPEN;m++){const x=m+dx+OPEN,z=n+dz+OPEN,h=near[(x>>4)+(z>>4)*3][(z&15)*OPEN+(x&15)]-less;if(h>g[n*OPEN+m])g[n*OPEN+m]=h;}}
+ if(shadeGrids.size>900)shadeGrids.clear();
+ shadeGrids.set(key,g);return g;
+}
+function sunBounce(i,j,sun){
+ const W=OPEN*3,high=new Float32Array(W*W),floor=new Float32Array(W*W),out=new Uint8Array(OPEN*OPEN*4),own=heightGrid(i,j),eye=1.6;
+ const ways=[];for(let a=0;a<12;a++){const t=(a+.5)*tau/12,dx=Math.cos(t),dz=Math.sin(t),ax=Math.abs(dx),az=Math.abs(dz); // for each way we look: how squarely the sun meets the walls seen there
+  ways.push((ax*Math.max(0,-Math.sign(dx)*sun[0])+az*Math.max(0,-Math.sign(dz)*sun[2]))/(ax+az),Math.max(0,-dx*Math.sign(sun[0])),Math.max(0,-dz*Math.sign(sun[2])));}
+ for(let bj=0;bj<3;bj++)for(let bi=0;bi<3;bi++){const g=heightGrid(i+bi-1,j+bj-1),f=shadeFloor(i+bi-1,j+bj-1,sun);
+  for(let n=0;n<OPEN;n++){const at=(bj*OPEN+n)*W+bi*OPEN;high.set(g.subarray(n*OPEN,n*OPEN+OPEN),at);floor.set(f.subarray(n*OPEN,n*OPEN+OPEN),at);}}
+ for(let n=0;n<OPEN;n++)for(let m=0;m<OPEN;m++){
+  if(own[n*OPEN+m])continue;const at=(n+OPEN)*W+m+OPEN,o=(n*OPEN+m)*4;let up=0,wx=0,wz=0,lit=floor[at]<.5?2:0,all=2;
+  for(let a=0,q=0;a<12;a++){
+   const facing=ways[a*3];let best=0,lo=0,last=at;
+   for(let k=0;k<8;k++,q+=2){const c=at+openRays[q],h=high[c],r=openRays[q+1];
+    if(!h){if(!best){const w=1/(k+1);all+=w;if(floor[c]<.5)lit+=w;}last=c;continue;}
+    if((h-eye)/r>best){best=(h-eye)/r;lo=Math.min(best,Math.max(0,floor[last]-eye)/r);}}
+   if(!best||!facing)continue;
+   up+=facing*(1/(1+lo*lo)-1/(1+best*best));const side=facing*(best/Math.hypot(1,best)-lo/Math.hypot(1,lo));wx+=side*ways[a*3+1];wz+=side*ways[a*3+2];
+  }
+  out[o]=Math.min(255,255*2.5*up/12);out[o+1]=Math.min(255,255*1.6*wx/3.86);out[o+2]=Math.min(255,255*1.6*wz/3.86);out[o+3]=255*lit/all;
+ }
+ return fillIn(out,own,4);
+}
+// Inside the walls there is no street to light: the numbers there continue those just outside, so that nothing leaks through a wall when they are blended.
+function fillIn(out,own,channels){
+ const s=[0,0,0,0];
+ for(let n=0;n<OPEN;n++)for(let m=0;m<OPEN;m++){
+  if(!own[n*OPEN+m])continue;const o=(n*OPEN+m)*4;s.fill(0);
+  for(let r=1,k=0;r<4&&!k;r++){
+   for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const x=m+a,z=n+b;if(x<0||z<0||x>=OPEN||z>=OPEN||own[z*OPEN+x])continue;k++;for(let c=0;c<channels;c++)s[c]+=out[(z*OPEN+x)*4+c];}
+   if(k)for(let c=0;c<channels;c++)out[o+c]=s[c]/k;}
+ }
+ return out;
+}
 // The canal runs down the middle of its blocks, a storey below street level. The cross streets pass over it as bridges.
 const WATER=-2.6;
 function inCanal(x,z){

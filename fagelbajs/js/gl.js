@@ -175,12 +175,12 @@ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),
 // ---- What each graphics level shows: Snygg, Snabb and Snabbast.
 // blocks: how many blocks are drawn each way. trees: within how many blocks trees are drawn at all, and nearTrees: with every leaf ball. lamps: street lamps.
 // (Far off there are only houses: twelve triangles each, so a long view costs next to nothing.) haze: how thick the air is; it always closes just before
-// the last block, so nobody sees the city end. shadow: pixels each way in the shadow map, and how many metres it reaches from the bird. far: the same for a
-// second, coarser map that reaches as far as the eye (Snabbast does with one). open: blocks a picture whose view of the sky may be worked out.
+// the last block, so nobody sees the city end. shadow: pixels each way in the shadow map, how many metres it reaches from its middle, and how far ahead of the
+// camera that middle lies. far: the same for a second, coarser map that reaches as far as the eye (Snabbast does with one). open: blocks a picture whose view of the sky may be worked out.
 const sights=[
- {blocks:9,trees:7,nearTrees:3,lamps:5,haze:1,shadow:[2048,141],far:[2048,400],open:4},
- {blocks:7,trees:5,nearTrees:3,lamps:4,haze:1.1,shadow:[1024,141],far:[1024,310],open:2},
- {blocks:6,trees:4,nearTrees:2,lamps:3,haze:1.2,shadow:[1024,215],far:null,open:1}];
+ {blocks:9,trees:7,nearTrees:3,lamps:5,haze:1,shadow:[2048,78,50],far:[2048,310,90],open:4},
+ {blocks:7,trees:5,nearTrees:3,lamps:4,haze:1.1,shadow:[1024,86,56],far:[1024,250,70],open:2},
+ {blocks:6,trees:4,nearTrees:2,lamps:3,haze:1.2,shadow:[1024,155,95],far:null,open:1}];
 let sight=sights[gfx];
 // ---- Shadow maps. Buildings, trees and street furniture stand still, so their shadows are drawn into a map of their own
 // (staticMap) only when the bird has moved a little way or something has changed. Every frame that map is copied and only the things
@@ -215,43 +215,57 @@ const noiseTex=gl.createTexture();{
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
 }
 // How much of the sky each place sees (openSky() in city.js): a texture of sixteen by sixteen blocks that wraps around, so a block that comes
-// closer takes the place of one that was left behind. The nearest come first, a few for each picture.
-const openTex=gl.createTexture(),openHas=new Array(256).fill('');let openLeft=[],openFrom='';
-gl.bindTexture(gl.TEXTURE_2D,openTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,OPEN*16,OPEN*16,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(OPEN*OPEN*1024).fill(215));
-for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+// closer takes the place of one that was left behind. The nearest come first, a few for each picture. bounceTex is a table of the same kind for Snygg: what the
+// sunlit walls and streets throw back into the shade (sunBounce() in city.js). It depends on where the sun is, so a new flight fills it in again.
+const [openTex,bounceTex]=[215,0].map(v=>{
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,OPEN*16,OPEN*16,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(OPEN*OPEN*1024).fill(v));
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ return t;
+});
+const openHas=new Array(256).fill(''),bounceHas=new Array(256).fill('');let openLeft=[],openFrom='';
 function updateOpen(){
- const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile),from=ix+','+iz+','+gfx;
+ const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile),from=ix+','+iz+','+gfx+sky.name,glows=gfx<1,at=(i,j)=>(i&15)+(j&15)*16;
  if(from!==openFrom){
   openFrom=from;openLeft=[];const n=Math.min(8,sight.blocks);
-  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++)if(openHas[(i&15)+(j&15)*16]!==i+','+j)openLeft.push([i,j,(i+.5-ix)**2+(j+.5-iz)**2]);
+  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++)if(openHas[at(i,j)]!==i+','+j||glows&&bounceHas[at(i,j)]!==i+','+j+sky.name)openLeft.push([i,j,(i+.5-ix)**2+(j+.5-iz)**2]);
   openLeft.sort((a,b)=>b[2]-a[2]);
  }
  for(let k=0;openLeft.length&&(k<sight.open||openLeft.at(-1)[2]<5);k++){ // what is right here is never left for later
-  const [i,j]=openLeft.pop();openHas[(i&15)+(j&15)*16]=i+','+j;
-  gl.bindTexture(gl.TEXTURE_2D,openTex);gl.texSubImage2D(gl.TEXTURE_2D,0,(i&15)*OPEN,(j&15)*OPEN,OPEN,OPEN,gl.RGBA,gl.UNSIGNED_BYTE,openSky(i,j));
+  const [i,j]=openLeft.pop(),q=at(i,j),key=i+','+j,put=(t,px)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,(i&15)*OPEN,(j&15)*OPEN,OPEN,OPEN,gl.RGBA,gl.UNSIGNED_BYTE,px);};
+  if(openHas[q]!==key){openHas[q]=key;put(openTex,openSky(i,j));}
+  if(glows&&bounceHas[q]!==key+sky.name){bounceHas[q]=key+sky.name;put(bounceTex,sunBounce(i,j,sky.dir));}
  }
 }
-// ---- Times of day. Each flight gets the next one. The sun never drops below 30 degrees, so shadows stay readable.
-// fog is the colour of the air away from the sun and fogSun towards it, zenith the sky straight up, haze how thick the air is (at 1/haze metres 63 % of the
-// colour is gone), glow how brightly the windows are lit, and wet (0 when left out, up to 1) how wet the streets are after rain.
+// ---- Times of day. Each flight gets the next one, and each has a mood of its own.
+// dir: towards the sun. sun, sky, ground: the light from each. fog: the colour of the air away from the sun and fogSun towards it, zenith: the sky straight up.
+// haze: how thick the air is, for each colour (at 1/haze metres half of what is there is gone). glow: how brightly the windows are lit. soft: how wide the sun is, in
+// metres of soft shadow edge for every metre up to what throws the shadow. clouds: how much of the sky they fill and how dark the shadows are that they send over
+// the city. wet (0 when left out, up to 1): how wet the streets are after rain.
 const skies=[
- {name:'kvällssol',dir:[-.56,.5,.66],sun:[4.3,2.75,1.42],sky:[.31,.43,.74],ground:[.27,.2,.145],fog:[.36,.45,.64],fogSun:[1.12,.72,.41],zenith:[.055,.17,.5],haze:.0034,glow:1},
- {name:'middag',dir:[.42,.78,.46],sun:[3.75,3.35,2.75],sky:[.36,.5,.82],ground:[.27,.24,.2],fog:[.42,.57,.8],fogSun:[.74,.8,.86],zenith:[.045,.17,.56],haze:.0028,glow:.2},
- {name:'morgon',dir:[.68,.48,-.55],sun:[3.7,2.85,2.0],sky:[.36,.46,.68],ground:[.23,.2,.175],fog:[.5,.58,.7],fogSun:[1.1,.9,.68],zenith:[.1,.26,.6],haze:.0044,glow:.55},
- {name:'skymning',dir:[-.7,.46,-.5],sun:[3.7,1.75,.86],sky:[.29,.31,.6],ground:[.2,.14,.14],fog:[.33,.28,.48],fogSun:[1.2,.52,.27],zenith:[.05,.075,.31],haze:.0037,glow:1.7},
+ {name:'kvällssol',dir:[-.56,.45,.66],sun:[5.4,3.3,1.5],sky:[.30,.43,.78],ground:[.25,.19,.14],fog:[.30,.42,.68],fogSun:[1.7,.93,.38],zenith:[.035,.13,.45],haze:[.0036,.0042,.0050],glow:1,soft:.012,clouds:[.42,.4]},
+ {name:'middag',dir:[.42,.86,.46],sun:[4.7,4.35,3.7],sky:[.30,.46,.88],ground:[.27,.25,.21],fog:[.36,.60,1.0],fogSun:[.66,.84,1.04],zenith:[.018,.09,.46],haze:[.0021,.0026,.0034],glow:.15,soft:.010,clouds:[.5,.5]},
+ {name:'morgon',dir:[.68,.45,-.55],sun:[2.5,2.1,1.6],sky:[.52,.63,.80],ground:[.33,.34,.35],fog:[.60,.69,.80],fogSun:[1.2,1.05,.86],zenith:[.30,.45,.70],haze:[.0068,.0072,.0078],glow:.7,soft:.03,clouds:[0,0]},
+ {name:'skymning',dir:[-.7,.38,-.5],sun:[3.0,1.15,.46],sky:[.23,.31,.68],ground:[.14,.13,.18],fog:[.25,.24,.48],fogSun:[1.8,.68,.30],zenith:[.028,.055,.25],haze:[.0036,.0040,.0046],glow:2.1,soft:.022,clouds:[.35,.2]},
 ];
 for(const s of skies){const l=Math.hypot(...s.dir);s.dir=s.dir.map(v=>v/l);}
 let sky=skies[0],fogBoost=1; // fogBoost thickens the haze, for the wardrobe, where the city is only a backdrop
 const spot={on:0,pos:[0,0,0],dir:[0,-1,0]}; // the helicopter's searchlight, set each frame
 function setSky(n){sky=skies[n%skies.length];}
-const lightM=new Float32Array(16), farM=new Float32Array(16), viewM=new Float32Array(16);
+const lightM=new Float32Array(16), farM=new Float32Array(16), viewM=new Float32Array(16), lightFit=new Float32Array(4), farFit=new Float32Array(4);
 const SHADOW_STEP=32, FAR_STEP=64; // the middle of the near map is moved in steps of 32 m, that of the far one in steps of 64
-function lightMatrix(M,cx,cy,cz,R,D,size){
- const L=sky.dir,rl=Math.hypot(L[2],L[0]),r=[L[2]/rl,0,-L[0]/rl];
+// The city as the sun sees it, R metres to each side of a point. The ground lies at a slant to the sun, so along the shadows less is enough: S, with room for
+// the highest roofs. That is where the sharpness comes from. fit: how much of the map one metre is, across, along and in depth (uFit in shaders.js).
+function lightMatrix(M,cx,cy,cz,R,D,size,fit){
+ const L=sky.dir,rl=Math.hypot(L[2],L[0]),r=[L[2]/rl,0,-L[0]/rl],S=Math.min(R,R*L[1]+27*rl);
  const u=[L[1]*r[2]-L[2]*r[1],L[2]*r[0]-L[0]*r[2],L[0]*r[1]-L[1]*r[0]];
- const texel=2*R/size,snap=(v)=>Math.round((cx*v[0]+cy*v[1]+cz*v[2])/texel)*texel;
- const sr=snap(r),su=snap(u),sl=cx*L[0]+cy*L[1]+cz*L[2];
- M.set([r[0]/R,u[0]/R,-L[0]/D,0, r[1]/R,u[1]/R,-L[1]/D,0, r[2]/R,u[2]/R,-L[2]/D,0, -sr/R,-su/R,sl/D,1]);
+ const snap=(v,R)=>{const texel=2*R/size;return Math.round((cx*v[0]+cy*v[1]+cz*v[2])/texel)*texel;};
+ const sr=snap(r,R),su=snap(u,S),sl=cx*L[0]+cy*L[1]+cz*L[2];
+ M.set([r[0]/R,u[0]/S,-L[0]/D,0, r[1]/R,u[1]/S,-L[1]/D,0, r[2]/R,u[2]/S,-L[2]/D,0, -sr/R,-su/S,sl/D,1]);
+ fit[0]=.5/R;fit[1]=.5/S;fit[2]=.5/D;
+}
+// Whether a ball of radius r round a point can throw a shadow into the map that M draws: a shadow keeps its place in the map all the way down.
+function throwsInto(M,x,y,z,r){
+ return Math.abs(M[0]*x+M[4]*y+M[8]*z+M[12])<1+r*Math.hypot(M[0],M[4],M[8])&&Math.abs(M[1]*x+M[5]*y+M[9]*z+M[13])<1+r*Math.hypot(M[1],M[5],M[9]);
 }
 // View-projection that matches the 2D helpers cameraPoint() and screen() exactly.
 function viewMatrix(){
@@ -265,28 +279,53 @@ function lightUniforms(prog){
  const set3=(at,v)=>{if(at)gl.uniform3fv(at,v);},set1=(at,v)=>{if(at)gl.uniform1f(at,v);},tex=(at,n)=>{if(at)gl.uniform1i(at,n);};
  set3(u.uSun,sky.dir);set3(u.uSunCol,sky.sun);set3(u.uSkyCol,sky.sky);set3(u.uGroundCol,sky.ground);set3(u.uFogSun,sky.fogSun);set3(u.uZenith,sky.zenith);
  set3(u.uFogCol,fastest?sky.fog.map((v,k)=>mix(v,sky.fogSun[k],.35)):sky.fog); // (Snabbast has one colour of air all round)
- if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,Math.min(.92,.85*(sky.haze*sight.haze*end)**2));
+ if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,0);if(u.uAir){const k=(sight.haze*fogBoost)**2,h=sky.haze;gl.uniform3f(u.uAir,h[0]*h[0]*k,h[1]*h[1]*k,h[2]*h[2]*k);}
  if(u.uSpot){set1(u.uSpot,spot.on);set3(u.uSpotPos,spot.pos);set3(u.uSpotDir,spot.dir);}
  set1(u.uGlow,sky.glow);set1(u.uWet,sky.wet||0);set1(u.uTexel,1/SHADOW);set1(u.uTime,performance.now()/1000);
+ if(u.uFit){lightFit[3]=sky.soft;farFit[3]=1/farMap.size;gl.uniform4fv(u.uFit,lightFit);gl.uniform4fv(u.uFitFar,farFit);}
+ if(u.uClouds)gl.uniform2fv(u.uClouds,sky.clouds);
  if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,viewM);if(u.uLight)gl.uniformMatrix4fv(u.uLight,false,lightM);if(u.uLightFar)gl.uniformMatrix4fv(u.uLightFar,false,farM);
- tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);
+ tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);tex(u.uDepth,5);tex(u.uBounce,6);tex(u.uDome,7);
 }
-// The shadows of everything that stands still. drawStatics(x,z,R) must upload and draw the static meshes within R metres.
-// Redrawn only when the bird has moved SHADOW_STEP metres (every couple of seconds), the sun has changed or shadowDirty is set.
+// The clouds of each sky as a picture of its whole dome (CLOUD_FS in shaders.js), made when the sky is first used and then kept.
+let cloudMap=null;const domes=new Map();
+function dome(){
+ let t=domes.get(sky);if(t)return t;
+ const picture=(n,wrap,prog,set)=>{
+  const t=gl.createTexture(),f=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,wrap],[gl.TEXTURE_WRAP_T,wrap]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,n,n);
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.useProgram(prog.p);set(prog.u);gl.bindVertexArray(quadVao);gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.deleteProgram(prog.p);return t;
+ };
+ gl.activeTexture(gl.TEXTURE0);
+ cloudMap||=picture(1024,gl.REPEAT,program(SKY_VS,CLOUDMAP_FS,0),u=>{gl.bindTexture(gl.TEXTURE_2D,noiseTex);gl.uniform1i(u.uNoise,0);});
+ const [x,y,z]=sky.dir,low=sky.under||y,l=Math.hypot(x,low,z);
+ t=picture(gfx?512:768,gl.CLAMP_TO_EDGE,program(SKY_VS,CLOUD_FS.replace(/STEPS/g,gfx?'20':'28'),0),u=>{gl.bindTexture(gl.TEXTURE_2D,cloudMap);gl.uniform1i(u.uMap,0);gl.uniform3f(u.uTo,x/l,low/l,z/l);gl.uniform1f(u.uCover,.78-.42*sky.clouds[0]);});
+ domes.set(sky,t);return t;
+}
+// The same map read as plain depths, on a place of its own: how far up it is to what is in the way (see shadow() in shaders.js).
+const plainDepth=gl.createSampler();for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.NONE]])gl.samplerParameteri(plainDepth,k,v);
+gl.bindSampler(5,plainDepth);
+// The shadows of everything that stands still. drawStatics(M) must upload and draw the static meshes that can throw a shadow into the map of M.
+// The maps lie ahead of the camera, where the eye is. Their middle moves in whole steps, and only when it has come well out of place (a couple of seconds
+// apart in flight), or when the sun has changed or shadowDirty is set.
 function staticShadow(drawStatics){
- const at=(old,step)=>{const x=Math.round(bird.x/step)*step,z=Math.round(bird.z/step)*step;return !shadowDirty&&x===old[0]&&z===old[1]&&sky===old[2]?null:[x,z,sky];};
- const into=(m,M,[x,z],R)=>{
+ const at=(old,step,ahead)=>{const x=camera.x+camera.s*camera.cp*ahead,z=camera.z+camera.c*camera.cp*ahead;
+  return !shadowDirty&&sky===old[2]&&Math.max(Math.abs(x-old[0]),Math.abs(z-old[1]))<step*.62?null:[Math.round(x/step)*step,Math.round(z/step)*step,sky];};
+ const into=(m,M)=>{
   gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
   gl.bindFramebuffer(gl.FRAMEBUFFER,m.fbo);gl.viewport(0,0,m.size,m.size);gl.clear(gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(progDepth.p);gl.uniformMatrix4fv(progDepth.u.uVP,false,M);drawStatics(x,z,R);
+  gl.useProgram(progDepth.p);gl.uniformMatrix4fv(progDepth.u.uVP,false,M);drawStatics(M);
  };
- const near=at(shadowAt,SHADOW_STEP),far=sight.far?at(farAt,FAR_STEP):null;
- if(near||!blitOk){shadowAt=near||shadowAt;lightMatrix(lightM,shadowAt[0],12,shadowAt[1],sight.shadow[1],fastest?360:260,SHADOW);into(blitOk||fastest?staticMap:shadowMap,lightM,shadowAt,sight.shadow[1]);}
- if(far&&(!near||shadowDirty)){farAt=far;lightMatrix(farM,far[0],12,far[1],sight.far[1],620,farMap.size);into(farMap,farM,far,sight.far[1]);} // never both in the same picture, unless everything is new
+ const near=at(shadowAt,SHADOW_STEP,sight.shadow[2]),far=sight.far?at(farAt,FAR_STEP,sight.far[2]):null;
+ if(near||!blitOk){shadowAt=near||shadowAt;lightMatrix(lightM,shadowAt[0],14,shadowAt[1],sight.shadow[1],fastest?360:260,SHADOW,lightFit);into(blitOk||fastest?staticMap:shadowMap,lightM);}
+ if(far&&(!near||shadowDirty)){farAt=far;lightMatrix(farM,far[0],14,far[1],sight.far[1],620,farMap.size,farFit);into(farMap,farM);} // never both in the same picture, unless everything is new
  shadowDirty=false;
 }
 // Draws one frame. casters are the moving things that throw shadows, scene everything solid, decals the flat stains.
 function drawFrame(casters,scene,decals){
+ const clouds=dome();
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
  viewMatrix();
  if(!fastest){
@@ -301,7 +340,7 @@ function drawFrame(casters,scene,decals){
   for(const m of casters)m.draw();
  }
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glCanvas.width,glCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- for(const [n,t] of [(fastest?staticMap:shadowMap).tex,cityTex,openTex,farMap.tex,noiseTex].entries()){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}
+ for(const [n,t] of [(fastest?staticMap:shadowMap).tex,cityTex,openTex,farMap.tex,noiseTex,shadowMap.tex,bounceTex,clouds].entries()){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}
  gl.activeTexture(gl.TEXTURE0);
  // Solid things first, nearest first where it matters, so that the ground and the sky behind them are never
  // shaded only to be painted over: their shaders are the most expensive ones, and this way they only run where they show.
