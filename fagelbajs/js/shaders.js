@@ -226,17 +226,17 @@ const vec3 LEGS[16]=vec3[16](vec3(.024,.043,.09),vec3(.06,.1,.18),vec3(.17,.24,.
 const vec3 EXTRA[8]=vec3[8](vec3(.016,.016,.018),vec3(.02,.03,.075),vec3(.36,.035,.028),vec3(.14,.065,.03),vec3(.56,.5,.38),vec3(.55,.3,.03),vec3(.035,.13,.07),vec3(.06,.2,.38));
 void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  int w=int(iCol.a+.5)-8,slot=int(aCol.a+.5),part=int(aAux.x+.5),fin=int(aAux.y+.5),head=w>>10&7,low=w>>13&3,bag=w>>16&3,shut=w>>21&1;
- float kind=2.;vec3 skin=SKIN[w&7];c=iCol.rgb; // kind: 1 skin, 2 cloth, 3 hair, 4 leather and the like
+ float kind=2.;bool bandsman=(w&8128)==4736;vec3 skin=SKIN[w&7];c=iCol.rgb; // kind: 1 skin, 2 cloth, 3 hair, 4 leather and the like
  if(fin>0&&!(fin<4?head==fin:fin==4?head==7:fin==5?head==5:fin==6?low>1:bag==fin-6)){p=vec3(0.,1.,0.);what=vec3(0.);return;}
  if(slot==1||slot==3&&(w>>15&1)==1||slot==4&&low>1||slot==5&&low>0){c=skin;kind=1.;}
  else if(slot==4||slot==5||(slot==8||slot==12)&&low<3)c=LEGS[w>>6&15];
- else if(slot==6){int k=(w*7>>4)&7;c=k<3?vec3(.55,.54,.5):k<5?vec3(.016):k<6?vec3(.12,.06,.03):k<7?vec3(.3,.04,.03):vec3(.05,.08,.16);kind=4.;}
+ else if(slot==6){int k=(w*7>>4)&7;c=k<3&&!bandsman?vec3(.55,.54,.5):k<5||bandsman?vec3(.016):k<6?vec3(.12,.06,.03):k<7?vec3(.3,.04,.03):vec3(.05,.08,.16);kind=4.;}
  else if(slot==7){if(head==4||(head==3||head==7)&&p.y>1.69)c=EXTRA[w>>18&7];else if(head==6){c=skin;kind=1.;}else if(head!=5){c=HAIR[w>>3&7];kind=3.;}}
  else if(slot==9){c=EXTRA[w>>18&7];kind=fin>6?4.:2.;}
  else if(slot==10){c=HAIR[w>>3&7];kind=3.;}
  what=vec3(float(slot),kind,aCol.r);
  if(slot==7){vec3 m=vec3(0.,1.69,-.012); // the dome on the head, fitted: a cap sits close, a woolly hat is high, a hood is wide, and a bald head has none
-  p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,1.03,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
+  p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?bandsman?2.4:1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,1.03,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
  float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),A=iAnim.y*mix(.58,.85,run),side=part==3?-1.:1.;
  if(part==0)p.x*=1.-slim*(.13*smoothstep(1.25,1.42,p.y)+.09*(1.-smoothstep(0.,.1,abs(p.y-1.14)))-.04*(1.-smoothstep(0.,.12,abs(p.y-.9))));
  else if(part==3||part==4)p.x-=side*slim*.024;
@@ -728,7 +728,8 @@ vec3 person(vec3 c,vec3 n,vec3 v,float open){
  vec3 q=vL,fw=fwidth(vL)+1e-4;float px=max(fw.x,max(fw.y,fw.z)),near=1.-smoothstep(.006,.03,px),x=abs(q.x);int w=int(vSeed+.5);
  float r=h21(vec2(float(w&4095),float(w>>12))),front=smoothstep(.02,.05,q.z+.02);
  if(slot<2.5&&slot>1.5||slot>2.5&&slot<3.5&&kind>1.5){ // the top: some striped, some open over a shirt, all with a collar and a hem
-  if(r<.13)c=mix(c,min(c.r,min(c.g,c.b))>.3?vec3(.02,.03,.08):vec3(.6,.58,.53),band(q.y/.062,.4,fw.y/.062));
+  if((w&8128)==4736)c=mix(c,vec3(.6,.42,.12),front*band(q.y/.075,.35,fw.y/.075)*(1.-smoothstep(.01,.01+fw.x,abs(x-.05)))); // a bandsman: two rows of brass buttons
+  else if(r<.13)c=mix(c,min(c.r,min(c.g,c.b))>.3?vec3(.02,.03,.08):vec3(.6,.58,.53),band(q.y/.062,.4,fw.y/.062));
   else if(r<.42&&slot<2.5){float gap=.018+.05*smoothstep(.95,1.45,q.y);c=mix(c,dot(c,vec3(.33))>.3?vec3(.05,.08,.16):vec3(.55,.54,.5),front*(1.-smoothstep(gap,gap+fw.x,x)));c*=1.-.5*front*(1.-smoothstep(.006,.006+fw.x,abs(x-gap)));}
   c*=1.-.35*(1.-smoothstep(.0,.012+px,abs(q.y-1.452)))*near;
  }

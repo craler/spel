@@ -1,7 +1,14 @@
 'use strict';
 // People and vehicles: their shapes, and what each of them wears or is painted. A shape comes in three versions: 0 close by (Snygg only), 1 in the middle, 2 far
-// off, and all three follow the same outlines, so that nothing jumps when one takes over from another. (3 only throws shadows.)
+// off, and all three follow the same outlines, so that nothing jumps when one takes over from another. What throws the shadows is simpler still (carShades, shadeFigure).
 // What a corner is made of goes along in it, and folk() / bodywork() in shaders.js do the rest: seams, lamps, windows, faces and folds are worked out per pixel.
+// A mesh whose corners are written straight into one long list that they all share, as only one is made at a time: that takes a fifth of the time, and these are many.
+const corners=new Float32Array(36*3000);
+class Shape extends Mesh{
+ constructor(){super();this.d=corners;this.k=0;}
+ v(p,n,c,t=0,part=0,fin=0){const d=corners,k=this.k;d[k]=p[0];d[k+1]=p[1];d[k+2]=p[2];d[k+3]=n[0];d[k+4]=n[1];d[k+5]=n[2];d[k+6]=c[0];d[k+7]=c[1];d[k+8]=c[2];d[k+9]=t;d[k+10]=part;d[k+11]=fin;this.k=k+12;}
+ build(){this.d=corners.subarray(0,this.k);return super.build();}
+}
 // A curve through points [z, value, z, value ...] that bends softly and never swings past them. The same z twice in a row makes a corner.
 function curve(q){
  const n=q.length/2,flat=k=>q[2*k+2]===q[2*k],d=k=>(q[2*k+3]-q[2*k+1])/(q[2*k+2]-q[2*k]),s=[];
@@ -19,7 +26,7 @@ function hide(m,P,look,fold=()=>0,ring=false){
   if(f&2){if(di)a=i;else b=i;}if(f&1){if(dj)c=j;else d=j;}
   let p=P[j][a],q=P[j][b];const r=P[c][i],s=P[d][i];
   if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2])<.004){const o=P[j?j-1:1];p=o[a];q=o[b];} // where a row shrinks to a point
-  const ux=q[0]-p[0],uy=q[1]-p[1],uz=q[2]-p[2],vx=s[0]-r[0],vy=s[1]-r[1],vz=s[2]-r[2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=Math.hypot(x,y,z)||1;
+  const ux=q[0]-p[0],uy=q[1]-p[1],uz=q[2]-p[2],vx=s[0]-r[0],vy=s[1]-r[1],vz=s[2]-r[2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=Math.sqrt(x*x+y*y+z*z)||1;
   return N[key]=[x/l,y/l,z/l];
  };
  for(let j=0;j<J-1;j++)for(let i=0;i<(ring?I:I-1);i++){
@@ -78,7 +85,7 @@ function carBody(k,open){
  };
 }
 function carMesh(kind,far){
- const m=new Mesh(),open=kind==='cab',k=open?{...carKinds.sedan,c:[.62,.945]}:carKinds[kind],{c,h,e,t,door,belt,lift,win}=k,body=carBody(k,open);
+ const m=new Shape(),open=kind==='cab',k=open?{...carKinds.sedan,c:[.62,.945]}:carKinds[kind],{c,h,e,t,door,belt,lift,win}=k,body=carBody(k,open);
  const cols=[[0,1,2,3,4,5,6,7,8],[0,3,5,6,8],[0,3,9]][far],full=2*cols.length-(cols.at(-1)===8?1:0),corner=z=>z===c[0]||!open&&(z===t[0]||z===h[0]||z===e[0]);
  // Where the rows lie: close together round the wheels and in the nose.
  let zs=[2.05,-2.05,c[0],...(open?[.42,-.98]:[t[0],h[0],e[0]]),...[[2.035,1.98,1.88,1.74,.68,-.02,-.34,-.6,-1.9,-1.985,-2.03],[1.99,1.82,-.34,-1.985],[1.87,-1.99]][far]];
@@ -112,7 +119,7 @@ function carMesh(kind,far){
 // A tyre with rounded shoulders and a rim that lies a little way in. Its corners carry where on the disc they are: the shader draws rim and spokes, and turns them.
 function wheel(m,s,z,r,n,far,x=.88,wide=.2){
  const prof=far>1?[[x+.02,r]]:far?[[x-wide,r],[x,r*.97]]:[[x-wide,r*.95],[x-wide+.02,r],[x-.025,r],[x,r*.9],[x-.004,r*.66],[x-.03,r*.62]];
- const put=(p,i)=>{const [a,q]=prof[p],b=prof[Math.min(p+1,prof.length-1)],o=prof[Math.max(p-1,0)],dx=b[0]-o[0],dr=b[1]-o[1],l=Math.hypot(dx,dr)||1,S=Math.sin(i/n*tau),C=Math.cos(i/n*tau),u=prof.length<2?0:dx/l,w=prof.length<2?1:-dr/l;
+ const put=(p,i)=>{const [a,q]=prof[p],b=prof[Math.min(p+1,prof.length-1)],o=prof[Math.max(p-1,0)],dx=b[0]-o[0],dr=b[1]-o[1],l=Math.sqrt(dx*dx+dr*dr)||1,S=Math.sin(i/n*tau),C=Math.cos(i/n*tau),u=prof.length<2?0:dx/l,w=prof.length<2?1:-dr/l;
   m.v([s*a,r+q*S,z+q*C],[s*w,u*S,u*C],[q*S/r,q*C/r,0],0,0,4);};
  for(let i=0;i<n;i++){
   for(let p=0;p<prof.length-1;p++){put(p,i);put(p,i+1);put(p+1,i+1);put(p,i);put(p+1,i+1);put(p+1,i);}
@@ -143,7 +150,7 @@ function crate(m,x,y0,y1,z0,z1,r,n,col,t,fin){
 }
 // A small delivery lorry: a rounded cab and a box behind it, as long and as wide as the cars.
 function lorryMesh(far){
- const m=new Mesh(),k={c:[1.7,1.01],h:[1.16,1.5],top:1.55,e:[.62,1.51],t:[.5,.98],belt:.96,door:[1.52,.74,.1],r:.74,win:.7,lift:.03},body=carBody(k),zF=1.61;
+ const m=new Shape(),k={c:[1.7,1.01],h:[1.16,1.5],top:1.55,e:[.62,1.51],t:[.5,.98],belt:.96,door:[1.52,.74,.1],r:.74,win:.7,lift:.03},body=carBody(k),zF=1.61;
  const cols=[[0,1,2,3,4,5,6,7,8],[0,3,5,6,8],[0,3,9]][far],full=2*cols.length-(far<2?1:0),step=[4,1,1][far],rail=[5,2,2][far],flat=[6,3,2][far];
  const at=[[.62,.895,.947,1.09,1.16,1.28,1.47,1.61,1.665,1.7,1.8,1.9,1.97,2.03,2.05],[.62,.895,1.09,1.16,1.47,1.665,1.7,1.9,2.05],[.62,1.16,1.28,1.665,1.7,2.05]][far],P=at.map(z=>body(z,cols));
  const paint=[p=>[p[2]>.74?(1.52-p[2])/.78:1+(.74-p[2])*4,p[1]-.065,.55+.45*clamp((p[1]-.23)/.4,0,1)],1,0,1],pane=[p=>[p[0]/.8,(p[1]-1.01)/.49,1],1,0,2],roof=[p=>[p[0]/.74,.5,1],1,0,11],side=[p=>[(zF-p[2])/(zF-.62)*.96,(p[1]-.98)/.47,1],1,0,9];
@@ -158,7 +165,7 @@ function lorryMesh(far){
 }
 // The city bus: a long rounded box with a big windscreen, a dark band of windows, three doors to the right, and batteries and a cooler on a white roof.
 function busMesh(far){
- const m=new Mesh(),R=.48,ax=[3.05,-2.75],W=curve([-5.2,1.02,-5.14,1.16,-5,1.225,-4.7,1.25,4.4,1.25,4.8,1.225,5.05,1.12,5.16,.96,5.2,.8]),T=curve([-5.2,2.5,-5.15,2.68,-5,2.8,-4.7,2.84,4.5,2.84,4.85,2.79,5.05,2.68,5.15,2.5,5.2,2.3]);
+ const m=new Shape(),R=.48,ax=[3.05,-2.75],W=curve([-5.2,1.02,-5.14,1.16,-5,1.225,-4.7,1.25,4.4,1.25,4.8,1.225,5.05,1.12,5.16,.96,5.2,.8]),T=curve([-5.2,2.5,-5.15,2.68,-5,2.8,-4.7,2.84,4.5,2.84,4.85,2.79,5.05,2.68,5.15,2.5,5.2,2.3]);
  const low=z=>{let y=.33;for(const a of ax){const d=Math.abs(z-a);if(d<=.5801)y=Math.max(y,.45+Math.sqrt(Math.max(0,.58*.58-d*d)));}return y;};
  const pick=[[0,1,2,3,4,5,6],[0,2,4,6],[0,2,4]][far],P=[],at=[];
  let zs=[-5.2,-5,5.2,...[[-5.14,-4.7,-1,1.2,4.4,4.8,5.05,5.15],[-4.7,4.5,5.05],[4.8]][far]];for(const a of ax)for(const q of [[0,.6,1.05,1.571,2.09,2.54,3.142],[0,1.05,2.09,3.142],[0,1.571,3.142]][far])zs.push(a+.58*Math.cos(q));
@@ -177,7 +184,7 @@ function busMesh(far){
 }
 // What throws the shadow of a vehicle: a handful of flat pieces, a little smaller than what is seen, or the paint would get spots of its own shadow.
 const carShades=()=>{
- const low=[[-1.93,.25,.78,.76,.74],[1.5,.25,.8,.84,.78],[1.95,.25,.58,.7,.64]],of=(...parts)=>{const m=new Mesh();for(const p of parts)m.loft(p,WHITE);return m.build();};
+ const low=[[-1.93,.25,.78,.76,.74],[1.5,.25,.8,.84,.78],[1.95,.25,.58,.7,.64]],of=(...parts)=>{const m=new Shape();for(const p of parts)m.loft(p,WHITE);return m.build();};
  return {hatch:of(low,[[-1.84,.74,.86,.72,.7],[-1.52,.74,1.34,.74,.55],[.2,.74,1.34,.74,.55],[.9,.74,.84,.74,.7]]),sedan:of(low,[[-1.44,.74,.86,.72,.7],[-.95,.74,1.3,.74,.54],[.2,.74,1.3,.74,.54],[.9,.74,.84,.74,.7]]),
   van:of([[-1.95,.3,1.47,.83,.7],[.72,.3,1.42,.84,.68],[1.4,.3,.9,.82,.76],[1.95,.3,.58,.7,.64]]),bus:of([[-5,.4,2.74,1.17,1.1],[4.9,.4,2.72,1.17,1.1]])};
 };
@@ -187,7 +194,7 @@ const carShades=()=>{
 // (hair, cap or hood), 8 skirt, 9 bag and brim, 10 hair that hangs, 12 the seat of the trousers. Part is the limb: 0 trunk, 1 and 2 legs, 3 and 4 arms, 5 head, 6 skirt.
 // Finish is what it is part of: 0 always there, 1 long hair, 2 ponytail, 3 brim of a cap, 4 of a sun hat, 5 collar of a hood, 6 skirt, 7 rucksack, 8 shoulder bag, 9 shopping bag.
 function figure(far){
- const m=new Mesh(),pick=(...v)=>v[far],lo=far>1;
+ const m=new Shape(),pick=(...v)=>v[far],lo=far>1;
  // Rows of rings from the top down: [y, half width, half depth, x, z, shade, bend, hand or foot].
  const body=(rows,n,look,ring=true,a0=0,a1=tau)=>{
   const P=rows.map(([y,rx,rz,x=0,z=0])=>Array.from({length:ring?n:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [x+Math.sin(a)*rx,y,z+Math.cos(a)*rz];}));
@@ -202,9 +209,9 @@ function figure(far){
   // Shoes: a sole, an upper and a rounded toe.
   const X=s*.098,foot=[[.105,.036,.05,X,-.012,.8,1,1],[.06,.043,.115,X,.045,.9,1,1],[.02,.05,.14,X,.052,.75,1,1],[0,.046,.136,X,.052,.4,1,1]];
   body(some(foot,[0,1,3],[0,3]),pick(9,5,3),()=>[6,leg]);
-  const from=m.d.length;
+  const from=m.k;
   body(some([[1.447,.003,.004,s*.166,-.01],[1.418,.042,.048,s*.19,-.01],[1.36,.048,.055,s*.206,-.008],[1.26,.043,.048,s*.222,-.006,.93],[1.17,.04,.044,s*.236,-.006,.95,.25],[1.12,.04,.043,s*.24,-.006,1,.75],[1.05,.038,.041,s*.244,-.004,1,1],[.93,.028,.031,s*.25,0,.95,1],[.885,.022,.03,s*.252,.002,.9,1]],[0,2,5,8],[1,5,8]),pick(7,5,3),j=>[far<1?(j<4?2:3):far===1?(j<2?2:3):j<1?2:3,arm]);
-  for(let i=from,d=m.d;i<d.length;i+=12){const q=clamp((d[i+1]-1.29)/.14,0,1),o=d[i+3]*s,x=o<0?o*(1-q):o,y=d[i+4]+q*.3,l=Math.hypot(x,y,d[i+5]);d[i+3]=x*s/l;d[i+4]=y/l;d[i+5]/=l;} // no dark seam between the sleeve and the shoulder
+  for(let i=from,d=m.d;i<m.k;i+=12){const q=clamp((d[i+1]-1.29)/.14,0,1),o=d[i+3]*s,x=o<0?o*(1-q):o,y=d[i+4]+q*.3,l=Math.hypot(x,y,d[i+5]);d[i+3]=x*s/l;d[i+4]=y/l;d[i+5]/=l;} // no dark seam between the sleeve and the shoulder
   if(!lo)body(some([[.89,.02,.03,s*.252,.002,.9,1,1],[.85,.021,.042,s*.252,.008,1,1,1],[.79,.018,.036,s*.248,.014,.95,1,1],[.735,.008,.014,s*.244,.018,.85,1,1]],[0,3],[]),pick(6,4,3),()=>[1,arm]);
  }
  // The head: chin, cheeks, brow and crown, and hair or hat as a dome of its own that the shader fits to the kind.
@@ -234,7 +241,7 @@ function figure(far){
 function crateAt(m,x0,x1,y0,y1,z0,z1,t,part,fin,bend=0){m.box(x0,y0,z0,x1,y1,z1,[1,bend,bend],t,part,fin,.94);}
 // The same person as nothing but a shadow: far fewer corners, and one list for everybody near and far.
 function shadeFigure(){
- const m=new Mesh(),b=(a,q,ra,rb,n,part,bend=0)=>rod(m,a,q,ra,rb,n,[1,bend,0],2,part,0);
+ const m=new Shape(),b=(a,q,ra,rb,n,part,bend=0)=>rod(m,a,q,ra,rb,n,[1,bend,0],2,part,0);
  b([0,1.44,-.01],[0,.84,-.01],.11,.115,5,0);b([0,1.77,-.01],[0,1.5,0],.075,.06,4,5);
  for(const s of [-1,1]){b([s*.09,.9,0],[s*.094,.47,0],.09,.055,3,s<0?1:2,0);b([s*.094,.47,0],[s*.094,0,.03],.055,.06,3,s<0?1:2,1);b([s*.2,1.44,0],[s*.24,1.14,0],.055,.045,3,s<0?3:4,0);b([s*.24,1.14,0],[s*.252,.78,0],.045,.03,3,s<0?3:4,1);}
  return m.build();
@@ -249,12 +256,13 @@ function outfit(h){
  if(h.fit)return h.fit;
  if(h.event){const f=fits.get(h.id);if(f)return h.fit=f;if(fits.size>400)fits.clear();}
  const a=hash(h.i??0,h.j??0,41),R=k=>hash(h.phase,k,a*97),pick=(k,p)=>{let r=R(k);for(let i=0;i<p.length;i++)if((r-=p[i])<0)return i;return 0;}; // p: how common each is
- const plain=colors.includes(h.c),uniform=h.event&&!plain,wed=h.label==='BRÖLLOPSKAOS',woman=h.bride||!wed&&R(1)<.5;
+ const plain=colors.includes(h.c),uniform=h.flag!==undefined,wed=h.label==='BRÖLLOPSKAOS',woman=h.bride||!wed&&R(1)<.5;
  let skin=pick(2,[.24,.26,.2,.1,.07,.06,.04,.03]),hair=pick(3,skin>4?[.6,.3,0,0,0,0,0,.1]:[.12,.2,.2,.16,.14,.06,.08,.04]),low=pick(4,woman?[.52,.14,.14,.2]:[.74,.26]),head=pick(5,woman?[.12,.42,.24,.04,.03,.03,0,.12]:[.52,.02,.03,.17,.05,.07,.12,.02]);
- let legs=pick(6,[.13,.12,.09,.13,.12,.07,.06,.05,.05,.04,.03,.04,.03,.02,.01,.01]),sleeves=R(7)<.45||low===3&&R(7)<.7?1:0,bag=pick(8,[.5,.2,.18,.12]),extra=pick(9,[.2,.16,.14,.13,.1,.1,.09,.08]),raised=0,c=plain?wardrobe[Math.floor(R(10)*wardrobe.length)]:rgb(h.c);
+ let legs=pick(6,[.13,.12,.09,.13,.12,.07,.06,.05,.05,.04,.03,.04,.03,.02,.01,.01]),sleeves=R(7)<.45||low===3&&R(7)<.7?1:0,bag=pick(8,[.5,.2,.18,.12]),extra=pick(9,[.2,.16,.14,.13,.1,.1,.09,.08]),raised=0,c=plain&&!uniform?wardrobe[Math.floor(R(10)*wardrobe.length)]:rgb(h.c);
  if(h.event&&bag===3)bag=0; // hands free to clap
  if(h.jog){low=1;sleeves=1;bag=0;head=woman?2:R(5)<.5?3:0;legs=3;}
- if(uniform){low=0;sleeves=0;bag=0;legs=3;head=3;extra=1;} // the band and the parade are dressed alike
+ if(uniform){low=0;sleeves=0;bag=0;legs=10;head=4;extra=1;raised=h.flag?1:0;} // the parade: white trousers, tall caps, and flags and a staff to hold (the shaders know a bandsman by the trousers and the cap)
+ else if(legs===10&&head===4)head=0; // so nobody else has both
  if(wed){low=h.bride?3:0;legs=3;sleeves=h.bride?1:0;bag=0;head=h.bride?2:0;}
  if(h.fixed&&!h.event&&!wed){bag=bag===2?2:0;raised=R(11)<.6?1:0;}
  if(h.id[0]==='b'){bag=0;head=R(5)<.5?7:3;}
@@ -266,13 +274,13 @@ function outfit(h){
 }
 // ---- What they carry and walk with. All of it stands in its owner's own frame: put it where the person is, turned the same way.
 const umbrellaMesh=()=>{ // eight panels, curved, every other one paler, over the head and with the handle in the right hand
- const m=new Mesh(),N=8,at=(i,q)=>{const a=(i+.5)*tau/N,r=.86*q*(i%1?.955:1);return [.04+Math.sin(a)*r,2.44-.4*q*q-(i%1?-.02*q:0),.04+Math.cos(a)*r];};
+ const m=new Shape(),N=8,at=(i,q)=>{const a=(i+.5)*tau/N,r=.86*q*(i%1?.955:1);return [.04+Math.sin(a)*r,2.44-.4*q*q-(i%1?-.02*q:0),.04+Math.cos(a)*r];};
  for(let i=0;i<N;i++)for(const [a,b] of [[i,i+.5],[i+.5,i+1]]){const P=[0,.4,.75,1].map(q=>[at(a,q),at(b,q)]);hide(m,P,()=>[i%2?[.8,.8,.8]:[1,1,1],1,0,0]);}
  rod(m,[.22,1.18,.24],[.04,2.44,.04],.013,.011,4,[.03,.03,.034]);return m.build();
 };
 // A dog on a lead: four legs that walk, a trunk, a neck and a head, on the right and a little ahead.
 const dogMesh=()=>{
- const m=new Mesh(),X=.52,Z=.55,c=[1,1,1],b=[.75,.72,.7];
+ const m=new Shape(),X=.52,Z=.55,c=[1,1,1],b=[.75,.72,.7];
  for(const [x,z,p] of [[-.07,.2,5],[.07,.2,6],[-.07,-.2,6],[.07,-.2,5]])rod(m,[X+x,.32,Z+z],[X+x,.02,Z+z],.045,.026,5,b,1,p,.32,true);
  hide(m,[[-.34,.02,.4],[-.3,.1,.38],[-.12,.12,.375],[.12,.13,.38],[.24,.12,.42],[.3,.07,.46],[.33,.02,.48]].reverse().map(([z,r,y])=>Array.from({length:8},(_,i)=>[X+Math.sin(i*tau/8)*r*.85,y+Math.cos(i*tau/8)*r,Z+z])),()=>[c,1,0,0],()=>0,true);
  rod(m,[X,.45,Z+.22],[X,.6,Z+.36],.075,.055,6,c,1).ball(X,.63,Z+.4,.068,.07,.085,c,1,0,0,7,5).ball(X,.6,Z+.49,.034,.034,.06,b,1,0,0,6,4).ball(X,.61,Z+.545,.014,.012,.012,[.02,.02,.02],0,0,0,4,3);
@@ -281,13 +289,17 @@ const dogMesh=()=>{
 };
 // A pram: a hood and a seat of cloth on a thin frame with three wheels, and the handle at the height of the hands.
 const pramMesh=()=>{
- const m=new Mesh(),dark=[.02,.02,.022],grey=[.3,.31,.32],n=7;
+ const m=new Shape(),dark=[.02,.02,.022],grey=[.3,.31,.32],n=7;
  hide(m,[-1,-.6,0,.6,1].map(x=>Array.from({length:n+1},(_,i)=>{const a=-.35+i/n*2.2,r=x*x>.9?.8:1;return [x*.2,.78+Math.sin(a)*.24*r,.83-Math.cos(a)*.26*r];})),()=>[[1,1,1],1,0,0]);
  crate(m,.19,.52,.74,.6,1.2,.07,2,[.7,.7,.7],1,0);m.ball(0,.8,.8,.07,.075,.07,[.52,.31,.22],0,0,0,7,5).box(-.16,.7,.84,.16,.77,1.16,[.75,.72,.66]);
  for(const s of [-1,1]){rod(m,[s*.2,1.02,.36],[s*.2,.3,1.08],.013,.013,4,grey);rod(m,[s*.2,.72,.64],[s*.22,.12,.62],.013,.013,4,grey);}rod(m,[-.2,1.02,.36],[.2,1.02,.36],.017,.017,5,dark);
  for(const [x,z,r] of [[-.25,.62,.13],[.25,.62,.13],[0,1.12,.1]])for(const s of [-1,1])for(let i=0;i<9;i++){const p=(i,q)=>[x+s*.02,r+Math.sin(i/9*tau)*q,z+Math.cos(i/9*tau)*q];m.quad(p(i,r),p(i+1,r),p(i+1,r*.7),p(i,r*.7),dark);m.tri([x+s*.02,r,z],p(i,r*.7),p(i+1,r*.7),grey);}
  return m.build();
 };
+// ---- The three versions of a shape. The closest one is for Snygg only and isn't made at the start: buildMoving() makes one for each picture until none is left
+// in upcoming, and until then the middle one stands in for it.
+const upcoming=[],vehicleMesh=(kind,far)=>kind==='bus'?busMesh(far):kind==='lorry'?lorryMesh(far):carMesh(kind,far);
+const versions=make=>{const m=new Mesh();upcoming.push(()=>Object.assign(m,make(0)));return [m,make(1),make(2)];};
 // ---- What a vehicle looks like: its kind, its paint and what is fitted to it, once and for all from its id (a replay must find the same one again).
 // Paint as in a street in Sweden: mostly white, grey, silver and black, some dark blue, a few red, and now and then one that sticks out. [colour, metal, how common]
 const paints=[['#d2d2cd',0,15],['#b9bcbf',.8,6],['#8d9297',.85,8],['#5d6268',.8,9],['#33373d',.7,8],['#191b1e',.45,12],['#1b2c4c',.7,8],['#2b568f',.7,6],['#a01f1b',.1,7],['#5e161b',.5,3],['#24402f',.6,3],['#96866c',.7,2],['#c55a1a',.3,2.5],['#d6a71d',0,2.5],['#7fa6bf',.6,3],['#1f7f86',.4,2.5]].map(([c,f,n])=>({c:rgb(c),f,n}));

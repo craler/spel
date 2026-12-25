@@ -431,8 +431,8 @@ const M={
  ball:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,10,6).build(),
  // Lighter balls for what is small on screen: falling drops (blob) and the mist, splashes and trails round them (dot).
  blob:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,7,4).build(),dot:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,5,3).build(),
- people:[0,1,2].map(figure),peopleShade:shadeFigure(),umbrella:umbrellaMesh(),dog:dogMesh(),pram:pramMesh(),
- cars:Object.fromEntries([...Object.keys(carKinds),'cab','lorry','bus'].map(k=>[k,[0,1,2].map(n=>k==='bus'?busMesh(n):k==='lorry'?lorryMesh(n):carMesh(k,n))])),carShades:carShades(),
+ people:versions(figure),peopleShade:shadeFigure(),umbrella:umbrellaMesh(),dog:dogMesh(),pram:pramMesh(),
+ cars:Object.fromEntries([...Object.keys(carKinds),'cab','lorry','bus'].map(k=>[k,versions(n=>vehicleMesh(k,n))])),carShades:carShades(),
  box:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
  // A hot-air balloon: a teardrop envelope in alternating coloured and cream gores, with a skirt at the mouth.
  balloon:(()=>{const m=new Mesh(),cream=rgb('#efe6d2'),prof=[[.16,-1],[.2,-.9],[.34,-.74],[.66,-.36],[.9,0],[1,.36],[.93,.66],[.66,.9],[.3,.985],[0,1]],n=16;
@@ -626,7 +626,8 @@ function buildMoving(){
  {const l=Math.hypot(sky.dir[0],sky.dir[2])||1;shadeX=-sky.dir[0]/l;shadeZ=-sky.dir[2]/l;shadeYaw=Math.atan2(shadeX,shadeZ);}
  const winding=new Set(thrown.filter(o=>o.windup>0).map(o=>o.owner));
  // Everybody is drawn in one of three versions, by how far away they are (the closest one is for Snygg only).
- const range=fastest?80:fast?122:130,near2=fast?0:26**2,far2=(fastest?30:fast?45:64)**2,carNear2=fast?0:32**2,carFar2=(fastest?40:fast?60:80)**2;
+ if(!fast&&upcoming.length)upcoming.shift()();
+ const range=fastest?80:fast?122:130,near2=fast||!M.people[0].count?0:26**2,far2=(fastest?30:fast?45:64)**2,carNear2=fast?0:32**2,carFar2=(fastest?40:fast?60:80)**2;
  for(const h of people){
   if(Math.abs(h.x-camera.x)>range||Math.abs(h.z-camera.z)>range||!inView(h.x,h.y+1,h.z,5))continue; // a person's shadow is short, so out of view means no trace in the picture
   const away=(h.x-camera.x)**2+(h.z-camera.z)**2+(h.y-camera.y)**2,fit=outfit(h);
@@ -634,26 +635,28 @@ function buildMoving(){
   // A hit knocks them flat. After a few seconds they get up again, turn to the bird and shake a fist.
   const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=t*t*Math.PI*.49,angry=down&&since>5.2;
   const stride=down?0:h.dance?.35:h.fixed?0:h.running?.95:.55,pace=h.dance?h.dance:h.running?11:6.2,walks=!down&&!h.running&&fit.prop&&away<far2;
-  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):walks&&fit.prop===2?.16:0;
+  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):walks&&fit.prop===2?.16:0;
   if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
-  else if(away<1600&&!down&&h.y<.1)blob(h.x,h.y+.03,h.z,.4,.48,h.yaw,-.6);         // or the dark where the feet are
-  const code=h.umb&&!down?fit.code|1<<21:fit.code,walk=elapsed*pace+h.phase;
-  const body=M.people[away<near2?0:away<far2?1:2];body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
+  else if(away<1600&&!down&&h.y<.1){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,h.yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
+  const code=h.umb&&!down?fit.code|1<<21:fit.code,walk=elapsed*pace+h.phase,body=M.people[away<near2?0:away<far2?1:2];
+  body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
   if(!fastest&&away<(fast?far2:12100))M.peopleShade.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
   if(down)coat(body,.64,1.84,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
   else if(h.umb)M.umbrella.add(h.x,h.y,h.z,h.yaw,1,1,1,rgb(parasolPaint[Math.floor(h.phase*7)%parasolPaint.length]),3);
-  else if(walks){
-   if(!fastest)blob(h.x+(fit.prop===1?.52:0)*Math.cos(h.yaw)+(fit.prop===1?.5:.85)*Math.sin(h.yaw),h.y+.03,h.z-(fit.prop===1?.52:0)*Math.sin(h.yaw)+(fit.prop===1?.5:.85)*Math.cos(h.yaw),fit.prop===1?.24:.42,.55,h.yaw,-.6);
-   (fit.prop===1?M.dog:M.pram).add(h.x,h.y,h.z,h.yaw,1,1,1,fit.prop===1?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)],3,elapsed*pace*1.6+h.phase,.5);}
+  else if(walks){ // a dog or a pram, which also shrinks away in the distance
+   const dog=fit.prop===1,k=Math.min(1,(far2-away)/(far2*.3)),sn=Math.sin(h.yaw),cs=Math.cos(h.yaw),x=dog?.52*k:0,z=(dog?.5:.85)*k;
+   if(!fastest)blob(h.x+x*cs+z*sn,h.y+.03,h.z-x*sn+z*cs,(dog?.24:.42)*k,.55*k,h.yaw,-.6);
+   (dog?M.dog:M.pram).add(h.x,h.y,h.z,h.yaw,k,k,k,dog?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)%wardrobe.length],3,elapsed*pace*1.6+h.phase,.5);}
  }
  for(const c of cars){
   if(!inView(c.x,2,c.z,wrecks.has(c.id)?14:c.bus?9:6))continue;
   const away=(c.x-camera.x)**2+(c.z-camera.z)**2+camera.y**2,look=bodyOf(c),rolling=!c.parked&&!c.stopped&&!wrecks.has(c.id),alarmed=alarms.has(c.id)&&elapsed-alarms.get(c.id)<9&&(elapsed-alarms.get(c.id))%.9<.5;
   if(fastest)blob(c.x+shadeX*(c.bus?1.7:.9),.05,c.z+shadeZ*(c.bus?1.7:.9),c.bus?2.1:1.6,c.bus?6.3:2.8,c.yaw,.75);
-  else if(away<carFar2)blob(c.x,.04,c.z,c.bus?1.52:1.17,c.bus?5.6:2.36,c.yaw,-.82); // the dark under a car, a little wider than itself
+  else if(away<carFar2){const k=mix(.78,1,Math.min(1,(carFar2-away)/(carFar2*.3)));blob(c.x,.04,c.z,(c.bus?1.52:1.17)*k,(c.bus?5.6:2.36)*k,c.yaw,-.82);} // the dark under a car, a little wider than itself (far off it creeps in under it)
   if(!fastest&&away<(fast?carFar2:12100))look.shade.add(c.x,0,c.z,c.yaw,1,look.tall,1);
-  const body=away<carFar2?M.cars[look.shape][away<carNear2*(c.bus?2:1)?0:1]:M.cars[look.far][fastest||carKinds[look.far]?2:1];body.add(c.x,0,c.z,c.yaw,1,look.shape==='suv'&&away>=carFar2?1.05:1,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
+  const body=away<carFar2?M.cars[look.shape][away<carNear2*(c.bus?2:1)&&M.cars[look.shape][0].count?0:1]:M.cars[look.far][fastest||carKinds[look.far]?2:1];
+  body.add(c.x,0,c.z,c.yaw,1,look.shape==='suv'&&away>=carFar2?1.05:1,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
   const alarm=alarms.get(c.id);
   if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?2.1:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
   if(alarm!==undefined){ // hit while parked: flashing indicators for a while
