@@ -442,7 +442,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .tall .panel .lapp{--p:calc(14*var(--v));--h:calc(7*var(--v));left:calc(16*var(--u));right:calc(16*var(--u));bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
 .tall .panel .lapp header{height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall .panel .lapp header i{width:calc(23*var(--v));height:calc(23*var(--v));font-size:calc(17*var(--v))}
 .tall .falt>*{padding:calc(7*var(--v)) calc(10*var(--v)) calc(9*var(--v))}
-.tall .falt .ifylld{font-size:calc(14.5*var(--v))}
+.tall .falt .ifylld{font-size:calc(14*var(--v));letter-spacing:-.035em}:is(.wide,.tall) #cause span{display:block}
 .tall .summa{font-size:calc(18*var(--v))}.tall .summa b{font-size:calc(43*var(--v))}
 .tall .stampel{right:calc(12*var(--v));top:calc(18*var(--v));padding:calc(7*var(--v)) calc(9*var(--v));font-size:calc(16*var(--v))}
 .tall .niva p{font-size:calc(15.5*var(--v))}
