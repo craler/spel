@@ -115,7 +115,7 @@ test('without a name nothing is sent to the shared list, with one it is, and a r
  const want=['/Anonym duva/','Fjun/Fjun/Fjun','Fjun/Fjun/Fjun','/Anonym duva/','/Anonym duva/'];return r.join('|')===want.join('|')?'':r.join(' | ');});
 test('what is written on the forms in the wardrobe: letters the signs have, and no longer than fits the form',()=>{
  const s=src('js/looks.js'),cut=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a))+b.length),{lookList,shelfNote,receipt,nothing}=new Function(cut('const lookList=[','\n];')+cut('const shelfNote=','};')+cut('const receipt=','];')+cut('const nothing=','};')+'return {lookList,shelfNote,receipt,nothing};')();
- const has=/^[ -~åäöÅÄÖéÉ×·–’”…½]*$/,long=[...lookList.map(l=>[l.about,58]),...lookList.map(l=>[l.need,52]),...Object.values(shelfNote).map(t=>[t,54]),...receipt.map(t=>[t,46]),...Object.values(nothing).flat().map(t=>[t,40])];
+ const has=/^[ -~åäöÅÄÖéÉ×·–’”…½]*$/,long=[...lookList.map(l=>[l.about,58]),...lookList.map(l=>[l.need,52]),...Object.values(shelfNote).flat().map(t=>[t,54]),...receipt.map(t=>[t,46]),...Object.values(nothing).flat().map(t=>[t,40])];
  return long.filter(([t,n])=>!t||t.length>n||!has.test(t)).map(q=>q[0]+' ('+q[0].length+')').join(', ');});
 test('the nearest thing in the wardrobe: the largest share, never something that is done, either-or things only when nothing else has begun',()=>{
  const s=src('js/looks.js'),cut=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a))+b.length),near=(flights,stats,done)=>new Function('flights','stats','done',cut('const lookList=[','\n];')+cut('function nearestLook(','\n}')+'const q=nearestLook();return q?q.l.id+" "+q.a+"/"+q.b:"nothing";')(flights,stats,new Set(done));

@@ -599,7 +599,7 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 @keyframes w-slag{from{transform:rotate(-5deg) scale(2.1);opacity:0}}
 /* The row in the ticket when nothing new has come in (the rest of it is with the ticket, part 3): what is closest, and how far there is left. */
 .nast .vag{flex:0 0 47%;font-size:calc(13*var(--v,var(--u)))}.nast .vag p{display:flex;justify-content:space-between;gap:.6em;margin:0 0 .55em;line-height:1.15}.nast .vag span+span{white-space:nowrap}.nast .vag svg{display:block;width:100%;height:auto}
-.wide .nast .vag p{order:2;margin:0}.wide .nast .vag p:has(+svg) span:first-child{display:none}
+.wide .nast .vag p{order:2;margin:0}.wide .nast .matt span:first-child{display:none}
 
 /* ---- A phone on its side: the same, but the shelf scrolls ---- */
 .wide #wardrobe .stolpe{left:calc(var(--s) + calc(22*var(--u)));top:calc(var(--st) - calc(9*var(--u)));width:calc(8*var(--u))}
