@@ -32,6 +32,10 @@ test('the ground: held down it is over at every height and speed, let go or pull
  for(const k of ['ArrowUp','ShiftLeft'])for(const y of [10,21,45,75])for(const v of [8,14,30]){const what=k+' from '+y+' m at '+v+': ';
   if(fall(y,v,[k],99,[])!=='ground')return what+'held, and nothing happened';if(y>10)for(const then of [[],['ArrowDown']])if(fall(y,v,[k],.15,then))return what+(then.length?'pulled up':'let go')+' in time, and it was over all the same';}
  for(const y of [2,5,20])for(const v of [6,14,35])if(fall(y,v,[],99,[]))return 'hands off from '+y+' m at '+v;});
+test('a net pulls the bird down but does not kill by itself: nose up or hands off it lives at every height, held down it is over',()=>{
+ for(const secs of [1.4,2.3])for(const y of [2.5,4,9,14])for(const [keys,over] of [[[],false],[['ArrowDown'],false],[['ArrowUp'],true]]){
+  const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';snare('+secs+')');for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys,dt:1/60});
+  if((G.eval('state')!=='play')!==over)return secs+' s at '+y+' m, '+(keys[0]||'hands off')+': '+G.eval('state');}});
 // ---- the missions (js/goals.js). A flight here is only its numbers.
 const career=(G,flights)=>flights.map(f=>{G.eval('reset();state="play";elapsed=30;Object.assign(run,'+JSON.stringify(f.run||{})+');points='+(f.points||0)+';bestCombo='+(f.combo||0)+';carsHit='+(f.cars||0)+';wanted='+(f.wanted||0)+';checkFeats();finish("a","b","c")');return G.eval('goals.now.map(m=>m.k+m.n+":"+m.p+":"+m.a).join(" ")+" | "+goals.done');});
 test('missions: totals add up, one flight has to do the others, what is done gives way, nothing counts twice',()=>{const store={},G=load({root,store}),a=career(G,[{run:{people:3},combo:2},{run:{people:1},combo:2},{run:{people:4,low:1},combo:3}]);
