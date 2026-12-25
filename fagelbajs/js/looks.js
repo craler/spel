@@ -517,6 +517,7 @@ function pickLook(slot,id){
  if(!id||unlocked(l)){worn[slot]=id||null;saveWorn();} // earned: it is worn from now on; locked: only tried on here
  if(id&&W.fresh.delete(id))saveNews();
  showPicks();drawWardrobeUI(true);showPicked();if(slot==='poop')splatWardrobe(id||'none');
+ if(id&&unlocked(l))tone(190,60,.09,'triangle',.1,.2); // the stamp comes down
 }
 // ---- The wardrobe as the city's lost property office: a shelf for each part of the body, and a form for what is on the bird.
 const shelfSign={head:'huvud',eyes:'ogon',neck:'hals',back:'rygg',poop:'duva'};
@@ -555,7 +556,7 @@ function drawWardrobeUI(stamp){
  const open=unlocked(l),[a,b]=l.have();
  info.innerHTML='<div><small><u>Föremål '+(117+37*lookList.indexOf(l))+'</u><span>'+starSign(1).repeat(l.rarity)+starSign(0).repeat(5-l.rarity)+'</span>'+rarityNames[l.rarity]+'</small><h3>'+esc(l.name)+'</h3><p>'+esc(l.about)+'</p></div>'+
   (open?'<div class="k2"><small>Utlämnat till</small><p class="vem">Duva, grå</p><p class="fin">'+receipt[W.receipt++%receipt.length]+'</p>'+(wornNow(l.slot)===l.id?'<em class="stampel'+(stamp===true?' nu':'')+'">Utlämnat</em>':'')+'</div>':
-   '<div class="k2"><small>Lämnas ut mot</small><p class="krav"><span>'+esc(l.need)+'</span>'+(b>1?'<b class="tn">'+number(Math.min(a||0,b))+' / '+number(b)+'</b>':'')+'</p>'+(b>1?stopLine(ui.form==='wide'?200:314,b<=5?b:5,share([a,b]),{white:true,r:7,h:28,bus:a>0?28:0}):'')+'<p class="fin">Får provas, men inte flygas.</p><em class="stampel prov">Endast provning</em></div>');
+   '<div class="k2"><small>Lämnas ut mot</small><p class="krav"><span>'+esc(l.need)+'</span>'+(b>1?'<b class="tn">'+number(Math.min(a||0,b))+' / '+number(b)+'</b>':'')+'</p>'+(b>1?stopLine(ui.form==='wide'?200:314,b<=5?b:5,share([a,b]),{white:true,r:7,h:28,bus:a>0?28:0}):'')+'<p class="fin">Får provas, ej flygas.</p><em class="stampel prov">Endast provning</em></div>');
 }
 // ---- The pigeon has been here too. The splats are those of the menus (splatSign in signs.js), but in the colour of what the bird is loaded with.
 function splatOf(kind,n,drip,x,y,d,how){
@@ -568,7 +569,7 @@ let splatted=0;
 function splatWardrobe(kind,x,y){
  if(typeof splatSign!=='function')return;
  const k=$('w-kladd'),old=k.querySelectorAll('.ny');if(old.length>7)old[0].remove();
- const r=i=>hash(++splatted,i,9);k.insertAdjacentHTML('beforeend',splatOf(kind,40+splatted,20+40*r(1),x??62+34*r(2),y??12+40*r(3),50+34*r(4),'ny'));
+ const r=i=>hash(++splatted,i,9);k.insertAdjacentHTML('beforeend',splatOf(kind,40+splatted,20+40*r(1),x??(ui.form==='pc'?88:74)+9*r(2)+(ui.form==='pc'?0:12*r(5)),y??18+44*r(3),50+34*r(4),'ny')); // (beside the letters, unless somebody aims)
  try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat'+(1+splatted%4),.5);}catch{}
 }
 // How dirty that sign is when one comes in: more for every few things that have been fetched, and never on a letter.

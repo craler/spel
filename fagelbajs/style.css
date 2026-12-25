@@ -285,7 +285,7 @@ h1{margin:8px 0 14px;font-size:clamp(40px,6vw,60px);font-weight:900;font-style:i
 #wardrobe[hidden]{display:none}
 #wardrobe>*{position:absolute;margin:0;pointer-events:auto}
 :where(#wardrobe button){border:0;padding:0;background:none;letter-spacing:inherit}
-#wardrobe button:not(.pil):focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px rgba(var(--natt),.5)}#wardrobe .tile:focus-visible{outline-color:var(--bla);box-shadow:none}
+#wardrobe button:not(.pil):focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px rgba(var(--natt),.5)}#wardrobe button.tile:focus-visible{outline-color:var(--bla);box-shadow:none}
 body.wardrobe #overlay,body.wardrobe .hud,body.wardrobe .tools,body.wardrobe #touch,body.wardrobe #tip,body.wardrobe #feedback,body.wardrobe #crash-banner{display:none}
 body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it is opened from the grey screen after a crash */
 #wardrobe .stolpe{left:calc(var(--s) + calc(28*var(--u)));top:calc(var(--st) - calc(16*var(--u)));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:calc(3*var(--u)) 0 calc(6*var(--u)) rgba(var(--natt),.25);pointer-events:none}
@@ -296,7 +296,9 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 #w-head h2 small{margin:calc(2*var(--u)) 0 calc(7*var(--u)) calc(3*var(--u));font-size:calc(15*var(--u));font-weight:600;letter-spacing:.01em}
 #w-count{align-items:center;transform-origin:calc(14*var(--u)) calc(14*var(--u));transform:rotate(3.4deg)}
 #w-count small{font-size:calc(15*var(--u));font-weight:600}#w-count b{margin:calc(5*var(--u)) 0 calc(3*var(--u));font-size:calc(50*var(--u));font-weight:var(--ljus);line-height:.9}
-#w-count::after{content:"";position:absolute;left:calc(9*var(--u));top:calc(9*var(--u));width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:linear-gradient(42deg,transparent 42%,#4c545b 42% 58%,transparent 58%),#c3c9cc;box-shadow:0 1px 2px rgba(var(--natt),.6)}
+/* The bolts, as in the menus. The second one of the count has been gone for a while. */
+#w-head h2::after,#w-count::after{content:"";position:absolute;inset:calc(10*var(--u));pointer-events:none;--n:radial-gradient(circle at 50% 38%,#e9edef 0 18%,#9aa3a9 46%,#59626a 60%,#0000 64%);--h:radial-gradient(circle,rgba(var(--natt),.8) 0 44%,#0000 52%);background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--n) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+#w-count::after{background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--h) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
 #w-count.gung{animation:w-gung 1.7s ease-out}
 @keyframes w-gung{0%{transform:rotate(-7deg)}18%{transform:rotate(11deg)}38%{transform:rotate(-1.5deg)}58%{transform:rotate(6deg)}78%{transform:rotate(2deg)}100%{transform:rotate(3.4deg)}}
 /* The five shelves. The chosen one is white, like the board under it. */
@@ -326,7 +328,7 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 .hyllan{display:grid;place-content:center;grid-column:span var(--fri);margin:0;padding:calc(6*var(--u)) calc(8*var(--u));color:#3d4248;font:600 calc(13*var(--u))/1.35 var(--blankett);letter-spacing:-.02em;text-align:center}.fa .hyllan{grid-column:span var(--fri3)}
 #w-back{left:var(--s);bottom:var(--sb);width:calc(496*var(--u));font-size:calc(33*var(--u));padding-left:calc(12*var(--u))}
 /* The bird is turned by dragging: the roundabout sign says so, until it has been done. */
-#w-stage{left:calc(var(--s) + calc(496*var(--u)));right:0;top:0;bottom:calc(var(--sb) + calc(166*var(--u)));cursor:grab;touch-action:none}#w-stage.held{cursor:grabbing}
+#w-stage{left:calc(var(--s) + calc(496*var(--u)));right:0;top:calc(36*var(--u));bottom:calc(var(--sb) + calc(166*var(--u)));cursor:grab;touch-action:none}#w-stage.held{cursor:grabbing}
 #w-stage p{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:calc(10*var(--u));margin:0;font-size:calc(17*var(--u));white-space:nowrap;pointer-events:none;transition:opacity .4s}#w-stage .rund{--d:calc(40*var(--u))}#w-stage.used p{opacity:0}
 #w-actions{right:var(--s);top:var(--st);display:flex;gap:calc(8*var(--u))}
 #w-actions button{height:calc(44*var(--u));padding:0 calc(18*var(--u));font-size:calc(17*var(--u))}#w-actions button:hover{background-color:#1d56ab}#w-actions button:active{background-color:var(--bla-tryck);transform:scale(.97)}
@@ -353,7 +355,7 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 .wide #w-head{width:calc(340*var(--u));grid-template-columns:minmax(0,1fr) calc(66*var(--u));gap:calc(6*var(--u))}
 .wide #w-head h2,.wide #w-count{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(48*var(--u))}
 .wide #w-head h2{padding:0 calc(16*var(--u));font-size:calc(31*var(--u))}.wide #w-head h2 small,.wide #w-count small:first-child,.tall #w-count small:first-child{display:none}
-.wide #w-count b{margin:0 0 calc(2*var(--u));font-size:calc(22*var(--u))}.wide #w-count small{font-size:calc(11*var(--u))}.wide #w-count::after{left:calc(5*var(--u));top:calc(5*var(--u));width:calc(7*var(--u));height:calc(7*var(--u))}
+.wide #w-count b{margin:0 0 calc(2*var(--u));font-size:calc(22*var(--u))}.wide #w-count small{font-size:calc(11*var(--u))}.wide #w-head h2::after,.wide #w-count::after{inset:calc(6*var(--u))}
 .wide #w-tabs{top:calc(var(--st) + calc(54*var(--u)));width:calc(340*var(--u));height:max(44px,calc(46*var(--u)));gap:calc(4*var(--u))}
 .wide #w-tabs button{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));gap:calc(3*var(--u));font-size:calc(12.5*var(--u))}.wide #w-tabs svg{width:calc(20*var(--u));height:calc(20*var(--u))}
 .wide #wardrobe .nyhet,.tall #wardrobe .nyhet{padding:calc(3*var(--u)) calc(5*var(--u));font-size:calc(10.5*var(--u))}
@@ -363,8 +365,8 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 .wide .tile .las svg,.tall .tile .las svg{width:calc(10*var(--u));height:calc(10*var(--u))}.wide .tile .ja,.tall .tile .ja{width:calc(20*var(--u));height:calc(20*var(--u))}.wide .tile .ja svg,.tall .tile .ja svg{width:calc(12*var(--u));height:calc(12*var(--u))}
 .wide .hyllan,.wide .fa .hyllan{grid-column:span var(--fri);font-size:calc(12*var(--u))}
 .wide #w-back{width:calc(340*var(--u));--h:calc(52*var(--u));font-size:calc(25*var(--u));padding-left:calc(5*var(--u))}
-.wide #w-stage{left:calc(var(--s) + calc(346*var(--u)));bottom:calc(var(--sb) + calc(106*var(--u)))}
-.wide #w-stage p{font-size:calc(14*var(--u));gap:calc(7*var(--u))}.wide #w-stage .rund{--d:calc(30*var(--u))}
+.wide #w-stage{left:calc(var(--s) + calc(346*var(--u)));top:calc(var(--st) + calc(34*var(--u)));bottom:calc(var(--sb) + calc(106*var(--u)))}
+.wide #w-stage p{bottom:calc(9*var(--u));font-size:calc(14*var(--u));gap:calc(7*var(--u))}.wide #w-stage .rund{--d:calc(30*var(--u))}
 .wide #w-actions,.tall #w-actions{gap:calc(5*var(--u))}.wide #w-actions button,.tall #w-actions button{height:max(44px,calc(40*var(--u)));padding:0 calc(14*var(--u));font-size:calc(14.5*var(--u));--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u))}
 .wide #w-info{left:calc(var(--s) + calc(352*var(--u)));min-height:calc(102*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(12*var(--u)) calc(15*var(--u)) calc(10*var(--u));grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:0 calc(24*var(--u))}
 .wide #w-info::after{left:59%;top:calc(12*var(--u));bottom:calc(11*var(--u));width:calc(1.5*var(--u))}
@@ -377,7 +379,7 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 .tall #w-head{width:auto;right:var(--s);grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
 .tall #w-head h2,.tall #w-count{--r:calc(9*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(62*var(--u))}
 .tall #w-head h2{padding:0 calc(18*var(--u));font-size:calc(32*var(--u))}.tall #w-head h2 small{font-size:calc(11.5*var(--u));margin:calc(2*var(--u)) 0 calc(5*var(--u)) calc(1*var(--u))}
-.tall #w-count b{margin:0 0 calc(3*var(--u));font-size:calc(28*var(--u))}.tall #w-count small{font-size:calc(12*var(--u))}.tall #w-count::after{left:calc(6*var(--u));top:calc(6*var(--u));width:calc(7*var(--u));height:calc(7*var(--u))}
+.tall #w-count b{margin:0 0 calc(3*var(--u));font-size:calc(28*var(--u))}.tall #w-count small{font-size:calc(12*var(--u))}.tall #w-head h2::after,.tall #w-count::after{inset:calc(7*var(--u))}
 .tall #w-back{width:auto;right:var(--s);--h:calc(56*var(--u));font-size:calc(27*var(--u));padding-left:calc(6*var(--u))}
 .tall #w-side{right:var(--s);width:auto;top:auto;bottom:calc(var(--sb) + calc(62*var(--u)));height:calc(112*var(--u));--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(6*var(--u)) 0}
 .tall #w-grid,.tall #w-grid.fa{display:flex;gap:calc(2*var(--u));margin:0 calc(5*var(--u));padding:0 calc(3*var(--u));overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
