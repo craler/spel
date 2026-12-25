@@ -185,6 +185,10 @@ test('nothing on the pigeon jumps: every joint moves from one picture to the nex
  const look=()=>{const q=G.eval('(()=>{const J=birdMoves(bird);return {spin:[...J.spin],head:0,tail:[...J.tail],legs:[J.legs],bob:[J.bob,J.surge,...J.reach],nod:[J.nod,J.roll],squat:[J.squat],girth:[J.girth]};})()'),b=G.eval('[bird.lookYaw+bird.angle,bird.lookPitch,bird.lookRoll]');q.head=b;delete q.spin;if(!Object.values(q).flat().every(Number.isFinite))return 'not a number';
   if(was)for(const k in most)for(const [i,v] of q[k].entries()){const d=k==='head'?Math.abs(Math.atan2(Math.sin(v-was[k][i]),Math.cos(v-was[k][i]))):Math.abs(v-was[k][i]);got[k]=Math.max(got[k]||0,d);if(d>most[k])return k+' '+i+' moves '+d.toFixed(3)+' in one picture';}was=q;};
  if(name==='menu'){G.start();G.step();for(let i=0;i<1500;i++){G.eval('state="menu";idlePigeon(1/60)');const r=look();if(r)return 'menu: '+r;}}else{const r=flown(name,G,look);if(r)return r;}}});
+// ---- the poop
+test('what a hit throws up depends on the drop alone, and goo lies where it hit however the car is turned: the replay shows it all again',()=>{const G=load({root});G.start();
+ const [a,b]=G.eval('[.1,.9].map(v=>{Math.random=()=>v;splash=[];splashAt(1,0,2,6,{vx:3,vy:-9,vz:12,age:1.2,seed:17,big:true});return JSON.stringify(splash);})');if(a!==b||a==='[]')return 'another splash';
+ const off=G.eval('[0,.7,2.4,-1.9].filter(yaw=>{const c={x:5,z:-3,yaw},at=[],s=Math.sin(yaw),k=Math.cos(yaw);soil(c,at,5+.3*k+1.1*s,-3-.3*s+1.1*k,{vx:0,vz:1,seed:3},.6,1.6);return Math.hypot(at[0].x-.3,at[0].z-1.1)>1e-6;})');return off.length?'wrong place on a car turned '+off:'';});
 // ---- keys and thumbs (the lines are lifted out of main.js, which needs a page)
 test('keys: a press shorter than a picture is used by one, the last of two opposite directions wins, nothing sticks',()=>{
  const code=(src('js/main.js').match(/^\/\/ -+ What is held down[\s\S]*?(?=^\/\/ -+ \(end of what is held down)/m)||[''])[0];if(!code)return 'the lines were not found in main.js';
