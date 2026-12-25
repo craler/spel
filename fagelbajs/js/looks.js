@@ -473,13 +473,13 @@ function drawLook(into,toHead,toBody){
 // A screen of its own: the bird on show up in the sky, to be turned by dragging, and beside it a shelf for each part of the
 // body with a tile for every thing there is. A tile carries a real picture of the thing (see makeThumb), grey and with a lock
 // until it has been earned. Picking a tile puts the thing on the bird at once: for good if it is unlocked, otherwise only to look at.
-const W={slot:'head',first:null,pick:{},yaw:.95,tilt:.2,dist:1.1,span:.8,aim:[0,.33,.3],lastDrag:-9,thumbs:{},queue:[],fresh:new Set(),told:new Set(),box:null};
+const W={slot:'head',first:null,receipt:0,pick:{},yaw:.95,tilt:.2,dist:1.1,span:.8,aim:[0,.33,.3],lastDrag:-9,thumbs:{},queue:[],fresh:new Set(),told:new Set(),box:null};
 try{W.told=new Set(JSON.parse(localStorage.getItem('fagelbajs.lookTold')||'[]'));W.fresh=new Set(JSON.parse(localStorage.getItem('fagelbajs.lookNew')||'[]'));}catch{}
 function saveNews(){try{localStorage.setItem('fagelbajs.lookTold',JSON.stringify([...W.told]));localStorage.setItem('fagelbajs.lookNew',JSON.stringify([...W.fresh]));}catch{}markNav();}
 // How the bird is looked at for each part of the body: from which side, how steeply, and how many metres fit across the picture.
 const stageView={
  head:{yaw:.95,tilt:.07,dist:1.3,span:1,aim:[0,.37,.28]},eyes:{yaw:.62,tilt:.03,dist:1.2,span:.72,aim:[0,.31,.33]},neck:{yaw:1,tilt:.06,dist:1.5,span:1.05,aim:[0,.2,.2]},
- back:{yaw:2.5,tilt:.4,dist:3,span:2.5,aim:[0,.05,-.5]},poop:{yaw:1.7,tilt:-.04,dist:3.2,span:2.3,aim:[0,-.45,-.5]}};
+ back:{yaw:2.5,tilt:.4,dist:3,span:2.5,aim:[0,.05,-.5]},poop:{yaw:1.7,tilt:-.04,dist:3.4,span:2.7,aim:[0,-.3,-.34]}};
 // The same for the small pictures on the tiles, thing by thing.
 const thumbView={keps:{yaw:.9,tilt:.22,dist:1.1,span:.5,aim:[0,.36,.34]},pannband:{yaw:2.05,tilt:.25,dist:1.2,span:.62,aim:[0,.31,.2]},hatt:{yaw:.9,tilt:.12,dist:1.2,span:.56,aim:[0,.43,.32]},
  krona:{yaw:.9,tilt:.16,dist:1.2,span:.5,aim:[0,.44,.32]},brillor:{yaw:.55,tilt:.08,dist:1,span:.42,aim:[0,.32,.36]},halsduk:{yaw:1,tilt:.12,dist:1.3,span:.7,aim:[0,.18,.22]},
@@ -504,7 +504,7 @@ function openWardrobe(){
  $('wardrobe').hidden=false;document.body.classList.add('wardrobe');pausedDrawn=false;
  const l=lookList.find(l=>l.id===W.first);W.first=null;if(l)W.slot=l.slot; // straight from the ticket: that thing is put on at once
  drawShelf();if(l)pickLook(l.slot,l.id);else{drawWardrobeUI();showPicks();}
- dirtySign();swing();document.querySelector('.tile.on')?.focus({preventScroll:true});
+ dirtySign();swing();showPicked();document.querySelector('.tile.on')?.focus({preventScroll:true});
 }
 function closeWardrobe(){
  $('wardrobe').hidden=true;document.body.classList.remove('wardrobe');tryOn=null;applyLook();pausedDrawn=false;
@@ -516,11 +516,12 @@ function pickLook(slot,id){
  const l=lookList.find(l=>l.id===id);W.pick[slot]=id||null;
  if(!id||unlocked(l)){worn[slot]=id||null;saveWorn();} // earned: it is worn from now on; locked: only tried on here
  if(id&&W.fresh.delete(id))saveNews();
- showPicks();drawWardrobeUI(true);if(slot==='poop')splatSign(id||'none');
+ showPicks();drawWardrobeUI(true);showPicked();if(slot==='poop')splatWardrobe(id||'none');
 }
 // ---- The wardrobe as the city's lost property office: a shelf for each part of the body, and a form for what is on the bird.
 const shelfSign={head:'huvud',eyes:'ogon',neck:'hals',back:'rygg',poop:'duva'};
 const shelfNote={head:'Hattar lämnas ut till den som har huvud.',eyes:'Ta inte två par. Duvan har bara två ögon.',neck:'Duvor utan hals hänvisas till hyllan för huvud.',back:'Väskor öppnas inte. Vi har lärt oss.',poop:'Den här hyllan torkas av varje fredag.'};
+const receipt=['Ingen bytesrätt efter första splatt.','Sparas på den här enheten, även fläckarna.','Lämnas åter ren. Det har aldrig hänt.','Kvitto lämnas på närmaste biltak.','Fjädrar i fodret ingår.'];
 const nothing={head:['Barhuvad','Som naturen tänkt.'],eyes:['Bara ögon','Blicken är fri. Duvan ser dig.'],neck:['Bar hals','Duvans mamma är orolig.'],back:['Bar rygg','Lättare att lyfta så.'],poop:['Vanligt vitt','Godkänt av kommunen.']};
 const share=([a,b])=>Math.min(1,(a||0)/b),thumb=l=>{const t=W.thumbs[l.id];return t?t[+!unlocked(l)]:'';};
 // The things on the chosen shelf. Made anew when another shelf is chosen; what is picked, worn, new or locked is marked by drawWardrobeUI.
@@ -528,14 +529,20 @@ function drawShelf(){
  const things=lookList.filter(l=>l.slot===W.slot),grid=$('w-grid');
  grid.className=things.length>5?'':'fa';
  grid.innerHTML='<button class="tile" data-item=""><i><span class="rund">'+roundSign(shelfSign[W.slot],{over:W.slot!=='poop',size:W.slot==='poop'?62:56})+'</span></i><b>'+(W.slot==='poop'?'Vanligt':'Inget')+'</b></button>'+things.map(l=>{
-  const [,b]=l.have();return '<button class="tile" data-item="'+l.id+'"><i><img alt="">'+(b>1?'<u><s></s></u>':'')+'</i><b>'+esc(l.name)+'</b><em class="las">'+signIcon('las')+'</em><em class="ja">'+signIcon('ja')+'</em><em class="ny">Ny</em></button>';}).join('')+
-  '<p class="hyllan">'+shelfNote[W.slot]+'</p>';
+  const [,b]=l.have();return '<button class="tile" data-item="'+l.id+'"><i><img alt="">'+(b>1?'<u><s></s></u>':'')+'</i><b>'+esc(l.name)+'</b><em class="las">'+signIcon('las')+'</em><em class="ja">'+signIcon('ja')+'</em><em class="nyhet">Ny</em></button>';}).join('')+
+  '<p class="hyllan" style="--fri:'+(4-(things.length+1)%4)+';--fri3:'+(3-(things.length+1)%3)+'">'+shelfNote[W.slot]+'</p>';
  grid.scrollLeft=grid.scrollTop=0;
+}
+// On a phone the shelf scrolls: what is picked is brought to where it can be seen.
+function showPicked(){
+ const grid=$('w-grid'),t=grid.querySelector('.on'),a=t?.getBoundingClientRect(),b=grid.getBoundingClientRect();if(!t)return;
+ if(a.left<b.left||a.right>b.right)grid.scrollLeft+=a.left+a.width/2-b.left-b.width/2;
+ if(a.top<b.top||a.bottom>b.bottom)grid.scrollTop+=a.top+a.height/2-b.top-b.height/2;
 }
 function drawWardrobeUI(stamp){
  const of=slot=>lookList.filter(l=>l.slot===slot),pick=W.pick[W.slot]||'';
- $('w-count').innerHTML='Hämtat<b class="tn">'+lookList.filter(unlocked).length+'</b>av '+lookList.length;
- $('w-tabs').innerHTML=lookSlots.map(([slot,name])=>'<button data-slot="'+slot+'" class="skylt lyse'+(slot===W.slot?' on':'')+'" aria-pressed="'+(slot===W.slot)+'">'+signIcon(shelfSign[slot])+name+(of(slot).some(isNew)?'<em class="ny">Ny</em>':'')+'</button>').join('');
+ $('w-count').innerHTML='<small>Hämtat</small><b class="tn">'+lookList.filter(unlocked).length+'</b><small>av '+lookList.length+'</small>';
+ $('w-tabs').innerHTML=lookSlots.map(([slot,name])=>'<button data-slot="'+slot+'" class="skylt lyse'+(slot===W.slot?' on':'')+'" aria-pressed="'+(slot===W.slot)+'">'+signIcon(shelfSign[slot])+name+(of(slot).some(isNew)?'<em class="nyhet">Ny</em>':'')+'</button>').join('');
  for(const b of $('w-grid').querySelectorAll('.tile')){
   const l=lookList.find(l=>l.id===b.dataset.item),open=!l||unlocked(l),on=pick===b.dataset.item,img=b.querySelector('img'),bar=b.querySelector('u');
   b.className='tile'+(on?' on':'')+(open?'':' locked')+(l&&wornNow(l.slot)===l.id?' worn':'')+(l&&isNew(l)?' new':'');b.setAttribute('aria-pressed',on);
@@ -545,53 +552,44 @@ function drawWardrobeUI(stamp){
  }
  const l=lookList.find(l=>l.id===pick),info=$('w-info');
  if(!l){const [name,text]=nothing[W.slot];info.innerHTML='<div><small>Föremål</small><h3>'+name+'</h3><p>'+text+'</p></div><div class="k2"><small>Anmärkning</small><p>Hyllan är full. Välj något.</p><p class="fin">Allt du hämtar sparas på den här enheten.</p></div>';return;}
- const open=unlocked(l),[a,b]=l.have(),wide=ui.form==='wide';
- info.innerHTML='<div><small>Föremål '+(117+37*lookList.indexOf(l))+'<span>'+starSign(1).repeat(l.rarity)+starSign(0).repeat(5-l.rarity)+'</span>'+rarityNames[l.rarity]+'</small><h3>'+esc(l.name)+'</h3><p>'+esc(l.about)+'</p></div>'+
-  (open?'<div class="k2"><small>Utlämnat till</small><p>Duva, grå, utan ljus</p><p class="fin">Lämnas tillbaka i samma skick. Ha ha.</p>'+(wornNow(l.slot)===l.id?'<em class="stampel'+(stamp===true?' nu':'')+'">Utlämnat</em>':'')+'</div>':
-   '<div class="k2"><small>Lämnas ut mot</small><p class="krav">'+esc(l.need)+'</p>'+(b>1?'<div class="vag">'+stopLine(wide?190:250,b<=5?b:5,share([a,b]),{white:true,r:7,h:28,bus:a>0?28:0})+'<b class="tn">'+number(Math.min(a||0,b))+' / '+number(b)+'</b></div>':'')+'<p class="fin">Får provas, men inte flygas.</p></div>');
+ const open=unlocked(l),[a,b]=l.have();
+ info.innerHTML='<div><small><u>Föremål '+(117+37*lookList.indexOf(l))+'</u><span>'+starSign(1).repeat(l.rarity)+starSign(0).repeat(5-l.rarity)+'</span>'+rarityNames[l.rarity]+'</small><h3>'+esc(l.name)+'</h3><p>'+esc(l.about)+'</p></div>'+
+  (open?'<div class="k2"><small>Utlämnat till</small><p class="vem">Duva, grå</p><p class="fin">'+receipt[W.receipt++%receipt.length]+'</p>'+(wornNow(l.slot)===l.id?'<em class="stampel'+(stamp===true?' nu':'')+'">Utlämnat</em>':'')+'</div>':
+   '<div class="k2"><small>Lämnas ut mot</small><p class="krav"><span>'+esc(l.need)+'</span>'+(b>1?'<b class="tn">'+number(Math.min(a||0,b))+' / '+number(b)+'</b>':'')+'</p>'+(b>1?stopLine(ui.form==='wide'?200:314,b<=5?b:5,share([a,b]),{white:true,r:7,h:28,bus:a>0?28:0}):'')+'<p class="fin">Får provas, men inte flygas.</p><em class="stampel prov">Endast provning</em></div>');
 }
-// ---- The pigeon has been here. splatArt draws one dropping on a sign as seen from the front: a wet blob with uneven fingers, what was flung off it, and a drip that runs down.
-// No two are alike: everything about it comes from seed.
-function splatArt(seed,kind='none'){
- const h=i=>hash(seed,i,7),col=gooKinds[kind]||gooKinds.none,plain=kind==='none',n=8+Math.floor(h(0)*4),P=[],f=v=>v.toFixed(1),bits=[];
- for(let i=0;i<n;i++){
-  const a=(i+.55*(h(i+10)-.5))/n*tau,w=tau/n*(.3+.1*h(i+20)),long=h(i+30)>.68,R=17+5*h(i+40)+(long?9+8*h(i+50):0),r=13.5+2.5*h(i+60),down=1+.16*Math.sin(a);
-  for(const [o,q] of [[-w,r],[-w*.42,R*.88],[0,R],[w*.42,R*.88],[w,r]])P.push([q*down*Math.cos(a+o*(q>20?.62:1)),q*down*Math.sin(a+o*(q>20?.62:1))]);
-  if(h(i+70)>.35){const q=R+4+9*h(i+80),s=.8+1.9*h(i+90);bits.push([q*Math.cos(a),q*Math.sin(a),s,s*(1+.8*h(i+95)),a*360/tau]);}
- }
- let d='M'+P[0].map(f);for(let i=0;i<P.length;i++){const p=k=>P[(i+k+P.length)%P.length],[a,b,c,e]=[p(-1),p(0),p(1),p(2)];d+='C'+f(b[0]+(c[0]-a[0])/6)+' '+f(b[1]+(c[1]-a[1])/6)+' '+f(c[0]-(e[0]-b[0])/6)+' '+f(c[1]-(e[1]-b[1])/6)+' '+f(c[0])+' '+f(c[1]);}
- const base=plain?'#f6f4ea':col[0],edge=plain?'#b9b59c':col[3],x=-6+12*h(1),y=9,len=16+16*h(2),w=2.6+1.4*h(3);
- const run=(c,o)=>'<g transform="translate('+o+')" fill="'+c+'"><path d="'+d+'Z"/>'+bits.map(([bx,by,s,t,r])=>'<ellipse cx="'+f(bx)+'" cy="'+f(by)+'" rx="'+f(t)+'" ry="'+f(s)+'" transform="rotate('+f(r)+' '+f(bx)+' '+f(by)+')"/>').join('')+
-  '<rect class="rinn" x="'+f(x-w/2)+'" y="'+y+'" width="'+f(w)+'" height="'+f(len+6)+'" rx="'+f(w/2)+'" style="transform-origin:0 '+y+'px"/><circle class="droppe" cx="'+f(x)+'" cy="'+f(y+len+6)+'" r="'+f(w*.86)+'" style="--d:'+f(len)+'"/></g>';
- return '<svg viewBox="-50 -50 100 100">'+run(edge,'.9 1.5')+run(base,'0 0')+
-  (plain?'<path d="M-6 -2Q-1 -8 5 -4 9 1 4 5 -3 8 -7 3Z" fill="#8a8767"/><path d="M-3 -1Q1 -4 4 -1 5 3 0 3Z" fill="#5d5b43"/>':col.slice(1).map((c,i)=>'<circle cx="'+f(-9+18*h(i+4))+'" cy="'+f(-9+18*h(i+14))+'" r="'+f(2.5+3*h(i+24))+'" fill="'+c+'"/>').join(''))+
-  '<ellipse cx="-7" cy="-9" rx="4.6" ry="1.9" fill="#fff" fill-opacity=".85" transform="rotate(-28 -7 -9)"/></svg>';
+// ---- The pigeon has been here too. The splats are those of the menus (splatSign in signs.js), but in the colour of what the bird is loaded with.
+function splatOf(kind,n,drip,x,y,d,how){
+ let i=0;const c=kind!=='none'&&gooKinds[kind],svg=splatSign(n,drip,'class="'+how+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;--d:calc('+Math.round(d)+'*var(--u))"');if(!c)return svg;
+ const at=svg.indexOf('#fbfaf3'),ink=svg.slice(at).replaceAll('#fbfaf3',c[0]).replaceAll('#c9c8b6',c[3]).replace(/fill="#(8f8a5e|6f7352|a39a6a)"/,'fill="'+c[1]+'"');
+ return svg.slice(0,at)+(kind==='regnbage'?ink.replace(/<path d="M0 0L/g,()=>'<path stroke="'+c[i++%c.length]+'" d="M0 0L'):ink);
 }
-// One more on the sign that is called the wardrobe: at x,y in hundredths of it. Only the last few stay.
-const splats=()=>{const h=document.querySelector('#w-head h2');let k=h.querySelector('.klet');if(!k){k=document.createElement('div');k.className='klet';h.prepend(k);}return k;};
-function splatSign(kind='none',x=88-22*Math.random(),y=20+30*Math.random(),size=70+40*Math.random()){
- const k=splats(),t=document.createElement('div');t.innerHTML=splatArt(1+Math.floor(Math.random()*999),kind);
- const s=t.firstChild;s.style.cssText='left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;--k:calc('+size.toFixed(0)+'*var(--u))';k.append(s);while(k.childElementCount>6)k.firstChild.remove();
- try{sound||=new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat1',.5,.9+.2*Math.random());}catch{}
+// One more on the sign that says what this is, x and y in hundredths of it. Only the last few stay.
+let splatted=0;
+function splatWardrobe(kind,x,y){
+ if(typeof splatSign!=='function')return;
+ const k=$('w-kladd'),old=k.querySelectorAll('.ny');if(old.length>7)old[0].remove();
+ const r=i=>hash(++splatted,i,9);k.insertAdjacentHTML('beforeend',splatOf(kind,40+splatted,20+40*r(1),x??62+34*r(2),y??12+40*r(3),50+34*r(4),'ny'));
+ try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat'+(1+splatted%4),.5);}catch{}
 }
-// How dirty the sign is when one comes in: the more that has been fetched, the more there is, away from the letters.
+// How dirty that sign is when one comes in: more for every few things that have been fetched, and never on a letter.
 function dirtySign(){
- const got=lookList.filter(unlocked).length,spots=[[94,16,64],[99,86,84],[73,2,56],[4,100,58]].slice(0,got?Math.min(4,1+Math.floor(got/6)):0);
- splats().innerHTML=spots.map(([x,y,s],i)=>splatArt(41+i*7).replace('<svg','<svg style="left:'+x+'%;top:'+y+'%;--k:calc('+s+'*var(--u));animation:none"')).join('');
+ if(typeof splatSign!=='function')return;
+ const got=lookList.filter(unlocked).length,spots=[[93,20,54,46],[3,99,46,0],[80,98,40,0],[60,3,40,16]];
+ $('w-kladd').innerHTML=spots.slice(0,Math.ceil(got/5)).map(([x,y,d,drip],i)=>splatOf('none',i+11,drip,x,y,d,'gammal')).join('');
 }
 function swing(){const c=$('w-count');c.classList.remove('gung');void c.offsetWidth;c.classList.add('gung');}
 $('w-stage').innerHTML='<p><span class="rund">'+roundSign('rond',{size:70})+'</span><b class="malad">Dra i duvan så vrider den sig</b></p>';
 $('w-count').onclick=swing;
-document.querySelector('#w-head h2').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();splatSign(W.pick.poop||'none',100*(e.clientX-r.left)/r.width,100*(e.clientY-r.top)/r.height);};
+document.querySelector('#w-head h2').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();splatWardrobe(W.pick.poop||'none',100*(e.clientX-r.left)/r.width,100*(e.clientY-r.top)/r.height);};
 $('wardrobe').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='w-back')closeWardrobe();
- else if(b.dataset.slot){W.slot=b.dataset.slot;W.lastDrag=-9;drawShelf();drawWardrobeUI();document.querySelector('#w-tabs .on').focus({preventScroll:true});}
+ else if(b.dataset.slot){W.slot=b.dataset.slot;W.lastDrag=-9;drawShelf();drawWardrobeUI();showPicked();document.querySelector('#w-tabs .on').focus({preventScroll:true});}
  else if(b.classList.contains('tile'))pickLook(W.slot,b.dataset.item);
  else if(b.id==='w-clear'){for(const [slot] of lookSlots){W.pick[slot]=null;worn[slot]=null;}saveWorn();showPicks();drawWardrobeUI();}
  else if(b.id==='w-random'){ // one earned thing, or nothing, in every slot
   for(const [slot] of lookSlots){const mine=lookList.filter(l=>l.slot===slot&&unlocked(l)),l=mine[Math.floor(Math.random()*(mine.length+(slot==='head'?0:1)))];W.pick[slot]=worn[slot]=l?l.id:null;}
-  saveWorn();showPicks();drawWardrobeUI(true);}
+  saveWorn();showPicks();drawWardrobeUI(true);showPicked();}
  else if(b.dataset.unlockall){unlockAll=!unlockAll;try{localStorage.setItem('fagelbajs.unlockAll',unlockAll?'yes':'no');}catch{}for(const [slot] of lookSlots)if(W.pick[slot]&&!unlocked(lookList.find(l=>l.id===W.pick[slot])))W.pick[slot]=wornNow(slot);b.textContent=unlockAll?'Test: lås igen':'Test: lås upp allt';showPicks();drawWardrobeUI();markNav();}
 });
 if(testSite){const b=document.createElement('button');b.className='skylt lyse';b.dataset.unlockall=1;b.textContent=unlockAll?'Test: lås igen':'Test: lås upp allt';$('w-actions').prepend(b);}
@@ -600,7 +598,7 @@ if(testSite){const b=document.createElement('button');b.className='skylt lyse';b
  st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);from=[e.clientX,e.clientY];st.classList.add('held','used');};
  st.onpointermove=e=>{if(!from)return;W.yaw-=(e.clientX-from[0])*.011;W.tilt=clamp(W.tilt+(e.clientY-from[1])*.007,-.45,1.1);from=[e.clientX,e.clientY];W.lastDrag=performance.now()/1000;};
  st.onpointerup=st.onpointercancel=()=>{from=null;st.classList.remove('held');};}
-addEventListener('resize',()=>{W.box=null;});
+addEventListener('resize',()=>{W.box=null;if(wardrobeOpen()){drawWardrobeUI();showPicked();}});
 if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.textContent='Garderob';$('nav').prepend(b);markNav();}
 // The arrow in the ticket opens the wardrobe with that thing on.
 addEventListener('click',e=>{const b=e.target.closest?.('[data-prova]');if(b)W.first=b.dataset.prova;},true);
