@@ -47,6 +47,22 @@ test('the meter: afterwards the game is exactly as it was, down to what happens 
  const before=A.eval(all);A.set(meter(A));A.eval('globalThis.back=__k.keepWorld();globalThis.dice=Math.random;Math.random=()=>.4;reset();blockCache.clear();carPool.clear();state="play";points=5000;wanted=5;bird.y=40;stats.total=9;');fly(A,900);A.eval('Math.random=globalThis.dice;globalThis.back()');
  const after=A.eval(all),off=before.filter((b,i)=>b[1]!==after[i][1]).map(b=>b[0]).filter(n=>!/^(best|scores|done)$/.test(n));if(off.length)return 'keepWorld() in meter.js does not put back: '+off.join(', ');
  fly(A,400);fly(B,400);const end=[A,B].map(G=>JSON.stringify(G.snap()));return end[0]===end[1]?'':'the flight goes on differently';});
+// ---- keys and thumbs (the lines are lifted out of main.js, which needs a page)
+test('keys: a press shorter than a picture is used by one, the last of two opposite directions wins, nothing sticks',()=>{
+ const code=(src('js/main.js').match(/^\/\/ -+ What is held down[\s\S]*?(?=^\/\/ -+ \(end of what is held down)/m)||[''])[0];if(!code)return 'the lines were not found in main.js';
+ const K=new Function('const keys=new Set();'+code+'return {keys,press:pressKey,lift:liftKey,used:keysUsed};')(),now=()=>[...K.keys].join('+');
+ K.press('ShiftLeft');K.lift('ShiftLeft');if(now()!=='ShiftLeft')return 'a short press is gone before a picture has used it';K.used();if(now())return 'and it stays afterwards';
+ K.press('ArrowLeft');K.used();K.press('KeyD');if(now()!=='KeyD')return 'left + right gives '+now();K.lift('KeyD');K.used();if(now()!=='ArrowLeft')return 'right let go, left still held, gives "'+now()+'"';K.lift('ArrowLeft');if(now())return 'left stays';
+ const all=['ArrowLeft','ArrowRight','KeyA','KeyD','ArrowUp','KeyS','ShiftLeft','Space'],down=new Set();let r=7;const rnd=n=>(r=r*16807%2147483647)%n;let since=new Set();
+ for(let i=0;i<40000;i++){const c=all[rnd(8)],what=rnd(10);
+  if(what<4){if(!down.has(c)){down.add(c);since.add(c);K.press(c);if(!K.keys.has(c))return 'a press that does not count';}}
+  else if(what<8){if(down.delete(c))K.lift(c);}
+  else if(what<9){for(const q of ['ShiftLeft','Space'])if(since.has(q)&&!K.keys.has(q))return 'a press was lost';since.clear();K.used();for(const q of K.keys)if(!down.has(q))return q+' stuck';if(K.keys.has('ArrowLeft')&&(K.keys.has('ArrowRight')||K.keys.has('KeyD')))return 'both ways at once';}
+  else if(!rnd(40)){K.keys.clear();since.clear();} // pause or crash
+ }
+ for(const c of all){down.delete(c);K.lift(c);}K.used();return now()?now()+' stuck at the end':'';});
+test('thumb: on a button it holds that one, on the seam both, off them what it held',()=>{const m=src('js/main.js').match(/^const thumbReach=(\d+)/m),f=src('js/main.js').match(/^function thumbHolds.*$/m);if(!m||!f)return 'not found in main.js';
+ const holds=new Function('const thumbReach='+m[1]+';'+f[0]+'return thumbHolds;')(),at=(x,y,b=null)=>holds(x,y,b,[[770,312],[702,244]]).map(Number).join('');const a=[at(770,312),at(702,244),at(736,278),at(600,330,[true,false]),at(835,235)];return a.join()==='10,01,11,10,10'?'':a.join();});
 // ---- what comes from outside
 test('odd rows in the shared list cannot break it',()=>{const G=load({root});for(const row of [{name:'x',points:9,stars:-1},{name:'x',points:9,stars:1e9},{name:null,points:null,stars:null},null,5,{name:'<img src=x onerror=1>',points:'7',stars:'2'}]){G.eval(typeof G.eval('typeof cleanRows')==='string'&&G.eval('typeof cleanRows')==='function'?'shared=cleanRows('+JSON.stringify([row])+')':'shared='+JSON.stringify([row]));let h;try{h=G.eval('scoreList()');}catch(e){return JSON.stringify(row)+': '+e.message;}if(/<img/.test(h))return 'markup gets through';}});
 test('damaged values in the browser memory cannot stop the start',()=>{for(const k of ['scores','look','stats','feats','vol','best','flights','quality','autoLevel','lookTold'])for(const v of ['null','{}','[]','[null]','x','-5','1e99','""']){try{const G=load({root,store:{['fagelbajs.'+k]:v}});G.start();G.eval('points=50;finish("a","b","c");saveScore("T");rankOf(best)');}catch(e){return k+' = '+v+': '+e.message;}}});

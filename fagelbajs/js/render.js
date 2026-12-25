@@ -1024,7 +1024,7 @@ function drawThreats(){
  }
  if(heli&&heli.lock>.02){ // the searchlight is on the bird: a filling bar, then the net comes
   const m=point([bird.x,bird.y+1.4,bird.z]);if(m){ctx.fillStyle='#0b0e14cc';ctx.fillRect(m[0]-32,m[1]-4,64,8);ctx.fillStyle='#fff2a0';ctx.fillRect(m[0]-31,m[1]-3,62*heli.lock,6);}
-  if(heli.lit&&elapsed>bannerUntil&&Math.sin(elapsed*16)>-.2)text('STRÅLKASTAREN HAR DIG – GÖM DIG!',width/2,height*.3,20,'#fff0a8','center',900);
+  if(heli.lit&&elapsed>bannerUntil&&Math.sin(elapsed*16)>-.2)warning('STRÅLKASTAREN HAR DIG – GÖM DIG!',20,'#fff0a8');
  }
  for(const t of tanks){ // tanks show how much more they can take, and flash while they aim
   if(t.hp<=0)continue;const m=point([t.x,5,t.z]);if(!m||Math.hypot(t.x-bird.x,t.z-bird.z)>170)continue;
@@ -1033,13 +1033,13 @@ function drawThreats(){
  }
  const h=hawk;
  if(h&&(h.mode==='lock'||h.mode==='stoop')){
-  if(elapsed>bannerUntil&&Math.sin(elapsed*18)>-.3)text(h.mode==='lock'?'HÖKEN SIKTAR PÅ DIG':'HÖKEN STÖRTDYKER – SVÄNG!',width/2,height*.3,21,'#ff8a7a','center',900);
+  if(elapsed>bannerUntil&&Math.sin(elapsed*18)>-.3)warning(h.mode==='lock'?'HÖKEN SIKTAR PÅ DIG':'HÖKEN STÖRTDYKER – SVÄNG!',21,'#ff8a7a');
   // An arrow near the screen edge shows where it is coming from.
   const v=cameraPoint([h.x,h.y,h.z]),l=Math.hypot(v[0],v[1])||1,dx=v[0]/l,dy=-v[1]/l,reach=Math.min(width,height);
-  ctx.save();ctx.translate(width/2+dx*reach*.38,height*.46+dy*reach*.34);ctx.rotate(Math.atan2(dy,dx));
+  ctx.save();ctx.translate(width/2+dx*reach*.38,Math.max(arrowTop(),height*.46+dy*reach*.34));ctx.rotate(Math.atan2(dy,dx));
   ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(-10,-12);ctx.lineTo(-4,0);ctx.lineTo(-10,12);ctx.closePath();
   ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#0b0e14';ctx.stroke();ctx.fillStyle='#ff5d4f';ctx.fill();ctx.restore();
- }else if(danger&&elapsed>bannerUntil)text('SE UPP!',width/2,height*.3,19,'#fff0a8','center',900);
+ }else if(danger&&elapsed>bannerUntil)warning('SE UPP!',19,'#fff0a8');
 }
 // Numbers that rise from where the hit landed, and what the victims have to say about it.
 function drawWorldText(){
@@ -1061,6 +1061,7 @@ function drawWorldText(){
 }
 // The score feed beside the sight: newest line on top, with the combo and its timer above.
 function drawFeed(){
+ if(state==='end')return;if(touchMode){touchFeed();return;}
  const x=width/2+Math.min(150,width*.17),y0=height*.4;
  if(combo>1){
   text('KOMBO ×'+combo,x,y0-30,17,'#ffd24a','left',900);
@@ -1077,6 +1078,29 @@ function drawFeed(){
  }
  ctx.globalAlpha=1;
 }
+// On a phone: the right-hand corner, under the buttons, smaller and shorter, so that the middle is left to the bird and the ring.
+// The bonuses are left out, the chip under the points says the same. most: the room there is beside the bird.
+function touchFeed(){
+ const wide=width>height,x=width-safeEdge.r,y0=safeEdge.t+(wide?94:176),most=wide?width/2-safeEdge.r-152:width*.48;
+ if(combo>1){
+  text('KOMBO ×'+combo,x,y0-26,17,'#ffd24a','right',900);
+  ctx.fillStyle='#0b0e14aa';ctx.fillRect(x-92,y0-20,92,4);ctx.fillStyle='#ffd24a';ctx.fillRect(x-92,y0-20,92*clamp(comboTime/2.6,0,1),4);
+ }
+ let row=0;
+ for(const f of feed){
+  const age=elapsed-f.t;if(age>1.9||row>=(wide||height<740?2:3))continue;
+  ctx.globalAlpha=clamp((1.9-age)/.4,0,1);
+  const sum=f.amount?'+'+f.amount:'',a=sum?textSprite(sum,16,'#ffd24a',900).w+6:0,b=textSprite(f.label,12,'#fff',800).w,k=Math.min(1,most/(a+b)),y=y0+row++*19,cx=x-12*Math.max(0,1-age*8);
+  text(f.label,cx,y,12*k,'#fff','right',800);if(sum)text(sum,cx-(a+b)*k,y,16*k,'#ffd24a','left',900);
+ }
+ ctx.globalAlpha=1;
+}
+// A warning about the hawk and the like: over the bird, but on a phone under the ring, where the big words go too (just above the tip).
+function warning(str,size,fill){
+ if(touchMode)text(str,width/2,height-safeEdge.b-(width>height?32:218),17,fill,'center',900);
+ else text(str,width/2,height*.3,size,fill,'center',900);
+}
+const arrowTop=()=>touchMode?safeEdge.t+(width>height?72:218):0; // the arrows round the middle keep below the numbers
 const shadowCasters=[...M.people,M.umbrella,M.car,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,dyn,goo,...extraBatches];
 function draw3D(){
