@@ -59,6 +59,23 @@ test('a net pulls the bird down but does not kill by itself: nose up or hands of
  for(const secs of [1.4,2.3])for(const y of [2.5,4,9,14])for(const [keys,over] of [[[],false],[['ArrowDown'],false],[['ArrowUp'],true]]){
   const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';snare('+secs+')');for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys,dt:1/60});
   if((G.eval('state')!=='play')!==over)return secs+' s at '+y+' m, '+(keys[0]||'hands off')+': '+G.eval('state');}});
+// ---- the hawk (js/hawk.js, js/blow.js)
+const hawked=(seed,y,more='')=>{const G=load({root,seed});G.start();G.eval(open.replace('updateHawk=()=>{};','')+'traffic=()=>{cars.length=0;};updateThreats=()=>{};updateTanks=()=>{};updateEvent=()=>{};wanted=3;bird.y='+y+';bird.angle='+seed+';'+more);for(let i=0;i<20;i++)G.step({keys:[],dt:1/60});return G;};
+test('the hawk: a blow costs one feather and does not kill by itself: hands off the bird lives at every height, and steers again when it lets go',()=>{
+ for(let k=0;k<24;k++){const y=5+k%8,G=hawked(k+1,y),n=JSON.stringify([Math.sin(k),-.55,Math.cos(k)]);G.eval('shield=0;strike(hawk,bird,'+n+')');let low=99,most=0;
+  if(G.eval('feathers')!==2||G.eval('heldBy(bird)')<1)return 'at '+y+' m: '+G.eval('feathers')+' feathers left';
+  for(let i=0;i<60*11&&G.eval('state')==='play';i++){G.step({keys:[],dt:1/60});low=Math.min(low,G.eval('bird.y'));most=Math.max(most,G.eval('plume.length'));if(i===150&&G.eval('hawk&&hawk.mode==="grip"||bird.grip>0||heldBy(bird)>0'))return 'it never lets go';if(i===300)G.eval('wanted=0;');}
+  if(G.eval('state')!=='play'||low<2||G.eval('feathers')!==2)return 'at '+y+' m: '+G.eval('state')+', lowest '+low.toFixed(1)+' m, '+G.eval('feathers')+' feathers';
+  if(most>90||most<45||G.eval('plume.length'))return most+' loose feathers, '+G.eval('plume.length')+' still there afterwards';}});
+test('the hawk: a bird that flies straight on is hit, one that swerves in the very last moment gets away',()=>{let hit=0,away=0;const n=12;
+ for(let k=0;k<n;k++)for(const swerve of [false,true]){const G=hawked(k+1,24,'');G.eval('hawk.mode="lock";hawk.t=.3;');let i=0;for(;i<600&&!G.eval('hawk.near')&&G.eval('feathers')===3;i++)G.step({keys:[],dt:1/60});
+  if(!G.eval('hawk.near'))return 'no last moment in attack '+k;for(i=0;i<120&&G.eval('hawk.mode')==='stoop';i++)G.step({keys:swerve?[k%2?'ArrowRight':'ArrowLeft']:[],dt:1/60});
+  if(swerve)away+=G.eval('feathers')===3;else hit+=G.eval('feathers')===2;}
+ return hit===n&&away>=n*.8?'':hit+' of '+n+' hit, '+away+' got away';});
+test('the hawk: with the last feather it carries the bird off over the roofs, and the flight ends as after any crash',()=>{
+ const G=hawked(5,12,'feathers=1;');G.eval('shield=0;strike(hawk,bird,[0,-.5,.8])');if(G.eval('state')!=='crash'||!G.eval('!!crash.haul'))return 'state '+G.eval('state');
+ let t=0,top=0;for(;t<12&&G.eval('state')==='crash';t+=1/60){G.step({keys:[],dt:1/60});top=Math.max(top,G.eval('bird.y'));}
+ return G.eval('state')==='end'&&t<6&&top>14&&G.eval('plume.length')<=90?'':G.eval('state')+' after '+t.toFixed(1)+' s, highest '+top.toFixed(1)+' m';});
 // ---- the missions (js/goals.js). A flight here is only its numbers.
 const career=(G,flights)=>flights.map(f=>{G.eval('reset();state="play";elapsed=30;Object.assign(run,'+JSON.stringify(f.run||{})+');points='+(f.points||0)+';bestCombo='+(f.combo||0)+';carsHit='+(f.cars||0)+';wanted='+(f.wanted||0)+';checkFeats();finish("a","b","c")');return G.eval('goals.now.map(m=>m.k+m.n+":"+m.p+":"+m.a).join(" ")+" | "+goals.done');});
 test('missions: totals add up, one flight has to do the others, what is done gives way, nothing counts twice',()=>{const store={},G=load({root,store}),a=career(G,[{run:{people:3},combo:2},{run:{people:1},combo:2},{run:{people:4,low:1},combo:3}]);

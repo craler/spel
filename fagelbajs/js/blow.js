@@ -14,10 +14,10 @@ function gameTime(real){
  return real*rate;
 }
 function slowDown(rate,seconds){slowRate=rate;slowmo=Math.max(slowmo,seconds);}
-function resetBlow(){halt=0;slowRate=.35;jolt.on=false;jolt.cam=null;}
+function resetBlow(){halt=0;slowRate=.35;jolt.on=false;jolt.cam=null;jolt.close=0;}
 
 // ---- The camera. A blow throws it the way the blow goes and tilts it; a spring takes it back within about 0.6 s, by the real clock.
-const jolt={on:false,cam:null,x:0,y:0,z:0,r:0,vx:0,vy:0,vz:0,vr:0,ax:0,ay:0,az:0,cr:1,sr:0};
+const jolt={on:false,cam:null,x:0,y:0,z:0,r:0,vx:0,vy:0,vz:0,vr:0,ax:0,ay:0,az:0,cr:1,sr:0,close:0};
 function joltCamera(n,power){
  const j=jolt,c=camera.c??1,s=camera.s??0,k=power*(calmer.matches?.3:1),side=n[0]*c-n[2]*s,ahead=n[0]*s+n[2]*c,lean=(Math.abs(side)>.06?Math.sign(side):Math.random()<.5?-1:1)*(calmer.matches?0:power);
  if(!j.on)j.x=j.y=j.z=j.r=j.vx=j.vy=j.vz=j.vr=0;
@@ -25,7 +25,7 @@ function joltCamera(n,power){
 }
 // Called for every picture, after setCamera(). In a crash the camera is not made anew each time, so what was added for the last picture is first taken away.
 function knockCamera(){
- const j=jolt;if(!j.on&&!j.cam)return;
+ const j=jolt;closeUp(j);if(!j.on&&!j.cam)return;
  if(j.cam===camera){camera.x-=j.ax;camera.y-=j.ay;camera.z-=j.az;camera.cr=j.cr;camera.sr=j.sr;}
  j.cam=null;if(!j.on)return;
  if(halt<=0)for(let n=0,h=Math.min(realStep,.1)/4,w=14.5,d=2*.44*w;n<4;n++)for(const [p,v] of joltAxes){j[v]+=(-w*w*j[p]-d*j[v])*h;j[p]+=j[v]*h;}
@@ -33,6 +33,15 @@ function knockCamera(){
  const {s,c}=camera,t=halt>0?.035*Math.sin(halt*900):0,x=j.x+t; // while everything stands still, the picture trembles
  j.ax=c*x+s*j.z;j.ay=Math.max(j.y-t,.6-camera.y);j.az=c*j.z-s*x;j.cr=camera.cr??1;j.sr=camera.sr??0;j.cam=camera;
  const r=Math.atan2(j.sr,j.cr)+j.r;camera.x+=j.ax;camera.y+=j.ay;camera.z+=j.az;camera.cr=Math.cos(r);camera.sr=Math.sin(r);
+}
+// While the hawk holds on the camera is pulled in close and swings round to the side where the pigeon can be seen under it; the bird stays where it was in the picture.
+function closeUp(j){
+ const b=bird,on=state==='play'&&b.grip>0;if(!on&&j.close<.004){j.close=0;return;}
+ if(halt<=0)j.close+=(on-j.close)*(1-Math.exp(-Math.min(realStep,.1)*(on?7:4.5)));
+ const c=camera,k=j.close,x=c.x-b.x,y=c.y-b.y,z=c.z-b.z,flat=Math.hypot(x,z);if(state!=='play'||flat<.5)return;
+ const far=Math.hypot(flat,y)*(1-(calmer.matches?.12:.33)*k),up=Math.atan2(y,flat),down=calmer.matches?0:.24*k*Math.max(0,up),turn=calmer.matches?0:-.5*b.rolled*k,ct=Math.cos(turn),st=Math.sin(turn),r=far*Math.cos(up-down)/flat;
+ c.x=b.x+(x*ct+z*st)*r;c.z=b.z+(z*ct-x*st)*r;c.y=b.y+far*Math.sin(up-down);
+ const yaw=Math.atan2(c.s,c.c)+turn,pitch=Math.atan2(c.sp??0,c.cp??1)-down;c.s=Math.sin(yaw);c.c=Math.cos(yaw);c.sp=Math.sin(pitch);c.cp=Math.cos(pitch);
 }
 const joltAxes=[['x','vx'],['y','vy'],['z','vz'],['r','vr']];
 
@@ -48,18 +57,19 @@ function blow(n,power){
 
 // ---- Loose feathers. kind: 0 down, 1 a body feather, 2 a big wing feather. At most plumeMost in the air at once: the oldest down gives way.
 let plume=[];
-const plumeMost=90,plumeDrag=[5.2,3.6,2.3];
+const plumeMost=90,plumeDrag=[7,5.2,2.8];
 function loose(kind,x,y,z,vx,vy,vz){
  if(plume.length>=plumeMost){const k=plume.findIndex(f=>!f.kind);plume.splice(Math.max(0,k),1);}
- const R=Math.random,dark=R(),f={x,y,z,vx,vy,vz,age:0,kind,len:kind===2?.52+.14*R():kind?.22+.2*R():.17+.3*R()*R()+.06*R(),life:kind===2?6:kind?3.6+2*R():2.2+2*R(),
+ const R=Math.random,dark=R(),f={x,y,z,vx,vy,vz,age:0,kind,len:kind===2?.6+.2*R():kind?.26+.24*R():.21+.36*R()*R(),life:kind===2?6:kind?3.6+2*R():2.2+2*R(),
   shade:kind===2?.45+.4*dark:kind?dark*dark*.85:.1*dark,curl:.5*R()-.2,heading:R()*tau,turnRate:(R()-.5)*(kind===2?6:1.4),
   sway:R()*tau,swayRate:2.4+1.9*R(),fall:kind===2?1.1+.4*R():kind?.7+.45*R():.12+.25*R(),tumble:[R()*tau,R()*tau],tumbleRate:[(R()-.5)*26,(R()-.5)*32],seed:R(),held:null};
  plume.push(f);return f;
 }
 // Thrown out from the bird in every direction, more of it the way the blow goes (n, along). share: how much of the bird's own speed goes with it.
-function fling(kind,most,n,along,share){
- const b=bird,v=forwardSpeed()*share,R=Math.random,a=R()*tau,u=R()*2-1,q=Math.sqrt(1-u*u),s=most*(.3+.7*R());
- const dx=Math.cos(a)*q+n[0]*along,dy=u+n[1]*along+.3,dz=Math.sin(a)*q+n[2]*along,out=.22+.075*s; // (it is already on its way in the picture that stands still)
+// towards: how much more of it comes at the camera, so that it is seen in front of what is happening and not behind it.
+function fling(kind,most,n,along,share,towards=0){
+ const b=bird,v=forwardSpeed()*share,R=Math.random,a=R()*tau,u=R()*2-1,q=Math.sqrt(1-u*u),s=most*(.25+.75*R()),cx=(camera.x??b.x)-b.x,cy=(camera.y??b.y)-b.y,cz=(camera.z??b.z)-b.z,l=towards/(Math.hypot(cx,cy,cz)||1);
+ const dx=Math.cos(a)*q+n[0]*along+cx*l,dy=u+n[1]*along+.3+cy*l,dz=Math.sin(a)*q+n[2]*along+cz*l,out=.2+.06*s; // (it is already on its way in the picture that stands still)
  return loose(kind,b.x+dx*out,b.y+.08+dy*out,b.z+dz*out,Math.sin(b.angle)*v+dx*s,b.vy*share*.5+dy*s,Math.cos(b.angle)*v+dz*s);
 }
 const noWay=[0,0,0];
@@ -67,9 +77,9 @@ function shed(count,bigOnes,n=noWay){for(let k=0;k<count;k++){const kind=k<bigOn
 // The hawk's: a white cloud of down that comes along for a while, body feathers, wing feathers that spin, and some that the camera flies straight into.
 function blast(n){
  const R=Math.random,b=bird,v=forwardSpeed();
- for(let k=0;k<34;k++)fling(0,k<12?4:11,n,.3,.4+.6*R());
- for(let k=0;k<22;k++)fling(1,16,n,.35,.35+.55*R());
- for(let k=0;k<4;k++)fling(2,11,n,.2,.65+.3*R());
+ for(let k=0;k<44;k++)fling(0,k<20?8:21,n,.1,.5+.5*R(),k%3?.6:.1);
+ for(let k=0;k<25;k++)fling(1,30,n,.1,.4+.5*R(),k%2?.6:0);
+ for(let k=0;k<4;k++)fling(2,18,n,.1,.65+.3*R(),.5);
  if(camera.x===undefined)return;
  for(let k=0;k<7;k++){ // where the camera will be in a moment, and the throw that takes a feather there
   const t=.12+.115*k+.08*R(),c=camera,ahead=.75+.8*R()+v*.86*t,side=(R()-.5)*1.7,kind=k%3===1?0:k===3?2:1,drag=plumeDrag[kind],go=drag/(1-Math.exp(-drag*t)),up=3/(1-Math.exp(-3*t));
