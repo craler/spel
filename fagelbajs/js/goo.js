@@ -54,12 +54,12 @@ const GOO_LIGHT=GOO_PAL+`
 // c: its own colour. dark: 0 chalk, 1 the nearly black middle. dry: 0 wet, 1 old. thin: 1 where it is only a film. hot: 1 after a chili.
 vec3 goo(vec3 c,float dark,vec3 n,vec3 wp,vec3 v,float dry,float thin,float hot,float open){
  float top=max(c.r,max(c.g,c.b)),pale=1.-smoothstep(.3,.75,(top-min(c.r,min(c.g,c.b)))/top); // the everyday colours have an olive middle, the bright ones a deeper shade of their own
- vec3 mid=mix(c*c*.42,vec3(.115,.09,.03),pale),low=mix(c*c*.07,vec3(.017,.014,.009),pale);
+ vec3 mid=mix(c*c*.5,vec3(.115,.09,.03),pale),low=mix(c*c*.17,vec3(.024,.019,.011),pale);
  c*=.74;vec3 a=mix(mix(c,mid,smoothstep(.1,.5,dark)),low,smoothstep(.45,.95,dark));
  if(uGoo.z>.5){c=mix(c,c*vec3(.6,.42,.2),dark);return surf(c,n,wp,v,mix(.2,.34,dry),1.,open)+c*skyLight(n,open)*.7+c*uSunCol*.16*open;} // gold: a mirror, and warm even where it mirrors the dark street
  a*=mix(1.,1.12,dry*(1.-dark));
  vec3 o=surf(a,n,wp,v,mix(.17,.62,dry),0.,open);
- o+=a*uSunCol*open*(1.-dry*.6)*(.04+thin*(.12+.3*max(-dot(v,uSun),0.))); // light that has wandered about inside it, and that comes through where it is thin
+ o+=a*uSunCol*open*(1.-dry*.6)*(.04+thin*(.2+.35*max(-dot(v,uSun),0.))); // light that has wandered about inside it, and that comes through where it is thin
  if(hot>.5)o+=vec3(2.6,.62,.06)*smoothstep(.3,.95,dark)*(1.-dry)*(.75+.25*sin(uTime*6.+wp.x*3.+wp.z*2.)); // embers
  return o+c*uGoo.w*(1.-.8*dark);
 }`;
@@ -146,10 +146,10 @@ ${LIGHT}${GOO_LIGHT}
 float girth(float s){
  float x=s/vR.y,d=vR.x*sqrt(max(1.-x*x,0.)),end=s<0.?vF.x:vF.y,neck=s<0.?vR.z:vR.w,k=abs(s)/max(end,1e-3);
  if(neck==0.)return d;k=min(k,1.);
- float f=neck>0.?mix(max(neck,vR.x*.55),neck,k*k*(3.-2.*k)):-neck*sqrt(1.-k),b=vR.x*.6,h=max(b-abs(d-f),0.)/b;return max(d,f)+h*h*b*.25;
+ float f=neck>0.?mix(max(neck,vR.x*.55),neck,k*k*(3.-2.*k)):-neck*mix(1.-k,sqrt(1.-k),.45),b=vR.x*.6,h=max(b-abs(d-f),0.)/b;return max(d,f)+h*h*b*.25;
 }
 void main(){
- float s=vS.x,px=fwidth(vS.y),R=girth(s),x=vS.y,rough=.0;
+ float s=vS.x,px=fwidth(vS.y),R=girth(s),x=vS.y;
  if(vF.z>1.5){ // steam
   float r=length(vec2(s/vR.y,x/vR.x)),puff=max(1.-r*r,0.);puff*=puff*(.35+1.1*vnoise(vW.xz*3.+vW.y*4.+vK));
   o=vec4(tone(fogged(vec3(.55)*(uSkyCol+uGroundCol*.5+uSunCol*.3),vW)),1.)*min(puff*vF.w,1.);return;}
@@ -159,8 +159,8 @@ void main(){
  float a=clamp((R-abs(x))/px+.5,0.,1.)*min(R/px*1.6,1.),q=clamp(x/max(R,1e-4),-.995,.995),up=sqrt(1.-q*q),d=max(.004,px*.6),slope=clamp((girth(s+d)-girth(s-d))/(2.*d),-3.,3.),phi=asin(q);
  vec3 n=vSide*q+vEye*up-vAxis*slope;
 #if LEVEL<2
- if(end>0.)for(float i=0.;i<2.;i++){ // two thinner strings wind round it, leave it and come back
-  float f=vK*(2.1+i*1.3)+i*2.4,wide=size*(.6+.85*noiseAt(vec2(vK*.8+i*7.,51.))),r=size*.4*smoothstep(.3,.75,noiseAt(vec2(vK*.9+i*11.,61.)))+1e-4,xi=(vS.y-wide*sin(f))/r;
+ if(end>0.)for(float i=0.;i<2.;i++){ // two thinner strings wind round it, leave it and come back (but not round the big drops: that looks like a knot)
+  float f=vK*(2.1+i*1.3)+i*2.4,wide=size*(.6+.85*noiseAt(vec2(vK*.8+i*7.,51.))),r=size*.4*smoothstep(.3,.75,noiseAt(vec2(vK*.9+i*11.,61.)))*clamp(end/vR.x*1.8-.6,0.,1.)+1e-4,xi=(vS.y-wide*sin(f))/r;
   if(abs(xi)<1.+px/r){float cov=clamp((1.-abs(xi))*r/px+.5,0.,1.)*min(r/px*1.6,1.),ui=sqrt(max(1.-xi*xi,0.)),over=a<.5?1.:smoothstep(-.6,.6,(wide*.8*cos(f)+r*ui-R*up)/r);over*=cov;
    n=mix(n,vSide*clamp(xi,-1.,1.)+vEye*ui,over);phi=mix(phi,xi+i*2.+3.,step(.5,over));a=max(a,cov);}
  }
@@ -174,12 +174,12 @@ void main(){
  if(px<.02){ // close up: folds in the surface
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
 #endif
- float thin=clamp(1.-R/.05,0.,1.)+pow(1.-up,3.);vec3 c=mix(pal(floor(vK),vF.z),pal(floor(vK)+1.,vF.z),smoothstep(.25,.75,fract(vK)));
+ float thin=clamp(1.-R/.11,0.,1.)+pow(1.-up,3.);vec3 c=mix(pal(floor(vK),vF.z),pal(floor(vK)+1.,vF.z),smoothstep(.25,.75,fract(vK)));
  o=vec4(tone(fogged(goo(c,dark,n,vW,v,0.,min(thin,1.),vF.z,.95),vW)),1.)*a;
 }`;
 // ---- What the graphics card is given: one row of numbers for each stain and each drop.
 function gooBatch(corners,size,most){
- const b={data:new Float32Array(size*most),n:0,sent:0,vao:null,buf:null,cap:0,size,
+ const b={data:new Float32Array(size*most),n:0,vao:null,buf:null,cap:0,size,
   room(){if((this.n+1)*size>this.data.length){const g=new Float32Array(this.data.length*2);g.set(this.data);this.data=g;}return this.n++*size;},
   make(){
    this.vao=gl.createVertexArray();gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(corners),gl.STATIC_DRAW);attribs([[0,2,0]],2,0);
@@ -193,13 +193,14 @@ function gooBatch(corners,size,most){
  return b;
 }
 const stainRows=gooBatch([-1,-1,1,-1,-1,1,1,1],16,256),jetRows=gooBatch([0,-1,0,1,1,-1,1,1,2,-1,2,1,3,-1,3,1,4,-1,4,1,5,-1,5,1,6,-1,6,1],16,128);
-const gooPrograms=[],splatSize=256;let gooTex=null,splatRaw=null,splatFbo=null,splatDone=0,shapeProgs=null;
-function warmGoo(n){return gooPrograms[n]||(gooPrograms[n]=[[STAIN_VS,STAIN_FS],[JET_VS,JET_FS],[VS,COAT_FS]].map(([v,f])=>program(v,f,n)));}
-// Makes the shapes, a few squares for each picture while the menu is up, or all that are left when they are needed.
+const gooPrograms=[],splatSize=256;let gooTex=null,splatRaw=null,splatFbo=null,splatDone=0,shapeProgs=null,compiling=null;
+function warmGoo(n){
+ if(!shapeProgs){compiling=gl.getExtension('KHR_parallel_shader_compile');shapeProgs=[GOO_SHAPE,GOO_LEAN].map(f=>program('#version 300 es\nlayout(location=0) in vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}',f,0));}
+ return gooPrograms[n]||(gooPrograms[n]=[[STAIN_VS,STAIN_FS],[JET_VS,JET_FS],[VS,COAT_FS]].map(([v,f])=>program(v,f,n)));}
+// Makes the shapes: one square for each picture while the menu is up, as soon as the program is ready, or all that are left when they are needed.
 function bakeSplats(count){
- if(splatDone>=16)return;const N=splatSize*4;
+ if(splatDone>=16||count<16&&compiling&&!shapeProgs.every(q=>gl.getProgramParameter(q.p,compiling.COMPLETION_STATUS_KHR)))return;const N=splatSize*4;
  if(!gooTex){
-  const full='#version 300 es\nlayout(location=0) in vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}';shapeProgs=[GOO_SHAPE,GOO_LEAN].map(f=>program(full,f,0));
   [gooTex,splatRaw]=[0,0].map((_,k)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,k?1:5,gl.RGBA8,N,N);
    for(const [q,v] of [[gl.TEXTURE_MIN_FILTER,k?gl.NEAREST:gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,k?gl.NEAREST:gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,q,v);return t;});
   splatFbo=[splatRaw,gooTex].map(t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f;});
@@ -295,7 +296,7 @@ function buildJets(){
    if(a>0&&hash(q.seed,8,1)<.75)droplet((x+spine[s+10])/2,(y+spine[s+11])/2,(z+spine[s+12])/2,ux,uy,uz,Math.min(r,spine[s+13])*(.25+.25*hash(q.seed,8,2)),1.2+2*Math.exp(-a*9),d.seed+.5,hot);}
  }
  for(const s of splash){ // a drop that is thrown up drags a thread after it, that lets go and is drawn in
-  const a=1-s.age/s.life,r=(s.r||.05)*(.5+.5*a),lag=Math.min(s.age,.075)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
+  const a=1-s.age/s.life,r=(s.r||.05)*(.5+.5*a),lag=Math.min(s.age,.11)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
   jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*.62,s.x,s.y,s.z,r,s.n??s.life*20,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){

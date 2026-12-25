@@ -256,9 +256,9 @@ const ventPoint=()=>birdPoint(rumpBend([0,-.07,-.43])); // where it all comes ou
 function hitRadius(fall){return clamp(1.4+(fall-6)*.075,1.4,6.5);}
 // What is thrown up where a drop lands: a crown of drops, most of them on the way the drop p flew. nx,nz: which way a wall faces.
 function splashAt(x,y,z,n,p,nx=0,nz=0){
- if(!gfx)n=Math.ceil(n*2.6);
- for(let k=0;k<n;k++){const i=p.seed*31+k,r=hash(i,1,4),a=(k+hash(i,2,4))/n*tau,up=hash(i,3,4),s=(1.2+3.2*r)*(1.3-.7*up),on=.1+.3*hash(i,4,4);
-  splash.push({hot:splashHot,x,y:y+.05,z,vx:Math.cos(a)*s+nx*2.5+p.vx*on*(1-Math.abs(nx)),vy:1.2+3.4*up,vz:Math.sin(a)*s+nz*2.5+p.vz*on*(1-Math.abs(nz)),age:0,life:.35+.35*r,r:(p.big?.04:.024)+.045*hash(i,5,4)**2,n:p.seed+k});}
+ const hard=clamp(Math.hypot(p.vx,p.vy-gravity*p.age,p.vz)/24,.6,1.5)*(p.big?1.25:1),wide=p.big&&!nx&&!nz?.22:.06;if(!gfx)n=Math.ceil(n*(p.big?3.6:2.6));
+ for(let k=0;k<n;k++){const i=p.seed*31+k,r=hash(i,1,4),a=(k+hash(i,2,4))/n*tau,up=hash(i,3,4),s=(1.2+2.6*r)*(1.3-.7*up)*hard,on=.1+.3*hash(i,4,4),c=Math.cos(a),q=Math.sin(a);
+  splash.push({hot:splashHot,x:x+c*wide,y:y+.05,z:z+q*wide,vx:c*s+nx*2.5+p.vx*on*(1-Math.abs(nx)),vy:(1.4+3.6*up)*hard,vz:q*s+nz*2.5+p.vz*on*(1-Math.abs(nz)),age:0,life:.35+.35*r,r:(p.big?.035:.02)+.055*hash(i,5,4)**3,n:p.seed+k});}
  if(splash.length>260)splash.splice(0,splash.length-260);
 }
 // Notes where on a car or a tank a drop has landed, in the thing's own directions, so that the goo goes with it (coat() in goo.js).

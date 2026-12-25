@@ -391,14 +391,9 @@ const M={
  statue:(()=>{const m=new Mesh(),stone=rgb('#8e897e'),bronze=rgb('#3d6b5b');
   m.box(-.9,0,-.9,.9,2.3,.9,stone,0,0,0,.86).box(-1.15,0,-1.15,1.15,.35,1.15,stone);
   m.ball(0,3.55,0,.44,1.15,.38,bronze,0,0,0,8,6).ball(0,4.95,0,.27,.3,.27,bronze,0,0,0,8,5).tube(.5,3.9,5.5,.1,.1,.07,bronze,0,0,0,6).tube(-.2,2.3,3,0,.2,.16,bronze,0,0,0,6).tube(.2,2.3,3,0,.2,.16,bronze,0,0,0,6);return m.build();})(),
-// Splatter shapes: an uneven blob with a few long rays (flat for the ground, upright for walls) and a drip.
  chili:chiliMesh(),
- splat:splatMesh(false),splatWall:splatMesh(true),splatFar:splatMesh(false,true),splatWallFar:splatMesh(true,true),
  dome:(()=>{const m=new Mesh();for(let j=0;j<3;j++)for(let i=0;i<9;i++){const q=(a,b)=>{const t=a*tau/9,u=b*Math.PI/6,n=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)];return [n,n];};
   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];for(const k of [0,1,2,0,2,3])m.v(c[k][0],c[k][1],WHITE,1);}return m.build();})(),
- drip:(()=>{const m=new Mesh(),pts=[[-.5,0,0],[-.5,-.8,0]];
-  for(let i=1;i<6;i++){const a=Math.PI+i*Math.PI/6;pts.push([.5*Math.cos(a),-.8+.2*Math.sin(a),0]);}
-  pts.push([.5,-.8,0],[.5,0,0]);for(let i=2;i<pts.length;i++)m.tri(pts[0],pts[i-1],pts[i],WHITE,1);return m.build();})(),
 };
 // A smooth skin over a grid of points (one closed ring per row), for meshes that are built once. col(j) colours row j.
 function skinMesh(m,P,col){
@@ -556,7 +551,7 @@ function buildMoving(){
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
   else if(away<1600&&!down&&h.y<.1)blob(h.x,h.y+.03,h.z,.3,.24,h.yaw,.5);         // and where the feet are
   const body=M.people[away<near2?0:away<far2?1:2];body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,h.umb&&!down?fit.code|1<<21:fit.code,elapsed*pace+h.phase,stride,lean,arms);
-  if(down)coat(body,.78,1.84,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
+  if(down)coat(body,.64,1.84,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
   else if(h.umb)M.umbrella.add(h.x,h.y,h.z,h.yaw,1,1,1,rgb(parasolPaint[Math.floor(h.phase*7)%parasolPaint.length]),3);
   else if(walks)(fit.prop===1?M.dog:M.pram).add(h.x,h.y,h.z,h.yaw,1,1,1,fit.prop===1?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)],3,elapsed*pace*1.6+h.phase,.5);
  }
@@ -567,7 +562,7 @@ function buildMoving(){
   else if(away<carFar2)blob(c.x,.04,c.z,c.bus?1.62:1.24,c.bus?5.9:2.5,c.yaw,.8); // the dark under a car, a little wider than itself
   const body=M.cars[look.shape][away<carNear2*(c.bus?2:1)?0:away<carFar2?1:2];body.add(c.x,0,c.z,c.yaw,1,1,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
   const alarm=alarms.get(c.id);
-  if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?1.7:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
+  if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?2.1:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
   if(alarm!==undefined){ // hit while parked: flashing indicators for a while
    if(elapsed-alarm<9&&(elapsed-alarm)%.9<.5)for(const sx of [-1,1])for(const sz of [-1,1]){
     const lx=sx*.8,lz=sz*1.95,sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);M.ball.add(c.x+lx*cs+lz*sn,.72,c.z-lx*sn+lz*cs,0,.14,.1,.14,amber,2);}
