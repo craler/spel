@@ -153,7 +153,7 @@ let ears=null;const hawkVol=()=>vol.hok/Math.max(.05,vol.ovrigt);
 // pigeon and the cry of the hawk right on top of it. Then the ears go dull for half a second.
 function hawkStrike(){
  if(!master||muted)return;const k=hawkVol();
- tone(190,31,.5,'sine',.95*k);tone(118,27,.62,'triangle',.6*k,.012);burst({from:900,to:45,q:1.1,gain:1.7*k,attack:.002,dur:.3});           // the thud, and the bird's body under it
+ tone(190,31,.5,'sine',.8*k);tone(118,27,.62,'triangle',.42*k,.012);burst({from:900,to:45,q:1.1,gain:1.6*k,attack:.002,dur:.3});           // the thud, and the bird's body under it
  burst({type:'highpass',from:5200,to:2200,q:.8,gain:.9*k,attack:.001,dur:.035});burst({type:'bandpass',from:2600,to:700,q:2.4,gain:1.1*k,attack:.001,dur:.08}); // the crack
  for(let i=0;i<9;i++)burst({type:'bandpass',from:1500+2600*Math.random(),to:3200+2600*Math.random(),q:2.2,gain:(.5-.035*i)*k,attack:.002,dur:.035+.02*Math.random(),delay:.03+i*.026+.01*Math.random()}); // torn
  squawk(.07,1.15*k);

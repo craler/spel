@@ -29,8 +29,8 @@ void main(){
  float x=vP.x,y=vP.y,seed=vK.z,blur=vK.w,a;vec3 c=mix(vec3(.93,.94,.97),vec3(.085,.10,.14),vK.y);
  if(vK.x<.5){ // a tuft: a soft heart, crooked and uneven, that frays towards the edge
   vec2 q=vec2(x*1.2,y*2.-1.);q.x+=(seed-.5)*1.1*q.y*q.y;float r=length(q);vec2 d=q/max(r,.001);
-  float n=noiseAt(d*1.4+q*1.6+seed*57.),m=noiseAt(q*8.+seed*31.),edge=.3+.85*n*n+.2*m,barb=.5+.5*sin(atan(q.y,q.x)*12.+11.*n+7.*m+r*9.*(seed-.5));
-  a=smoothstep(edge+blur*.3,edge*.12,r)*mix(1.,.35+.75*barb,smoothstep(.12,.55,r)*(1.-blur))*(.9-.45*blur);c*=.86+.2*m;
+  float n=noiseAt(d*1.4+q*1.6+seed*57.),m=noiseAt(q*8.+seed*31.),edge=.38+.62*n+.15*m,barb=.5+.5*sin(atan(q.y,q.x)*12.+11.*n+7.*m+r*9.*(seed-.5));
+  a=smoothstep(edge+blur*.3,edge*.05,r)*mix(1.,.62+.45*barb,smoothstep(.2,.7,r)*(1.-blur))*(.92-.45*blur);c*=.86+.2*m;
  }else{
   float big=step(1.5,vK.x),side=x<0.?mix(.86,.5,big):1.,q=abs(x)/side; // a wing feather is narrow in front of its shaft
   float w=mix(pow(max(sin(3.1416*pow(y,.72)),0.),.7)*.94,smoothstep(.1,.3,y)*sqrt(max(1.-pow(max(y-.72,0.)/.28,2.),0.))*(.78+.2*y),big);
