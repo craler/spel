@@ -1199,7 +1199,7 @@ function warning(str,icon='utrop'){warnedAt=elapsed;warnNow=icon+'|'+str;}
 let aside=false,asideIdle=true;
 function stepAside(){
  if(!bannerOn&&!warnShown){asideIdle=true;return;}
- const m=ui.form!=='tall'&&point([bird.x,bird.y+.9,bird.z]),high=!!m&&m[1]<(ui.form==='pc'?152:84)*ui.u||aside&&!asideIdle;asideIdle=false; // it moves over at any time, but never back in the middle of a word
+ const m=ui.form!=='tall'&&point([bird.x,bird.y+.9,bird.z]),high=!!m&&m[1]<(ui.form==='pc'?140:74)*ui.u||aside&&!asideIdle;asideIdle=false; // it moves over at any time, but never back in the middle of a word
  if(high!==aside){aside=high;$('feedback').classList.toggle('vid',high);$('warn').classList.toggle('vid',high);}
 }
 function showWarning(){
