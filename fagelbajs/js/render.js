@@ -446,7 +446,7 @@ function wantedSign(fill){
  $('stars').innerHTML=(wanted?'<svg class="kladd" viewBox="0 0 190 56" preserveAspectRatio="none">'+splats.slice(0,wanted).map(([x,y,r,run],k)=>splatter(x*1.9,y*.56,r,k+3,run)).join('')+'</svg>':'')+
   Array.from({length:maxWanted},(_,i)=>starSign(i<wanted?1:i===wanted?fill/100:0,wanted?'#14171b':'#f7f7f2')).join('');
 }
-// The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is about how many letters' heights wide all of it is:
+// The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is how many letters' heights wide all of it is:
 // a long word is written smaller (see #feedback in style.css). Whoever is wanted has already been at the sign.
 const bigIcon={HÖKEN:'hok','HÖKEN SLOG TILL':'hok',STRIDSVAGNAR:'vagn',POLISHELIKOPTERN:'heli',INSNÄRJD:'nat','AJ!':'utrop'};
 function bigSign(title,sub,yellow,icon){
@@ -454,7 +454,8 @@ function bigSign(title,sub,yellow,icon){
  const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 120 112">'+splatter(86,27,29,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
   icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon)+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
  el.innerHTML='<div>'+look+'ord'+(pic?'':' utan')+(/[ÅÄÖ]/.test(title)?' prick':'')+'">'+pic+'<span>'+title+'</span></p>'+(sub?look+'under">'+sub+'</p>':'')+'</div>';
- el.style.setProperty('--n',(title.length*.6+(icon==='stars'?.715*wanted+.2:pic?1.25:0)+.95).toFixed(2));el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+ ctx.font=(yellow?820:700)+' 100px Skylt';el.style.setProperty('--n',(ctx.measureText(title).width/100-.01*title.length+(yellow?1.03:pic?.71:.82)+(icon==='stars'?.185+.715*wanted:pic?1.25:0)+.05).toFixed(3));
+ el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
 }
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
 let gaugeFace='',gaugeLeft=-1;
@@ -466,6 +467,9 @@ function poopGauge(playing){
  }
  if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(touchMode?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
 }
+// On a phone on its side the big words stand between the points and the buttons: how wide the points are goes to style.css as --pw, when a digit is added.
+let pointsWas='';
+function scoreWide(){const key=$('points').textContent.length+ui.form+ui.u;if(key!==pointsWas){pointsWas=key;document.body.style.setProperty('--pw',$('score').offsetWidth+'px');}}
 function hud(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 // ---- 3D scene -------------------------------------------------------------
 const overlay=$('overlay2d'), ctx=overlay.getContext('2d');
@@ -1300,7 +1304,7 @@ function render(dt=1/60){
  }
  // The signs round the edges. Nothing here is touched unless what it says is new.
  const lo=thresholds[wanted-1]||0,hi=thresholds[wanted],fill=wanted===maxWanted?100:Math.round(100*(points-lo)/(hi-lo));
- wantedSign(fill);hud('points',number(points));poopGauge(playing);showWarning();
+ wantedSign(fill);hud('points',number(points));scoreWide();poopGauge(playing);showWarning();
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
  for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);
