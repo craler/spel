@@ -215,30 +215,37 @@ const noiseTex=gl.createTexture();{
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
 }
 // How much of the sky each place sees (openSky() in city.js): a texture of sixteen by sixteen blocks that wraps around, so a block that comes
-// closer takes the place of one that was left behind. The nearest come first, a few for each picture.
-const openTex=gl.createTexture(),openHas=new Array(256).fill('');let openLeft=[],openFrom='';
-gl.bindTexture(gl.TEXTURE_2D,openTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,OPEN*16,OPEN*16,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(OPEN*OPEN*1024).fill(215));
-for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+// closer takes the place of one that was left behind. The nearest come first, a few for each picture. bounceTex is a table of the same kind for Snygg: what the
+// sunlit walls and streets throw back into the shade (sunBounce() in city.js). It depends on where the sun is, so a new flight fills it in again.
+const [openTex,bounceTex]=[215,0].map(v=>{
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,OPEN*16,OPEN*16,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(OPEN*OPEN*1024).fill(v));
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ return t;
+});
+const openHas=new Array(256).fill(''),bounceHas=new Array(256).fill('');let openLeft=[],openFrom='';
 function updateOpen(){
- const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile),from=ix+','+iz+','+gfx;
+ const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile),from=ix+','+iz+','+gfx+sky.name,glows=gfx<1,at=(i,j)=>(i&15)+(j&15)*16;
  if(from!==openFrom){
   openFrom=from;openLeft=[];const n=Math.min(8,sight.blocks);
-  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++)if(openHas[(i&15)+(j&15)*16]!==i+','+j)openLeft.push([i,j,(i+.5-ix)**2+(j+.5-iz)**2]);
+  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++)if(openHas[at(i,j)]!==i+','+j||glows&&bounceHas[at(i,j)]!==i+','+j+sky.name)openLeft.push([i,j,(i+.5-ix)**2+(j+.5-iz)**2]);
   openLeft.sort((a,b)=>b[2]-a[2]);
  }
  for(let k=0;openLeft.length&&(k<sight.open||openLeft.at(-1)[2]<5);k++){ // what is right here is never left for later
-  const [i,j]=openLeft.pop();openHas[(i&15)+(j&15)*16]=i+','+j;
-  gl.bindTexture(gl.TEXTURE_2D,openTex);gl.texSubImage2D(gl.TEXTURE_2D,0,(i&15)*OPEN,(j&15)*OPEN,OPEN,OPEN,gl.RGBA,gl.UNSIGNED_BYTE,openSky(i,j));
+  const [i,j]=openLeft.pop(),q=at(i,j),key=i+','+j,put=(t,px)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,(i&15)*OPEN,(j&15)*OPEN,OPEN,OPEN,gl.RGBA,gl.UNSIGNED_BYTE,px);};
+  if(openHas[q]!==key){openHas[q]=key;put(openTex,openSky(i,j));}
+  if(glows&&bounceHas[q]!==key+sky.name){bounceHas[q]=key+sky.name;put(bounceTex,sunBounce(i,j,sky.dir));}
  }
 }
-// ---- Times of day. Each flight gets the next one. The sun never drops below 30 degrees, so shadows stay readable.
-// fog is the colour of the air away from the sun and fogSun towards it, zenith the sky straight up, haze how thick the air is (at 1/haze metres 63 % of the
-// colour is gone), glow how brightly the windows are lit, and wet (0 when left out, up to 1) how wet the streets are after rain.
+// ---- Times of day. Each flight gets the next one, and each has a mood of its own.
+// dir: towards the sun. sun, sky, ground: the light from each. fog: the colour of the air away from the sun and fogSun towards it, zenith: the sky straight up.
+// haze: how thick the air is, for each colour (at 1/haze metres half of what is there is gone). glow: how brightly the windows are lit. soft: how wide the sun is, in
+// metres of soft shadow edge for every metre up to what throws the shadow. clouds: how much of the sky they fill and how dark the shadows are that they send over
+// the city. wet (0 when left out, up to 1): how wet the streets are after rain.
 const skies=[
- {name:'kvällssol',dir:[-.56,.5,.66],sun:[4.3,2.75,1.42],sky:[.31,.43,.74],ground:[.27,.2,.145],fog:[.36,.45,.64],fogSun:[1.12,.72,.41],zenith:[.055,.17,.5],haze:.0034,glow:1,soft:.012,clouds:[.4,.45]},
- {name:'middag',dir:[.42,.78,.46],sun:[3.75,3.35,2.75],sky:[.36,.5,.82],ground:[.27,.24,.2],fog:[.42,.57,.8],fogSun:[.74,.8,.86],zenith:[.045,.17,.56],haze:.0028,glow:.2,soft:.010,clouds:[.45,.5]},
- {name:'morgon',dir:[.68,.48,-.55],sun:[3.7,2.85,2.0],sky:[.36,.46,.68],ground:[.23,.2,.175],fog:[.5,.58,.7],fogSun:[1.1,.9,.68],zenith:[.1,.26,.6],haze:.0044,glow:.55,soft:.022,clouds:[0,0]},
- {name:'skymning',dir:[-.7,.46,-.5],sun:[3.7,1.75,.86],sky:[.29,.31,.6],ground:[.2,.14,.14],fog:[.33,.28,.48],fogSun:[1.2,.52,.27],zenith:[.05,.075,.31],haze:.0037,glow:1.7,soft:.018,clouds:[.35,.3]},
+ {name:'kvällssol',dir:[-.56,.45,.66],sun:[5.4,3.3,1.5],sky:[.30,.43,.78],ground:[.25,.19,.14],fog:[.30,.42,.68],fogSun:[1.7,.93,.38],zenith:[.035,.13,.45],haze:[.0036,.0042,.0050],glow:1,soft:.012,clouds:[.42,.4]},
+ {name:'middag',dir:[.42,.86,.46],sun:[4.7,4.35,3.7],sky:[.30,.46,.88],ground:[.27,.25,.21],fog:[.36,.60,1.0],fogSun:[.66,.84,1.04],zenith:[.018,.09,.46],haze:[.0021,.0026,.0034],glow:.15,soft:.010,clouds:[.5,.5]},
+ {name:'morgon',dir:[.68,.45,-.55],sun:[2.5,2.1,1.6],sky:[.52,.63,.80],ground:[.33,.34,.35],fog:[.60,.69,.80],fogSun:[1.2,1.05,.86],zenith:[.30,.45,.70],haze:[.0068,.0072,.0078],glow:.7,soft:.03,clouds:[0,0]},
+ {name:'skymning',dir:[-.7,.38,-.5],sun:[3.0,1.15,.46],sky:[.23,.31,.68],ground:[.14,.13,.18],fog:[.25,.24,.48],fogSun:[1.8,.68,.30],zenith:[.028,.055,.25],haze:[.0036,.0040,.0046],glow:2.1,soft:.022,clouds:[.35,.2]},
 ];
 for(const s of skies){const l=Math.hypot(...s.dir);s.dir=s.dir.map(v=>v/l);}
 let sky=skies[0],fogBoost=1; // fogBoost thickens the haze, for the wardrobe, where the city is only a backdrop
@@ -272,13 +279,30 @@ function lightUniforms(prog){
  const set3=(at,v)=>{if(at)gl.uniform3fv(at,v);},set1=(at,v)=>{if(at)gl.uniform1f(at,v);},tex=(at,n)=>{if(at)gl.uniform1i(at,n);};
  set3(u.uSun,sky.dir);set3(u.uSunCol,sky.sun);set3(u.uSkyCol,sky.sky);set3(u.uGroundCol,sky.ground);set3(u.uFogSun,sky.fogSun);set3(u.uZenith,sky.zenith);
  set3(u.uFogCol,fastest?sky.fog.map((v,k)=>mix(v,sky.fogSun[k],.35)):sky.fog); // (Snabbast has one colour of air all round)
- if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,Math.min(.92,.85*(sky.haze*sight.haze*end)**2));
+ if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,0);if(u.uAir){const k=(sight.haze*fogBoost)**2,h=sky.haze;gl.uniform3f(u.uAir,h[0]*h[0]*k,h[1]*h[1]*k,h[2]*h[2]*k);}
  if(u.uSpot){set1(u.uSpot,spot.on);set3(u.uSpotPos,spot.pos);set3(u.uSpotDir,spot.dir);}
  set1(u.uGlow,sky.glow);set1(u.uWet,sky.wet||0);set1(u.uTexel,1/SHADOW);set1(u.uTime,performance.now()/1000);
  if(u.uFit){lightFit[3]=sky.soft;farFit[3]=1/farMap.size;gl.uniform4fv(u.uFit,lightFit);gl.uniform4fv(u.uFitFar,farFit);}
  if(u.uClouds)gl.uniform2fv(u.uClouds,sky.clouds);
  if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,viewM);if(u.uLight)gl.uniformMatrix4fv(u.uLight,false,lightM);if(u.uLightFar)gl.uniformMatrix4fv(u.uLightFar,false,farM);
- tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);tex(u.uDepth,5);
+ tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);tex(u.uDepth,5);tex(u.uBounce,6);tex(u.uDome,7);
+}
+// The clouds of each sky as a picture of its whole dome (CLOUD_FS in shaders.js), made when the sky is first used and then kept.
+let cloudMap=null;const domes=new Map();
+function dome(){
+ let t=domes.get(sky);if(t)return t;
+ const picture=(n,wrap,prog,set)=>{
+  const t=gl.createTexture(),f=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,wrap],[gl.TEXTURE_WRAP_T,wrap]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,n,n);
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.useProgram(prog.p);set(prog.u);gl.bindVertexArray(quadVao);gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.deleteProgram(prog.p);return t;
+ };
+ gl.activeTexture(gl.TEXTURE0);
+ cloudMap||=picture(1024,gl.REPEAT,program(SKY_VS,CLOUDMAP_FS,0),u=>{gl.bindTexture(gl.TEXTURE_2D,noiseTex);gl.uniform1i(u.uNoise,0);});
+ const [x,y,z]=sky.dir,low=sky.under||y,l=Math.hypot(x,low,z);
+ t=picture(gfx?512:768,gl.CLAMP_TO_EDGE,program(SKY_VS,CLOUD_FS.replace(/STEPS/g,gfx?'20':'28'),0),u=>{gl.bindTexture(gl.TEXTURE_2D,cloudMap);gl.uniform1i(u.uMap,0);gl.uniform3f(u.uTo,x/l,low/l,z/l);gl.uniform1f(u.uCover,.78-.42*sky.clouds[0]);});
+ domes.set(sky,t);return t;
 }
 // The same map read as plain depths, on a place of its own: how far up it is to what is in the way (see shadow() in shaders.js).
 const plainDepth=gl.createSampler();for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.NONE]])gl.samplerParameteri(plainDepth,k,v);
@@ -301,6 +325,7 @@ function staticShadow(drawStatics){
 }
 // Draws one frame. casters are the moving things that throw shadows, scene everything solid, decals the flat stains.
 function drawFrame(casters,scene,decals){
+ const clouds=dome();
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
  viewMatrix();
  if(!fastest){
@@ -315,7 +340,7 @@ function drawFrame(casters,scene,decals){
   for(const m of casters)m.draw();
  }
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glCanvas.width,glCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- for(const [n,t] of [(fastest?staticMap:shadowMap).tex,cityTex,openTex,farMap.tex,noiseTex,shadowMap.tex].entries()){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}
+ for(const [n,t] of [(fastest?staticMap:shadowMap).tex,cityTex,openTex,farMap.tex,noiseTex,shadowMap.tex,bounceTex,clouds].entries()){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}
  gl.activeTexture(gl.TEXTURE0);
  // Solid things first, nearest first where it matters, so that the ground and the sky behind them are never
  // shaded only to be painted over: their shaders are the most expensive ones, and this way they only run where they show.
