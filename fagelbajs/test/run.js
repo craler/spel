@@ -98,6 +98,10 @@ test('the meter: afterwards the game is exactly as it was, down to what happens 
  const before=A.eval(all);A.set(meter(A));A.eval('globalThis.back=__k.keepWorld();globalThis.dice=Math.random;Math.random=()=>.4;reset();blockCache.clear();carPool.clear();state="play";points=5000;wanted=5;bird.y=40;stats.total=9;');fly(A,900);A.eval('Math.random=globalThis.dice;globalThis.back()');
  const after=A.eval(all),off=before.filter((b,i)=>b[1]!==after[i][1]).map(b=>b[0]).filter(n=>!/^(best|scores|done)$/.test(n));if(off.length)return 'keepWorld() in meter.js does not put back: '+off.join(', ');
  fly(A,400);fly(B,400);const end=[A,B].map(G=>JSON.stringify(G.snap()));return end[0]===end[1]?'':'the flight goes on differently';});
+// ---- the poop
+test('what a hit throws up depends on the drop alone, and goo lies where it hit however the car is turned: the replay shows it all again',()=>{const G=load({root});G.start();
+ const [a,b]=G.eval('[.1,.9].map(v=>{Math.random=()=>v;splash=[];splashAt(1,0,2,6,{vx:3,vy:-9,vz:12,age:1.2,seed:17,big:true});return JSON.stringify(splash);})');if(a!==b||a==='[]')return 'another splash';
+ const off=G.eval('[0,.7,2.4,-1.9].filter(yaw=>{const c={x:5,z:-3,yaw},at=[],s=Math.sin(yaw),k=Math.cos(yaw);soil(c,at,5+.3*k+1.1*s,-3-.3*s+1.1*k,{vx:0,vz:1,seed:3},.6,1.6);return Math.hypot(at[0].x-.3,at[0].z-1.1)>1e-6;})');return off.length?'wrong place on a car turned '+off:'';});
 // ---- keys and thumbs (the lines are lifted out of main.js, which needs a page)
 test('keys: a press shorter than a picture is used by one, the last of two opposite directions wins, nothing sticks',()=>{
  const code=(src('js/main.js').match(/^\/\/ -+ What is held down[\s\S]*?(?=^\/\/ -+ \(end of what is held down)/m)||[''])[0];if(!code)return 'the lines were not found in main.js';
