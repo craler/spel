@@ -1,0 +1,195 @@
+'use strict';
+// The flight. The player steers the DIRECTION of flight (left/right and up/down); the speed is never set by a button, it
+// follows an energy budget: height turns into speed and back, air resistance takes a little, turning and braking take more,
+// and only beating wings put anything in. Three layers, each a function of its own:
+//   instincts  what the bird sees: the ground below and walls ahead (thirty looks a second for the walls)
+//   flyStep    where it goes: the pilot turns the keys into a wanted bank and angle, the air decides how fast it gets there
+//   pose       what the picture shows: nose, wings and tail, all taken from what the flight is doing
+// Everything that decides how it feels is a number in this table.
+// Angles in degrees, speeds in m/s, accelerations in m/s2 (the game's gravity is 16), rates per second.
+const FLIGHT={
+ // -- Speed
+ cruise:14,        // what it settles at in level flight
+ climbSpeed:11,    // what it settles at in a long climb, on full wing power
+ slowest:4.5,      // braking hard: almost standing still in the air
+ flap:13.5,        // the most the wings can push. More: climbs steeper and gets back up to speed quicker
+ flapFrom:14,flapTo:20, // full push up to the first speed, none at all from the second: flapping never makes a fast bird faster
+ // -- Air resistance above cruising speed: base + d1*over + d2*over^2. Lower: speed from a dive lasts longer
+ drag:.45,d1:.045,d2:.0022,
+ tuckDrag:.2,      // share of it that is left with the wings folded
+ // -- Up and down
+ diveAngle:54,     // arrow or stick straight down
+ tuckAngle:64,tuckReach:16, // Shift: this steep; the stick makes it steeper or shallower by so much
+ climbAngle:44,    // steepest climb on wing power alone
+ zoomAngle:78,zoomFrom:13,zoomTo:27, // with speed in hand it can point steeper: from the first speed, fully at the second
+ pushRate:120,tuckRate:165,push:52, // how fast the path may bend down (deg/s), and the hardest push at high speed (m/s2)
+ pullRate:118,pullSoft:62,   // letting go of a dive: the path bends back to level at most this fast, this hard
+ climbRate:150,pullHard:88,  // the same when the player pulls up
+ pullMax:125,      // the hardest pull there is: saves a late pull-out near the ground
+ skimPull:44,      // held all the way down with the arrow, it starts to level out where the curve needs this pull
+ settle:5.2,       // how the path eases into the angle asked for. Higher: stops the bend later and shorter
+ snap:15,          // how quickly a bend starts. Higher: more direct, less weight
+ floor:3.5,        // with open wings it levels out at this height by itself, just over the buses, instead of hitting the street or a roof
+ ceiling:82,
+ // -- Turning. The bank is the one that such a turn needs at that speed, so the picture and the turn always agree
+ turnRate:92,      // deg/s at cruising speed, full stick
+ turnFade:.48,     // how much of it is lost with speed: 0 = same at all speeds, 1 = as in real life (far too wide for these streets)
+ turnMost:150,     // at walking pace
+ roll:13.5,        // how quickly it rolls into and out of a turn at cruising speed
+ rollFast:12.5,    // the same at 40 m/s: heavier
+ turnCost:.19,     // speed lost per radian turned, as a share of the speed above 9 m/s
+ pullCost:.022,    // speed lost per radian bent upwards, as a share of the speed
+ // -- Walls. No bird flies into a wall for want of attention: while the player is not steering it leans away by itself,
+ // and when the player steers away late it turns harder. 0 turns it off.
+ wary:1.5,         // seconds of flight it looks ahead
+ waryBank:42,      // the most it leans by itself while the wall is still a good way off
+ // -- Brake (Q)
+ brakeBase:15,brakeGrip:1.1,brakeMost:42, // slows it by base + grip for every m/s it flies, at most so much
+ // -- Net
+ netSink:5.2,netSpeed:9,
+ // -- Picture
+ tuckIn:9,tuckOut:16,sweep:.4,sweepFrom:17,sweepTo:34, // wings half folded at speed (stays under .5, which is what counts as a dive for the score)
+ noseLead:.075,    // the nose points this many seconds ahead along the bend: it shows a turn of the path before the path has turned
+ noseMost:15,
+ bankShow:.07,     // the roll is drawn this much (radians, at 45 degrees) deeper than it is
+ rushFrom:15,rushTo:38, // from no feeling of speed to the full one, see rushNow
+ late:.3           // in a tuck the aim ring turns red this many seconds before it is too late to let go
+};
+const DEG=Math.PI/180, ramp=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}, ease=(rate,dt)=>1-Math.exp(-rate*dt);
+// What the flight keeps on the bird besides x, y, z, angle, bank, speed (the true airspeed) and vy: see reset() in game.js.
+// path: how steeply it flies, in radians, up is +. pull: how hard the wings carry, in g. vee: wings raised in a V, on a gentle way down.
+const restFlight=()=>({path:0,pathRate:0,rollRate:0,nose:0,tuck:0,sweep:0,beatOn:0,lazy:.4,push:0,vySet:0,land:0,pull:1,vee:0,shy:0,tight:0,eye:0,late:0});
+// How fast it feels, 0..1: widens the view, drives the wind and draws the wind lines. Half at 26 m/s, full at 38, which a dive from 45 m gives.
+function rushNow(){return oldFlight?oldRush():ramp(bird.speed,FLIGHT.rushFrom,FLIGHT.rushTo);}
+function forwardSpeed(){return oldFlight?oldForwardSpeed():bird.speed*Math.cos(bird.path||0);}
+
+// ---- Instincts
+// The highest thing to land on under the bird and up to `ahead` metres in front of it, that it is not already below: a roof or a treetop.
+function groundUnder(b,ahead){
+ let top=0;const s=Math.sin(b.angle),c=Math.cos(b.angle);
+ for(let k=0;k<4;k++){const d=ahead*k/3,x=b.x+s*d,z=b.z+c*d,q=block(Math.floor(x/tile),Math.floor(z/tile));
+  for(const [a,e,w,l,h] of q.blds)if(h<b.y-.3&&h>top&&x>a-.5&&x<a+w+.5&&z>e-.5&&z<e+l+.5)top=h;
+  for(const [tx,tz,size,seed] of q.trees){const r=2.05*size+.9,d2=(x-tx)**2+(z-tz)**2;if(d2>=r*r)continue;
+   const h=4.3*size*(.9+.25*seed)+Math.sqrt(r*r-d2)-.9;if(h<b.y-.3&&h>top)top=h;}
+ }
+ return top;
+}
+// b.shy: which way and how much it leans away from a wall, -1..1. b.tight: how close the wall is, 0..1, lets it turn harder.
+function wallAhead(b,{steer,pitch,dive,net}){
+ const was=b.shy,steering=Math.abs(steer);b.shy=b.tight=0;
+ if(!FLIGHT.wary||net||dive)return;
+ const flat=Math.max(.1,b.speed*Math.cos(b.path)),far=flat*FLIGHT.wary+2,free=a=>{ // how far it can fly in that direction
+  const s=Math.sin(a),c=Math.cos(a);
+  for(let q=1.5;q<far;q+=1.5){
+   const x=b.x+s*q,z=b.z+c*q,y=b.y+b.vy*q/flat;if(y<1)break;
+   if(solid(x,y,z,.7))return q;
+   for(const [tx,tz,size,seed] of block(Math.floor(x/tile),Math.floor(z/tile)).trees)if(Math.hypot(x-tx,y-4.3*size*(.9+.25*seed),z-tz)<2.05*size+.6)return q;
+  }
+  return far;
+ };
+ const ahead=free(b.angle)/far;
+ if(ahead>=1)return;
+ if(steering>.4)b.tight=clamp((.8-ahead)/.45,0,1)*clamp((steering-.4)/.4,0,1);
+ if(steering>=.5||pitch>=.5||b.brake>.2)return;
+ const haste=mix(1.35,.3,clamp((ahead-.35)/.65,0,1)); // a wall far off gets a hint of bank, a close one all of it
+ // The smallest bend that gets it clear, on the side it already leans to unless the other is much better: no dithering.
+ const now=was?Math.sign(was):Math.abs(b.bank)>.1?Math.sign(b.bank):0;let best=0,cost=9;
+ for(const side of [now||1,-(now||1)])for(const off of [.22,.45,.8,1.2,1.6]){
+  const d=free(b.angle+side*off),price=off+(now&&side!==now?.7:0)+(d<far?2-1.5*d/far:0);
+  if(price<cost){cost=price;best=side*Math.min(1,(d<far?1.3:.4+off)*haste);}
+  if(d>=far)break;
+ }
+ b.shy=best;b.tight=clamp((.6-ahead)/.4,0,1);
+}
+
+// ---- The flight
+// Move the bird dt seconds on. input: steer -1..1, pitch -1..1 (+ is climb), dive true/false, net true/false,
+// lost 0..2 feathers, time in seconds. The caller keeps b.brake, 0..1 and eased.
+function flyBird(b,dt,input){
+ // Something outside changed the fall (a tomato, the hawk): take over the new direction. The nose follows a moment later.
+ if(b.vy!==b.vySet){const was=b.path;b.path=Math.asin(clamp(b.vy/Math.max(b.speed,1),-.94,.94));b.pathRate=0;b.nose+=was-b.path;}
+ if((b.eye-=dt)<=0){b.eye=.03;wallAhead(b,input);}
+ const n=Math.max(1,Math.ceil(dt*119));for(let i=0;i<n;i++)flyStep(b,dt/n,input,FLIGHT);
+ b.vy=b.vySet=b.speed*Math.sin(b.path);
+}
+function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
+ const g=gravity,v=b.speed,brake=b.brake||0,over=Math.max(0,v-F.cruise);
+ b.tuck+=((dive?1:0)-b.tuck)*ease(dive?F.tuckIn:F.tuckOut,dt);
+ const open=1-b.tuck;
+ // -- Left and right: the stick asks for a turn, the turn needs a bank, the bird rolls there, and the bank turns it.
+ const most=Math.min(F.turnMost,F.turnRate*Math.pow(F.cruise/Math.max(v,3),F.turnFade))*DEG*(1-.12*lost)*(1-.4*b.tuck)*(1+.6*b.tight);
+ const shyBank=mix(F.waryBank,75,b.tight)*DEG,shy=clamp(Math.atan(b.shy*Math.max(0,1-2*Math.abs(steer))*most*v/g),-shyBank,shyBank);
+ const bankTo=clamp(Math.atan(steer*most*v/g)+shy,-1.32,1.32)+lost*(.16*Math.sin(time*4.7)+.1*Math.sin(time*11.3));
+ {const w=mix(F.roll,F.rollFast,clamp(over/26,0,1)),x=b.bank*1.02-bankTo,e=Math.exp(-w*dt),k=(b.rollRate+w*x)*dt; // a critically damped spring, solved exactly
+  b.bank=(bankTo+(x+k)*e)/1.02;b.rollRate=(b.rollRate-w*k)*e;}
+ b.turn=clamp(g*Math.tan(clamp(b.bank*1.02,-1.4,1.4))/Math.max(v,3),-3.2,3.2);
+ // -- Up and down: the stick asks for an angle, the path bends there. How sharply it can bend depends on the speed.
+ let to=(dive?-F.tuckAngle+pitch*F.tuckReach:pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
+ const pull=pitch>0?F.pullHard:F.pullSoft,rate=(pitch>0?F.climbRate:F.pullRate)*DEG;
+ let upMost=Math.min(rate,pull/v),least=-9,snap=F.snap,skims=false; // skims: down at the lowest height, with the arrow still held
+ b.late=0;
+ if(net)to=-Math.asin(clamp(F.netSink/Math.max(v,6),0,.9));
+ else{
+  // The ground below, felt a little softly so that a roof edge does not jerk the bird.
+  const curve=Math.min(F.skimPull,v*2.2),reach=v*v/curve,down=Math.sin(Math.max(0,-b.path));
+  const land=b.y>F.floor?groundUnder(b,Math.max(v*.45,Math.min(34,reach*down+4))):0;
+  b.land+=(land-b.land)*ease(land>b.land?14:5,dt);
+  const left=b.y-F.floor-b.land;
+  if(!dive&&b.y<F.ceiling*.95){ // Open wings: never into the ground. left is the height left above the lowest it goes.
+   skims=left<2;
+   if(left<=0)to=Math.max(to,Math.min(-left*.12,2.6/v*Math.min(1,-left))); // a little too low: it is lifted back up, gently
+   else to=Math.max(to,-Math.acos(clamp(1-left/reach,-1,1)));
+   if(b.path<0){ // the pull it takes to level out in the height that is left
+    const need=v*v*(1-Math.cos(b.path))/Math.max(left,.25);
+    if(need>pull*.85||(pitch<0&&need>curve*.9)){least=Math.min(F.pullMax,need*1.12)/v*ramp(-b.path,.01,.12);upMost=Math.max(upMost,least);snap*=1.6;}
+   }
+  }else if(dive&&b.path<-.3){ // Folded wings: nothing saves it but letting go in time. b.late warns, 0..1.
+   const room=b.y-b.land-1-v*v*(1-Math.cos(b.path))/F.pullMax-v*down*.16;b.late=clamp(1-room/(v*down*F.late),0,1);
+  }
+  if(to>0)to=Math.min(to,Math.acos(clamp(1-Math.max(0,F.ceiling-b.y)*46/(v*v),0,1)));
+  to+=lost*.05*Math.sin(time*6.1);
+ }
+ const downMost=Math.min((dive?F.tuckRate:F.pushRate)*DEG,F.push/v+.4),asked=Math.max(least,clamp((to-b.path)*F.settle,-downMost,upMost));
+ b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(snap,dt); // folded wings cannot pull
+ const was=b.path;b.path=clamp(b.path+b.pathRate*dt,-1.45,1.45);
+ // -- The energy budget.
+ const fall=-g*Math.sin((was+b.path)/2),diving=(dive||pitch<-.15&&!skims)&&!net&&brake<.1;
+ let air=(F.drag+F.d1*over+F.d2*over*over)*mix(1,F.tuckDrag,b.tuck);
+ if(diving&&b.path<=0&&v<30)air=Math.min(air,Math.max(0,fall)); // tipping over never costs speed
+ const drag=air+F.turnCost*Math.abs(b.turn)*Math.max(0,v-9)+F.pullCost*Math.max(0,b.pathRate)*v
+  +Math.min(F.brakeMost,brake*(F.brakeBase*ramp(v,F.slowest,F.slowest+2.5)+F.brakeGrip*Math.max(0,v-F.slowest)))+(net?1.6*Math.max(0,v-F.netSpeed):0);
+ // The wings give what it takes to hold the speed aimed for, as far as they can. In level flight they do it in bursts:
+ // glide until a little speed is lost, beat until it is back.
+ const goal=mix(F.cruise,F.climbSpeed,clamp(pitch,0,1)),can=F.flap*(1-.08*lost)*(1-ramp(v,F.flapFrom,F.flapTo))*open;
+ let push=diving||net?0:clamp((goal-v)*3+drag-fall,0,can)*(1-brake);
+ if(!diving&&!net&&(pitch<=.05||skims)&&Math.abs(b.path)<.16){
+  if(v<F.cruise-b.lazy)b.beatOn=1;else if(v>F.cruise+.12&&b.beatOn){b.beatOn=0;b.lazy=.35+.5*Math.random();}
+  push=b.beatOn?clamp((F.cruise+.5-v)*1.6+drag,0,can)*(1-brake):0;
+ }else if(!diving)b.beatOn=1;
+ b.push=push;b.speed=clamp(v+(fall-drag+push)*dt,F.slowest*.8,70);
+ // -- Move, along the middle of the step.
+ b.angle+=b.turn*dt;
+ const mid=(was+b.path)/2,sp=(v+b.speed)/2,flat=sp*Math.cos(mid)*dt,a=b.angle-b.turn*dt/2;
+ b.x+=Math.sin(a)*flat;b.z+=Math.cos(a)*flat;b.y+=sp*Math.sin(mid)*dt;
+ pose(b,dt,{pitch,dive,net,diving,asked,to},F);
+}
+
+// ---- What the picture shows
+function pose(b,dt,{pitch,dive,net,diving,asked,to},F){
+ const g=gravity,v=b.speed,brake=b.brake||0;
+ // Wings: beating when they push, half folded at speed, opened wide and bent upwards when they have to carry more than the bird.
+ b.pull+=(Math.hypot(v*b.pathRate+g*Math.cos(b.path),v*b.turn*Math.cos(b.path))/g-b.pull)*ease(20,dt);
+ const load=clamp((b.pull-1.1)/1.1,0,1),fast=ramp(v,F.sweepFrom,F.sweepTo);
+ const sweep=F.sweep*fast*(1-load)+(pitch<0&&!dive?.3*-pitch*(1-fast)*(1-load):0);
+ b.sweep+=(sweep*(1-brake)-b.sweep)*ease(load>.5?14:7,dt);b.fold=Math.max(b.tuck,b.sweep);
+ b.vee+=(ramp(-b.path,.05,.16)*(1-ramp(-to,.45,.75))*(1-ramp(v,20,27))*(1-b.tuck)*(1-brake)-b.vee)*ease(5.5,dt);
+ const effort=Math.max(brake*.95,net||diving?0:b.push>.05?.5+.5*Math.min(1,b.push/F.flap*1.15):.08);
+ b.effort+=(effort-b.effort)*ease(effort>b.effort?11:5,dt);
+ b.climb=clamp(b.path/.8,0,1)*(pitch>0?1:.4);b.steep=dive?0:clamp(-b.path/.94,0,1);b.flare=load;
+ // Nose: along the path, leading into every bend from the moment it is asked for, higher the slower it flies, reared up on the brake.
+ const lead=mix(b.pathRate,asked,.4)*F.noseLead,most=F.noseMost*DEG;
+ const nose=clamp(lead,-most,most)*(1+.35*brake)+(1.5+11*(1-ramp(v,6,14))*(1-.8*brake))*DEG*(1-b.tuck)*(diving?0:1);
+ b.nose+=(nose-b.nose)*ease(22,dt);
+ b.vp=b.path+b.nose;if(brake>0)b.vp=Math.min(b.vp+brake*.95,Math.max(b.vp,1.3));
+ b.vb=b.bank+F.bankShow*Math.sin(2*b.bank);
+}

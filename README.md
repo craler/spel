@@ -63,7 +63,8 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/city.js` | Stadens kvarter: hus, parker, torg, mat, staty, bröllop |
 | `js/world.js` | Fotgängare, trafik och kedjekrockar, höken, stridsvagnar, polishelikoptern |
 | `js/events.js` | Händelser på torgen: konsert, parad och bilsalong |
-| `js/game.js` | Regler och simulering: flygning, bajs, poäng, hot, krasch |
+| `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
+| `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/gl.js` | WebGL 2-rendering: ljus, skuggor, fasader, mark, himmel |
 | `js/looks.js` | Garderoben: upplåsbara prylar att bära, deras 3D-modeller och tyg, sparade i webbläsaren |
 | `js/render.js` | Kamera, duvan, 3D-scenen och 2D-lagret (sikte, varningar, HUD) |
@@ -75,6 +76,10 @@ Bra att veta:
 
 - Ljud: inspelade filer i `audio/` (bajs, splatt vid träff och nedslag, hök, kanonskott, träffmarkör, stadsbrus), resten syntas i `js/audio.js` (vind, vissling, billarm, motorljud från de fyra närmaste bilarna).
 - Ljudnivåer som ändras varje bildruta går via `setParam()` i `audio.js`, som bara skickar verkliga ändringar. Det var det som gjorde spelet hackigt efter en lång paus.
+- Flygningen (`flight.js`): spelaren styr riktningen, farten följer av energin. Höjd blir fart och fart blir höjd, luften och svängar tar lite, och bara vingslag ger ny energi (inget över 20 m/s).
+  Pil upp dyker 54° och planar själv ut 3,5 m över gata, tak och träd. Skift fäller in vingarna och räddar ingen: släpp i tid. Siktets ring blir röd strax innan det är för sent (`late`).
+  Styr man inte viker duvan undan för väggar (`wary`, 0 stänger av). Mer fart kvar efter ett dyk: sänk `d1` och `d2`.
+  Tills vidare ligger den gamla flygningen kvar i `flight-old.js` och går att växla till på testsidan (F eller knappen). När den nya går live tas filen bort, tillsammans med allt som nämner `oldFlight`.
 - Kameran (C) växlar mellan bakom, ovanifrån och duvans ögon (`camView`, `setCamera()` i `render.js`).
 - Bajset kommer ur gumpen (`birdPoint()`/`payload()` i `game.js`). En skarp sväng slungar det utåt, och träffytan växer när duvan stiger och krymper i dyk (`spreadNow()`).
 - Topplistan är gemensam och ligger i Supabase (tabellen `scores`, se `scoreApi` i `game.js`). Går den inte att nå visas datorns egen lista.

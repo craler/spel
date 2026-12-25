@@ -20,10 +20,10 @@ function setCamera(dt){
   if(!rig||rig.pov===undefined)rig={pov:true,yaw:a,pitch:look,roll:0,rise:0,ahead:0};
   rig.yaw=a;rig.pitch=mix(rig.pitch,look,k);rig.roll=mix(rig.roll,-(bird.vb??bird.bank)*.55,k);
   camera={x:bird.x+s*.38,y:bird.y+.34,z:bird.z+c*.38,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.roll),sr:Math.sin(rig.roll)};
-  const rush=bird.fold*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1),tremble=(.01+.05*rush*rush)*rush;
+  const rush=(bird.tuck||0)*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1),wide=rushNow(),tremble=(.01+.05*rush*rush)*rush;
   camera.x+=c*tremble*Math.sin(elapsed*33);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
-  scale=Math.min(width*.6,height*.72)*(1-.14*bird.fold-.12*rush);
-  if(povCheek){const q=birdPoint([-.27,.24,.3]),y=a+.3;camera.x+=q[0]-(bird.x+s*.38);camera.y+=q[1]-(bird.y+.34);camera.z+=q[2]-(bird.z+c*.38);camera.s=Math.sin(y);camera.c=Math.cos(y);camera.near=.05;scale=Math.min(width,height)*.38*(1-.14*bird.fold-.12*rush);}
+  scale=Math.min(width*.6,height*.72)*(1-.14*bird.tuck-.12*wide);
+  if(povCheek){const q=birdPoint([-.27,.24,.3]),y=a+.3;camera.x+=q[0]-(bird.x+s*.38);camera.y+=q[1]-(bird.y+.34);camera.z+=q[2]-(bird.z+c*.38);camera.s=Math.sin(y);camera.c=Math.cos(y);camera.near=.05;scale=Math.min(width,height)*.38*(1-.14*bird.tuck-.12*wide);}
   if(shake>.01){const q=shake*.12;camera.x+=q*Math.sin(elapsed*71);camera.y+=q*.6*Math.sin(elapsed*97+1);shake*=Math.exp(-dt*7);}
   return;
  }
@@ -38,7 +38,7 @@ function setCamera(dt){
  // Fit the pigeon and the projected impact together, also from high altitude.
  const back=above?0:T.back;
  // Near the streets the camera drops in behind the bird and looks further ahead, so the skyline comes into view.
- const low=above?0:clamp((24-bird.y)/14,0,1)*(1-bird.fold);
+ const low=above?0:clamp((24-bird.y)/14,0,1)*(1-bird.tuck);
  const rise=above?Math.max(14,1.3*forward-fall*.5):mix(T.rise,T.rise*.68,low);
  const toBird=Math.atan2(rise,back);
  const toAim=Math.atan2(rise+fall,Math.max(.35,back+forward));
@@ -52,11 +52,11 @@ function setCamera(dt){
  if(!above)rig.pitch=Math.min(rig.pitch,Math.atan2(rig.rise,back)+.24); // never tilt so far down that the bird leaves the top of the picture
  rig.rise=mix(rig.rise,rise,blend);rig.ahead=mix(rig.ahead,focusAhead,blend);
  camera={x:bird.x+s*(rig.ahead-back)+c*shoulder,y:bird.y+rig.rise,z:bird.z+c*(rig.ahead-back)-s*shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.roll),sr:Math.sin(rig.roll)};
- const rush=bird.fold*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1);
+ const rush=bird.tuck*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1);
  // The faster the dive, the harder the picture trembles and the wider the view.
  const tremble=(.02+.1*rush*rush)*rush;
  camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
- scale=Math.min(width*.88,height*(above?.85:.97))*(1-.085*bird.fold-.1*rush)*(above?1:T.zoom);
+ scale=Math.min(width*.88,height*(above?.85:.97))*(1-.085*bird.tuck-.1*rushNow())*(above?1:T.zoom);
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
 }
 function cameraPoint([x,y,z]){
@@ -156,18 +156,8 @@ function featherCoat(g){
   }
  }
 }
-// The body follows its flight path through a soft spring (see simulate), so going from level flight into a dive
-// or a climb eases in and out instead of snapping. Braking rears the bird up.
-function flightPitch(){return bird.vp??rawPitch();}
-function rawPitch(){
- // At low airspeed the beak can still point up even as lift fades.
- const pathAngle=Math.atan2(bird.vy,forwardSpeed());
- if(pathAngle<0)return pathAngle;
- return Math.max(pathAngle*.82,
-  bird.climb>.01?1.33*bird.climb:-Math.PI/2);
-}
-// Braking rears the nose up, but never past about 75 degrees: braking in a climb points straight up, it does not flip over backwards.
-function pitchTarget(){const raw=rawPitch(),b=bird.brake||0;return b>0?Math.min(raw+b*.95,Math.max(raw,1.3)):raw;}
+// How far up or down the beak points: the flight (flight.js) keeps it along the path, leading a little into every bend.
+function flightPitch(){return bird.vp??Math.atan2(bird.vy,Math.max(.01,forwardSpeed()));}
 function renderBird(){
  const b=bird,br=crash?0:b.brake||0,fl=Math.max(b.fold*(crash?Math.exp(-crash.age*2):1),b.snare>0&&!crash?.96:0),bank=(b.vb??b.bank)*1.02+(crash?.roll??0),pitch=flightPitch()+(crash?.pitch??0);
  const sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -186,6 +176,8 @@ function renderBird(){
   return [x1,py*Math.cos(e)+z1*Math.sin(e)+.2,z1*Math.cos(e)-py*Math.sin(e)+.2];
  }
  const face=(pts,color)=>poly(pts.map(p=>world(head(p))),color),plain=(pts,color)=>poly(pts.map(world),color);
+ // The wings show the work: raised in a V on a gentle way down, bent upwards when they have to pull (see pose in flight.js).
+ const vee=crash?0:b.vee||0,strain=crash?0:clamp((b.pull??1)-1,-.6,4);
  // Every flight feather flutters by itself in the airstream, harder the faster the bird goes.
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*fl),flutter=(i,rate)=>wind*Math.sin(elapsed*rate+i*2.1);
  // The same two steps (head turn, then body to world) for a bare point, written into out[k..k+2].
@@ -216,7 +208,7 @@ function renderBird(){
  }
  if(looksLive)drawLook(into,p=>world(head(p)),world);
  // Separate overlapping tail feathers with a dark terminal band and pale tips.
- const spread=.17+.07*Math.abs(b.bank)+.06*b.effort-.09*fl+.16*br+.1*squirm; // fanned wide as an air brake, and in a cramp
+ const spread=.17+.07*Math.abs(b.bank)+.06*b.effort-.09*fl+.16*br+.08*clamp(strain/2,0,1)+.1*squirm; // fanned wide as an air brake, and in a cramp
  const tailPlain=squirm?(pts,color)=>poly(pts.map(p=>world(rumpBend(p))),color):plain; // the tail follows the rump
  for(let k=-3;k<=3;k++){
   if(hash(k,5,31)<(3-feathers)*.25)continue; // lost feathers leave gaps
@@ -228,8 +220,8 @@ function renderBird(){
  }
  // The hand lags the arm on the downstroke. Sweeping both joints aft folds the wing.
  const amplitude=.15+.93*b.effort;
- const beat=Math.sin(wingPhase),arm=(.24+amplitude*beat)*(1-fl);
- const wrist=(-.16+amplitude*.92*Math.sin(wingPhase-.65))*(1-fl);
+ const beat=Math.sin(wingPhase),arm=(.24+.42*vee+amplitude*beat)*(1-fl)+.05*strain;
+ const wrist=(-.16+.5*vee+amplitude*.92*Math.sin(wingPhase-.65))*(1-fl)+.13*strain;
  for(const side of [-1,1]){
   const joint=crash?.wings[side<0?0:1];
   const elbowAngle=joint?.arm??arm,tipAngle=joint?.wrist??wrist;
@@ -297,8 +289,9 @@ function drawRing(aim,R,target){
   if(!q){started=false;continue;}
   if(started)ctx.lineTo(...q);else{ctx.moveTo(...q);started=true;}
  }
- ctx.lineJoin='round';ctx.fillStyle=target?'#6dff8526':'#ffe45c1c';ctx.fill();
- ctx.lineWidth=5;ctx.strokeStyle='#0b0e14b3';ctx.stroke();ctx.lineWidth=2.5;ctx.strokeStyle=target?'#6dff85':'#ffe45c';ctx.stroke();
+ const late=bird.late>0; // red: open the wings now, or it is too late
+ ctx.lineJoin='round';ctx.fillStyle=late?'#ff3b2f40':target?'#6dff8526':'#ffe45c1c';ctx.fill();
+ ctx.lineWidth=late?7:5;ctx.strokeStyle='#0b0e14b3';ctx.stroke();ctx.lineWidth=late?4.5:2.5;ctx.strokeStyle=late?'#ff3b2f':target?'#6dff85':'#ffe45c';ctx.stroke();
 }
 // A small chili drawn on the 2D layer: over the ones in the city, and beside the countdown.
 function chiliSign(x,y,k,alpha){
@@ -1118,7 +1111,7 @@ function render(dt=1/60){
   }
   // Streaks at the edges of the picture sell the speed of a dive.
   // Fast level flight (speed carried out of a dive) keeps a few thinner lines going.
-  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=Math.max(bird.fold*clamp((airspeed-12)/36,0,1),.5*clamp((airspeed-22)/20,0,1));
+  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=oldFlight?Math.max(bird.fold*clamp((airspeed-12)/36,0,1),.5*clamp((airspeed-22)/20,0,1)):rushNow()*(.6+.4*bird.tuck);
   if(rush>.12){
    ctx.save();ctx.translate(width/2,height*.43);ctx.strokeStyle='#fff';ctx.lineCap='round';const reach=Math.hypot(width,height)/2;
    for(let i=0;i<36;i++){
@@ -1146,7 +1139,7 @@ function render(dt=1/60){
  hud('chip',diving&&low?'×4 LÅGT STÖRTDYK':diving?'×2 STÖRTDYK':low?'×2 LÅGFLYG':'');
  // Sound and mood that follow the frame.
  windLevel();
- if(sound){whistle(playing?bird.fold*clamp((Math.hypot(forwardSpeed(),bird.vy)-14)/38,0,1):0);sprayVoice(playing&&elapsed-lastDrop<.09);dread(playing&&hawk?hawk.dread:0);rotorSound(playing&&heli?clamp(1-Math.hypot(bird.x-heli.x,bird.y-heli.y,bird.z-heli.z)/150,0,1):0);ambience(playing,dt);carEngines(playing);
+ if(sound){whistle(playing?bird.tuck*clamp((Math.hypot(forwardSpeed(),bird.vy)-14)/38,0,1):0);sprayVoice(playing&&elapsed-lastDrop<.09);dread(playing&&hawk?hawk.dread:0);rotorSound(playing&&heli?clamp(1-Math.hypot(bird.x-heli.x,bird.y-heli.y,bird.z-heli.z)/150,0,1):0);ambience(playing,dt);carEngines(playing);
   // The nearest ringing car alarm: horn on, horn off, quieter and duller with distance.
   let horn=0;
   if(playing)for(const c of cars){const since=elapsed-(alarms.get(c.id)??-99);

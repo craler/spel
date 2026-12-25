@@ -35,7 +35,8 @@ function saveScore(name,done){
  return place(board());
 }
 function finish(heading,cause,action){
- state='end';closeClip();countFlight();$('feedback').classList.remove('on');if(killClip)document.body.classList.remove('crashed'); // the replay plays in colourkeys.clear();checkFeats();
+ state='end';closeClip();countFlight();$('feedback').classList.remove('on');if(killClip)document.body.classList.remove('crashed'); // the replay plays in colour
+ keys.clear();checkFeats();
  const record=points>best;if(record){best=points;try{localStorage.setItem('fagelbajs.best',String(best));}catch{}}
  const top=board().slice(0,10),listed=points>0&&(top.length<10||points>top.at(-1).points);if(Date.now()-sharedAt>20000)fetchScores();
  const row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>',mins=Math.floor(elapsed/60),secs=String(Math.floor(elapsed%60)).padStart(2,'0');
@@ -262,7 +263,7 @@ function reset(){
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
- bird={x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,nextFlap:2,burst:0,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();
+ bird={...restFlight(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();
 }
 // body is HTML built from the game's own strings and numbers.
 let shownAt=0;
@@ -273,13 +274,6 @@ function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveS
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','ovanifrån','duvans ögon'];
 function view(){if(crash)return;camView=[2,0,1][camView];rig=null;$('camera').textContent='Vy: '+viewNames[camView];}
-// Convert the stored dive speed into horizontal travel as the nose tips down.
-function forwardSpeed(){
- // As the dive develops, the speed gained from falling goes mostly downwards.
- const tuckDive=bird.fold*clamp(-bird.vy/25,0,1);
- const horizontalFraction=1-Math.max(.925*bird.steep,.94*tuckDive);
- return bird.speed*horizontalFraction*Math.cos(bird.climb*1.31);
-}
 // A point on the bird, in the same body frame the renderer uses (x right, y up, z towards the beak).
 function birdPoint([x,y,z]){
  const b=bird,bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -333,46 +327,16 @@ function simulate(dt){
  let steer=+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft'), pitch=(+held('KeyS','ArrowDown')-+held('KeyW','ArrowUp'))*(reversePitch?-1:1);
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
  // Caught in a net: barely any steering, no climbing, and the weight of it pulls the bird down. Holding the nose up shortens it.
- if(b.snare>0){b.snare-=dt*(pitch>0?1.6:1);steer*=.3;pitch=Math.min(pitch,0);b.vy-=13*dt;b.speed=Math.max(9,b.speed-9*dt);}
- if(!dive&&b.fold>.65&&b.wasDiving)tone(200,430,.25,'sine',.03);
- // The wings fold and open over a moment, not instantly.
- b.wasDiving=dive;b.fold=mix(b.fold,+dive,1-Math.exp(-dt*(dive?4.5:3)));
- // Every lost feather makes the bird harder to fly: it rolls about, turns slower and climbs worse.
- const ragged=3-feathers,wobble=ragged*(.16*Math.sin(elapsed*4.7)+.1*Math.sin(elapsed*11.3));
- b.bank=mix(b.bank,steer+wobble,1-Math.exp(-dt*5));b.turn=b.bank*(1.52-.44*b.fold)*(1-.12*ragged);b.angle+=b.turn*dt;
+ const net=b.snare>0;if(net){b.snare-=dt*(pitch>0?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
+ if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
+ b.wasDiving=dive;
+ // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
+ const orders={steer,pitch,dive:dive&&!net,net,lost:3-feathers,time:elapsed};
+ if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*3));
- // Ramp into the dive. A short tap makes a small range adjustment.
- const desiredSteep=clamp(-pitch,0,1);
- b.steep+=clamp(desiredSteep-b.steep,-dt*(pitch>0?2.4:1.45),dt*1.1);
- const diveCurve=b.steep*(.62+.38*b.steep);
- const upLimit=clamp((82-b.y)/9,0,1);
- const targetClimb=dive?0:clamp(pitch,0,1);
- b.climb=mix(b.climb,targetClimb,1-Math.exp(-dt*(targetClimb?.92:2.7)));
- const stallSoftness=clamp((b.climb-.87)/.13,0,1);
- const wantedVy=ragged*1.4*Math.sin(elapsed*6.1)+(19-2.6*ragged)*Math.sin(1.31*b.climb)*upLimit*(1-.60*stallSoftness)-40*diveCurve+b.flare*.82+b.brake*clamp(b.speed-8,0,30)*.3;
- // Tucked, the bird simply falls: gravity builds the speed up against air drag, towards about 50 m/s.
- // Opening the wings turns that fall into level flight in a smooth pull-out.
- // The steep dive (arrow) sinks about as fast as the tuck, not faster: its downward pull is capped like a fall,
- // and the brake (Q) takes much of the sink out of it.
- const sink=wantedVy-40*diveCurve*(-.04-.6*b.brake),pull=(sink-b.vy)*mix(2.7,3.4,clamp(-b.vy/30,0,1));
- const acceleration=dive?-27*b.fold-.53*b.vy:Math.max(pull,-21*(1-.5*b.brake));
- b.vy=clamp(b.vy+acceleration*dt,-51,27);
- b.y+=b.vy*dt;
- b.flare*=Math.exp(-dt*1.2);
- // Gliding is mostly still wings, broken now and then by a short burst of flapping. Climbing is hard work.
- b.nextFlap-=dt;b.burst=Math.max(0,b.burst-dt);
- if(b.nextFlap<=0){b.burst=.4+.55*Math.random();b.nextFlap=1.8+4*Math.random();}
- const effort=Math.max(b.brake*.95,dive?0:pitch>.05?Math.max(.4,pitch):pitch<-.05?0:b.burst>0?.8:.1);
- b.effort=mix(b.effort,effort,1-Math.exp(-(effort>b.effort?9:4)*dt));
  b.nextGlance-=dt;if(b.nextGlance<=0){b.glance=Math.random()<.35?0:(Math.random()-.5)*1.3;b.nextGlance=.7+2.6*Math.random();}
  b.lookYaw=mix(b.lookYaw,clamp(b.bank*.55+b.glance,-.9,.9),1-Math.exp(-dt*7));
  b.lookPitch=mix(b.lookPitch,spraying?-.45:-.06+.1*Math.sin(elapsed*1.3),1-Math.exp(-dt*6));
- // Speed won in a dive carries into the glide and bleeds off slowly; climbing spends it faster.
- b.speed=clamp(b.speed+(Math.max(0,-b.vy)*1.65*(1-b.brake)+(14-b.speed)*(dive?.18:b.speed>14?.13:.55)*(1-b.brake)-Math.max(0,b.vy)*.45-b.brake*24)*dt,10-6.5*b.brake,58);
- // Visual pitch and roll ride on critically damped springs: no sudden jerks when the controls change.
- {const k=26,d=2*Math.sqrt(k);b.vpv=(b.vpv||0)+((pitchTarget()-(b.vp??pitchTarget()))*k-(b.vpv||0)*d)*dt;b.vp=(b.vp??pitchTarget())+b.vpv*dt;
-  const kb=40,db=2*Math.sqrt(kb);b.vbv=(b.vbv||0)+((b.bank-(b.vb??b.bank))*kb-(b.vbv||0)*db)*dt;b.vb=(b.vb??b.bank)+b.vbv*dt;}
- b.x+=Math.sin(b.angle)*forwardSpeed()*dt;b.z+=Math.cos(b.angle)*forwardSpeed()*dt;
  trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
  if(solid(b.x,b.y,b.z,.28)){startCrash();return;}
  for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of block(i,j).trees){
