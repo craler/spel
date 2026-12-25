@@ -310,7 +310,7 @@ function poly(points,color){
  for(let i=2;i<n;i++)dyn.smooth([points[0],points[i-1],points[i]],[nrm[0],nrm[i-1],nrm[i]],[col,col,col]);
 }
 const M={
- cube:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
+ cube:boxMesh(),house:houseMesh(),gable:gableMesh(),vent:ventMesh(),mast:mastMesh(),cafe:cafeMesh(),balcony:balconyMesh(), // (houses.js)
  ball:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,10,6).build(),
  // Lighter balls for what is small on screen: falling drops (blob) and the mist, splashes and trails round them (dot).
  blob:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,7,4).build(),dot:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,5,3).build(),
@@ -324,7 +324,6 @@ const M={
   for(const sx of [-1,1]){for(const z of [-3.4,3.3])m.wheel(sx*1.15,.5,z,.5,.3,sx,tyre,hub);m.box(sx*.8-.2,.8,5.2,sx*.8+.2,1,5.24,rgb('#fff2c4'));m.box(sx*.8-.2,.8,-5.24,sx*.8+.2,1.05,-5.2,rgb('#b3201c'));}
   return m.build();})(),
  box:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
- gable:new Mesh().loft([[-.5,0,.02,.5,.5],[0,0,1,.5,.5],[.5,0,.02,.5,.5]],WHITE,1).build(),
  // A hot-air balloon: a teardrop envelope in alternating coloured and cream gores, with a skirt at the mouth.
  balloon:(()=>{const m=new Mesh(),cream=rgb('#efe6d2'),prof=[[.16,-1],[.2,-.9],[.34,-.74],[.66,-.36],[.9,0],[1,.36],[.93,.66],[.66,.9],[.3,.985],[0,1]],n=16;
   const at=(k,i)=>{const a=i*tau/n;return [prof[k][0]*Math.cos(a),prof[k][1],prof[k][0]*Math.sin(a)];};
@@ -470,11 +469,11 @@ function splatMesh(upright,simple){
  }
  return m.build();
 }
-M.cube.cull=true;
-const statics=[M.cube,M.tree,M.treeFar,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable];
+M.cube.cull=M.house.cull=true;
+const statics=[M.house,M.cube,M.tree,M.treeFar,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony];
 const moving=[...M.people,...M.peopleFar,M.umbrella,M.car,M.carFar,M.hatchFar,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome];
 const decals=[M.splat,M.splatWall,M.splatFar,M.splatWallFar,M.drip];
-const leaf=['#3f6b2a','#4d7a2c','#5a7f33','#6b8a36','#3b6034'], roofKit=rgb('#8b8f92');
+const leaf=['#3f6b2a','#4d7a2c','#5a7f33','#6b8a36','#3b6034'];
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
 const fr={kx:1,nx:1,ku:1,nu:1,kd:1,nd:1};
 function frustumSetup(){
@@ -494,14 +493,9 @@ function inView(x,y,z,r){
 const blockGeo=new Map(),visBlocks=[];
 function packBlock(i,j){
  const key=i+','+j;let g=blockGeo.get(key);if(g)return g;
- const b=block(i,j),lists={};let top=7;
- const put=(name,x,y,z,yaw=0,sx=1,sy=1,sz=1,col=WHITE,mat=0,a0=0)=>(lists[name]||(lists[name]=[])).push(x,y,z,yaw,sx,sy,sz,col[0],col[1],col[2],mat,a0,0,0,0);
- for(const [a,c,w,d,h,paint,seed] of b.blds){
-  if(paint<0)continue;top=Math.max(top,h+1);
-  put('cube',a,0,c,0,w,h,d,rgb(wallPaint[paint]),1,seed);
-  // Roof plant: purely for looks, kept low.
-  put('cube',a+w*.25+seed*2,h,c+d*.3,0,1.8,.8,1.3,roofKit);if(w*d>150)put('cube',a+w*.62,h,c+d*.6,0,2.4,1,2.2,roofKit);
- }
+ const b=block(i,j),lists={};
+ const put=(name,x,y,z,yaw=0,sx=1,sy=1,sz=1,col=WHITE,mat=0,a0=0,a1=0,a2=0,a3=0)=>(lists[name]||(lists[name]=[])).push(x,y,z,yaw,sx,sy,sz,col[0],col[1],col[2],mat,a0,a1,a2,a3);
+ let top=dressBlock(b,put);
  for(const [x,z,s,seed] of b.trees){put('tree',x,0,z,seed*tau,s,s*(.9+.25*seed),s,rgb(leaf[Math.floor(seed*leaf.length)]));top=Math.max(top,7.5*s);}
  for(const [n,[x,z]] of b.lamps.entries())put('lamp',x,0,z,[.8,-.8,2.4,-2.4][n]);
  for(const [x,z,p] of b.tables)put('table',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
@@ -513,7 +507,6 @@ function packBlock(i,j){
   for(const wx of [16.2,25.5]){put('cube',x+wx,WATER-.2,z+8,0,.3,.2-WATER,26,stone);put('cube',x+wx-.05,0,z+8,0,.4,.28,26,stone);}
   for(const wz of [7.6,34]){put('cube',x+16.5,-.7,z+wz,0,9,.7,.4,stone);put('cube',x+16.4,.0,z+wz+.1,0,9.2,.16,.2,stone);
    put('cube',x+16.4,.95,z+wz+.14,0,9.2,.08,.1,iron);for(let n=0;n<=9;n++)put('cube',x+16.45+n,.16,z+wz+.15,0,.07,.8,.07,iron);}
-  for(const [gx,gz,h,seed] of b.gables){put('gable',gx,h,gz,0,5.5,1.6+1.6*seed,5,rgb(seed<.5?'#5a2f26':'#3a3d42'));top=Math.max(top,h+4);}
  }
  g={i,j,key,chili:b.chili,x:b.x+tile/2,z:b.z+tile/2,top,r:Math.hypot(tile*.71,top/2),dist:0,d:0};
  for(const name in lists)g[name]=new Float32Array(lists[name]);
@@ -539,9 +532,8 @@ function fillStatics(keep){
  visBlocks.sort((a,b)=>a.dist-b.dist);
  for(const m of statics)m.n=0;
  for(const g of visBlocks){
-  appendInst(M.cube,g.cube);
+  dressed(g);
   if(g.d<sight.trees)appendInst(g.d<sight.nearTrees?M.tree:M.treeFar,g.tree);
-  appendInst(M.gable,g.gable);
   if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
   if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);}
   appendInst(M.bench,g.bench);appendInst(M.statue,g.statue);

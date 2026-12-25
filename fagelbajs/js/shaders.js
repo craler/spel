@@ -206,6 +206,10 @@ out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;
 vec3 rotX(vec3 p,float a){float s=sin(a),c=cos(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
 void main(){
  vec3 p=aPos*iScale,n=aNor;float part=aAux.x;
+ if(part<0.){ // the edges of a house (houseMesh() in houses.js): iAnim.y is how high the wall round the roof is, iAnim.w how far the cornice sticks out
+  p.xz+=(1.-2.*aPos.xz)*(part>-2.5?.3:part>-4.5?-iAnim.w:0.);p.y+=part<-3.5?-.35:part<-1.5&&part>-2.5?0.:iAnim.y;
+ }
+ vL=p;
  if(part>.5){ // limbs swing around their own pivot height
   float a=((part<1.5||part>3.5)?1.:-1.)*sin(iAnim.x)*iAnim.y;
   if(part>2.5)a=a*.8-2.7*iAnim.w;
@@ -215,7 +219,7 @@ void main(){
  float s=sin(iPos.w),c=cos(iPos.w);
  vW=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;
  vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
- vL=aPos*iScale;vS=iScale;vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
+ vS=iScale;vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
  vC=vec4(aCol.a>.5?iCol.rgb*aCol.rgb:aCol.rgb,iCol.a);
  gl_Position=uVP*vec4(vW,1.);
 }`;
@@ -223,108 +227,279 @@ const FS=`#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vS;in vec4 vC;flat in float vSeed;in float vA;out vec4 o;uniform float uGlow;
 ${LIGHT}
-// A roof. kind picks felt, gravel, brick-red, green copper or grass; round the edge runs a low wall with a stone on top.
-vec3 roof(vec3 base,vec3 lp,vec3 size,float seed,vec3 dl){
- vec2 e=min(lp.xz,size.xz-lp.xz);float ed=min(e.x,e.y),kind=fract(seed*23.),w=max(dl.x,dl.z);
- vec3 c=kind<.42?vec3(.135,.14,.15):kind<.64?vec3(.29,.275,.25):kind<.78?vec3(.24,.115,.08):kind<.9?vec3(.16,.23,.2):vec3(.085,.12,.04);
-#if LEVEL==0
- float near=1.-smoothstep(.03,.14,w),house=floor(seed*997.);
- float lane=band(lp.x/1.1,.045,dl.x/1.1);c*=1.-.25*lane*step(kind,.42);                      // roofing felt comes in lengths
- c*=1.+near*.5*(vnoise(lp.xz*8.)-.5);c*=.78+.42*smoothstep(.28,.66,vnoise(lp.xz*.31+house)); // grit, and damp that dries in patches
- vec2 s=lp.xz+uSun.xz/max(uSun.y,.2)*.7;s=min(s,size.xz-s);c*=1.-.5*(1.-smoothstep(.3,.36+w,min(s.x,s.y))); // the shade of the low wall
- if(kind>.28&&kind<.52&&size.x>7.&&size.z>7.){ // solar panels in rows
-  vec2 q=lp.xz-vec2(2.2),r=size.xz-vec2(4.4);
-  float row=band(q.y/2.6,.62,dl.z/2.6)*cover(q.x,0.,r.x,dl.x)*cover(q.y,0.,r.y-1.,dl.z),frame=max(band(q.x/1.05,.05,dl.x/1.05),1.-band(q.y/2.6-.03,.56,dl.z/2.6));
-  c=mix(c,mix(vec3(.012,.02,.05),vec3(.3),frame*.7),row);}
-#endif
- return mix(c,base*.85+.04,1.-smoothstep(.3-w*.5,.3+w*.5,ed));
+// ---- Houses, material 1. What one is made of comes packed in its seed by dress() in houses.js: kind + 16 * roof + a random share in steps of 1/1024,
+// so that both sides count with the very same number.
+// Kinds: 0 plaster from 1900, 1 brick, 2 smooth plaster with ribbon windows, 3 concrete panels, 4 glass, 5 the end of a gabled roof,
+// and what stands on roofs: 8 a chimney, 9 a machine, 10 bare metal, 11 boards.
+// Roofs: 0 felt, 1 gravel, 2 black and 3 grey sheet metal, 4 copper, 5 tiles, 6 plants, and the tops of small things: 8 a chimney, 9 a machine
+// with its fan, 10 bare metal, 11 boards, 12 solar panels, 13 a skylight.
+// Bricks of 25 x 6.5 cm in their joints. From afar only their average is left.
+vec3 bricks(vec3 c,vec2 p,vec2 px){
+ vec2 bs=vec2(.26,.075),b=p/bs,f=px/bs;b.x+=.5*mod(floor(b.y),2.);
+ float r=mix(.42,h21(floor(b)),1.-smoothstep(.3,.9,max(f.x,f.y))),joint=1.-(1.-band(b.x,.045,f.x))*(1.-band(b.y,.15,f.y));
+ return mix(c*(.66+.8*r),vec3(.2,.185,.165),joint*.75);
 }
-// A wall with windows, worked out from the place on the house: lp is metres from its lower corner, size the whole house,
-// v points to the eye, dl is how much of the wall this pixel covers.
-vec3 facade(vec3 base,vec3 lp,vec3 n,vec3 size,float seed,vec3 v,float far,vec3 dl,out float spec,out vec3 em){
- spec=0.;em=vec3(0.);
- bool sideX=abs(n.x)>.5;float u=sideX?lp.z:lp.x,w=sideX?size.z:size.x,y=lp.y,top=size.y-y;
- vec2 px=vec2(sideX?dl.z:dl.x,dl.y);
- float house=floor(seed*997.),side=house+floor(n.x*3.+n.z*7.+.25)*17.,dn=max(dot(v,n),.12),fres=(1.-dn)*(1.-dn);fres*=fres;
- vec3 ref=reflect(-v,n);
- if(fract(seed*17.)<.2){ // a glass house: panes from floor to floor in a thin frame
-  vec2 cs=vec2(1.7,3.1),q=vec2(u,y)/cs,f=px/cs;
-  float bar=max(band(q.x,.05,f.x),band(q.y,.07,f.y)),r=mix(h21(floor(q)+side),.5,smoothstep(.35,1.,max(f.x,f.y)));
 #if LEVEL==0
-  vec2 id=floor(q)+side;vec3 tilt=normalize(ref+(vec3(h21(id+7.),h21(id+19.),h21(id+31.))-.5)*.06); // every pane hangs a hair out of true
-  em=mirror(tilt)*(.34+.66*fres)*vec3(.74,.88,1.);
+// What a window mirrors: the other side of the street. r is the way the mirrored ray goes, at where it starts (metres along the wall and above the ground).
+// It meets a house with rows of windows, or passes over its roof out into the sky, or goes down to the street.
+vec3 opposite(vec3 r,vec3 n,vec2 at,float side){
+ float t=17./max(dot(r,n),.12),y=at.y+r.y*t,u=at.x+(abs(n.x)>.5?r.z:r.x)*t,c=floor(u/13.+side*.37),k=h21(vec2(c,side)),high=5.+24.*k*k+3.*h21(vec2(side,c));
+ float soft=clamp(t*.004,.02,.4),sky=smoothstep(high-soft,high+soft,y),up=smoothstep(-.3,.3,y);vec3 o=vec3(0.);
+ if(sky<1.){if(up>0.)o=mix(vec3(.3,.28,.25),vec3(.17,.11,.09),step(.6,fract(k*7.)))*(skyLight(-n,.7)+uSunCol*max(dot(-n,uSun),0.)*.75)*(1.-.72*band(u/2.7,.42,.12)*band(y/3.1-.25,.5,.12))*up;
+  if(up<1.)o+=vec3(.075)*(uSkyCol*.8+uSunCol*uSun.y*(.25+.75*step(.5,noiseAt(vec2(u,t)*.09+side))))*(1.-up);}
+ if(sky>0.){vec3 s=skyBase(r);s=mix(s,uSunCol*.4,.6*smoothstep(.5,.72,noiseAt(r.xz/(abs(r.y)+.25)*2.)))+uSunCol*5.*pow(max(dot(r,uSun),1e-4),900.);o=mix(o,s,sky);}
+ return o;
+}
+#endif
+// v towards the eye, dl how much of the house one pixel covers. The roofs are flat for whoever lands on them: where one is meant to slope, only the light is told so.
+vec3 roof(vec3 base,vec3 n,vec3 v,float far,vec3 dl){
+ vec2 p=vL.xz,size=vS.xz,e=min(p,size-p);float code=floor(vSeed),s=vSeed-code,kind=floor(code*.0625),house=floor(s*997.),w=max(dl.x,dl.z),ed=min(e.x,e.y);
+ float open=texture(uOpen,vW.xz*(1./672.)).w,rough=1.,metal=0.;vec3 c=base;
+#if LEVEL==0
+ float near=1.-smoothstep(.03,.14,w);
+#endif
+ if(kind>7.5){ // the top of something small
+#if LEVEL==0
+  if(kind<8.5){vec2 h=abs(p-size*.5)-size*vec2(.32,.2);c=mix(vec3(.16,.155,.15),vec3(.008),near*(1.-smoothstep(-w,w,max(h.x,h.y)))*(1.-cover(p.x,size.x*.5-.05,size.x*.5+.05,dl.x)));}
+  else if(kind<9.5){ // a fan behind its grille
+   float k=max(1.,floor(size.x/size.y+.5)),x=p.x/size.x*k,r=length(vec2((fract(x)-.5)*size.x/k,p.y-size.y*.5))/min(size.x/k,size.y);
+   c*=1.-.8*(1.-smoothstep(.36,.36+w,r))*(.75+.25*sin(r*90.)*near);c*=1.-.3*(1.-smoothstep(.03,.03+w,ed));rough=.6;}
+  else if(kind<10.5||kind>14.5){if(kind>14.5)c=vec3(.05,.053,.057);c*=1.-.35*band(p.x/1.2,.03,dl.x/1.2);rough=.5;metal=.7;}
+  else if(kind<11.5){float q=p.y/.145,h=h21(vec2(floor(q),floor(p.x/3.1+.37*floor(q))+house));c*=(.8+.4*mix(.5,h,near))*(1.-.7*band(q,.09,dl.z/.145))*(.85+.3*vnoise(p*vec2(1.3,9.)));}
+  else if(kind>13.5&&kind<14.5)c=mix(base,vec3(.55,.53,.47),step(.5,s)*band(p.x/.36,.5,dl.x/.36))*(.9+.2*vnoise(p*3.+house)); // an awning, plain or striped
+  else if(kind<12.5){vec2 q=p/vec2(1.03,size.y/max(1.,floor(size.y/1.65+.5))),f=dl.xz/vec2(1.03,1.65);float frame=max(band(q.x,.04,f.x),band(q.y,.03,f.y)),cell=max(band(q.x*6.,.07,f.x*6.),band(q.y*10.,.06,f.y*10.));
+   c=mix(vec3(.008,.012,.028)+.022*cell,vec3(.42),frame);rough=.12;}
+  else{c=mix(vec3(.3),vec3(.012,.018,.022),smoothstep(.09,.09+w,ed)*(1.-band(p.x/1.0+.02,.045,dl.x)));rough=ed>.09?.08:.6;}
+  return surf(c,n,vW,v,rough,metal,open);
 #else
-  em=mix(uFogCol*.2,skyBase(ref),smoothstep(.0,.35,ref.y))*(.3+.6*fres)*(.75+.4*r)*vec3(.74,.88,1.);
+  if(kind>11.5)c=mix(vec3(.02,.028,.05)+uSkyCol*.12,vec3(.4),band(p.x/1.03,.05,dl.x));
+  return litBy(c,n,vW,0.,60.,open);
 #endif
-  if(r>.9)em+=vec3(1.,.7,.4)*(r-.86)*1.6*uGlow;
-  em*=1.-bar;spec=1.-bar;return mix(vec3(.015,.03,.04),vec3(.16,.17,.18),bar);
  }
- float bay=2.3+fract(seed*7.)*.9,cnt=max(1.,floor((w-.9)/bay)),m=(w-cnt*bay)*.5;
- vec2 cs=vec2(bay,3.1),q=vec2(u-m,y)/cs,f=px/cs,id=floor(q),g=q-id;
- bool shop=q.y<1.;vec3 stone=mix(base,vec3(.58,.56,.52),.55),wall=base;
+ if(kind>1.5&&kind<5.5){ // sheet metal or tiles: four slopes that meet in a ridge
+  bool gable=n.y<.985;float hip=gable?0.:clamp((e.y-e.x)/(w*1.5)+.5,0.,1.);vec2 mid=size*.5-p;
+  if(!gable)n=normalize(vec3(-clamp(mid.x/w,-1.,1.)*hip,3.6,-clamp(mid.y/w,-1.,1.)*(1.-hip)));
+  bool tiles=kind>4.5;c=tiles?mix(vec3(.17,.075,.05),vec3(.115,.062,.047),fract(s*37.)):kind<2.5?vec3(.032,.033,.036):kind<3.5?vec3(.17,.175,.18):vec3(.125,.195,.16);
 #if LEVEL==0
- float near=1.-smoothstep(45.,130.,far),fine=1.-smoothstep(.02,.07,max(px.x,px.y));
- wall*=.9+.2*vnoise(vec2(u,y)*.55+house);
- if(fract(seed*29.)<.45){ // brick
-  vec2 bs=vec2(.36,.12),b=vec2(u,y)/bs,bf=px/bs;b.x+=.5*floor(b.y);
-  float joint=1.-(1.-band(b.x,.07,bf.x))*(1.-band(b.y,.16,bf.y));wall*=(1.+fine*.34*(h21(floor(b))-.5))*(1.-.3*joint);}
- else wall*=1.+fine*.14*(vnoise(vec2(u,y)*8.)-.5); // plaster
- wall*=1.-.16*smoothstep(.5,.85,vnoise(vec2(u*1.9,y*.14)+house)); // rain has run down it
+  bool sx=hip>.5;float a=sx?p.y:p.x,up=sx?e.x:e.y,fa=sx?dl.z:dl.x,fu=sx?dl.x:dl.z,run=vnoise(vec2(a*1.4,up*.3)+house+(sx?31.:0.)),cap=1.-smoothstep(.1,.1+w,min(gable?9.:abs(e.x-e.y)*.7,min(size.x,size.y)*.5-(gable?e.y:ed)));
+  vec3 across=sx?vec3(0.,0.,1.):vec3(1.,0.,0.);
+  if(tiles){ // pantiles: rows that throw a little shade on the next, with round backs, some newer than others, and lichen
+   vec2 t=vec2(a/.23,up/.36),f=vec2(fa/.23,fu/.36);float fine=1.-smoothstep(.3,.9,max(f.x,f.y));
+   c*=1.+fine*.55*(h21(floor(t)+house)-.5);c*=1.-.6*band(t.y,.17,f.y);c*=.72+.56*run;
+   c=mix(c,vec3(.13,.125,.09),.5*smoothstep(.56,.8,vnoise(p*.9+house)));c*=1.-.35*cap*(1.-smoothstep(.0,.1,w));
+   n=normalize(n+across*(fract(t.x)-.5)*1.1*fine);
+  }else{ // sheets with standing seams, each lying a hair differently, and the rain's tracks down them
+   float q=a/.58,fq=fa/.58,r=h21(vec2(floor(q),house+(sx?5.:0.)+step(0.,sx?mid.x:mid.y)*9.)),fine=1.-smoothstep(.2,.7,fq),seam=band(q,.075,fq),low=band(q-.075,.08,fq);
+   c*=1.+fine*.14*(r-.5);c*=.8+.4*run;c=mix(c,c*1.5+.006,seam);c*=1.-.45*low;c*=1.-.35*band(up/2.4+r,.016,fu/2.4)*fine;c=mix(c,c*1.35,cap);
+   if(kind>3.5)c=mix(c,vec3(.075,.06,.042),.55*smoothstep(.55,.85,vnoise(vec2(a*2.,up*.22)+house+7.)));
+   n=normalize(n+across*(r-.5)*.07*fine);rough=kind>3.5?.62:.42;metal=kind<2.5?0.:kind<3.5?.55:.15;
+  }
+  c*=1.-.5*cover(up,.86,.93,fu)*(gable?0.:1.);                    // a rail that holds the snow back
+  c=mix(c,vec3(.035),1.-smoothstep(.13-w*.5,.13+w*.5,ed)); // the gutter
+  if(!tiles)return surf(c,n,vW,v,rough,metal,open);
 #endif
- // A ledge under each floor and one under the roof, with the shade it throws, and a darker foot.
- float ledge=step(1.,q.y)*step(.9,top);
- wall=mix(wall,stone,ledge*cover(g.y,0.,.045,f.y));wall*=1.-.45*ledge*(cover(g.y,.955,1.,f.y));
- wall=mix(wall,stone*1.05,cover(top,-9.,.62,px.y));wall*=1.-.5*cover(top,.62,.86,px.y);
- wall*=1.-.42*cover(y,-9.,.45,px.y);
- if(u<m||u>w-m||top<.9)return wall;
- if(shop)wall*=.74;
- if(shop&&g.y>.87){ // over the shop windows: a striped awning, or a sign
-  vec3 dye=.5+.5*cos(6.283*(seed*5.+vec3(0.,.33,.67)));dye=dye*dye*.6+.03;
-  if(fract(seed*13.)<.6)return mix(vec3(.7,.68,.62),dye,band(u*1.3,.5,px.x*1.3));
-#if LEVEL==0
-  float word=step(.12,g.x)*step(g.x,.12+.5*h21(id+side+3.)+.2)*cover(g.y,.905,.955,f.y)*step(.22,h21(vec2(floor(u*5.5),side))); // the letters are only strokes
-  dye=mix(dye,vec3(.75),word*fine);
-#endif
-  return mix(dye,vec3(.03),.7*(1.-cover(g.y,.885,.975,f.y)));
+  return litBy(c,n,vW,0.,60.,open);
  }
- vec2 lo=shop?vec2(.07,.15):vec2(.25,.27),hi=shop?vec2(.93,.84):vec2(.75,.81),sz=hi-lo;
- float pane=band(q.x-lo.x,sz.x,f.x)*band(q.y-lo.y,sz.y,f.y);
+ // Flat, with a low wall round it that carries a lid of sheet metal or stone.
+ float rim=1.-smoothstep(.3-w*.5,.3+w*.5,ed);vec3 lid=fract(s*5.)<.5?vec3(.06,.062,.066):base*.6+.03;
+ c=kind<.5?vec3(.062,.064,.068):kind<1.5?vec3(.235,.225,.205):vec3(.07,.083,.03);
 #if LEVEL==0
- if(!shop){ // a stone sill under the window, and the shade under that
-  float across=band(q.x-lo.x+.03,sz.x+.06,f.x);wall=mix(wall,stone*1.1,across*cover(g.y,lo.y-.035,lo.y,f.y));wall*=1.-.4*across*cover(g.y,lo.y-.08,lo.y-.035,f.y);}
+ float wide=vnoise(p*.29+house),grit=vnoise(p*7.);vec3 em=vec3(0.);
+ if(kind<.5){ // roofing felt: metre-wide lengths laid with an overlap, patches of newer felt, and pools where the water stays
+  float q=p.x/1.03,id=floor(q),r=h21(vec2(id,house)),fq=dl.x/1.03,al=p.y/7.3+r;
+  c*=(.92+.16*mix(.5,h21(vec2(id,floor(al)+house)),1.-smoothstep(.4,1.,fq)))*(.62+.76*wide);c*=1.+near*.7*(grit-.5);
+  c*=1.-.3*band(q,.06,fq);c*=1.-.35*band(al,.014,dl.z/7.3);
+  vec2 ps=vec2(4.9,4.1),pc=floor(p/ps),pq=p-pc*ps;float ph=h21(pc+house);
+  if(ph>.6){vec2 a=vec2(.5,.6),b=a+vec2(.9+2.6*fract(ph*37.),.8+2.*fract(ph*71.));float in1=cover(pq.x,a.x,b.x,dl.x)*cover(pq.y,a.y,b.y,dl.z),in2=cover(pq.x,a.x+.09,b.x-.09,dl.x)*cover(pq.y,a.y+.09,b.y-.09,dl.z);c*=1.-.6*in1+.32*in2;}
+ }else if(kind<1.5){ // gravel, with moss where it stays damp, and a path of concrete slabs
+  c*=(.74+.5*wide)*(1.+near*(1.5*(vnoise(p*13.)-.5)+.5*(grit-.5)));c=mix(c,vec3(.075,.09,.035),.75*smoothstep(.6,.78,vnoise(p*.55+house+9.)+.25*(1.-smoothstep(.3,1.6,ed))));
+  vec2 t=(p-vec2(floor(size.x*.5)-.4,0.))/vec2(.5),f=dl.xz/.5;float slab=cover(t.x,0.,2.,f.x);c=mix(c,vec3(.27,.265,.25)*(.85+.3*h21(floor(t)+house))*(1.-.5*(1.-(1.-band(t.x,.05,f.x))*(1.-band(t.y,.05,f.y)))),slab);
+ }else{ // stonecrop: a low carpet in green, yellow and red
+  float a=vnoise(p*1.1+house),b=vnoise(p*4.3+house);c=mix(mix(vec3(.05,.064,.022),vec3(.088,.086,.034),a),vec3(.085,.052,.033),smoothstep(.55,.8,b)*.55)*(.35+.65*grit+.65*vnoise(p*17.));
+  c=mix(vec3(.2,.19,.17)*(.7+.6*grit),c,smoothstep(.75,.75+w,ed));}
+ c*=1.-.4*(1.-smoothstep(.28,1.1,ed+.5*wide));                                  // dirt gathers at the foot of the low wall
+ vec2 sh=p+uSun.xz/max(uSun.y,.2)*.45;sh=min(sh,size-sh);float shade=(1.-smoothstep(.3,.36+w,min(sh.x,sh.y)))*smoothstep(90.,135.,far);
+ c*=1.-.55*shade*(1.-rim);                                                          // its shadow, where the shadow map no longer shows it
+ if(kind<1.5){float k=vnoise(p*.23+house*1.31+5.)-.08*uWet*4.;float pool=(1.-smoothstep(.285,.30,k))*(1.-rim)*near;
+  c*=1.+.35*(smoothstep(.27,.30,k)-smoothstep(.31,.36,k))*near;                    // the ring of dust that a dried pool leaves
+  if(pool>.0){float g=1.-max(v.y,0.),g2=g*g;c*=1.-.45*pool;em=mirror(reflect(-v,normalize(n+vec3(grit-.5,0.,wide-.5)*.012)))*(.03+.97*g2*g2*g)*pool*(.3+.7*open);}}
+ c=mix(c,lid,rim);return litBy(c,n,vW,0.,60.,open)+em;
+#else
+ return litBy(mix(c*.8,lid,rim),n,vW,0.,60.,open);
+#endif
+}
+// The walls. p is metres in one cell (a window and the wall round it), lo and hi where the opening is; px how much of the wall this pixel covers.
+vec3 facade(vec3 base,inout vec3 n,vec3 v,float far,vec3 dl,out float spec,out vec3 em){
+ spec=0.;em=vec3(0.);
+ float code=floor(vSeed),s=vSeed-code,kind=mod(code,16.),cap=floor(code*.0625);bool sideX=abs(n.x)>.5,hung=cap>14.5;
+ float u=sideX?vL.z:vL.x,w=sideX?vS.z:vS.x,y=vL.y,top=vS.y-y;vec2 px=vec2(sideX?dl.z:dl.x,dl.y);
+ if(kind>7.5){ // small things on roofs
+#if LEVEL==0
+  if(kind<8.5){vec3 c=fract(s*3.)<.5?bricks(base,vec2(u,y),px):base*(.8+.4*vnoise(vec2(u,y)*2.+s*99.));c*=1.-.55*smoothstep(.45,1.,y/vS.y);return mix(c,vec3(.17),cover(top,-1.,.1,px.y));}
+  if(kind<9.5){float g=cover(u,.08,w-.08,px.x)*cover(y,.12,vS.y-.1,px.y);return base*(1.-g*(.35+.5*band(y/.075,.5,px.y/.075)));}
+  if(kind<10.5){spec=.25;return base*(1.-.35*band(u/1.2,.03,px.x/1.2));}
+  if(kind>11.5)return mix(base,vec3(.55,.53,.47),step(.5,s)*band(u/.36,.5,px.x/.36)); // an awning
+  return base*(.75+.5*vnoise(vec2(u*9.,y*1.3)))*(1.-.6*band(y/.145,.09,px.y/.145));
+#else
+  return base*(kind<8.5?1.:.8);
+#endif
+ }
+ float house=floor(s*997.),side=house+floor(n.x*3.+n.z*7.+.25)*17.,dn=max(dot(v,n),.12),fres=(1.-dn)*(1.-dn);fres*=fres;vec3 ref=reflect(-v,n);
+ if(kind>3.5&&kind<4.5){ // glass: panes from floor to floor in thin frames, with a closed strip where the floors are
+  if(top<-.06)return vec3(.06,.063,.068);
+  vec2 cs=vec2(w/max(1.,floor(w/1.5+.5)),3.1),q=vec2(u,y)/cs,f=px/cs,id=floor(q);
+  float bar=1.-(1.-band(q.x+.02,.045,f.x))*(1.-band(q.y+.012,.024,f.y))*(1.-band(q.y-.262,.024,f.y)),shut=band(q.y,.27,f.y),r=mix(h21(id+side),.5,smoothstep(.35,1.,max(f.x,f.y)));
+  vec3 tint=base*2.2;
+#if LEVEL==0
+  vec3 tilt=normalize(ref+(vec3(h21(id+7.+side),h21(id+19.+side),h21(id+31.+side))-.5)*.034); // every pane hangs a hair out of true
+  em=opposite(tilt,n,vec2(u,y),side)*(.3+.7*fres)*tint;
+  float blind=smoothstep(.84,.86,r)*step(fract(r*37.),fract(q.y))*(1.-shut);vec3 room=mix(vec3(.05,.052,.05),vec3(.24,.235,.22),blind)*(uSkyCol*.35);
+  room+=vec3(1.,.72,.42)*(r>.66&&r<.8?.09:0.)*uGlow*uGlow*(1.-shut);em+=room*(1.-fres);
+#else
+  em=mix(uFogCol*.2,skyBase(ref),smoothstep(.0,.35,ref.y))*(.24+.6*fres)*tint+vec3(1.,.72,.42)*(r>.66&&r<.8?.09:0.)*uGlow*uGlow*(1.-shut);
+#endif
+  em*=(1.-bar)*(1.-.35*shut);spec=1.-bar;return mix(vec3(.012,.018,.02),base*.35+.02,bar);
+ }
+ if(kind>4.5){ // the end of a gabled roof: a plain wall, of plaster or (6) of brick, with a hatch
+#if LEVEL==0
+  if(kind>5.5)base=bricks(base,vec2(u,y),px);base*=(.86+.28*vnoise(vec2(u,y)*.47+house))*(1.+.16*(vnoise(vec2(u,y)*6.5)-.5));
+#endif
+  vec2 h=abs(vec2(u-w*.5,y-.75));return mix(vec3(.05,.045,.04),base,clamp((max(h.x-.4,h.y-.5))/px.y+.5,0.,1.));
+ }
+ // What the wall is made of, and how its windows sit.
+ if(hung)y+=6.2; // a bay window has no ground floor of its own
+ vec3 stone=mix(base,vec3(.46,.445,.41),.6),wall=base;float bay=kind<1.5?2.35+fract(s*7.)*.8:3.4,cnt,m=0.;
+ if(kind<1.5){cnt=max(1.,floor((w-1.)/bay));m=(w-cnt*bay)*.5;}else{cnt=max(1.,floor(w/bay+.35));bay=w/cnt;}
+ vec2 cs=vec2(bay,3.1),q=vec2(u-m,y)/cs,f=px/cs,id=floor(q),p=(q-id)*cs;
+ bool low=q.y<1.,attic=kind<.5&&top<3.9&&vS.y>9.&&!hung,steep=attic&&fract(s*29.)<.45&&vS.x*vS.z>40.,shop=low&&kind<2.5&&fract(s*13.)<.72,door=low&&!shop&&mod(id.x+floor(s*16.),4.)<.5,stair=kind>1.5&&kind<2.5&&!shop&&!door&&abs(id.x-floor(cnt*.5))<.5&&cnt>2.5;
+ float half1=kind<.5?.56:kind<1.5?.7:bay*.5-.3;vec2 lo=vec2(bay*.5-half1,.85),hi=vec2(bay*.5+half1,kind<.5?2.5:2.32),panes=vec2(kind>1.5?3.:2.,1.);float deep=kind<1.5?.2:.12;
+ bool loggia=kind>2.5&&!low&&mod(id.x+floor(s*8.),3.)<.5;
+ if(kind<.5&&!attic&&id.y<2.5)hi.y=2.78;if(attic){lo.y=1.;hi.y=2.05;}
+ if(hung&&w<1.3)half1=.17,lo.x=bay*.5-half1,hi.x=bay*.5+half1,panes.x=1.; // the narrow side of a bay window
+ if(shop){lo=vec2(.17,.5);hi=vec2(bay-.17,2.5);panes.x=1.;deep=.25;}
+ else if(door){lo=vec2(bay*.5-.62,.02);hi=vec2(bay*.5+.62,2.45);deep=.35;}
+ else if(stair){lo=vec2(bay*.5-.6,.0);hi=vec2(bay*.5+.6,3.1);}
+ else if(kind>2.5){lo.x=bay*.5-.95;hi.x=bay*.5+.95;panes.x=2.;}
+ if(loggia){lo=vec2(.14,.12);hi=vec2(bay-.14,2.9);deep=1.25;}
+ float sn=dot(uSun,n),drop=sn>.02?min(uSun.y/sn,3.5):.8,dark=sn>.02?.55:.22;                      // how far down a ledge throws its shade, and how deep it is
+#if LEVEL==0
+ float near=1.-smoothstep(45.,130.,far),n1=vnoise(vec2(u,y)*.47+house),n2=vnoise(vec2(u*2.6,y*.15)+house*1.3),dirt=smoothstep(.42,.85,n2);
+ if(kind>.5&&kind<1.5)wall=bricks(base,vec2(u,y),px)*(.84+.32*n1);
+ else{ // plaster or concrete: it fades in metres, has a grain, and here and there a piece that has been mended
+  float grain=vnoise(vec2(u,y)*6.5);wall*=(.86+.28*n1)*(1.+.16*(grain-.5));
+  if(kind<2.5){float fix=vnoise(vec2(u,y)*.19+house*2.1),e=.006+.12*max(px.x,px.y);wall*=1.+.17*(smoothstep(.67-e,.67+e,fix)-smoothstep(.76-e,.76+e,fix));}
+ }
+#endif
+ if(kind>2.5){ // panels: a storey high, each cast on another day, with dark seams that have wept
+#if LEVEL==0
+  wall*=1.+.17*(mix(h21(id+side),.5,smoothstep(.5,1.,max(f.x,f.y)))-.5);
+  float edge=min(min(p.x,bay-p.x),3.1-p.y);wall*=1.-.2*(1.-smoothstep(.0,.45,edge+.3*n2));
+#endif
+  wall*=1.-.72*(1.-(1.-band(q.x+.008,.016,f.x))*(1.-band(q.y+.008,.016,f.y)));
+ }else if(kind<.5){ // ledges over the ground floor and under the attic
+  float a=y-3.1,b=vS.y>9.&&!hung?3.9-top:-99.,c1=cover(a,0.,.2,px.y),c2=cover(b,-.02,.16,px.y),s1=cover(a,-.2*drop,0.,px.y),s2=cover(b,-.02-.16*drop,-.02,px.y);
+  wall=mix(wall,stone,max(c1,c2));wall*=1.-dark*max(s1,s2);
+#if LEVEL==0
+  if(low){if(fract(s*41.)<.6)wall*=mix(vec3(1.),vec3(.31,.29,.26)/max(base,.1),.75);wall*=1.-.3*band(y/.42,.09,px.y/.42)*(1.-smoothstep(.05,.2,px.y));} // the ground floor is laid like blocks of stone, often darker than the rest
+  float corner=cover(min(u,w-u),-1.,.42+.16*step(.5,fract(y/.84)),px.x);if(fract(s*19.)<.45&&!hung)wall=mix(wall,stone,corner*step(3.3,y));
+#endif
+ }else if(kind<1.5){float a=y-3.1;wall=mix(wall,stone*.9,cover(a,-.02,.2,px.y));wall*=1.-dark*.7*cover(a,-.02-.12*drop,-.02,px.y);}
+ if(steep){ // the top storey stands inside a steep roof, with its windows in dormers
+  wall=cap<2.5?vec3(.034,.035,.038):cap<3.5?vec3(.17,.175,.18):cap<4.5?vec3(.1,.155,.13):vec3(.12,.062,.047);n=normalize(n+vec3(0.,.5,0.));
+#if LEVEL==0
+  float q1=u/.55,fq=px.x/.55;wall*=(.8+.4*n1)*(1.+.25*(mix(h21(vec2(floor(q1),side)),.5,smoothstep(.3,.8,fq))-.5));
+  if(cap<4.5){wall=mix(wall,wall*1.5+.006,band(q1,.08,fq));wall*=1.-.45*band(q1-.08,.09,fq);}else wall*=1.-.5*band(y/.34,.2,px.y/.34);
+#endif
+  float hood=band(q.x-(lo.x-.2)/bay,(hi.x-lo.x+.4)/bay,f.x)*step(m,u)*step(u,w-m);wall=mix(wall,stone*1.05,hood*cover(p.y,lo.y-.1,hi.y+.18,px.y));wall=mix(wall,vec3(.05),hood*cover(p.y,hi.y+.18,hi.y+.3,px.y));
+ }
+ // Under the roof, and down by the street: dirt, damp and a plinth of darker stone.
+ if(kind<1.5&&!steep){wall=mix(wall,stone,cover(top,-9.,.36,px.y));wall*=1.-dark*cover(top,.36,.36+.3*drop,px.y)*(kind<.5?1.:.6);
+#if LEVEL==0
+  if(kind<.5)wall=mix(wall,stone*1.05,cover(top,.36,.52,px.y)*band(u/.42,.5,px.x/.42)*near);
+#endif
+ }else if(!steep)wall=mix(wall,vec3(.07,.072,.076),cover(top,-9.,-.33,px.y));
+#if LEVEL==0
+ wall*=1.-dirt*(.1+.24*(1.-smoothstep(.3,3.,top))+.1*step(kind,2.5));                               // the rain's tracks: longest under the roof
+ {float wet=1.-smoothstep(.2,1.,y/(.5+2.6*n1));wall=mix(wall,wall*vec3(.5,.48,.42),wet*.85);}
+#else
+ wall*=min(.62+.12*y,.9);                                                              // what dirt and damp come to on average
+#endif
+ wall=mix(wall,vec3(.105,.1,.095),cover(y,-9.,kind<1.5?.55:.3,px.y));
+ if(u<m||u>w-m||top<.8)return wall;
+ if(shop){ // the shop's own front: a painted board with its name over the window
+  float unit=floor(id.x*.5),c=h21(vec2(unit*3.+1.,side));vec3 dye=c<.3?vec3(.016,.042,.032):c<.5?vec3(.085,.017,.019):c<.68?vec3(.018,.028,.062):c<.84?vec3(.42,.39,.33):vec3(.02);
+  float board=cover(p.y,2.56,3.,px.y);wall=mix(wall,dye*1.1,cover(y,-9.,3.04,px.y)*step(.35,fract(c*7.)));
+#if LEVEL==0
+  float ux=u-m-unit*2.*bay,word=step(.5,ux)*step(ux,1.1+2.6*fract(c*13.))*cover(p.y,2.66,2.9,px.y)*step(.3,h21(vec2(floor(u*5.),side)))*(1.-band(u*5.,.25,px.x*5.));
+  wall=mix(wall,mix(dye,c<.68?vec3(.7,.62,.4):vec3(.03),word*(1.-smoothstep(.04,.14,px.x))),board);
+#else
+  wall=mix(wall,dye,board);
+#endif
+  wall*=1.-dark*.8*cover(p.y,2.56-.12*drop,2.56,px.y);
+ }
+ if(kind>1.5&&kind<2.5&&!low&&!stair)wall=mix(wall,fract(s*23.)<.5?vec3(.055,.045,.038):base*.55,cover(p.y,lo.y,hi.y,px.y)*step(.6,u)*step(.6,w-u)); // the ribbon goes on between the windows
+ float pane=stair||loggia||shop||kind>1.5?cover(p.x,lo.x,hi.x,px.x)*(stair?1.:cover(p.y,lo.y,hi.y,px.y)):band(q.x-lo.x/bay,(hi.x-lo.x)/bay,f.x)*cover(p.y,lo.y,hi.y,px.y);
+#if LEVEL==0
+ if(!shop&&!door&&!stair&&!loggia){ // a sill with its shade and the streaks under it, and round an old window a frame of stone
+  float across=band(q.x-(lo.x-.07)/bay,(hi.x-lo.x+.14)/bay,f.x);
+  if(steep){}
+  else if(kind<.5&&!attic){float ring=band(q.x-(lo.x-.15)/bay,(hi.x-lo.x+.3)/bay,f.x);wall=mix(wall,stone,ring*cover(p.y,lo.y,hi.y+.17,px.y)*.8);
+   if(id.y<2.5){wall=mix(wall,stone*1.08,ring*cover(p.y,hi.y+.17,hi.y+.27,px.y));wall*=1.-dark*ring*cover(p.y,hi.y+.17-.1*drop,hi.y+.17,px.y);}}
+  else if(kind>.5&&kind<1.5)wall=mix(wall,wall*1.3,across*cover(p.y,hi.y,hi.y+.25,px.y)*(1.-.4*band(u/.075,.2,px.x/.075)));
+  float below=lo.y-.06-p.y;if(!steep)wall*=1.-across*step(0.,below)*(.12+.5*dirt)*(1.-smoothstep(.0,.95,below));
+  wall=mix(wall,kind>1.5?vec3(.16):stone*1.05,across*cover(p.y,lo.y-.06,lo.y,px.y));wall*=1.-dark*across*cover(p.y,lo.y-.06-.1*drop,lo.y-.06,px.y);
+ }
 #endif
  if(pane<.004)return wall;
- float r=h21(id+side),blur=smoothstep(.3,.9,max(f.x,f.y)); // so far off that single windows no longer show
- vec3 white=vec3(.6,.58,.54),alb;
+ float r=h21(id+side),blur=smoothstep(.3,.9,max(f.x,f.y)),h=fract(s*11.);
+ vec3 frame=kind>2.5?(h<.4?vec3(.4):h<.7?vec3(.1,.065,.045):vec3(.55)):h<.55?vec3(.55,.53,.48):h<.75?vec3(.05,.07,.055):vec3(.11,.058,.04),alb;vec2 sz=hi-lo;
 #if LEVEL==0
- // The glass sits a hand's breadth inside the wall. Follow the eye's ray in to it: it may run into the side of the opening first.
- float deep=.2*near;vec2 slope=-vec2(sideX?v.z:v.x,v.y)/dn,p=g+slope*deep/cs;
- float sn=dot(uSun,n);vec2 sg=p+vec2(sideX?uSun.z:uSun.x,uSun.y)/max(sn,.15)*deep/cs; // and from there towards the sun
+ // The glass sits inside the wall. Follow the eye's ray in to it: it may run into the side of the opening first, and from there towards the sun.
+ deep*=near;vec2 slope=-vec2(sideX?v.z:v.x,v.y)/dn,a=p+slope*deep,sg=a+vec2(sideX?uSun.z:uSun.x,uSun.y)/max(sn,.15)*deep;
  float sunny=sn>0.&&sg.x>lo.x&&sg.x<hi.x&&sg.y<hi.y?1.:.4;
- if(p.y<lo.y)alb=stone;
- else if(p.y>hi.y)alb=wall*.34;
- else if(p.x<lo.x||p.x>hi.x)alb=wall*.62;
- else{
-  vec2 b=.075/cs;float in1=cover(p.x,lo.x+b.x,hi.x-b.x,f.x)*cover(p.y,lo.y+b.y,hi.y-b.y,f.y)*(shop?1.:1.-cover(p.x,.5-.035/bay,.5+.035/bay,f.x));
-  // A room behind it: a box three metres deep whose walls, floor and ceiling the ray runs into.
-  vec2 at=p*cs,t2=vec2(slope.x>0.?bay-at.x:at.x,slope.y>0.?3.1-at.y:at.y)/max(abs(slope),1e-3);float dz=min(min(t2.x,t2.y),3.);
-  vec3 dye=mix(vec3(.6,.53,.43),mix(vec3(.72,.67,.6),vec3(.33,.4,.44),fract(r*5.)),fract(r*11.));
-  if(shop&&at.y<2.1&&dz>1.2)dye*=.4+.8*h21(floor(vec2(at.x+slope.x*dz,at.y+slope.y*dz)*vec2(3.1,2.3))+side); // goods on the shelves
-  vec3 room=dz>2.99?dye*.7:t2.x<t2.y?dye*.5:slope.y>0.?vec3(.78):vec3(.3,.2,.13);room*=1.-.2*dz;
-  float lamp=r>.7?(r-.4)*(shop?3.2:2.2)*uGlow:0.,cur=h21(id+side+11.);
-  if(!shop&&cur<.42&&abs(p.x-.5)>.12+.1*fract(cur*9.)){room=vec3(.72,.69,.63)*(.85+.15*sin(p.x*bay*26.));lamp*=.8;} // curtains
-  room=mix(room,vec3(.26,.24,.21),1.-near);
-  em=(room*(uSkyCol*.22+vec3(1.,.64,.3)*lamp)*(1.-fres)+mirror(ref)*(.09+.9*fres))*in1*pane;spec=.35*sunny*in1*pane;
-  alb=mix(white*sunny,vec3(.01),in1);
+ if(loggia){ // a balcony inside the wall: a coloured front, and behind it a room without a window wall
+  float h2=fract(s*5.);vec3 front=h2<.3?vec3(.3,.31,.3):h2<.5?vec3(.33,.13,.08):h2<.7?vec3(.38,.31,.15):h2<.85?vec3(.13,.19,.17):vec3(.5,.48,.43);
+  float rail=cover(p.y,.12,1.12,px.y);if(rail>.5){alb=front*(.9+.2*band(u/.18,.5,px.x/.18))*(1.-.35*cover(p.y,1.06,1.12,px.y));return mix(wall,alb,pane);}
+  if(sg.y<1.1)sunny=.4;
+  if(a.y>hi.y)alb=base*.3;else if(a.x<lo.x||a.x>hi.x)alb=base*.42;else if(a.y<lo.y)alb=vec3(.12);
+  else{float gl=cover(a.x,.5,bay*.62,px.x)*cover(a.y,.2,2.35,px.y)*(1.-cover(a.x,bay*.3,bay*.3+.09,px.x));alb=mix(base*.8*sunny,vec3(.012),gl);em=skyBase(ref)*.1*gl*pane*near;if(r>.7)em+=vec3(1.,.64,.3)*(r-.55)*.7*uGlow*gl*pane;}
+  return mix(wall,mix(alb,base*.24,1.-near),pane);
  }
- return mix(wall,mix(alb,mix(white,vec3(.01),.8),blur*(1.-near)),pane);
+ if(a.y<lo.y)alb=stone*.9;
+ else if(a.y>hi.y)alb=wall*.3;
+ else if(a.x<lo.x||a.x>hi.x)alb=wall*.6;
+ else{
+  vec2 b=(a-lo)/sz*panes,k=fract(b),d=min(k,1.-k)*sz/panes,fw=mix(px,vec2(.3),1.-near);vec2 line=smoothstep(vec2(.045)-fw*.5,vec2(.045)+fw*.5,d);float in1=line.x*line.y;
+  if(kind<.5&&!shop)in1*=1.-cover(a.y,hi.y-.62,hi.y-.55,px.y);                       // the small panes at the top of an old window
+  if(door)in1*=step(1.05,a.y);
+  vec2 who=id*vec2(3.,2.)+floor(b)+side;vec3 off=reflect(-v,normalize(n+(vec3(h21(who),h21(who+5.),h21(who+9.))-.5)*.05));  // no two panes hang quite alike
+  // A room behind it: a box three metres deep whose walls, floor and ceiling the ray runs into.
+  vec2 t2=vec2(slope.x>0.?bay-a.x:a.x,slope.y>0.?3.05-a.y:a.y)/max(abs(slope),1e-3);float dz=min(min(t2.x,t2.y),3.);
+  vec3 dye=mix(vec3(.6,.53,.43),mix(vec3(.72,.67,.6),vec3(.33,.4,.44),fract(r*5.)),fract(r*11.));
+  if(shop&&dz>1.){vec2 g=vec2(a.x+slope.x*dz+bay*id.x,a.y+slope.y*dz)/vec2(.16,.52);float gx=h21(floor(vec2(g.x*(.6+.8*h21(vec2(floor(g.y),side))),g.y))+side);  // goods on shelves, taller and shorter
+   dye=mix(vec3(.5,.45,.38),mix(vec3(.5,.36,.24),mix(vec3(.24,.3,.27),vec3(.42,.17,.12),step(.75,gx)),step(.45,gx)),step(fract(g.y),.35+.5*gx)*step(g.y,4.2))*(1.-.7*step(.9,fract(g.y)));}
+  vec3 room=dz>2.99?dye*.7:t2.x<t2.y?dye*.5:slope.y>0.?vec3(.78):vec3(.3,.2,.13);room*=1.-.2*dz;
+  float lamp=shop?.5+r*uGlow*1.4:r>.72?(r-.42)*2.1*uGlow:0.,cur=h21(id+side+11.);
+  if(!shop&&cur<.62){float x=abs(a.x-bay*.5)/sz.x*2.; // curtains to the sides, or a blind that is partly down
+   if(cur<.34?x>.42+.4*fract(cur*9.):a.y>hi.y-sz.y*fract(cur*13.)*.8){room=mix(vec3(.62,.59,.53),vec3(.42,.3,.24),step(.8,fract(cur*31.)))*(.82+.18*sin(a.x*26.));lamp*=.8;}}
+  if(!shop&&fract(r*41.)<.3&&length((a-vec2(lo.x+sz.x*fract(r*17.),lo.y+.16))*vec2(1.,.8))<.2)room=vec3(.05,.11,.025); // a plant in the window
+  room=mix(room,vec3(.26,.24,.21),1.-near);
+  em=(room*(uSkyCol*.24*(.3+.7*near)+vec3(1.,.66,.34)*lamp)*(1.-fres)+opposite(off,n,vec2(u,y),side)*(.07+.9*fres))*in1*pane;spec=.35*sunny*in1*pane;
+  alb=mix(door?frame*.8+.02:frame*sunny,vec3(.01),in1);
+ }
+ return mix(wall,mix(alb,mix(frame,vec3(.01),.72),blur*(1.-near)),pane);
 #else
- vec2 b=.08/cs;float in1=band(q.x-lo.x-b.x,sz.x-2.*b.x,f.x)*band(q.y-lo.y-b.y,sz.y-2.*b.y,f.y)/pane;if(!shop)in1*=1.-band(q.x-.5+.035/bay,.07/bay,f.x);
+ float in1=band((p.x-lo.x)/sz.x*panes.x-.05,.9,px.x/sz.x*panes.x)*cover(p.y,lo.y+.06,hi.y-.06,px.y)/max(cover(p.y,lo.y,hi.y,px.y),.05);
+ if(loggia){alb=mix(base*.22,h<.5?vec3(.3,.3,.28):vec3(.3,.14,.09),cover(p.y,.12,1.12,px.y));return mix(wall,alb,pane);}
  r=mix(r,.6,blur);
- em=(skyBase(ref)*(.07+.6*fres)+(r>.72?vec3(1.,.64,.3)*(r-.5)*(shop?2.6:1.8)*uGlow:vec3(0.)))*in1*pane;spec=.5*in1*pane;
- alb=mix(white,mix(vec3(.012,.018,.03),uSkyCol*.12,r),in1)*(1.-.6*cover(g.y,hi.y-.05,hi.y,f.y)); // the top of the opening lies in shade
+ em=(skyBase(ref)*(.07+.6*fres)+(r>.72||shop?vec3(1.,.64,.3)*(shop?.12+.3*r*uGlow:(r-.5)*1.8*uGlow):vec3(0.)))*in1*pane;spec=.5*in1*pane;
+ alb=mix(frame,mix(vec3(.012,.018,.03),uSkyCol*.12,r),in1)*(1.-.6*cover(p.y,hi.y-.14,hi.y,px.y)); // the top of the opening lies in shade
  return mix(wall,alb,pane);
 #endif
+}
+vec3 wall(vec3 base,vec3 n,vec3 v,float far,vec3 dl,float open){
+ float spec;vec3 em,c=facade(base,n,v,far,dl,spec,em);
+ return litBy(c,n,vW,spec,60.,open*(.62+.38*smoothstep(0.,3.4,vL.y)))+em; // darker towards the street: it sits the house on the ground
 }
 // ---- Materials with code of their own. Each gives back the light that leaves the surface; main() adds the haze and develops the picture.
 // c is the colour of the thing, n points out of it on the side that is seen, v towards the eye, and open is how much of the sky it sees.
@@ -351,10 +526,7 @@ vec3 person(vec3 c,vec3 n,vec3 v,float open){
 void main(){
  vec3 v=uEye-vW,dl=fwidth(vL)+1e-4;float far=length(v);v/=far;
  vec3 g=normalize(vN),n=dot(g,v)<0.?-g:g,alb=vC.rgb,em=vec3(0.);float spec=0.,open=skyShare(vW,n),m=vC.a;
- if(m>.5&&m<1.5){ // a house
-  if(n.y>.5){alb=roof(alb,vL,vS,vSeed,dl);open=texture(uOpen,vW.xz*(1./672.)).w;}
-  else{alb=facade(alb,vL,n,vS,vSeed,v,far,dl,spec,em);open*=.62+.38*smoothstep(0.,3.4,vL.y);} // darker towards the street: it sits the house on the ground
- }
+ if(m>.5&&m<1.5){o=vec4(tone(fogged(n.y>.4?roof(alb,n,v,far,dl):wall(alb,n,v,far,dl,open),vW)),vA);return;} // a house
  else if(m>3.5){o=vec4(tone(fogged(m<4.5?leaves(alb,n,v,open):m<5.5?plumage(alb,n,v,open):m<6.5?bodywork(alb,n,v,open):m<7.5?wet(alb,n,v,open):person(alb,n,v,open),vW)),vA);return;}
  else if(m>2.5){alb*=1.+.85*pow(1.-max(dot(n,v),0.),2.5);} // cloth: felt, knit and velvet catch the light along their edges
  else if(m>1.5){em=alb*1.6;alb=vec3(0.);} // shines by itself
