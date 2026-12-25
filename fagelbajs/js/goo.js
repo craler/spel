@@ -60,7 +60,9 @@ vec3 goo(vec3 c,float dark,vec3 n,vec3 wp,vec3 v,float dry,float thin,float hot,
  if(uGoo.z>.5){c=mix(c,c*vec3(.6,.42,.2),dark);return surf(c,n,wp,v,mix(.2,.34,dry),1.,open)+c*skyLight(n,open)*.7+c*uSunCol*.16*open;} // gold: a mirror, and warm even where it mirrors the dark street
  a*=mix(1.,1.12,dry*(1.-dark));
  vec3 o=surf(a,n,wp,v,mix(.17,.62,dry),0.,open);
- o+=a*uSunCol*open*(1.-dry*.6)*(.04+thin*(.2+.35*max(-dot(v,uSun),0.))); // light that has wandered about inside it, and that comes through where it is thin
+ if(thin>.01){ // where it is thin the sun shines through it, if it gets there
+  vec3 q=(uLight*vec4(wp+uSun*.15,1.)).xyz*.5+.5;float sun=max(abs(q.x-.5),abs(q.y-.5))<.49?textureLod(uShadow,vec3(q.xy,q.z-.0009),0.):1.;
+  o+=a*uSunCol*sun*(1.-dry*.6)*thin*(.22+.35*max(-dot(v,uSun),0.));}
  if(hot>.5)o+=vec3(2.6,.62,.06)*smoothstep(.3,.95,dark)*(1.-dry)*(.75+.25*sin(uTime*6.+wp.x*3.+wp.z*2.)); // embers
  return o+c*uGoo.w*(1.-.8*dark);
 }`;
@@ -309,7 +311,7 @@ function buildJets(){
  }
  for(const s of splash){ // a drop that is thrown up drags a thread after it, that lets go and is drawn in
   const a=1-s.age/s.life,r=s.r*(.5+.5*a),lag=Math.min(s.age,.11)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
-  jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*.62,s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
+  jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*(.45+.4*hash(s.n,6,6)),s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){
   if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);jetRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};
