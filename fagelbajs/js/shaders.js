@@ -563,8 +563,8 @@ vec3 leaves(vec3 c,vec3 n,vec3 v,float open){
  return litBy(c,n,vW,0.,60.,open);
 }
 // ---- 5: the pigeon's feathers
-vec3 plumage(vec3 c,vec3 n,vec3 v,float open){
- return litBy(c,n,vW,0.,60.,open);
+vec3 plumage(vec3 c,vec3 n,vec3 v,float open){ // satin; the pigeon itself has a program of its own, BIRD_FS below
+ return surf(c,n,vW,v,.55,0.,open);
 }
 // ---- 6: vehicles: paint, glass, rubber and lamps. vS.x is the finish (the list is in folk.js) and vS.yz two measures that go with it. vSeed holds what is switched
 // on: 1 the engine, 2 the brakes, 4 the indicators; 8 a glass roof, 16 a black one. The part of m after the point is how much metal there is in the paint.
@@ -958,7 +958,7 @@ vec2 table(int o,float s,float v,float x,inout vec3 n){
  vec2 d=vec2(cos(a),sin(a)),y=vec2(-d.y,d.x);n=vec3(y*n.x+d*n.z,n.y).xzy;return b+(v<0.?(b-l)*v:d*v)+y*x;
 }
 // From the flat wing to the one that is held in the air: bent along ten points, with a soft curve from each to the next, or folded close round the body. T: which way is out.
-void hold(int o,vec2 at,float up,inout vec3 n,out vec3 p,out vec3 T){
+void hold(int o,vec2 at,float up,float lift,inout vec3 n,out vec3 p,out vec3 T){
  float h=uB[o+1].w,g=clamp(at.x/h,0.,8.9999);int i=int(g);float t=g-float(i),t2=t*t,t3=t2*t;vec4 e=uB[o+3+i],f=uB[o+4+i];
  vec2 P=(2.*t3-3.*t2+1.)*e.xy+(3.*t2-2.*t3)*f.xy+h*((t3-2.*t2+t)*vec2(cos(e.z),sin(e.z))+(t3-t2)*vec2(cos(f.z),sin(f.z)));
  float z=mix(e.z,f.z,t),w=mix(e.w,f.w,t);T=vec3(cos(z),sin(z),0.);vec3 U=vec3(-T.y,T.x,0.),F=vec3(0.,0.,cos(w))-sin(w)*U,m=n;U=cos(w)*U+vec3(0.,0.,sin(w));
@@ -969,13 +969,15 @@ void hold(int o,vec2 at,float up,inout vec3 n,out vec3 p,out vec3 T){
   float k=mix(mix(.34,.10,smoothstep(0.,.25,-q))+at.x*5.6,at.x*2.5-.5,f),r=up+.014+.045*smoothstep(.05,.17,at.x)*smoothstep(-.3,.1,q);vec2 R=vec2(sin(k),cos(k)),S=vec2(R.y,-R.x);
   vec3 b=vec3(R*(c.yz+r),q);b.y+=c.x+(o<10?.0:.012)*f-.12*max(-.5-q,0.);p=mix(p,b,hug);n=normalize(mix(n,vec3(S*m.x+R*m.y,m.z),hug));T=normalize(mix(T,vec3(S,0.),hug));
  }
+ // A wing that is far down drapes over the side of the body, lift above it, instead of going through it.
+ vec3 c=girth(p.z);vec2 m0=vec2(0.,c.x),r=(p.xy-m0)/(c.yz+lift);float l=dot(r,r);if(l<1.)p.xy=m0+(p.xy-m0)/sqrt(max(l,.05));
 }
 vec3 spin(vec3 p,vec3 r){float a=length(r);if(a<1e-4)return p;r/=a;float c=cos(a);return p*c+cross(r,p)*sin(a)+r*dot(r,p)*(1.-c);}
 void main(){
  vec3 p=aAt.xyz,n=aNor;float part=aTag.x,side=aTag.y;
  if(part<3.5){ // body, eyes, beak and feet
   if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;vec2 hip=vec2(-.07,-.15);
-   if(p.z<-.312){vec3 q=vec3(side*.04,-.082,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,-.7*open);p=q+d;} // the toes, from the heel on
+   if(aLook.x>.299&&aLook.y>.5){vec3 q=vec3(side*.04,-.082,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,a*.65);p=q+d;n.yz=turn(n.yz,a*.65);} // the toes, from the heel on
    p.yz=hip+turn(p.yz-hip,a);n.yz=turn(n.yz,a);}
   float w=smoothstep(.17,.36,p.z+.35*p.y),r=max(-.37-p.z,0.); // the neck bends over all its length, from nothing at the shoulders to everything at the skull: the same steps as into() in renderBird()
   if(part<.5){float g=HIND.w*smoothstep(-.3,-.02,p.z)*(1.-smoothstep(.1,.24,p.z));p.x*=1.+g;p.y+=g*(p.y-.1);}
@@ -993,14 +995,14 @@ void main(){
     float hand=max(aAt.x-1.,0.);if(aTag.z<uB[6].z)v=0.;else up+=v*v*(uB[o+1].z*(.55+.75*hand)+uB[6].y*.05*sin(uB[6].x*(19.+aTag.w*2.3)+aTag.w*2.1));
     float a=uB[side<0.?34:35].w*smoothstep(-.15,.4,aAt.x-1.)*smoothstep(.05,.3,v);if(a!=0.){up-=x*sin(a);x*=cos(a);n.xy=turn(n.xy,a);}
    }
-   vec2 at=table(o,aAt.x,v,x,n);hold(o,at,up,n,p,T);
+   vec2 at=table(o,aAt.x,v,x,n);hold(o,at,up,mix(part>6.5?.004+.2*max(up,0.):-.012,.01+up,smoothstep(.05,.45,aAt.x)),n,p,T);
   }else if(part<10.5){ // the shoulder feathers, from their place on the back to their place on the wing, and never inside the body
-   vec3 H=aAt.xyz,N=aNor,W,m=vec3(0.,1.,-2.5*smoothstep(-.6,-1.,aLook.y));vec2 at=table(o,aLook.x,aLook.y,0.,m);hold(o,at,aLook.z,m,W,T);
+   vec3 H=aAt.xyz,N=aNor,W,m=vec3(0.,1.,-2.5*smoothstep(-.6,-1.,aLook.y));vec2 at=table(o,aLook.x,aLook.y,0.,m);hold(o,at,aLook.z,.01+aLook.z,m,W,T);
    float t=aAt.w,u=1.-t,l=.38*distance(H,W);p=u*u*u*H+3.*u*t*(u*(H+l*normalize(vec3(N.y,-N.x,0.)))+t*(W-l*T))+t*t*t*W;n=normalize(mix(N,m,t*t*(3.-2.*t)));
    vec3 c=girth(p.z);vec2 q=vec2(p.x,p.y-c.x)/(c.yz+.008);float e=dot(q,q);if(e<1.)p.xy=vec2(0.,c.x)+(p.xy-vec2(0.,c.x))/sqrt(max(e,.04));
   }else{ // the alula, along the front edge of the hand
    vec4 J=uB[o],A=uB[o+2];vec2 d=normalize(uB[o+1].xy-J.zw),y;float l=A.w,r=aAt.x;d=turn(d,.12+.05*aAt.w-l*(.2+.08*aAt.w));y=vec2(-d.y,d.x);
-   n=vec3(y*n.x+d*n.z,n.y).xzy;hold(o,J.zw+vec2(-.012,.046-.01*aAt.w)+d*r+y*aAt.y,aAt.z+.024-.003*aAt.w-.04*r+l*r*.28,n,p,T);
+   n=vec3(y*n.x+d*n.z,n.y).xzy;hold(o,J.zw+vec2(-.012,.046-.01*aAt.w)+d*r+y*aAt.y,aAt.z+.024-.003*aAt.w-.04*r+l*r*.28,.01,n,p,T);
   }
   p.x*=side;n.x*=side;
  }
@@ -1018,7 +1020,7 @@ ${LIGHT}
 // Gives how the coat leans across and along, and how light it is: a pale hem on each, a soft shade where the next one comes out from under it.
 vec3 coat(vec2 p){
  float j=floor(p.y),k=p.x+.5*j,x=fract(k)-.5,y=p.y-j,r=h21(vec2(floor(k),j)),d=.62+.34*sqrt(max(1.-3.6*x*x,0.))-.22*r-y,dark=1.; // no two reach equally far
- if(d<0.){dark-=.13*exp(d*8.);j+=1.;k=p.x+.5*j;x=fract(k)-.5;r=h21(vec2(floor(k),j));d=1.62+.34*sqrt(max(1.-3.6*x*x,0.))-.22*r-y;}
+ if(d<0.){dark-=.1*exp(d*8.);j+=1.;k=p.x+.5*j;x=fract(k)-.5;r=h21(vec2(floor(k),j));d=1.62+.34*sqrt(max(1.-3.6*x*x,0.))-.22*r-y;}
  return vec3(x*.5,.36*smoothstep(.35,0.,d)-.06,dark*(.95+.1*r)*(1.+.07*smoothstep(.25,.0,d)-.05*smoothstep(.07,.0,abs(x))));
 }
 #endif
@@ -1029,17 +1031,17 @@ void main(){
  n=normalize(n+max(.02-face,0.)*v);
  vec4 fl=fwidth(vL)+1e-5,ff=fwidth(vF)+1e-5;vec3 c,em=vec3(0.),f0=vec3(.032);float rough=.55,thin=0.,ao=1.,t=vF.x,e=vF.y;
  // True colours: how much of the light each part throws back.
- const vec3 grey=vec3(.134,.168,.218),deep=vec3(.078,.098,.130),slate=vec3(.030,.041,.061),black=vec3(.008,.009,.012),silver=vec3(.44,.47,.50);
+ const vec3 grey=vec3(.162,.198,.25),deep=vec3(.088,.108,.14),slate=vec3(.026,.040,.064),black=vec3(.008,.009,.012),silver=vec3(.44,.47,.50);
  vec2 lay=vec2(0.);float fine=0.; // the relief of the coat, along the axes of lay
  bool sheet=part>9.5&&part<10.5;
  if(part<.5||sheet&&!below){ // the skin, from the belly to the back, and the shoulder feathers, which begin as the skin they come out of and end as the wing
   float z=vL.z,a=sheet?vF.w*vT.y:atan(e,t),k=sheet?smoothstep(.05,.7,vL.w):0.;if(sheet)t=cos(vF.w);
-  c=mix(vec3(.165,.185,.21),grey*.92,smoothstep(-.5,.45,t));
+  c=mix(vec3(.18,.2,.225),grey*.92,smoothstep(-.5,.45,t));
   c=mix(c,vec3(.68,.70,.72),smoothstep(-.1,.5,t)*smoothstep(-.415,-.375,z)*(1.-smoothstep(-.27,-.21,z)));  // the white lower back
   c=mix(c,slate,smoothstep(.09-.05*t,.23,z));ao=mix(1.,.5,(1.-k)*smoothstep(-.32,-.2,z)*smoothstep(.2,.08,z)*smoothstep(-.35,.45,t)*smoothstep(.95,.7,t));
   // The neck is dark, but its feathers throw back green or violet light, by where on it one looks and from where.
   float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.27,.325,z)),hue=smoothstep(-.42,.42,(z-.222)*9.+1.5*(max(face,0.)-.62)+.22*t);
-  vec3 iri=mix(vec3(.21,.075,.20),vec3(.045,.19,.125),hue)*neck*(1.-k)*(.55+.45*smoothstep(-.8,.2,t));f0+=iri*.7;c+=iri*.12;rough=mix(rough,.5,neck);c=mix(c,grey,k);
+  vec3 iri=mix(vec3(.21,.075,.20),vec3(.045,.19,.125),hue)*neck*(1.-k)*(.55+.45*smoothstep(-.8,.2,t));f0+=iri*.45;c+=iri*.16;rough=mix(rough,.5,neck);c=mix(c,grey,k);
 #if LEVEL==0
   float y=-(z+2.6*max(z-.05,0.)*max(z-.05,0.))/.03;lay=vec2(a*(40./6.2831853)+(sheet?vL.w*vT.y*7.:0.),y);fine=(1.-smoothstep(.22,.55,max(fwidth(y),fl.z/.024)))*(1.-.7*smoothstep(.25,.32,z));
 #endif
@@ -1048,7 +1050,7 @@ void main(){
   c=mix(vec3(.55,.10,.012),vec3(.78,.27,.03),smoothstep(.78,.5,r));c=mix(c,vec3(.006),1.-smoothstep(.45-w,.45+w,r));c=mix(c,vec3(.24,.26,.29),smoothstep(.84-w,.84+w,r));
   em=vec3(1.2)*(1.-smoothstep(.12-w,.12+w,length(vF.xy-vec2(.2,.3))));
   if(uB[3].w<.51){float l=uB[3].w*2.,k=smoothstep(-w,w,max(vF.y-1.+.9*l,-vF.y-1.+1.25*l))*step(.01,l);c=mix(c,vec3(.2,.17,.17),k);em*=1.-k;rough=mix(rough,.6,k);} // the lids, the lower one does most of the work
-  else{vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.6,.57,.52),black,(1.-smoothstep(.1-w,.1+w,abs(q.x-q.y)))*(1.-smoothstep(.85,.9,r)));}
+  else{vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.62,.59,.54),black,(1.-smoothstep(.19-w,.19+w,abs(q.x-q.y)))*(1.-smoothstep(.84,.92,r)));}
  }else if(part<2.5){if(e>.5){c=vec3(.62,.60,.57);rough=.7;}else{c=vec3(.045,.043,.046);rough=.35;} // the beak, and the white swelling at its root
  }else if(part<3.5){c=mix(vec3(.46,.075,.07),vec3(.03),smoothstep(.88,.94,t));rough=.45; // pink feet
  }else if(part<4.5){ // the tail, with a broad black band near its end and white along its outer edges
@@ -1060,9 +1062,7 @@ void main(){
   if(below){c=sheet?slate:mix(mix(grey,silver,smoothstep(.0,.3,t)),vec3(.33,.345,.36),smoothstep(1.2,2.,s));thin=.1;ao=.85;}
   else{
    c=mix(grey,deep,smoothstep(1.,1.7,s));
-#if LEVEL>0
    c=mix(c,black,cover(vF.w,.17,.246-.055*s*s,ff.w)*(1.-smoothstep(.84,.94,s))); // the first of the two bars
-#endif
   }
 #if LEVEL==0
   if(!sheet){lay=vec2(vF.y/.026,vF.z/.024);fine=1.-smoothstep(.22,.55,max(ff.z/.024,ff.y/.026));}
@@ -1076,12 +1076,12 @@ void main(){
    ao=1.-.45*exp(-max(r-mix(.24,.18,q-1.),0.)*38.);
   }else{c=mix(grey*.93,deep,.5*smoothstep(.75,1.,q));c=mix(c,black,cover(t,.70+.10*q*q,.955,ff.x));thin=.45; // the second bar
    ao=1.-.5*exp(-max(r-second(q)+.166,0.)*42.);}
-  if(below){c=mix(vec3(.34,.355,.37),vec3(.10,.104,.115),hand>.5?.15+.85*smoothstep(.5,1.,t):smoothstep(.55,.92,t));ao=1.;}
+  if(below&&part>8.5&&part<10.5)c*=.45;else if(below){c=mix(vec3(.34,.355,.37),vec3(.10,.104,.115),hand>.5?.15+.85*smoothstep(.5,1.,t):smoothstep(.55,.92,t));ao=1.;}
   float shaft=hand>.5?.28:.0;
   c*=1.-.38*mix(.35,smoothstep(-.3,-1.,e),fade);c*=1.-.35*fade*cover(e,shaft-.05,shaft+.05,ff.y);c=mix(c,c*1.3,.5*fade*cover(e,.86,2.,ff.y)); // shade from the one above, the quill, and a pale edge
   c*=.94+.12*h21(vec2(row,vT.y+3.));
 #if LEVEL==0
-  if(part<8.5||part>10.5){float barb=(1.-smoothstep(.3,.7,fwidth(r)/.006));if(barb>0.)c*=1.+barb*.10*sin((r-abs(e-shaft)*.02)*1047.);}
+  if(part<8.5||part>10.5){float barb=1.-smoothstep(.16,.38,fwidth(r)/.006);if(barb>0.)c*=1.+barb*.10*sin((r-abs(e-shaft)*.02)*1047.);}
 #endif
  }
 #if LEVEL==0
@@ -1092,7 +1092,8 @@ void main(){
  }}
 #endif
  // The light is that of surf(), softer where it turns away, and besides the sun shines through what is thin.
- f0*=.2+.8*smoothstep(.01,.09,c.g+f0.g*.3);float nl=dot(n,uSun),nv=max(dot(n,v),.03),open=skyShare(vW,n)*ao,sh=shadow(vW,nl<0.&&thin>0.?-n:n);
+ if(part<.5||part>3.5){float k=smoothstep(.01,.09,c.g+f0.g*.3);f0*=.3+.7*k;rough=mix(.75,rough,k);} // (black feathers are duller than grey ones)
+ float nl=dot(n,uSun),nv=max(dot(n,v),.03),open=skyShare(vW,n)*ao,sh=shadow(vW,nl<0.&&thin>0.?-n:n);
 #if LEVEL==0
  sh*=1.-uClouds.y*smoothstep(.56,.78,vnoise(vW.xz*.011+uTime*.012));
 #endif
