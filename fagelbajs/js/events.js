@@ -133,7 +133,7 @@ function hudOf(e,row){
  if(e.age>=12)return; // after that you have to remember where it was
  const v=cameraPoint([e.x,4,e.z]),far=Math.round(Math.hypot(e.x-bird.x,e.z-bird.z)/10)*10,m=v[2]>.6&&screen(v),seen=m&&m[0]>40&&m[0]<width-40&&m[1]>fromEdge()&&m[1]<height-60,u=Math.max(.9,ui.u);
  if(seen){ // on a post over the square itself
-  if(far<30)return;const sp=plate(e.name+' '+far+' m',Math.round(16*u)),y=m[1]-20*u;ctx.beginPath();ctx.moveTo(m[0],y+sp.h/2);ctx.lineTo(m[0],m[1]+16*u);ctx.lineWidth=6*u;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();stamp(sp,m[0],y);return;
+  if(far<30)return;const sp=plate(e.name+' '+far+' m',Math.round(16*u)),y=Math.max(m[1]-20*u,extraRows&&m[0]-sp.w/2<240*u&&ui.form!=='pc'?fromEdge()+(34*extraRows+(ui.form==='tall'?24:14))*u:0);ctx.beginPath();ctx.moveTo(m[0],y+sp.h/2);ctx.lineTo(m[0],m[1]+16*u);ctx.lineWidth=6*u;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();stamp(sp,m[0],y);return;
  }
  // Otherwise a signpost at the edge it is behind, clear of the bird, the thumbs and the list of hits, and turned towards it.
  const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,left=dx<0,f=ui.form,sp=signpost(e.name+' '+far+' m',Math.round((f==='pc'?21:16)*u),left);

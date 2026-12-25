@@ -1182,8 +1182,8 @@ function drawFeed(){
 // ---- The small signs under the points. A sign is only touched when what it says is new; one that has nothing to say comes down.
 const extraSays={};
 function extra(id,html){
- if(extraSays[id]===html)return;const was=extraSays[id],el=$(id);extraSays[id]=html;el.innerHTML=html;
- if(!was!==!html||was===undefined){el.hidden=!html;}
+ const was=extraSays[id];if(was===html)return;const el=$(id);extraSays[id]=html;el.innerHTML=html;el.hidden=!html;
+ if(was&&html&&was.length===html.length)return; // only the clock or a digit is new: as wide as before
  const box=$('extras');extraRows=box.offsetHeight?Math.round((box.offsetHeight+6*ui.u)/((ui.form==='pc'?40:34)*ui.u)):0;
 }
 // ---- Warnings about the hawk and the like. They are asked for picture by picture, stand where the wanted sign stood, and stay long enough to be read.
