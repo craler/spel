@@ -314,7 +314,7 @@ function drawFrame(casters,scene,decals){
  drawTrees();
  // Ground, and the water that is seen only through the hole of the canal.
  gl.bindVertexArray(quadVao);
- lightUniforms(progGround);gl.uniform3f(progGround.u.uCentre,camera.x,0,camera.z);
+ lightUniforms(progGround);bindGround();gl.uniform3f(progGround.u.uCentre,camera.x,0,camera.z);
  gl.drawArrays(gl.TRIANGLES,0,6);
  lightUniforms(progWater);gl.uniform3f(progWater.u.uCentre,camera.x,0,camera.z);gl.drawArrays(gl.TRIANGLES,0,6);
  // Sky last, at the far end of the depth range: only where nothing else has been drawn.

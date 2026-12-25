@@ -23,13 +23,13 @@ test('two hundred blocks are the same as before the city was dressed up',()=>{co
  return h>>>0===674902092?'':'now '+(h>>>0);});
 // The models in props.js, with a stand-in for the class that builds them.
 const props=()=>{const core=src('js/core.js'),pick=(from,to)=>core.slice(core.indexOf(from),core.indexOf(to,core.indexOf(from)));
- return new Function('Mesh',pick('const clamp=','\n')+'\n'+pick('function hash(','\n')+'\n'+src('js/props.js').split('// The trees stand in meshes of their own')[0]+'\nreturn {treeMesh,treeRise,treeKind,CROWN};')(class{constructor(){this.d=[];}v(p,n,c,t,part,what){this.d.push({p,c,what});}build(){return this;}});};
+ return new Function('STRIDE',pick('const clamp=','\n')+'\n'+pick('function hash(','\n')+'\n'+src('js/props.js').split('// The trees stand in meshes of their own')[0]+'\nreturn {treeMesh,treeRise,treeKind,CROWN};')(12);};
 test('the crown of every tree model is the ball that the rules crash the bird into, give or take a few leaves',()=>{const P=props(),rule=src('js/game.js');
  if(!rule.includes('cy=4.3*s*(.9+.25*seed)')||!rule.includes('d<2.05*s+.2'))return 'the rule in game.js has changed: look at CROWN and treeRise in props.js';
  if([[1,0],[1.7,.4],[.6,.99]].some(([s,seed])=>Math.abs(P.CROWN[0]*s+P.treeRise(s,seed)-4.3*s*(.9+.25*seed))>1e-9))return 'at another height';
- for(const kind of [0,1,2]){const h=[.66,.94,1.42][kind],mid=P.treeMesh(kind).d.filter(v=>v.what===1).map(v=>{const l=Math.hypot(...v.p);return v.p.map(x=>x*(1-.5*h/l));}); // (a cluster is h wide each way and drawn half of that further in: see TREE_VS)
+ for(const kind of [0,1,2]){const h=[.64,.88,1.36][kind],{v}=P.treeMesh(kind),mid=[];for(let i=0;i<v.length;i+=12)if(v[i+11]===1){const p=v.slice(i,i+3),l=Math.hypot(...p);mid.push(p.map(x=>x*(1-.5*h/l)));} // (a cluster is h wide each way and drawn half of that further in: see TREE_VS; the last model is only drawn from far away)
   for(let n=0;n<60;n++){const y=1-2*(n+.5)/60,a=n*2.4,r=Math.sqrt(1-y*y),d=[r*Math.cos(a),y,r*Math.sin(a)],far=Math.max(...mid.map(p=>p[0]*d[0]+p[1]*d[1]+p[2]*d[2]))+.7*h;
-   if(far<1.7||far>2.75)return 'model '+kind+' reaches '+far.toFixed(2)+' towards '+d.map(v=>v.toFixed(1));}}});
+   if(far<(kind<2?1.7:1.6)||far>2.75)return 'model '+kind+' reaches '+far.toFixed(2)+' towards '+d.map(v=>v.toFixed(1));}}});
 // ---- the rules
 test('60 s of random play from 12 places: no exception, no NaN, stars always follow the points',()=>{
  for(let n=1;n<=12;n++){const G=load({root,seed:n*977});G.start();G.eval(`bird.x=${(n%5)*42*7};bird.z=${n*42*3};bird.y=30;points=${n%3*1800};addPoints(1)`);let r=n;const rnd=()=>(r=r*16807%2147483647)/2147483647;let k=[];

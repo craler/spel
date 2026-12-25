@@ -289,65 +289,106 @@ layout(location=0) in vec2 aPos;uniform mat4 uVP;uniform vec3 uCentre;out vec3 v
 void main(){vW=vec3(aPos.x*1700.+uCentre.x,0.,aPos.y*1700.+uCentre.z);gl_Position=uVP*vec4(vW,1.);}`;
 const GROUND_FS=`#version 300 es
 precision highp float;
-in vec3 vW;out vec4 o;uniform sampler2D uCity;
+in vec3 vW;out vec4 o;uniform sampler2D uCity,uGround;
 ${LIGHT}
+// Small paving stones, every other row half a stone along. t counts stones each way and f is how much of one a pixel covers. Gives back their shade, 0 to 1,
+// and in joint how much of the pixel lies between them; tilt is which way the rounded stone faces there.
+float setts(vec2 t,vec2 f,out float joint,inout vec2 tilt){
+ t.x+=.5*floor(t.y);vec2 i=floor(t),k=t-i-.5;float fade=1.-smoothstep(.3,.9,max(f.x,f.y));
+ joint=1.-(1.-band(t.x-.93,.14,f.x))*(1.-band(t.y-.93,.14,f.y));tilt=k*abs(k)*1.6*fade;return mix(.5,h21(i),fade);}
 void main(){
- vec2 p=vW.xz,fw=max(fwidth(p),1e-4),cell=floor(p/42.),q=p-cell*42.;
- float px=max(fw.x,fw.y),type=floor(texture(uCity,(cell+.5)/64.).r*255.+.5),wide=vnoise(p*.31);
- bool rx=q.x<5.||q.x>37.,rz=q.y<5.||q.y>37.;vec3 c;float road=0.;
+ vec2 p=vW.xz,fw=max(fwidth(p),1e-4),cell=floor(p/42.),q=p-cell*42.,tilt=vec2(0.);
+ float px=max(fw.x,fw.y),type=floor(texture(uCity,(cell+.5)/64.).r*255.+.5),rough=.9,joint=0.,damp=0.;
+ bool rx=q.x<5.||q.x>37.,rz=q.y<5.||q.y>37.;vec3 c;
+ // The picture of what the ground is made of (groundPicture in props.js) at three sizes: g as it is, d for what shows close by, w for what varies from street to street.
+ vec4 g=texture(uGround,p*(1./11.7));
 #if LEVEL==0
- float near=1.-smoothstep(.03,.16,px),grit=mix(.5,vnoise(p*11.),near);
+ vec4 d=texture(uGround,p.yx*(1./2.9)),w=texture(uGround,p*(1./67.)+.31);
 #else
- const float grit=.5;
+ vec4 d=g,w=g.brga;
 #endif
- if(rx||rz){
-  road=1.;c=vec3(.05,.055,.064)*(.86+.28*wide)*(.8+.4*grit);
+ vec2 e2=min(q-5.,37.-q);float e=min(e2.x,e2.y);
+ if(rx||rz){ // ---- the street
+  float worn=w.b,old=smoothstep(.47,.6,worn);
+  c=vec3(.057,.058,.061)*(.66+.68*worn)*(.7+.6*d.r);rough=.8;
 #if LEVEL==0
   // Where it has been dug up and mended: a square of newer, darker asphalt with a seam of tar round it.
-  vec2 ps=vec2(6.3,4.7),pc=floor(p/ps),pq=p-pc*ps;float ph=h21(pc);
-  if(ph>.84){vec2 a=vec2(.6,.5),b=vec2(1.8+3.4*fract(ph*37.),1.6+2.2*fract(ph*71.));
-   float in1=cover(pq.x,a.x,b.x,fw.x)*cover(pq.y,a.y,b.y,fw.y),in2=cover(pq.x,a.x+.07,b.x-.07,fw.x)*cover(pq.y,a.y+.07,b.y-.07,fw.y);c*=1.-.45*in1+.27*in2;}
+  vec2 ps=vec2(8.3,6.1),pc=floor(p/ps),pq=p-pc*ps;float ph=h21(pc);
+  if(ph>.74){vec2 a=vec2(.6,.5),b=vec2(1.8+4.8*fract(ph*37.),1.+2.6*fract(ph*71.));
+   float in1=cover(pq.x,a.x,b.x,fw.x)*cover(pq.y,a.y,b.y,fw.y),in2=cover(pq.x,a.x+.07,b.x-.07,fw.x)*cover(pq.y,a.y+.07,b.y-.07,fw.y);
+   c=mix(c,ph>.93?vec3(.075,.073,.07)*(.7+.6*d.r):vec3(.034,.035,.038)*(.8+.4*d.r),in2);c*=1.-.72*(in1-in2);old*=1.-in1;}
 #endif
+  float tar=old*(1.-smoothstep(.45,.75,g.g)),thin=(1.-old)*(1.-smoothstep(.05,.4,g.g))*smoothstep(.4,.46,worn);
+  c=mix(c,vec3(.017,.017,.019),max(tar*.9,thin*.6));rough-=.35*tar;                                                    // cracks, and the wide lines of tar that they are mended with
+  vec2 s=q-42.*step(21.,q);
   if(rx!=rz){
-   vec2 s=q-42.*step(21.,q);float across=abs(rx?s.x:s.y),along=rx?p.y:p.x,into=rx?min(q.y-5.,37.-q.y):min(q.x-5.,37.-q.x),fa=rx?fw.x:fw.y,fl=rx?fw.y:fw.x,paint;
-   vec3 white=vec3(.56,.55,.51);
+   float side=rx?s.x:s.y,across=abs(side),along=rx?p.y:p.x,at=rx?q.y:q.x,into=min(at-5.,37.-at),fa=rx?fw.x:fw.y,fl=rx?fw.y:fw.x,paint;
+   float lane=abs(across-1.45),track=smoothstep(.5,.06,abs(lane-.8)),edge=smoothstep(3.6,4.8,across);
+   c*=1.+.3*track*(.5+worn);rough-=.14*track;                                                                          // tyres have polished two tracks in each lane
+   c=mix(c,vec3(.02,.019,.018),smoothstep(.62,.0,lane)*(.22+.6*smoothstep(12.,2.5,into))*smoothstep(.3,.68,g.b));        // and between them cars have dripped oil, most of all where they wait
+   c=mix(c,vec3(.1,.084,.062)*(.5+d.r),edge*(.2+.75*g.b));                                                              // grit and dirt gather along the kerb
+   c*=1.-.5*cover(abs(across-2.93+.09*(g.b-.5)),-1.,.022,fa);                                                           // the seam between two strips of asphalt
 #if LEVEL==0
-   c*=1.-.13*(smoothstep(.55,0.,abs(across-1.45))+smoothstep(.55,0.,abs(across-3.15)));                     // tyres have polished two tracks in each lane
-   vec2 lid=vec2((rx?s.x:s.y)-2.3,mod(along,21.)-6.);float r=length(lid);
-   c=mix(c,vec3(.075)*(.6+.8*band(lid.y/.12,.5,fl/.12)),near*(1.-smoothstep(.34,.34+px,r)));c*=1.-.5*near*cover(r,.33,.39,px); // an iron lid over a drain
-   white*=mix(1.,.45+.65*smoothstep(.18,.5,.6*noiseAt(p*3.7)+.4*noiseAt(p*13.)),near);                                        // worn paint
+   vec2 lid=vec2(side-1.5,mod(along,21.)-6.);float r=length(lid),near=1.-smoothstep(.03,.16,px);                          // an iron lid, with a collar of newer asphalt round it
+   c=mix(c,vec3(.036)*(.75+.5*d.r),cover(max(abs(lid.x),abs(lid.y)),-1.,.58,px));
+   c=mix(c,vec3(.07,.066,.062)*(.45+.9*band(lid.x/.11,.5,fa/.11)*band(lid.y/.11,.5,fl/.11)+.3*(1.-near)),cover(r,-1.,.34,px));c*=1.-.65*cover(r,.33,.375,px);
+   lid=vec2(across-4.56,mod(along,21.)-13.);r=cover(abs(lid.x),-1.,.2,fa)*cover(abs(lid.y),-1.,.27,fl);c=mix(c,vec3(.075,.07,.066)*(1.-.85*band(lid.y/.09,.45,fl/.09)),r);  // a drain by the kerb
 #endif
-   paint=2.*cover(across,-.001,.08,fa)*band(along/6.,.5,fl/6.)*step(4.,into);                               // the line in the middle
-   paint=max(min(paint,1.),cover(into,.5,3.,fl)*cover(across,-9.,4.3,fa)*band((rx?p.x:p.y)/1.1,.5,fa/1.1));   // the crossing
-   c=mix(c,white,paint);
-   c*=1.-.4*cover(across,4.5,4.8,fa);c=mix(c,vec3(.26,.257,.25),cover(across,4.8,5.2,fa));                   // the gutter and the kerb
+   // Paint: the line in the middle, the bays along one kerb, and the crossing. It is worn off where tyres pass, in flakes.
+   paint=cover(across,-.001,.075,fa)*2.*band(along/6.,.5,fl/6.)*step(4.,into);
+   paint+=cover(side,2.9,3.,fa)*step(4.4,into)*band(along/1.4,.5,fl/1.4)+cover(side,3.,4.8,fa)*band((at-9.7)/5.6+.009,.018,fl/5.6)*step(4.4,into);
+   paint=max(min(paint,1.),cover(into,.5,3.,fl)*cover(across,-9.,4.3,fa)*band((rx?p.x:p.y)/1.1,.5,fa/1.1));
+   float keep=smoothstep(.2,.42,.5*g.b+.35*d.r+.35*d.b-.14*track-.12*old+.03);
+   c=mix(c,vec3(.6,.59,.55)*(.72+.4*d.r),paint*keep*.94);rough=mix(rough,.6,paint*keep);
+   float kerb=cover(across,4.82,5.2,fa),lip=cover(across,4.8,4.88,fa);
+   c*=1.-.62*cover(across,4.62,4.82,fa);c=mix(c,mix(vec3(.3,.29,.275)*(.72+.56*d.r),vec3(.42,.41,.39),lip)*(1.-.5*band(along,.025,fl)),kerb);rough=mix(rough,.75,kerb);         // the gutter, and the kerb with its edge rubbed light
+  }else{ // where two streets meet: turning wheels
+   float r=length(abs(s)-vec2(5.));c*=1.+.2*(smoothstep(.5,.06,abs(r-3.4))+smoothstep(.5,.06,abs(r-5.1)));
+   c=mix(c,vec3(.02),.5*smoothstep(.45,.75,g.b)*smoothstep(4.,1.,length(s)));
   }
  }else{
-  vec2 e2=min(q-5.,37.-q);float e=min(e2.x,e2.y);
-  vec3 grass=mix(vec3(.034,.071,.016),vec3(.058,.088,.022),wide)*(.72+.56*grit);
-  vec3 gravel=vec3(.25,.215,.165)*(.82+.36*mix(h21(floor(p*7.)),.5,smoothstep(.05,.14,px)));
-  if(e<3.){ // the pavement: slabs, with a kerb towards the street
-   vec2 t=p/1.2,f=fw/1.2;float joint=1.-(1.-band(t.x,.035,f.x))*(1.-band(t.y,.035,f.y));
-   c=vec3(.19,.188,.182)*(1.+.24*(mix(h21(floor(t)),.5,smoothstep(.3,.9,max(f.x,f.y)))-.5))*(1.-.38*joint)*(.86+.28*grit)*(.9+.2*wide);
-   if(e<.2)c=vec3(.26,.257,.25);
-  }else if(type<.5){ // the yard between the houses: lawn and gravel with an edge of stone between them
-   float k=noiseAt(p*.22+7.)-.52;c=mix(grass,gravel*.85,smoothstep(-.008,.008,k));c=mix(c,vec3(.24,.235,.22),(1.-smoothstep(.012,.022,abs(k)))*(1.-smoothstep(.1,.4,px)));
-  }else if(type>2.5){ // canal street: brick quays, and a hole where the water shows through from below
+  float house=h21(cell+3.);
+  vec3 grass=mix(vec3(.028,.056,.013),vec3(.052,.078,.021),d.a*.8+.45*(g.b-.2))*(.5+1.05*d.a)*(.8+.4*w.b);
+  grass=mix(grass,vec3(.022,.052,.02)*(.6+.8*d.a),.7*smoothstep(.56,.64,g.b));                                          // clover
+  grass=mix(grass,vec3(.085,.07,.043)*(.6+.8*d.r),smoothstep(.36,.26,g.b)*smoothstep(.62,.42,d.b));                     // worn down to the soil
+  vec3 gravel=vec3(.235,.2,.15)*(.5+.98*d.r)*(.78+.44*g.b);
+  if(e<3.){ // ---- the pavement: a kerb, a strip of setts, slabs, and setts again. What slabs they are differs from block to block.
+   float along=e2.x<e2.y?p.y:p.x,fe=px;
+   if(e<.22){c=vec3(.3,.29,.275)*(.72+.56*d.r)*(1.-.5*band(along,.025,px));rough=.75;}
+   else if(e<.72||e>2.5){vec2 f=vec2(px/.125);float k=setts(vec2(along,e)/.125,f,joint,tilt);c=mix(vec3(.1,.1,.102),vec3(.22,.205,.19),k)*(.75+.5*d.r);c=mix(c,mix(vec3(.045,.04,.032),vec3(.04,.055,.018),smoothstep(.45,.65,g.b)),joint*.8);}
+   else{
+    vec2 size=house<.4?vec2(.7,.445):house<.75?vec2(.35,.356):vec2(1.05,.593),t=vec2(along,e-.72)/size,f=vec2(px)/size;t.x+=.5*floor(t.y)*step(house,.4)+.33*floor(t.y)*step(.75,house);
+    vec2 i=floor(t);float fade=1.-smoothstep(.3,.9,max(f.x,f.y)),k=mix(.5,h21(i+cell),fade);
+    joint=1.-(1.-band(t.x,.02/size.x,f.x))*(1.-band(t.y,.02/size.y,f.y));float lit1=band(t.x-.02/size.x,.02/size.x,f.x)+band(t.y-.02/size.y,.02/size.y,f.y);
+    c=(house<.75?vec3(.2,.195,.185):vec3(.225,.205,.19))*(.78+.44*k)*(.8+.4*d.r)*(.74+.52*g.b);c*=1.+.16*min(lit1,1.);tilt=(vec2(h21(i+7.),h21(i+13.))-.5)*.05*fade;
+    c*=1.-.55*step(.93,k)*fade*step(.5,house);                                                                         // here and there one that has been changed
+    c=mix(c,mix(vec3(.06,.055,.045),vec3(.045,.06,.02),smoothstep(.45,.62,g.b)),joint*.8);
+   }
+   c*=1.-.3*smoothstep(.42,.25,g.b);rough=.86;
+  }else if(type<.5){ // ---- the yard between the houses: lawn and gravel with an edge of stone between them
+   float k=noiseAt(p*.22+7.)-.52;c=mix(grass,gravel*.85,smoothstep(-.008,.008,k));c=mix(c,vec3(.24,.235,.22)*(.7+.6*d.r),(1.-smoothstep(.012,.022,abs(k)))*(1.-smoothstep(.1,.4,px)));
+  }else if(type>2.5){ // ---- canal street: brick quays, and a hole where the water shows through from below
    if(q.x>16.5&&q.x<25.5&&q.y>8.&&q.y<34.)discard;
-   vec2 s=p*vec2(4.5,2.2),f=fw*vec2(4.5,2.2);s.x+=.5*floor(s.y);float joint=1.-(1.-band(s.x,.08,f.x))*(1.-band(s.y,.12,f.y));
-   c=vec3(.2,.1,.075)*(1.+.5*(mix(h21(floor(s)),.5,smoothstep(.3,.9,max(f.x,f.y)))-.5))*(1.-.4*joint);
-  }else if(type<1.5){ // a park: a mown lawn with a ring of gravel and paths to its corners
-   vec2 r=q-21.;c=grass*(1.12+.1*band((r.x+r.y)/3.4,.5,(fw.x+fw.y)/3.4));
-   float path=max(max(cover(abs(r.x-r.y),-9.,1.5,px),cover(abs(r.x+r.y),-9.,1.5,px)),max(cover(length(r),6.4,8.4,px),cover(e,-9.,4.2,px)));c=mix(c,gravel,path);
-  }else{ // a square: setts, with rings of lighter ones round the statue
-   vec2 s=p*2.4,f=fw*2.4;s.x+=.5*floor(s.y);float joint=1.-(1.-band(s.x,.07,f.x))*(1.-band(s.y,.1,f.y)),r=length(q-21.);
-   c=vec3(.175,.167,.16)*(1.+.42*(mix(h21(floor(s)),.5,smoothstep(.3,.9,max(f.x,f.y)))-.5))*(1.-.4*joint)*(.9+.2*wide);
-   c*=1.+.5*max(cover(r,3.7,4.3,px),cover(r,8.8,9.2,px));
+   vec2 t=p*vec2(4.5,9.);float k=setts(t,fw*vec2(4.5,9.),joint,tilt);tilt*=.4;
+   c=mix(vec3(.115,.055,.042),vec3(.25,.13,.095),k)*(.74+.52*g.b)*(.75+.5*d.r);c=mix(c,mix(vec3(.05,.042,.035),vec3(.04,.055,.018),smoothstep(.45,.62,g.b)),joint*.75);
+  }else if(type<1.5){ // ---- a park: a mown lawn with a ring of gravel and paths to its corners
+   vec2 r=q-21.;c=grass*(1.02+.22*(band((r.x+r.y)/3.4,.5,(fw.x+fw.y)/3.4)-.5));
+   float wob=.5*(d.b-.5)+.35*(g.b-.5),path=min(min(abs(r.x-r.y),abs(r.x+r.y))-1.5,min(abs(length(r)-7.4)-1.,e-4.2))+wob*.6;
+   float on=cover(path,-99.,0.,px+.05);c*=1.-.35*smoothstep(.5,.0,path);c=mix(c,gravel*(1.-.25*smoothstep(-.5,.0,path)),on);
+  }else{ // ---- a square
+   vec2 r=q-21.;float far=length(r),k,ring=max(cover(far,3.7,4.3,px),cover(far,8.8,9.2,px));vec3 a=vec3(.105,.102,.102),b=vec3(.23,.215,.2);
+   if(house<.55){ // small setts laid in arcs, between bands of long light stones
+    float u=p.x/1.3,m=fract(u)-.5;vec2 t=vec2(m*1.3,p.y+1.25*m*m)/.13;k=setts(t+vec2(floor(u)*7.,0.),fw/.13,joint,tilt);
+   }else if(house<.8){vec2 t=vec2(atan(r.x,r.y)*floor(far/.16+.5)*.9,far/.16);k=setts(t,vec2(px/.16),joint,tilt);tilt=vec2(0.);} // or in rings round the statue
+   else{k=setts(p*vec2(1.4,2.2),fw*vec2(1.4,2.2),joint,tilt);tilt=(vec2(k,fract(k*7.))-.5)*.05;joint*=.6;a*=1.5;}               // or big worn slabs
+   c=mix(a,b,k)*(.72+.56*g.b)*(.74+.52*d.r);
+   vec2 l=abs(fract(r/7.+.5)-.5)*7.;float line=max(cover(min(l.x,l.y),-1.,.2,px)*step(4.3,far),ring);c=mix(c,vec3(.3,.285,.26)*(.75+.5*d.r),line*.8);
+   c=mix(c,mix(vec3(.05,.045,.038),vec3(.04,.055,.018),smoothstep(.5,.68,g.b)),joint*.72*(1.-.6*line));rough=.8;
   }
  }
  vec3 up=vec3(0.,1.,0.),v=normalize(uEye-vW);float open=skyShare(vW,up);
 #if LEVEL==0
- float low=pow(1.-max(v.y,0.),5.);c=litBy(c,up,vW,road*.07,18.,open)+road*low*.3*open*skyBase(reflect(-v,up)); // seen flat, a street shines a little
+ c=surf(c,normalize(vec3(tilt.x,1.,tilt.y)),vW,v,rough,0.,open);
 #else
  c=litBy(c,up,vW,0.,60.,open);
 #endif
@@ -417,8 +458,8 @@ void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid o
 const TREE_VS=`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux; // (what they mean: see treeMesh)
 layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim; // iAnim: seed, kind of tree, how tall and how wide its crown is
-uniform mat4 uVP;uniform vec4 uFace;uniform vec3 uLod; // uFace: where the eye is (w 1), or the way to the sun (w 0). uLod: how far off the lots of clusters give way, and which model this is
-out vec2 vUV;flat out vec2 vWhat;out vec3 vC,vAmb;out vec4 vSun,vFog;
+uniform mat4 uVP;uniform vec4 uFace;uniform vec3 uLod; // uFace: where the eye is (w 1), or the way to the sun (w 0). uLod: how far off the lots of clusters give way, and (see drawTrees)
+out vec2 vUV;flat out vec3 vWhat;out vec3 vC,vAmb;out vec4 vSun,vFog;
 ${LIGHT}
 #ifndef DEPTH
 float sunAt(vec3 wp){
@@ -434,20 +475,25 @@ float sunAt(vec3 wp){
 #endif
 void main(){
  float s=iScale.x,type=aAux.y,kind=iAnim.y,seed=iAnim.x,sn=sin(iPos.w),cs=cos(iPos.w),dim=aCol.a;mat3 R=mat3(cs,0.,-sn,0.,1.,0.,sn,0.,cs);
- vec3 p=aPos,n=R*aNor,mid=iPos.xyz+vec3(0.,4.3*s,0.),w;vec2 lean=(sin(uTime*vec2(1.1,.83)+iPos.xz*.3)+.4*sin(uTime*vec2(2.3,2.9)+iPos.zx))*.022;
- vUV=vec2(0.);vWhat=vec2(type,kind);
+ vec3 p=aPos,n=R*aNor,mid=iPos.xyz+vec3(0.,4.3*s,0.),w;vec2 lean=sin(uTime*vec2(1.1,.83)+iPos.xz*.3)*.026;
+ vUV=vec2(0.);vWhat=vec3(type,kind,0.);
 #ifdef DEPTH
  float t1=step(.5,uLod.z),t2=step(1.5,uLod.z);
 #else
  float d=distance(uEye,mid),t1=clamp((d-uLod.x*.6)/(uLod.x*.4+.01),0.,1.),t2=clamp((d-uLod.y*.66)/(uLod.y*.34),0.,1.);
 #endif
- vec3 x=vec3(1.,0.,0.),y=vec3(0.,0.,1.),f=vec3(0.,1.,0.);
+ vec3 x=vec3(1.,0.,0.),y=vec3(0.,0.,1.),f=vec3(0.,1.,0.),out0=f;
  if(type>.5&&type<2.5){ // the crown
   p+=.17*sin(p.yzx*2.2+seed*40.);p*=iAnim.wzw;if(kind<.5)p.xz*=1.-.09*p.y;                         // no two have the same bumps, and a linden is widest low down
-  vec3 out1=normalize(R*p);w=mid+R*p*s;w.xz+=lean*s*(1.+.25*p.y);
+  vec3 out1=out0=normalize(R*p);w=mid+R*p*s;w.xz+=lean*s*(1.+.25*p.y);
   if(type<1.5){ // a cluster of leaves: it turns towards the eye, but not quite
-   float small=.66,wide=.94,lot=aCol.z,h=lot<.5?mix(mix(small,wide,t1),1.42,t2):lot<1.5?mix(small,wide,t1)*(1.-t2):small*(1.-t1);
-   vec3 q=cos(aAux.x*vec3(41.,67.,93.)+seed*9.);f=normalize(normalize(uFace.xyz-uFace.w*w)+.5*q);
+   float small=.64,wide=.88,lot=aCol.z,h=lot<.5?mix(mix(small,wide,t1),1.36,t2):lot<1.5?mix(small,wide,t1)*(1.-t2):small*(1.-t1);
+   vec3 q=cos(aAux.x*vec3(41.,67.,93.)+seed*9.);f=normalize(uFace.xyz-uFace.w*w);
+#ifndef DEPTH
+   if(dot(f,out1)<-.3){gl_Position=vec4(2.,2.,2.,1.);return;} // round the back: the heart hides it
+   vWhat.z=clamp(log2(uLod.z*d/(h*s+.01)),0.,5.);
+#endif
+   f=normalize(f+.5*q);
    x=normalize(cross(f,kind>.5&&kind<1.5?vec3(.3*q.x,1.,.3*q.z):q.yzx+.01));y=cross(f,x);
    float a=.06*sin(uTime*1.9+aAux.x*60.);vec2 k=aCol.xy;k+=vec2(-k.y,k.x)*a;vec3 b=x*k.x+y*k.y;
    w+=(b-out1*.5)*h*s;n=normalize(n+.6*b);dim*=.82+.3*dot(b,out1);vUV=(aCol.xy*.5+.5)*.5+vec2(mod(kind,2.),floor(kind*.5))*.5;
@@ -461,8 +507,8 @@ void main(){
  if(type>1.5&&type<2.5)gl_Position=vec4(2.,2.,2.,1.); // the heart throws no shadow: the sun finds its way between the leaves
  if(type>2.5)gl_Position=vec4(2.,2.,2.,1.);
 #else
- vec3 v=normalize(uEye-w),up=type<2.5?n:vec3(0.,1.,0.);float open=skyShare(vec3(w.x,max(w.y,1.),w.z),up),sh=sunAt(w+uSun*(type<2.5&&type>.5?.42*s:.1)+up*.08);
- vAmb=skyLight(up,open)*(type>.5&&type<2.5?dim*1.45:dim);vSun=vec4(dot(x,uSun),dot(y,uSun),dot(up,uSun),sh);
+ vec3 v=normalize(uEye-w),up=type<2.5?n:vec3(0.,1.,0.);float open=skyShare(vec3(w.x,max(w.y,1.),w.z),up),sh=type>.5&&type<2.5?.55*sunAt(w+uSun*.36*s)+.45*sunAt(w+uSun*1.15*s):sunAt(w+uSun*.1+up*.08); // (some light gets past the first leaves)
+ vAmb=skyLight(up,open)*(type>.5&&type<2.5?dim*(1.75+.5*out0.y):dim);vSun=vec4(dot(x,uSun),dot(y,uSun),dot(up,uSun),sh);
  vec3 leaf=iCol.rgb*(1.+.22*sin(aAux.x*40.+seed*30.));float back=max(-dot(v,uSun),0.);
  if(type<.5){vC=kind<.5?vec3(.085,.068,.05):kind<1.5?vec3(.42,.4,.36):vec3(.12,.1,.078);vSun.z=max(vSun.z,0.);}
  else if(type<1.5)vC=leaf*1.25;
@@ -474,11 +520,11 @@ void main(){
 }`;
 const TREE_DEPTH_FS=`#version 300 es
 precision highp float;
-in vec2 vUV;flat in vec2 vWhat;uniform sampler2D uLeaf;
+in vec2 vUV;flat in vec3 vWhat;uniform sampler2D uLeaf;
 void main(){if(vWhat.x>.5&&texture(uLeaf,vUV).g<.5)discard;}`;
 const TREE_FS=`#version 300 es
 precision highp float;
-in vec2 vUV;flat in vec2 vWhat;in vec3 vC,vAmb;in vec4 vSun,vFog;out vec4 o;uniform sampler2D uLeaf;
+in vec2 vUV;flat in vec3 vWhat;in vec3 vC,vAmb;in vec4 vSun,vFog;out vec4 o;uniform sampler2D uLeaf;
 ${LIGHT}
 void main(){
  vec3 c;float a=1.;
@@ -488,9 +534,7 @@ void main(){
  }else{
   vec4 t=texture(uLeaf,vUV);
   if(vWhat.x<1.5||vWhat.x>2.5){
-   if(vWhat.x<3.5){
-    vec2 px=fwidth(vUV)*float(textureSize(uLeaf,0).x);float far=clamp(log2(max(px.x,px.y)),0.,5.); // (far off a leaf is smaller than a pixel: there the cluster closes up instead of thinning out)
-    a=clamp((t.g*(1.+.16*far)-.5)/max(fwidth(t.g),.04)+.5,0.,1.);if(a<.3)discard;}
+   if(vWhat.x<3.5){a=clamp((t.g*(1.+.16*vWhat.z)-.5)/max(fwidth(t.g),.04)+.5,0.,1.);if(a<.3)discard;} // (far off a leaf is smaller than a pixel: there the cluster closes up instead of thinning out)
   }
   vec2 lean=(t.ba-.5)*2.;float sun=clamp(vSun.z*.78+.2+dot(lean,vSun.xy)*.75,0.,1.),shade=t.r;
   if(vWhat.x>2.5&&vWhat.x<3.5){c=mix(vC,vec3(.075,.042,.02),t.b)*(.5+t.r)*(vAmb+uSunCol*(vSun.z*vSun.w));}
