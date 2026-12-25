@@ -13,6 +13,13 @@
  <symbol id="i-stj" viewBox="0 0 100 96"><path fill="currentColor" d="M50 1 63.3 32.5 97 35.5 71.5 57.8 79.2 91 50 73.5 20.8 91 28.5 57.8 3 35.5 36.7 32.5Z"/></symbol>
  <symbol id="i-kam" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M34 15H66L74 28H90A7 7 0 0 1 97 35V78A7 7 0 0 1 90 85H10A7 7 0 0 1 3 78V35A7 7 0 0 1 10 28H26ZM50 38A18 18 0 1 0 50 74 18 18 0 1 0 50 38Z"/></symbol>
  <symbol id="i-paus" viewBox="0 0 100 100"><path fill="currentColor" d="M18 10H41V90H18ZM59 10H82V90H59Z"/></symbol>
+ <symbol id="i-huvud" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M27 14Q50 7 73 14L69 62H31ZM29.6 45 30.6 55H69.400L70.400 45Z"/><path fill="currentColor" d="M8 60Q22 66 31 66H69Q78 66 92 60 95 70 86 76 70 84 50 84T14 76Q5 70 8 60Z"/></symbol>
+ <symbol id="i-ogon" viewBox="0 0 100 100"><path fill="currentColor" d="M3 30H97V40H93.500C93 58 86 70 72.500 70 59 70 53.500 60 52.500 47.500Q50 45 47.500 47.500C46.500 60 41 70 27.500 70 14 70 7 58 6.500 40H3Z"/></symbol>
+ <symbol id="i-hals" viewBox="0 0 100 100"><path fill="currentColor" d="M5 27Q5 21 11 23L41 37V63L11 77Q5 79 5 73 9 50 5 27ZM95 27Q95 21 89 23L59 37V63L89 77Q95 79 95 73 91 50 95 27ZM44 36H56Q59 50 56 64H44Q41 50 44 36Z"/></symbol>
+ <symbol id="i-rygg" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M35 21A15 15 0 0 1 65 21H67A16 16 0 0 1 83 37V84A8 8 0 0 1 75 92H25A8 8 0 0 1 17 84V37A16 16 0 0 1 33 21ZM43 21H57A7 7 0 0 0 43 21ZM28 40V46H72V40ZM28 57V81H72V57ZM34 63H66V75H34Z"/></symbol>
+ <symbol id="i-las" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M24 45V32A26 26 0 0 1 76 32V45H80A6 6 0 0 1 86 51V88A6 6 0 0 1 80 94H20A6 6 0 0 1 14 88V51A6 6 0 0 1 20 45ZM36 45H64V32A14 14 0 0 0 36 32ZM50 58A8 8 0 0 0 46 73V82H54V73A8 8 0 0 0 50 58Z"/></symbol>
+ <symbol id="i-ja" viewBox="0 0 100 100"><path fill="none" stroke="currentColor" stroke-width="16" d="M20 52 42 74 81 28"/></symbol>
+ <symbol id="i-rond" viewBox="0 0 100 100"><path fill="currentColor" d="M78.8 22.2A40 40 0 0 0 36.3 12.4L34.9 3.4L24.4 29.2L44.7 33.8L41.1 25.6A26 26 0 0 1 68.7 31.9ZM11.5 39.0A40 40 0 0 0 24.3 80.6L17.2 86.4L44.8 82.6L38.6 62.6L33.3 69.9A26 26 0 0 1 25.0 42.8ZM59.7 88.8A40 40 0 0 0 89.4 56.9L97.9 60.2L80.8 38.2L66.6 53.5L75.6 54.5A26 26 0 0 1 56.3 75.2Z"/></symbol>
 </svg>
 <canvas id="world" aria-label="Flygspel"></canvas><canvas id="overlay2d" aria-hidden="true"></canvas>
 <div id="dread"></div><div id="flash"></div>
@@ -27,10 +34,14 @@
 <div id="feedback"></div><div id="tip"></div>
 <div id="crash-banner" hidden>wasted</div>
 <div id="wardrobe" hidden>
- <header id="w-head"><button id="w-back">← Tillbaka</button><h2>Garderob</h2><span id="w-count"></span></header>
- <div id="w-stage" aria-label="Duvan. Dra för att vrida."><span>Dra för att vrida</span></div>
- <aside id="w-side"><nav id="w-tabs"></nav><div id="w-grid"></div><div id="w-info"></div>
-  <div id="w-actions"><button id="w-clear">Ta av allt</button><button id="w-random">Slumpa</button></div><p id="w-note"></p></aside>
+ <i class="stolpe" aria-hidden="true"></i>
+ <div id="w-stage" aria-label="Duvan. Dra för att vrida."></div>
+ <header id="w-head"><h2 class="skylt lyse"><small>Kommunens hittegods</small><span>Garderob</span></h2><p id="w-count" class="skylt lyse"></p></header>
+ <nav id="w-tabs" aria-label="Hyllor"></nav>
+ <div id="w-side" class="skylt vit lyse"><div id="w-grid"></div></div>
+ <button id="w-back" class="pil">Klar</button>
+ <section id="w-info" class="skylt vit lyse" aria-live="polite"></section>
+ <div id="w-actions"><button id="w-clear" class="skylt lyse">Ta av allt</button><button id="w-random" class="skylt lyse">Slumpa</button></div>
 </div>
 <div id="overlay"><section class="panel"><small class="kicker">KORNHALLS SPELHÖRNA / 01</small><h1 id="title">Duv-Diarré</h1>
  <div id="brief"></div><div id="view" hidden></div>

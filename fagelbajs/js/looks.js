@@ -10,31 +10,31 @@ for(const [k,v] of Object.entries(save.json('stats',{})))if(Number.isFinite(v))s
 function saveStats(){try{localStorage.setItem('fagelbajs.stats',JSON.stringify(stats));}catch{}}
 // rarity: 1 vanlig, 2 ovanlig, 3 sällsynt, 4 episk, 5 legendarisk. have() gives how far along the requirement is: [now, needed].
 const lookList=[
- {id:'keps',name:'Röd keps',slot:'head',rarity:1,about:'Sex paneler, broderat märke och styv skärm.',need:'Flyg en gång',have:()=>[Math.min(flights,1),1]},
- {id:'mossa',name:'Stickad mössa',slot:'head',rarity:1,about:'Ribbstickad med uppvikt kant, rand och en fluffig tofs.',need:'Träffa 50 fotgängare totalt',have:()=>[stats.hits||0,50]},
- {id:'party',name:'Partyhatt',slot:'head',rarity:2,about:'Blank strut i glada färger med tofs och gummiband.',need:'Klara en händelse på torget',have:()=>[Math.min(stats.events,1),1]},
- {id:'kock',name:'Kockmössa',slot:'head',rarity:2,about:'Hög, vit och veckad. För den som lagar med mycket chili.',need:'Ät tre chili',have:()=>[Math.min(stats.chilis||0,3),3]},
- {id:'pannband',name:'Ninjapannband',slot:'head',rarity:3,about:'Rött tyg med knut och två långa band som fladdrar.',need:'Bedriften Kombokung (kombo ×8)',have:()=>[+done.has('combo'),1]},
- {id:'cowboy',name:'Cowboyhatt',slot:'head',rarity:3,about:'Brun filt, veckad kulle, silverspänne och brett brätte.',need:'Krocka 50 bilar totalt',have:()=>[stats.cars||0,50]},
- {id:'hatt',name:'Hög hatt',slot:'head',rarity:4,about:'Svart filt, sidenband och guldspänne. Bärs på sniskan.',need:'Bedriften Objuden gäst',have:()=>[+done.has('wedding'),1]},
- {id:'viking',name:'Vikingahjälm',slot:'head',rarity:4,about:'Stål, mässing, nitar, nässkydd och två rejäla horn.',need:'Bedriften Pansarknäckare (slå ut en stridsvagn)',have:()=>[+done.has('tank'),1]},
- {id:'krona',name:'Krona',slot:'head',rarity:5,about:'Hermelin, guld, ädelstenar och pärlor. För stadens härskare.',need:'Nå fem stjärnor',have:()=>[Math.min(stats.maxStars,5),5]},
- {id:'gloria',name:'Gloria',slot:'head',rarity:5,about:'En ring av ljus. Bara för den som flyger felfritt.',need:'300 poäng i en flygning innan du tappar en fjäder',have:()=>[Math.min(stats.clean||0,300),300]},
- {id:'bio',name:'3D-glasögon',slot:'eyes',rarity:2,about:'Pappbågar från bion. Ett rött glas och ett blått.',need:'Flyg fem gånger',have:()=>[Math.min(flights,5),5]},
- {id:'lapp',name:'Ögonlapp',slot:'eyes',rarity:3,about:'Svart läder på sned rem. Höken var nära den gången.',need:'Bedriften Hökdansen (få höken att missa)',have:()=>[+done.has('hawk'),1]},
- {id:'brillor',name:'Pilotglasögon',slot:'eyes',rarity:3,about:'Guldbågar och mörka glas som döljer blicken.',need:'Nå tre stjärnor',have:()=>[Math.min(stats.maxStars,3),3]},
- {id:'monokel',name:'Monokel',slot:'eyes',rarity:4,about:'Guldbåge i ena ögat och en tunn kedja som dinglar.',need:'Nå fyra stjärnor',have:()=>[Math.min(stats.maxStars,4),4]},
- {id:'halsduk',name:'Halsduk',slot:'neck',rarity:2,about:'Tjock, stickad och randig, med två ändar som fladdrar.',need:'1 000 poäng totalt',have:()=>[stats.total,1000]},
- {id:'fluga',name:'Fluga',slot:'neck',rarity:2,about:'Röd och pösig. Fin nog för en kulturkväll.',need:'Bedriften Kulturfiende (pricka statyn)',have:()=>[+done.has('statue'),1]},
- {id:'slips',name:'Slips',slot:'neck',rarity:3,about:'Vit krage och randig slips som fladdrar i fartvinden.',need:'Klara fem händelser på torget',have:()=>[Math.min(stats.events,5),5]},
- {id:'kedja',name:'Guldkedja',slot:'neck',rarity:4,about:'Tung guldlänk med medaljong och röd sten.',need:'5 000 poäng totalt',have:()=>[stats.total,5000]},
- {id:'ryggsack',name:'Ryggsäck',slot:'back',rarity:2,about:'Röd skolväska med fickor, blixtlås och bärhandtag.',need:'Bedriften Plåtskadan (fem bilar på en flygning)',have:()=>[+done.has('cars'),1]},
- {id:'mantel',name:'Röd mantel',slot:'back',rarity:4,about:'Sammet med guldkant, guldfoder och ett stolt emblem.',need:'Flyg tio gånger',have:()=>[Math.min(flights,10),10]},
- {id:'jetpack',name:'Jetpack',slot:'back',rarity:5,about:'Två ståltankar och lågor som växer med farten. Bara för syns skull.',need:'25 000 poäng totalt',have:()=>[stats.total,25000]},
- {id:'gift',name:'Giftgrönt',slot:'poop',rarity:2,about:'Självlysande grönt. Ser farligare ut än det är.',need:'Bedriften Halkbana (få en bil att halka)',have:()=>[+done.has('slip'),1]},
- {id:'blabar',name:'Blåbärsbajs',slot:'poop',rarity:2,about:'Lila efter en dag i blåbärsskogen.',need:'Träffa 200 fotgängare totalt',have:()=>[stats.hits||0,200]},
- {id:'regnbage',name:'Regnbågsbajs',slot:'poop',rarity:3,about:'Allt som kommer ut skiftar i regnbågens färger.',need:'Ät fem chili',have:()=>[Math.min(stats.chilis||0,5),5]},
- {id:'guld',name:'Guldbajs',slot:'poop',rarity:5,about:'Blankt, tungt och dyrbart. Även fläckarna blir guld.',need:'10 000 poäng totalt',have:()=>[stats.total,10000]},
+ {id:'keps',name:'Röd keps',slot:'head',rarity:1,about:'Upphittad på en bänk. Luktar varmkorv.',need:'Flyg en gång',have:()=>[Math.min(flights,1),1]},
+ {id:'mossa',name:'Stickad mössa',slot:'head',rarity:1,about:'Stickad av någons mormor. Hon vill veta om duvan fryser.',need:'Träffa 50 fotgängare totalt',have:()=>[stats.hits||0,50]},
+ {id:'party',name:'Partyhatt',slot:'head',rarity:2,about:'Kvarglömd på ett kalas. Tårtan är också borta.',need:'Klara en händelse på torget',have:()=>[Math.min(stats.events,1),1]},
+ {id:'kock',name:'Kockmössa',slot:'head',rarity:2,about:'Köket har saknat den sedan soppan i tisdags.',need:'Ät tre chili',have:()=>[Math.min(stats.chilis||0,3),3]},
+ {id:'pannband',name:'Ninjapannband',slot:'head',rarity:3,about:'Ingen såg vem som tappade det. Troligen en ninja.',need:'Bedriften Kombokung (kombo ×8)',have:()=>[+done.has('combo'),1]},
+ {id:'cowboy',name:'Cowboyhatt',slot:'head',rarity:3,about:'Inlämnad av en häst.',need:'Krocka 50 bilar totalt',have:()=>[stats.cars||0,50]},
+ {id:'hatt',name:'Hög hatt',slot:'head',rarity:4,about:'Det låg en kanin i den. Kaninen är utlämnad.',need:'Bedriften Objuden gäst',have:()=>[+done.has('wedding'),1]},
+ {id:'viking',name:'Vikingahjälm',slot:'head',rarity:4,about:'Har legat här i tusen år. Ingen har frågat.',need:'Bedriften Pansarknäckare (slå ut en stridsvagn)',have:()=>[+done.has('tank'),1]},
+ {id:'krona',name:'Krona',slot:'head',rarity:5,about:'Äkta guld, enligt kvittot. Kvittot är handskrivet.',need:'Nå fem stjärnor',have:()=>[Math.min(stats.maxStars,5),5]},
+ {id:'gloria',name:'Gloria',slot:'head',rarity:5,about:'Svävar. Går inte att lägga på hyllan.',need:'300 poäng i en flygning innan du tappar en fjäder',have:()=>[Math.min(stats.clean||0,300),300]},
+ {id:'bio',name:'3D-glasögon',slot:'eyes',rarity:2,about:'Kvarglömda på bion. Filmen var i 2D.',need:'Flyg fem gånger',have:()=>[Math.min(flights,5),5]},
+ {id:'lapp',name:'Ögonlapp',slot:'eyes',rarity:3,about:'Passar ett öga i taget. Papegoja ingår inte.',need:'Bedriften Hökdansen (få höken att missa)',have:()=>[+done.has('hawk'),1]},
+ {id:'brillor',name:'Pilotglasögon',slot:'eyes',rarity:3,about:'Kvarglömda i en cockpit. Planet landade ändå.',need:'Nå tre stjärnor',have:()=>[Math.min(stats.maxStars,3),3]},
+ {id:'monokel',name:'Monokel',slot:'eyes',rarity:4,about:'Andra halvan av glasögonen har inte hittats.',need:'Nå fyra stjärnor',have:()=>[Math.min(stats.maxStars,4),4]},
+ {id:'halsduk',name:'Halsduk',slot:'neck',rarity:2,about:'Fastnade i en rulltrappa. Rulltrappan mår bra.',need:'1 000 poäng totalt',have:()=>[stats.total,1000]},
+ {id:'fluga',name:'Fluga',slot:'neck',rarity:2,about:'Inskriven som insekt. Felet är rättat.',need:'Bedriften Kulturfiende (pricka statyn)',have:()=>[+done.has('statue'),1]},
+ {id:'slips',name:'Slips',slot:'neck',rarity:3,about:'Från ett kontor. Luktar måndag.',need:'Klara fem händelser på torget',have:()=>[Math.min(stats.events,5),5]},
+ {id:'kedja',name:'Guldkedja',slot:'neck',rarity:4,about:'Väger mer än duvan. Duvan säger att det är lugnt.',need:'5 000 poäng totalt',have:()=>[stats.total,5000]},
+ {id:'ryggsack',name:'Ryggsäck',slot:'back',rarity:2,about:'Innehåller en banan från i våras.',need:'Bedriften Plåtskadan (fem bilar på en flygning)',have:()=>[+done.has('cars'),1]},
+ {id:'mantel',name:'Röd mantel',slot:'back',rarity:4,about:'Hjälten vill vara anonym och fryser.',need:'Flyg tio gånger',have:()=>[Math.min(flights,10),10]},
+ {id:'jetpack',name:'Jetpack',slot:'back',rarity:5,about:'Provades inomhus. Därför saknas taket.',need:'25 000 poäng totalt',have:()=>[stats.total,25000]},
+ {id:'gift',name:'Giftgrönt',slot:'poop',rarity:2,about:'Miljökontoret har varit här. De gick igen.',need:'Bedriften Halkbana (få en bil att halka)',have:()=>[+done.has('slip'),1]},
+ {id:'blabar',name:'Blåbärsbajs',slot:'poop',rarity:2,about:'Duvan säger att det bara var ett blåbär.',need:'Träffa 200 fotgängare totalt',have:()=>[stats.hits||0,200]},
+ {id:'regnbage',name:'Regnbågsbajs',slot:'poop',rarity:3,about:'Veterinären har slutat svara i telefon.',need:'Ät fem chili',have:()=>[Math.min(stats.chilis||0,5),5]},
+ {id:'guld',name:'Guldbajs',slot:'poop',rarity:5,about:'Banken har tackat nej två gånger.',need:'10 000 poäng totalt',have:()=>[stats.total,10000]},
 ];
 const lookSlots=[['head','Huvud'],['eyes','Ögon'],['neck','Hals'],['back','Rygg'],['poop','Bajs']];
 const rarityNames=['','Vanlig','Ovanlig','Sällsynt','Episk','Legendarisk'];
@@ -470,11 +470,10 @@ function drawLook(into,toHead,toBody){
  drawCape(toBody);
 }
 // ---- Garderoben: the wardrobe ------------------------------------------------------------------------------------------
-// A screen of its own: the bird on show up in the sky, to be turned by dragging, and beside it a tab for each part of the
-// body with a tile for every thing there is. A tile carries a real picture of the thing (see makeThumb), the colour of its
-// rarity, and a lock with what it takes until it has been earned. Picking a tile puts the thing on the bird at once:
-// for good if it is unlocked, otherwise only to look at.
-const W={slot:'head',pick:{},yaw:.95,tilt:.2,dist:1.1,span:.8,aim:[0,.33,.3],lastDrag:-9,thumbs:{},queue:[],fresh:new Set(),told:new Set(),box:null};
+// A screen of its own: the bird on show up in the sky, to be turned by dragging, and beside it a shelf for each part of the
+// body with a tile for every thing there is. A tile carries a real picture of the thing (see makeThumb), grey and with a lock
+// until it has been earned. Picking a tile puts the thing on the bird at once: for good if it is unlocked, otherwise only to look at.
+const W={slot:'head',first:null,pick:{},yaw:.95,tilt:.2,dist:1.1,span:.8,aim:[0,.33,.3],lastDrag:-9,thumbs:{},queue:[],fresh:new Set(),told:new Set(),box:null};
 try{W.told=new Set(JSON.parse(localStorage.getItem('fagelbajs.lookTold')||'[]'));W.fresh=new Set(JSON.parse(localStorage.getItem('fagelbajs.lookNew')||'[]'));}catch{}
 function saveNews(){try{localStorage.setItem('fagelbajs.lookTold',JSON.stringify([...W.told]));localStorage.setItem('fagelbajs.lookNew',JSON.stringify([...W.fresh]));}catch{}markNav();}
 // How the bird is looked at for each part of the body: from which side, how steeply, and how many metres fit across the picture.
@@ -496,12 +495,16 @@ const itemView={fluga:{yaw:.7,tilt:-.14,dist:1.4,span:.9,aim:[0,.16,.24]},slips:
  ryggsack:{yaw:2.3,tilt:.42,dist:2,span:1.5,aim:[0,.22,-.05]},jetpack:{yaw:2.4,tilt:.38,dist:2.1,span:1.7,aim:[0,.2,-.15]}};
 const wardrobeOpen=()=>!$('wardrobe').hidden;
 const wornNow=slot=>{const l=lookList.find(l=>l.id===worn[slot]);return l&&unlocked(l)?l.id:null;};
+const isNew=l=>W.fresh.has(l.id)&&!unlockAll;
 function markNav(){const b=document.querySelector('#nav [data-view=looks]');if(b)b.classList.toggle('news',W.fresh.size>0&&!unlockAll);}
 function openWardrobe(){
  if(!looksLive)return;
  W.pick={};for(const [slot] of lookSlots)W.pick[slot]=wornNow(slot);
  W.queue=lookList.filter(l=>!W.thumbs[l.id]);W.box=null;W.lastDrag=-9;
- $('wardrobe').hidden=false;document.body.classList.add('wardrobe');pausedDrawn=false;drawWardrobeUI();showPicks();
+ $('wardrobe').hidden=false;document.body.classList.add('wardrobe');pausedDrawn=false;
+ const l=lookList.find(l=>l.id===W.first);W.first=null;if(l)W.slot=l.slot; // straight from the ticket: that thing is put on at once
+ drawShelf();if(l)pickLook(l.slot,l.id);else{drawWardrobeUI();showPicks();}
+ dirtySign();swing();document.querySelector('.tile.on')?.focus({preventScroll:true});
 }
 function closeWardrobe(){
  $('wardrobe').hidden=true;document.body.classList.remove('wardrobe');tryOn=null;applyLook();pausedDrawn=false;
@@ -513,39 +516,85 @@ function pickLook(slot,id){
  const l=lookList.find(l=>l.id===id);W.pick[slot]=id||null;
  if(!id||unlocked(l)){worn[slot]=id||null;saveWorn();} // earned: it is worn from now on; locked: only tried on here
  if(id&&W.fresh.delete(id))saveNews();
- showPicks();drawWardrobeUI();
+ showPicks();drawWardrobeUI(true);if(slot==='poop')splatSign(id||'none');
 }
-const lockSign='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z"/></svg>';
-function drawWardrobeUI(){
- const of=slot=>lookList.filter(l=>l.slot===slot),got=lookList.filter(unlocked).length;
- $('w-count').textContent=got+' / '+lookList.length+' upplåsta';
- $('w-tabs').innerHTML=lookSlots.map(([slot,name])=>'<button data-slot="'+slot+'" class="'+(slot===W.slot?'on':'')+(of(slot).some(l=>W.fresh.has(l.id))&&!unlockAll?' news':'')+'" aria-pressed="'+(slot===W.slot)+'">'+name+
-  '<small>'+of(slot).filter(unlocked).length+'/'+of(slot).length+'</small></button>').join('');
- const pick=W.pick[W.slot]||'';
- $('w-grid').innerHTML='<button class="tile none'+(pick?'':' on')+'" data-item=""><i></i><b>Inget</b></button>'+of(W.slot).map(l=>{
-  const open=unlocked(l),[a,b]=l.have();
-  return '<button class="tile r'+l.rarity+(open?'':' locked')+(pick===l.id?' on':'')+'" data-item="'+l.id+'" title="'+esc(l.name)+'">'+
-   '<img alt="" '+(W.thumbs[l.id]?'src="'+W.thumbs[l.id]+'"':'')+'>'+(open?(wornNow(l.slot)===l.id?'<em class="worn">✓</em>':W.fresh.has(l.id)&&!unlockAll?'<em class="new">NY</em>':''):'<em class="lock">'+lockSign+'</em>')+
-   (open||b<=1?'':'<u><s style="width:'+Math.min(100,100*a/b)+'%"></s></u>')+'<b>'+esc(l.name)+'</b></button>';}).join('');
+// ---- The wardrobe as the city's lost property office: a shelf for each part of the body, and a form for what is on the bird.
+const shelfSign={head:'huvud',eyes:'ogon',neck:'hals',back:'rygg',poop:'duva'};
+const shelfNote={head:'Hattar lämnas ut till den som har huvud.',eyes:'Ta inte två par. Duvan har bara två ögon.',neck:'Duvor utan hals hänvisas till hyllan för huvud.',back:'Väskor öppnas inte. Vi har lärt oss.',poop:'Den här hyllan torkas av varje fredag.'};
+const nothing={head:['Barhuvad','Som naturen tänkt.'],eyes:['Bara ögon','Blicken är fri. Duvan ser dig.'],neck:['Bar hals','Duvans mamma är orolig.'],back:['Bar rygg','Lättare att lyfta så.'],poop:['Vanligt vitt','Godkänt av kommunen.']};
+const share=([a,b])=>Math.min(1,(a||0)/b),thumb=l=>{const t=W.thumbs[l.id];return t?t[+!unlocked(l)]:'';};
+// The things on the chosen shelf. Made anew when another shelf is chosen; what is picked, worn, new or locked is marked by drawWardrobeUI.
+function drawShelf(){
+ const things=lookList.filter(l=>l.slot===W.slot),grid=$('w-grid');
+ grid.className=things.length>5?'':'fa';
+ grid.innerHTML='<button class="tile" data-item=""><i><span class="rund">'+roundSign(shelfSign[W.slot],{over:W.slot!=='poop',size:W.slot==='poop'?62:56})+'</span></i><b>'+(W.slot==='poop'?'Vanligt':'Inget')+'</b></button>'+things.map(l=>{
+  const [,b]=l.have();return '<button class="tile" data-item="'+l.id+'"><i><img alt="">'+(b>1?'<u><s></s></u>':'')+'</i><b>'+esc(l.name)+'</b><em class="las">'+signIcon('las')+'</em><em class="ja">'+signIcon('ja')+'</em><em class="ny">Ny</em></button>';}).join('')+
+  '<p class="hyllan">'+shelfNote[W.slot]+'</p>';
+ grid.scrollLeft=grid.scrollTop=0;
+}
+function drawWardrobeUI(stamp){
+ const of=slot=>lookList.filter(l=>l.slot===slot),pick=W.pick[W.slot]||'';
+ $('w-count').innerHTML='Hämtat<b class="tn">'+lookList.filter(unlocked).length+'</b>av '+lookList.length;
+ $('w-tabs').innerHTML=lookSlots.map(([slot,name])=>'<button data-slot="'+slot+'" class="skylt lyse'+(slot===W.slot?' on':'')+'" aria-pressed="'+(slot===W.slot)+'">'+signIcon(shelfSign[slot])+name+(of(slot).some(isNew)?'<em class="ny">Ny</em>':'')+'</button>').join('');
+ for(const b of $('w-grid').querySelectorAll('.tile')){
+  const l=lookList.find(l=>l.id===b.dataset.item),open=!l||unlocked(l),on=pick===b.dataset.item,img=b.querySelector('img'),bar=b.querySelector('u');
+  b.className='tile'+(on?' on':'')+(open?'':' locked')+(l&&wornNow(l.slot)===l.id?' worn':'')+(l&&isNew(l)?' new':'');b.setAttribute('aria-pressed',on);
+  if(!l)continue;
+  b.title=open?'':l.need;const src=thumb(l);if(src&&img.src!==src)img.src=src;
+  if(bar){bar.hidden=open||!share(l.have());bar.firstChild.style.width=100*share(l.have())+'%';}
+ }
  const l=lookList.find(l=>l.id===pick),info=$('w-info');
- if(!l)info.innerHTML='<h3>Inget</h3><p>'+({head:'Barhuvad, som naturen tänkt.',eyes:'Blicken fri.',neck:'Halsen bar.',back:'Ryggen fri.',poop:'Det vanliga vita.'})[W.slot]+'</p>';
- else{const open=unlocked(l),[a,b]=l.have();
-  info.innerHTML='<h3>'+esc(l.name)+'<span class="rar r'+l.rarity+'">'+rarityNames[l.rarity]+'</span></h3><p>'+esc(l.about)+'</p>'+
-   (open?'<p class="state ok">✓ Används'+(wornNow(l.slot)===l.id?'':' inte')+'</p>':'<p class="state">'+lockSign+' '+esc(l.need)+(b>1?' <span>'+number(Math.min(a,b))+' / '+number(b)+'</span>':'')+'</p>'+
-    (b>1?'<u><s style="width:'+Math.min(100,100*a/b)+'%"></s></u>':'')+'<p class="hint">Du provar den bara. Lås upp den för att flyga med den.</p>');}
- $('w-note').innerHTML='Sparas på den här enheten.'+(testSite?' <button data-unlockall="1">'+(unlockAll?'Testläge: lås igen':'Testläge: lås upp allt')+'</button>':'');
+ if(!l){const [name,text]=nothing[W.slot];info.innerHTML='<div><small>Föremål</small><h3>'+name+'</h3><p>'+text+'</p></div><div class="k2"><small>Anmärkning</small><p>Hyllan är full. Välj något.</p><p class="fin">Allt du hämtar sparas på den här enheten.</p></div>';return;}
+ const open=unlocked(l),[a,b]=l.have(),wide=ui.form==='wide';
+ info.innerHTML='<div><small>Föremål '+(117+37*lookList.indexOf(l))+'<span>'+starSign(1).repeat(l.rarity)+starSign(0).repeat(5-l.rarity)+'</span>'+rarityNames[l.rarity]+'</small><h3>'+esc(l.name)+'</h3><p>'+esc(l.about)+'</p></div>'+
+  (open?'<div class="k2"><small>Utlämnat till</small><p>Duva, grå, utan ljus</p><p class="fin">Lämnas tillbaka i samma skick. Ha ha.</p>'+(wornNow(l.slot)===l.id?'<em class="stampel'+(stamp===true?' nu':'')+'">Utlämnat</em>':'')+'</div>':
+   '<div class="k2"><small>Lämnas ut mot</small><p class="krav">'+esc(l.need)+'</p>'+(b>1?'<div class="vag">'+stopLine(wide?190:250,b<=5?b:5,share([a,b]),{white:true,r:7,h:28,bus:a>0?28:0})+'<b class="tn">'+number(Math.min(a||0,b))+' / '+number(b)+'</b></div>':'')+'<p class="fin">Får provas, men inte flygas.</p></div>');
 }
+// ---- The pigeon has been here. splatArt draws one dropping on a sign as seen from the front: a wet blob with uneven fingers, what was flung off it, and a drip that runs down.
+// No two are alike: everything about it comes from seed.
+function splatArt(seed,kind='none'){
+ const h=i=>hash(seed,i,7),col=gooKinds[kind]||gooKinds.none,plain=kind==='none',n=8+Math.floor(h(0)*4),P=[],f=v=>v.toFixed(1),bits=[];
+ for(let i=0;i<n;i++){
+  const a=(i+.55*(h(i+10)-.5))/n*tau,w=tau/n*(.3+.1*h(i+20)),long=h(i+30)>.68,R=17+5*h(i+40)+(long?9+8*h(i+50):0),r=13.5+2.5*h(i+60),down=1+.16*Math.sin(a);
+  for(const [o,q] of [[-w,r],[-w*.42,R*.88],[0,R],[w*.42,R*.88],[w,r]])P.push([q*down*Math.cos(a+o*(q>20?.62:1)),q*down*Math.sin(a+o*(q>20?.62:1))]);
+  if(h(i+70)>.35){const q=R+4+9*h(i+80),s=.8+1.9*h(i+90);bits.push([q*Math.cos(a),q*Math.sin(a),s,s*(1+.8*h(i+95)),a*360/tau]);}
+ }
+ let d='M'+P[0].map(f);for(let i=0;i<P.length;i++){const p=k=>P[(i+k+P.length)%P.length],[a,b,c,e]=[p(-1),p(0),p(1),p(2)];d+='C'+f(b[0]+(c[0]-a[0])/6)+' '+f(b[1]+(c[1]-a[1])/6)+' '+f(c[0]-(e[0]-b[0])/6)+' '+f(c[1]-(e[1]-b[1])/6)+' '+f(c[0])+' '+f(c[1]);}
+ const base=plain?'#f6f4ea':col[0],edge=plain?'#b9b59c':col[3],x=-6+12*h(1),y=9,len=16+16*h(2),w=2.6+1.4*h(3);
+ const run=(c,o)=>'<g transform="translate('+o+')" fill="'+c+'"><path d="'+d+'Z"/>'+bits.map(([bx,by,s,t,r])=>'<ellipse cx="'+f(bx)+'" cy="'+f(by)+'" rx="'+f(t)+'" ry="'+f(s)+'" transform="rotate('+f(r)+' '+f(bx)+' '+f(by)+')"/>').join('')+
+  '<rect class="rinn" x="'+f(x-w/2)+'" y="'+y+'" width="'+f(w)+'" height="'+f(len+6)+'" rx="'+f(w/2)+'" style="transform-origin:0 '+y+'px"/><circle class="droppe" cx="'+f(x)+'" cy="'+f(y+len+6)+'" r="'+f(w*.86)+'" style="--d:'+f(len)+'"/></g>';
+ return '<svg viewBox="-50 -50 100 100">'+run(edge,'.9 1.5')+run(base,'0 0')+
+  (plain?'<path d="M-6 -2Q-1 -8 5 -4 9 1 4 5 -3 8 -7 3Z" fill="#8a8767"/><path d="M-3 -1Q1 -4 4 -1 5 3 0 3Z" fill="#5d5b43"/>':col.slice(1).map((c,i)=>'<circle cx="'+f(-9+18*h(i+4))+'" cy="'+f(-9+18*h(i+14))+'" r="'+f(2.5+3*h(i+24))+'" fill="'+c+'"/>').join(''))+
+  '<ellipse cx="-7" cy="-9" rx="4.6" ry="1.9" fill="#fff" fill-opacity=".85" transform="rotate(-28 -7 -9)"/></svg>';
+}
+// One more on the sign that is called the wardrobe: at x,y in hundredths of it. Only the last few stay.
+const splats=()=>{const h=document.querySelector('#w-head h2');let k=h.querySelector('.klet');if(!k){k=document.createElement('div');k.className='klet';h.prepend(k);}return k;};
+function splatSign(kind='none',x=88-22*Math.random(),y=20+30*Math.random(),size=70+40*Math.random()){
+ const k=splats(),t=document.createElement('div');t.innerHTML=splatArt(1+Math.floor(Math.random()*999),kind);
+ const s=t.firstChild;s.style.cssText='left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;--k:calc('+size.toFixed(0)+'*var(--u))';k.append(s);while(k.childElementCount>6)k.firstChild.remove();
+ try{sound||=new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat1',.5,.9+.2*Math.random());}catch{}
+}
+// How dirty the sign is when one comes in: the more that has been fetched, the more there is, away from the letters.
+function dirtySign(){
+ const got=lookList.filter(unlocked).length,spots=[[94,16,64],[99,86,84],[73,2,56],[4,100,58]].slice(0,got?Math.min(4,1+Math.floor(got/6)):0);
+ splats().innerHTML=spots.map(([x,y,s],i)=>splatArt(41+i*7).replace('<svg','<svg style="left:'+x+'%;top:'+y+'%;--k:calc('+s+'*var(--u));animation:none"')).join('');
+}
+function swing(){const c=$('w-count');c.classList.remove('gung');void c.offsetWidth;c.classList.add('gung');}
+$('w-stage').innerHTML='<p><span class="rund">'+roundSign('rond',{size:70})+'</span><b class="malad">Dra i duvan så vrider den sig</b></p>';
+$('w-count').onclick=swing;
+document.querySelector('#w-head h2').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();splatSign(W.pick.poop||'none',100*(e.clientX-r.left)/r.width,100*(e.clientY-r.top)/r.height);};
 $('wardrobe').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='w-back')closeWardrobe();
- else if(b.dataset.slot){W.slot=b.dataset.slot;W.lastDrag=-9;drawWardrobeUI();}
+ else if(b.dataset.slot){W.slot=b.dataset.slot;W.lastDrag=-9;drawShelf();drawWardrobeUI();document.querySelector('#w-tabs .on').focus({preventScroll:true});}
  else if(b.classList.contains('tile'))pickLook(W.slot,b.dataset.item);
  else if(b.id==='w-clear'){for(const [slot] of lookSlots){W.pick[slot]=null;worn[slot]=null;}saveWorn();showPicks();drawWardrobeUI();}
  else if(b.id==='w-random'){ // one earned thing, or nothing, in every slot
   for(const [slot] of lookSlots){const mine=lookList.filter(l=>l.slot===slot&&unlocked(l)),l=mine[Math.floor(Math.random()*(mine.length+(slot==='head'?0:1)))];W.pick[slot]=worn[slot]=l?l.id:null;}
-  saveWorn();showPicks();drawWardrobeUI();}
- else if(b.dataset.unlockall){unlockAll=!unlockAll;try{localStorage.setItem('fagelbajs.unlockAll',unlockAll?'yes':'no');}catch{}for(const [slot] of lookSlots)if(W.pick[slot]&&!unlocked(lookList.find(l=>l.id===W.pick[slot])))W.pick[slot]=wornNow(slot);showPicks();drawWardrobeUI();markNav();}
+  saveWorn();showPicks();drawWardrobeUI(true);}
+ else if(b.dataset.unlockall){unlockAll=!unlockAll;try{localStorage.setItem('fagelbajs.unlockAll',unlockAll?'yes':'no');}catch{}for(const [slot] of lookSlots)if(W.pick[slot]&&!unlocked(lookList.find(l=>l.id===W.pick[slot])))W.pick[slot]=wornNow(slot);b.textContent=unlockAll?'Test: lås igen':'Test: lås upp allt';showPicks();drawWardrobeUI();markNav();}
 });
+if(testSite){const b=document.createElement('button');b.className='skylt lyse';b.dataset.unlockall=1;b.textContent=unlockAll?'Test: lås igen':'Test: lås upp allt';$('w-actions').prepend(b);}
 // Dragging on the bird turns it; left alone for a few seconds it goes back to swaying gently.
 {const st=$('w-stage');let from=null;
  st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);from=[e.clientX,e.clientY];st.classList.add('held','used');};
@@ -553,14 +602,15 @@ $('wardrobe').addEventListener('click',e=>{
  st.onpointerup=st.onpointercancel=()=>{from=null;st.classList.remove('held');};}
 addEventListener('resize',()=>{W.box=null;});
 if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.textContent='Garderob';$('nav').prepend(b);markNav();}
-// What has been earned since last time: said once on the end screen, and marked as new in the wardrobe until it has been looked at.
+// The arrow in the ticket opens the wardrobe with that thing on.
+addEventListener('click',e=>{const b=e.target.closest?.('[data-prova]');if(b)W.first=b.dataset.prova;},true);
+// What has been earned since last time: said once on the ticket, and marked as new in the wardrobe until it has been looked at.
 // With nothing new it says what is closest instead.
 function lookNews(){
  if(unlockAll)return '';
- const fresh=lookList.filter(l=>unlocked(l)&&!W.told.has(l.id));if(!fresh.length)return lookNext(nearestLook());
+ const fresh=lookList.filter(l=>unlocked(l)&&!W.told.has(l.id)).sort((a,b)=>b.rarity-a.rarity);if(!fresh.length)return lookNext(nearestLook());
  for(const l of fresh){W.told.add(l.id);W.fresh.add(l.id);}saveNews();W.slot=fresh[0].slot; // the wardrobe opens where the new thing is
- const names=fresh.slice(0,3).map(l=>esc(l.name).replace(/ /g,'&nbsp;')).join(' · ')+(fresh.length>3?' och&nbsp;'+(fresh.length-3)+'&nbsp;till':'');
- return '<button class="unlock" data-view="looks"><b>Nytt i garderoben</b>'+names+'<i>Prova →</i></button>';
+ return '<div class="hel nytt"><div><small>Nytt i garderoben</small><p class="ifylld">'+esc(fresh[0].name)+(fresh.length>1?' <span>och '+(fresh.length-1)+' till</span>':'')+'</p></div><button type="button" class="pil" data-view="looks" data-prova="'+fresh[0].id+'">Prova</button></div>';
 }
 // The locked thing that is closest: the one with the largest share done. Things that are either done or not cannot be close, so they
 // are only suggested when nothing that can be counted is under way, the most common first.
@@ -571,7 +621,7 @@ function nearestLook(list=lookList){
 }
 function lookNext(q){
  if(!q)return '';const count=q.b>1&&q.a>0;
- return '<p class="next"><b>Närmast: '+esc(q.l.name)+'</b>'+(count?'<span>'+number(q.a)+' / '+number(q.b)+'</span>':'')+'<small>'+esc(q.l.need)+'</small>'+(count?'<u><s style="width:'+Math.max(3,Math.floor(100*q.share))+'%"></s></u>':'')+'</p>';
+ return '<div class="hel nytt nast"><div><small>Närmast i garderoben</small><p class="ifylld">'+esc(q.l.name)+'</p></div><div class="vag"><p><span>'+esc(q.l.need)+'</span>'+(count?'<span class="tn">'+number(q.a)+' / '+number(q.b)+'</span>':'')+'</p>'+(count?stopLine(190,q.b<=5?q.b:5,q.share,{white:true,r:5,h:14}):'')+'</div></div>';
 }
 // ---- The bird on show. It is not the bird of the game (which may be lying dead in a street) but one of its own, gliding
 // high above the same spot. While it is drawn it stands in for the real one, so that everything that draws a bird just works.
@@ -611,17 +661,19 @@ function drawWardrobe(dt){
 // The picture on a tile: the bird wearing only that thing, drawn in the middle of the screen and copied from there.
 // (The frame that is shown is drawn afterwards, on top, so this one is never seen.)
 function makeThumb(l){
- const size=Math.round(128*Math.min(devicePixelRatio||1,2)),side=Math.min(width,height)*.5,v=thumbView[l.id],was=tryOn,phase=wingPhase;
+ const size=Math.round(160*Math.min(devicePixelRatio||1,1.6)),side=Math.min(width,height)*.5,v=thumbView[l.id],was=tryOn,phase=wingPhase;
  tryOn={head:null,eyes:null,neck:null,back:null,poop:null,[l.slot]:l.id};applyLook();wingPhase=1.15;
  onStage(()=>{
   stageBird.lookYaw=0;stageBird.lookPitch=-.04;clothDt=1/60;
   if(['mantel','pannband','halsduk','slips','monokel'].includes(l.id))for(let i=0;i<45;i++){updateCape(1/60);dyn.n=0;goo.n=0;glow.n=0;for(const b of extraBatches)b.n=0;renderBird();} // let the cloth settle in the wind first
   stageCamera(v.aim,v.yaw,v.tilt,v.dist,v.span,width/2,height*.43,side);draw3D();
   const c=document.createElement('canvas'),px=side*density;c.width=c.height=size;
-  c.getContext('2d').drawImage(glCanvas,width/2*density-px/2,height*.43*density-px/2,px,px,0,0,size,size);W.thumbs[l.id]=c.toDataURL('image/jpeg',.88);
+  const g=c.getContext('2d');g.drawImage(glCanvas,width/2*density-px/2,height*.43*density-px/2,px,px,0,0,size,size);const inColour=c.toDataURL('image/jpeg',.88);
+  const q=g.getImageData(0,0,size,size),d=q.data;for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=95+.55*(.3*d[i]+.59*d[i+1]+.11*d[i+2]);g.putImageData(q,0,0);
+  W.thumbs[l.id]=[inColour,c.toDataURL('image/jpeg',.8)]; // and pale and grey, for as long as it is locked
  },l.slot==='poop');
  tryOn=was;applyLook();wingPhase=phase;
- const img=document.querySelector('#w-grid [data-item="'+l.id+'"] img');if(img)img.src=W.thumbs[l.id];
+ const img=document.querySelector('#w-grid [data-item="'+l.id+'"] img');if(img)img.src=thumb(l);
 }
 // Progress is counted at the end of every flight, and when an event is completed.
 function countFlight(){
