@@ -111,8 +111,8 @@ function lookAround(b,dt,flow,idle){
 }
 // ---- And how all that is held right now
 function bodyMoves(b){
- const J=joints,{beat,power,fl,br,squirm}=J,t=b.age||0,on=crash?0:1,fast=on*ramp(b.speed,27,40),calm=on*(1-power)*(1-fl)*(1-br),lean=on*(b.vb??b.bank),strain=on*clamp((b.pull??1)-1,-.6,4);
- const drop=on*Math.max(b.tuck||0,.6*fast)*ramp(b.speed,15,28),pump=b.squat*(1+.2*Math.sin(b.flow*21)*ramp(b.flow,.3,.6)),squat=J.squat=on*pump*(1-squirm);
+ const J=joints,{beat,power,fl,br,squirm}=J,t=b.age||0,on=crash?0:1,live=crash?Math.exp(-crash.age*9):1,fast=on*ramp(b.speed,27,40),calm=on*(1-power)*(1-fl)*(1-br),lean=on*(b.vb??b.bank),strain=on*clamp((b.pull??1)-1,-.6,4);
+ const drop=on*Math.max(b.tuck||0,.6*fast)*ramp(b.speed,15,28),pump=b.squat*(1+.3*Math.sin(b.flow*21)*ramp(b.flow,.3,.6)),squat=J.squat=on*pump*(1-squirm);
  // The body is lifted, and pushed forwards, while the wings go down, a little after them; it sinks as they go up; and it noses up at the top of the stroke and down at the bottom.
  const h=on*b.heave;
  J.bob=-h*Math.cos(tau*(beat-.17))-on*b.sag+.004*fast*Math.sin(t*113)+squirm*.012*Math.sin(elapsed*43);
@@ -122,9 +122,9 @@ function bodyMoves(b){
  // The head is the calm point: level with the horizon whatever the body does, up to where the neck can turn no further.
  const bank=(b.vb??b.bank)*1.02+J.roll,pitch=(b.vp??flightPitch())+J.nod,own=camView===2&&b===bird&&!b.idle,over=own?.5*bank:Math.sign(bank)*Math.max(0,Math.abs(bank)-1.13);
  let m00,m01,m02,m10,m11,m12,m20,m21,m22;
- {const a=crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):own?clamp(b.lookYaw,-.5,1.3):b.lookYaw, // own: in its own eyes' view the camera rolls with the body, right by the left cheek: the head goes along half the way, and the beak must not come through it
-  q=crash?-.5:b.lookPitch,r=crash?0:b.lookRoll+over; // in a crash the head lolls
-  const ca=Math.cos(a),sa=Math.sin(a),cq=Math.cos(q),sq=Math.sin(q),cr=Math.cos(r),sr=Math.sin(r),p=crash?0:pitch,l=crash?0:bank,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l),sl=Math.sin(l);
+ {const a=mix(crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):0,own?clamp(b.lookYaw,-.5,1.3):b.lookYaw,live), // own: in its own eyes' view the camera rolls with the body, right by the left cheek: the head goes along half the way, and the beak must not come through it
+  q=mix(-.5,b.lookPitch,live),r=live*(b.lookRoll+over); // live: in a crash it lets go of all that, and the head lolls
+  const ca=Math.cos(a),sa=Math.sin(a),cq=Math.cos(q),sq=Math.sin(q),cr=Math.cos(r),sr=Math.sin(r),p=live*pitch,l=live*bank,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l),sl=Math.sin(l);
   const a10=-cq*sr,a11=cq*cr,a12=sq,a20=ca*sq*sr-sa*cr,a21=-sa*sr-ca*sq*cr,a22=ca*cq,b10=cp*a10-sp*a20,b11=cp*a11-sp*a21,b12=cp*a12-sp*a22,b00=ca*cr+sa*sq*sr,b01=ca*sr-sa*sq*cr,b02=sa*cq;
   m00=cl*b00-sl*b10;m01=cl*b01-sl*b11;m02=cl*b02-sl*b12;m10=sl*b00+cl*b10;m11=sl*b01+cl*b11;m12=sl*b02+cl*b12;m20=sp*a10+cp*a20;m21=sp*a11+cp*a21;m22=sp*a12+cp*a22;}
  const H=J.head;H[0]=Math.asin(clamp(m02,-1,1));H[1]=Math.atan2(m12,m22);H[2]=-Math.atan2(m01,m00);
@@ -134,10 +134,10 @@ function bodyMoves(b){
  const R=J.reach,cb=Math.cos(bank),sb=Math.sin(bank),z=.3*J.nod,far=on*(1-m22);
  R[0]=.93*z*sb-.03*on*m02;R[1]=-.93*(z*cb+J.bob+on*b.sag)-.045*drop-.012*strain+.035*far;R[2]=.93*(.27*cb*J.nod-J.surge)+.05*drop-.01*strain+.06*far;
  const lid=clamp(b.lid??1,0,1);J.lid=crash?0:Math.max(lid<.3?lid/.3:lid<.45?1:(1-lid)/.55,.3*b.squat*ramp(b.flow,.4,.8));
- J.legs=crash?mix(1.5+.4*Math.sin(crash.age*5),b.legs,Math.exp(-crash.age*9)):b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3));
+ J.legs=crash?mix(1.5+.4*Math.sin(crash.age*5),b.legs,live):b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3));
  // The tail makes small corrections all the time in a glide, trembles in fast air, and is lifted out of the way of the poop.
  const T=J.tail,trim=calm*wander(t*1.9,1),trim2=calm*wander(t*1.3,2),wag=on*.17*b.wag*Math.sin(t*66);
- T[0]=clamp((crash?.35:b.tailWide)+.035*trim2+.12*squat,.03,1.1);T[1]=on*b.tailLow+.03*trim2-.42*squat+.012*fast*Math.sin(t*109);T[2]=on*b.tailTilt+.09*trim+.02*fast*Math.sin(t*127+2)+.4*wag;
+ T[0]=clamp(mix(.35,b.tailWide,live)+.035*trim2+.12*squat,.03,1.1);T[1]=live*b.tailLow+.03*trim2-.42*squat+.012*fast*Math.sin(t*109);T[2]=live*b.tailTilt+.09*trim+.02*fast*Math.sin(t*127+2)+.4*wag;
  T[3]=.05*trim-.12*on*b.tailTilt+wag+.012*fast*Math.sin(t*91);T[4]=clamp(.35*lean+.8*on*b.tailTilt+.12*trim2,-.45,.45);
 }
 
