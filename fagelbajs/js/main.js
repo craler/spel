@@ -28,21 +28,21 @@ const views={
  volumes:()=>['Ljudnivåer','<div class="vols">'+volKinds.map(([k,name])=>'<label><span>'+name+'</span><input type="range" min="0" max="2" step="0.05" value="'+vol[k]+'" data-vol="'+k+'"><b>'+Math.round(vol[k]*100)+'%</b></label>').join('')+
   '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan till Claude när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
-  return ['Topplista',board().length?scoreList():'<p class="cause">Inga flygningar än.</p>'];},
+  return ['Topplista',board().length?scoreList()+sendNote():'<p class="cause">Inga flygningar än.</p>'];},
  feats:()=>['Bedrifter',featList(true)],
  settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
  help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng på en minut startar jakten.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li><li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt och hökar tar en, väggar och träd tar alla.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
- const [title,body]=views[name](),v=$('view');
+ const [title,body]=views[name](),v=$('view');if(v.hidden||v.dataset.name!==name)document.querySelector('.panel').scrollTop=0;
  $('brief').hidden=true;v.hidden=false;v.dataset.name=name;
  v.innerHTML='<h2>'+title+'</h2>'+body+'<button class="back" data-view="back">← Tillbaka</button>';
 }
-function setAudio(){if(master)master.gain.setTargetAtTime(muted?0:.85*vol.master,sound.currentTime,.035);$('audio').textContent=muted?'Ljud av':'Ljud på';}
+function setAudio(){save.put('muted',muted?'yes':'no');if(master)master.gain.setTargetAtTime(muted?0:.85*vol.master,sound.currentTime,.035);$('audio').textContent=muted?'Ljud av':'Ljud på';}
 document.querySelector('.panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.view==='back'){$('view').hidden=true;$('brief').hidden=false;if(state==='menu')homeMenu();}
+ if(b.dataset.view==='back'){$('view').hidden=true;$('brief').hidden=false;document.querySelector('.panel').scrollTop=0;if(state==='menu')homeMenu();}
  else if(b.dataset.view)openView(b.dataset.view);
  else if(b.dataset.set){
   const what=b.dataset.set;
@@ -84,14 +84,18 @@ function liftKey(code){
 function keysUsed(){tapped.clear();const lift=[...liftLater];liftLater.clear();lift.forEach(liftKey);} // after every picture
 // ---- (end of what is held down; test/run.js runs these lines on their own)
 const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ'];
+// The crash and the replay are left with a fresh press of the keys that start a flight, or a tap. A key that was already down does not count.
+addEventListener('pointerdown',e=>{if(!e.button)skipEnd();},true);
+const flyKeys=['Space','Enter','NumpadEnter'],settled=()=>performance.now()-shownAt>(state==='end'?restartAfter:500);
 onkeydown=e=>{
  if(state!=='play'){
-  if((e.repeat||performance.now()-shownAt<500)&&['Space','Enter','NumpadEnter'].includes(e.code)){e.preventDefault();return;}
+  if(state==='crash'||endPanel){if(flyKeys.includes(e.code)){e.preventDefault();if(!e.repeat)skipEnd();}return;}
+  if((e.repeat||!settled())&&flyKeys.includes(e.code)){e.preventDefault();return;}
   if(previewLooks()){if(e.code==='Escape')closeWardrobe();return;}
   if(e.code==='Escape'&&state==='pause')togglePause();
   else if(e.code==='KeyX'&&!e.repeat&&!(e.target instanceof HTMLInputElement))flipPitch();
   // Enter or Space flies again from the wasted screen, the menu and the pause, unless a name is being typed.
-  else if((e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter')&&!e.repeat&&state!=='crash'&&performance.now()-shownAt>500&&!(e.target instanceof HTMLInputElement)&&!(e.target.closest&&e.target.closest('button:not(#go),a,summary'))){e.preventDefault();start();}
+  else if(flyKeys.includes(e.code)&&!(e.target instanceof HTMLInputElement)&&!(e.target.closest&&e.target.closest('button:not(#go),a,summary'))){e.preventDefault();start();}
   return;
  }
  if(!gameKeys.includes(e.code))return;
@@ -200,7 +204,9 @@ function fit(){
 }
 onresize=fit;fit();
 reset();gather();traffic();let prev=0;
-applyLook();homeMenu();
+applyLook();
+muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();$('camera').textContent='Vy: '+viewNames[camView];
+homeMenu();
 // ---- Keeping the pace. Two things can be traded for speed: the graphics level (when Grafik is on Auto) and the resolution.
 // A change is only kept if it really made the frames come faster. On a screen that is held at 30 pictures a second
 // (a phone in power-saving mode, say) nothing helps, and then the game should at least stay sharp and good-looking.
@@ -249,7 +255,7 @@ function frame(now){
  if(state==='pause')pausedDrawn=true;
  if(state==='play')keepPace(Math.min(.25,since),now); // the true time between frames: the game itself never steps more than a twentieth of a second
  if(state==='play'){halfStep=true;simulate(dt/2);halfStep=false;if(state==='play')simulate(dt/2);if(state==='play')record();} // people and traffic move once per frame, on the second step
- else if(state==='crash')advanceCrash(dt);
+ else if(state==='crash'||state==='end'&&crash&&!killClip&&!previewLooks())advanceCrash(dt);
  else if(state==='menu'||previewLooks())wingPhase+=dt*3;
  clothDt=state==='play'||state==='crash'?dt:real;
  if(looksLive&&state!=='pause'&&!previewLooks())updateCape(clothDt); // (in the wardrobe the bird on show has its own cloth, see drawWardrobe)

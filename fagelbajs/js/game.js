@@ -12,7 +12,8 @@ const scoreApi='https://lcnyzjuehtmqnbyyltqh.supabase.co/rest/v1/scores', scoreK
 let scores=[],lastName='',shared=null,sharedAt=0;
 // Rows from outside (the shared list, or what the browser remembers) are never trusted: one odd row used to stop the whole game.
 function cleanRows(list){return (Array.isArray(list)?list:[]).filter(s=>s&&typeof s.name==='string'&&Number.isFinite(s.points)).map(s=>({name:s.name.slice(0,12),points:Math.floor(s.points),stars:clamp(Math.floor(+s.stars)||0,0,5)}));}
-scores=cleanRows(save.json('scores',[]));lastName=save.text('name');
+const noName='Anonym duva';let sendFailed=false; // what a flight without a name is called on this device
+scores=cleanRows(save.json('scores',[]));lastName=save.text('name');if(lastName===noName)lastName='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function board(){return testSite?scores:shared||scores;} // the test site keeps its own list
 function fetchScores(){
@@ -25,33 +26,66 @@ function scoreList(mark=-1,count=10){
  return '<ol class="scores">'+board().slice(0,count).map((s,i)=>'<li class="'+(i===mark?'me':'')+'"><span>'+esc(s.name)+'</span><i>'+'★'.repeat(s.stars)+'</i><b>'+number(s.points)+'</b></li>').join('')+'</ol>'+
   (testSite?'<p class="cause">Testläge: topplistan sparas bara på den här enheten.</p>':shared?'':'<p class="cause">Den gemensamma topplistan gick inte att nå, så här visas bara den här datorns.</p>');
 }
-// Saves locally at once, then sends it to the shared list; done() is called with the place once the list is back.
+// Said under the list when a score that was sent on the way into the next flight never arrived.
+const sendNote=()=>sendFailed?'<p class="cause">Din förra poäng kunde inte skickas, men är sparad här.</p>':'';
+// Saves locally at once, then sends it to the shared list. done(place,sent) is called once the answer is back; sent is null when
+// it stays on this device: a flight that nobody has put a name on is never sent, or the shared list would fill up with them.
 function saveScore(name,done){
- const entry={name:name.trim().slice(0,12)||'Anonym duva',points,stars:wanted,date:Date.now()};
- scores.push(entry);scores.sort((a,b)=>b.points-a.points);scores=scores.slice(0,10);lastName=entry.name;
+ const given=name.trim().slice(0,12),named=!!given&&given!==noName,entry={name:named?given:noName,points,stars:wanted,date:Date.now()};
+ scores.push(entry);scores.sort((a,b)=>b.points-a.points);scores=scores.slice(0,10);if(named)lastName=entry.name;
  try{localStorage.setItem('fagelbajs.scores',JSON.stringify(scores));localStorage.setItem('fagelbajs.name',lastName);}catch{}
  const place=list=>list.findIndex(s=>s.name===entry.name&&s.points===entry.points);
- if(testSite){if(done)setTimeout(()=>done(place(board())));return place(board());}
+ if(testSite||!named){if(done)setTimeout(()=>done(place(board()),testSite||null));return place(board());}
  fetch(scoreApi,{method:'POST',headers:{apikey:scoreKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:entry.name,points:entry.points,stars:entry.stars})})
-  .then(r=>r.ok?fetchScores():null).catch(()=>null).then(()=>{if(done)done(place(board()));});
+  .then(r=>r.ok).catch(()=>false).then(ok=>{sendFailed=!ok;return ok?fetchScores():null;}).then(()=>{if(done)done(place(board()),!sendFailed);});
  return place(board());
 }
-function finish(heading,cause,action){
- state='end';closeClip();countFlight();$('feedback').classList.remove('on');if(killClip)document.body.classList.remove('crashed'); // the replay plays in colour
+// ---- The end of a flight: the crash, the replay of the best hit on the whole screen, then the panel. A crash is cut short when
+// there is a replay to come, so the wait is about the same either way, and one fresh press or tap goes straight to the panel.
+const crashTime=3.7,crashTimeReplay=1.4; // seconds on the crash's own clock, which starts slowly: add about .45
+const replayTime=2800,skipAfter=1200,restartAfter=700; // milliseconds: the replay alone, until a crash can be skipped, until the panel lets go
+let endPanel=null,endAt=0,skipFrom=0; // endPanel shows the panel; it is only set while the replay has the screen to itself
+const clipComing=()=>!!killClip||!!killPending&&replay.length>5;
+function finish(heading,cause,action,now){
+ if(state==='end')return; // a flight is counted once, whoever ends it
+ const timeUp=state==='play';
+ state='end';closeClip();countFlight();$('feedback').classList.remove('on');
  keys.clear();checkFeats();
  const record=points>best;if(record){best=points;try{localStorage.setItem('fagelbajs.best',String(best));}catch{}}
  const top=board().slice(0,10),listed=points>0&&(top.length<10||points>top.at(-1).points);if(Date.now()-sharedAt>20000)fetchScores();
  const row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>',mins=Math.floor(elapsed/60),secs=String(Math.floor(elapsed%60)).padStart(2,'0');
- panel(heading,'<p class="cause">'+cause+'</p><p class="score">'+number(points)+'<small> poäng</small>'+(record?'<em>NYTT REKORD</em>':'')+'</p>'+
+ // First what everybody wants to know, then what is new or close, then the name; the numbers and the lists come after the button.
+ const first='<p class="cause">'+cause+'</p><p class="score">'+number(points)+'<small>poäng</small>'+(record?'<em>NYTT REKORD</em>':'')+'</p>'+(looksLive?lookNews():'')+
+  (listed?'<form id="save"><label for="name">Du kom in på topplistan! Välj ett namn:</label><div><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"><button>Spara</button></div>'+(testSite?'':'<small>Alla kan se namnet.</small>')+'</form>':'');
+ const more='<p class="rank">Titel: <b>'+rankOf(points)+'</b>'+(record?'':' · rekord '+number(best))+'</p>'+
   '<dl class="stats">'+row('Stjärnor','★'.repeat(wanted)||'–')+row('Träffar',hits)+row('Bilar',carsHit)+row('Bästa kombo','×'+bestCombo)+row('Stjärnmål',run.stars)+row('I luften',mins+':'+secs)+'</dl>'+
-  '<p class="rank">Titel: <b>'+rankOf(points)+'</b>'+(record?'':' · rekord '+number(best))+'</p>'+
-  (listed?'<form id="save"><label for="name">Du kom in på '+(shared&&!testSite?'den gemensamma topplistan':'topplistan')+'! Skriv ditt namn:</label><div><input id="name" maxlength="12" autocomplete="off" spellcheck="false" value="'+esc(lastName)+'"><button>Spara</button></div></form>':'')+
-  (looksLive?lookNews():'')+'<div id="board">'+(board().length?scoreList(-1,5):'')+'</div>'+featList(),action);
- const form=$('save');
- if(form){
-  $('name').focus({preventScroll:true});$('name').select();
-  form.onsubmit=e=>{e.preventDefault();const show=place=>{if($('board'))$('board').innerHTML=scoreList(place,Math.max(5,place+1));};show(saveScore($('name').value,show));form.remove();$('go').focus();};
- }
+  '<div id="board">'+(board().length?scoreList(-1,5)+sendNote():'')+'</div>'+featList();
+ endPanel=()=>{
+  endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);
+  const form=$('save');if(!form)return;
+  form.onsubmit=e=>{
+   e.preventDefault();const name=$('name').value,list=$('board'),said=document.createElement('p');
+   if(!name.trim()){form.querySelector('label').textContent='Skriv ett namn först:';$('name').focus({preventScroll:true});return;}
+   const show=(place,sent)=>{
+    said.textContent=sent===undefined?'Skickar …':sent===false?'Kunde inte skickas, men är sparad här.':sent===null?'Sparad på den här enheten.':'Sparad!'+(place>=0?' Plats '+(place+1)+' på topplistan.':'');
+    list.innerHTML=scoreList(place,Math.max(5,place+1));};
+   show(saveScore(name,show));said.id='saved';form.replaceWith(said);$('go').focus({preventScroll:true});
+  };
+ };
+ endAt=performance.now();skipFrom=endAt+(timeUp?900:0); // when the time runs out the thumb is still busy with something else
+ if(killClip){document.body.classList.remove('crashed');document.body.classList.add('replay');} // the replay plays in colour, with nothing on top
+ if(!killClip||now)endPanel();else if(timeUp)banner(heading,cause,'alert');
+}
+// The crash is over, by itself or because the player has seen enough (now: no replay first, it plays beside the panel instead).
+function endCrash(now){
+ const c=crash;$('crash-banner').hidden=true;
+ finish('wasted',c.cause?c.cause:c.thrown?'Träffad av frukt!':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.','Ta ny sats →',now);
+}
+// A fresh press or tap during the crash or the replay. Too early is not saved up: the crash has to be seen first.
+function skipEnd(){
+ const t=performance.now();
+ if(state==='crash'){if(t-(crash.since??t)>=skipAfter)endCrash(true);}
+ else if(state==='end'&&endPanel&&t>=skipFrom)endPanel();
 }
 // ---- Killcam recording: a rolling record of the last couple of seconds around the bird. When a hit beats the
 // flight's best, the record from two seconds before it to a second after becomes the clip shown at the end.
@@ -268,14 +302,21 @@ function reset(){
  bird={...restFlight(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,lookYaw:0,lookPitch:0,glance:0,nextGlance:1,snare:0};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();
 }
 // body is HTML built from the game's own strings and numbers.
+// It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), so that whoever
+// is hammering a key or the screen gets to see it.
 let shownAt=0;
-function panel(heading,body,action){shownAt=performance.now();$('title').textContent=heading;$('brief').innerHTML=body;$('brief').hidden=false;$('view').hidden=true;$('go').textContent=action;$('overlay').hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});document.querySelector('.panel').scrollTop=0;}
+function panel(heading,body,action,more=''){
+ const box=document.querySelector('.panel'),all=$('overlay');shownAt=performance.now();box.dataset.kind=state;
+ $('title').textContent=heading;$('brief').innerHTML=body;$('brief').hidden=false;$('view').hidden=true;$('go').textContent=action;$('more').innerHTML=more;$('more').hidden=!more;
+ all.classList.toggle('fresh',state==='end');if(state==='end')setTimeout(()=>all.classList.remove('fresh'),restartAfter);
+ all.hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});box.scrollTop=0;
+}
 function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus','<p class="cause">Duvan väntar där du lämnade den.</p>','Fortsätt flyga →');}else if(state==='pause')start();}
-function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value); // starting again without pressing Spara still keeps the score
- reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
+function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
+ reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','ovanifrån','duvans ögon'];
-function view(){if(crash)return;camView=[2,0,1][camView];rig=null;$('camera').textContent='Vy: '+viewNames[camView];}
+function view(){if(crash)return;camView=[2,0,1][camView];rig=null;save.put('view',camView);$('camera').textContent='Vy: '+viewNames[camView];}
 // A point on the bird, in the same body frame the renderer uses (x right, y up, z towards the beak).
 function birdPoint([x,y,z]){
  const b=bird,bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -556,9 +597,8 @@ function advanceCrash(dt){
  for(const [i,axis] of ['x','y','z'].entries()){
   const move=(pos[i]-c.follow[i])*blend;c.follow[i]+=move;camera[axis]+=move;
  }
- if(c.age>.9)$('crash-banner').hidden=false;
- if(c.age>=3.7){
-  state='end';$('crash-banner').hidden=true;
-  finish('wasted',c.cause?c.cause:c.thrown?'Träffad av frukt!':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.','Ta ny sats →');
- }
+ if(state!=='crash')return; // skipped: the bird falls on behind the panel
+ c.since??=performance.now();
+ if(c.age>.5)$('crash-banner').hidden=false;
+ if(c.age>=(clipComing()?crashTimeReplay:crashTime))endCrash();
 }

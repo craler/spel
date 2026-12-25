@@ -50,14 +50,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 
 /* ---- Crash ---- */
 #crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font-size:clamp(38px,8vw,104px);font-weight:900;line-height:1.1;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none}
-#crash-banner:not([hidden]){animation:reveal-word .85s ease-out both}
+#crash-banner:not([hidden]){animation:reveal-word .5s ease-out both}
 @keyframes reveal-word{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-body.crashed canvas{animation:lose-color 2.5s ease-in-out both}
+body.crashed canvas{animation:lose-color 1.6s ease-in-out both}
 @keyframes lose-color{from{filter:grayscale(0) contrast(1)}to{filter:grayscale(1) contrast(1.1)}}
-body.crashed .tools,body.crashed #feedback,body.crashed .hud,body.crashed #tip,body.crashed #touch{visibility:hidden}
+body.crashed .tools,body.crashed #feedback,body.crashed .hud,body.crashed #tip,body.crashed #touch,body.replay .tools,body.replay .hud,body.replay #tip,body.replay #touch{visibility:hidden}
 
 /* ---- Menu, pause and summary ---- */
-#overlay{position:fixed;inset:0;display:grid;align-content:center;padding:5vw;background:#0b0e1466}
+#overlay{position:fixed;inset:0;display:grid;align-content:center;padding:2vh max(5vw,env(safe-area-inset-right)) 2vh max(5vw,env(safe-area-inset-left));background:#0b0e1466}
+#overlay.fresh{pointer-events:none}#overlay.fresh #go{opacity:.6}
 #overlay[hidden]{display:none}
 .panel{width:min(410px,100%);max-height:92dvh;overflow:auto;padding:28px;border-radius:20px;background:#10141bf2;box-shadow:0 20px 60px #0009,0 0 0 1px #fff2}
 .kicker{font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
@@ -68,28 +69,29 @@ h1{margin:8px 0 14px;font-size:clamp(40px,6vw,60px);font-weight:900;font-style:i
 #brief>ul>li::before{content:"";position:absolute;left:2px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
 #brief b{color:#fff;font-weight:700}
 #record{margin:0 0 14px;color:var(--gold);font-size:13px;font-weight:700}#record:empty{display:none}
-#go{width:100%;padding:13px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font-size:16px;font-weight:900}
+#go{position:sticky;top:12px;bottom:12px;z-index:1;width:100%;padding:13px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font-size:16px;font-weight:900}
 .pitch-switch{width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:#aab3bf;font-size:13px;text-decoration:underline}
 .keys{margin:12px 0 0;color:#8d97a5;font-size:12.5px}
 .panel a{display:inline-block;margin-top:14px;color:#aab3bf;font-size:13px}
 .cause{margin:0 0 6px;color:#aab3bf}
-.score{margin:0;font-size:54px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.score{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 14px;font-size:54px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .score small{color:#aab3bf;font-size:15px;font-weight:700}
-.score em{display:inline-block;margin-left:10px;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-style:normal;font-weight:900;letter-spacing:.1em;vertical-align:middle}
+.score em{align-self:center;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-style:normal;font-weight:900;letter-spacing:.1em;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
 .stats div{padding:8px 10px;border-radius:10px;background:#ffffff0f}
 .stats dt{color:#8d97a5;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .stats dd{margin:2px 0 0;font-size:19px;font-weight:800}
-.rank{margin:0;color:#aab3bf}#brief .rank b{color:var(--gold)}
+.rank{margin:0;color:#aab3bf}.rank b{color:var(--gold)}
 .scores{margin:10px 0 0;padding:0;list-style:none;counter-reset:place;font-size:13.5px;font-variant-numeric:tabular-nums}
 .scores li{display:flex;gap:8px;align-items:baseline;padding:3px 8px;border-radius:6px;counter-increment:place;color:#cfd5de}
 .scores li::before{content:counter(place)".";width:1.6em;color:#8d97a5}
 .scores span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scores i{color:var(--gold);font-style:normal;font-size:11px}.scores b{color:#fff}
 .scores li.me{background:var(--gold);color:var(--ink)}.scores li.me b,.scores li.me i,.scores li.me::before{color:var(--ink)}
-#save{margin:14px 0 0;padding:12px;border-radius:12px;background:#ffd24a1f;box-shadow:inset 0 0 0 1px #ffd24a66}
+#save{margin:0 0 14px;padding:12px;border-radius:12px;background:#ffd24a1f;box-shadow:inset 0 0 0 1px #ffd24a66}
 #save label{display:block;margin-bottom:8px;color:var(--gold);font-size:13px;font-weight:700}
-#save div{display:flex;gap:8px}
-#name{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:700;user-select:text;-webkit-user-select:text}
+#save div{display:flex;gap:8px}#save small{display:block;margin-top:7px;color:#cfd5de;font-size:12px}
+#saved{margin:0 0 14px;color:var(--gold);font-weight:700}
+#name{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:700;user-select:text;-webkit-user-select:text}
 #save button{padding:9px 16px;border:0;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:900}
 .feats{margin:12px 0 0;font-size:13px;color:#8d97a5}#feats .feats{margin:0 0 14px}
 .feats summary{cursor:pointer;color:#cfd5de;font-weight:700}
@@ -99,10 +101,18 @@ h1{margin:8px 0 14px;font-size:clamp(40px,6vw,60px);font-weight:900;font-style:i
 .feats li.done{opacity:1}.feats li.done::before{background:var(--gold);box-shadow:none}
 .feats li b{display:block;color:#fff;font-weight:700}
 
+/* The end screen: points, what is new or close, the name and the button. The button stays in sight, the rest scrolls behind it. */
+#more{margin-top:18px;color:#cfd5de;font-weight:500}#more[hidden],#view:not([hidden])~#more{display:none}
+.panel[data-kind=end]{animation:panel-in .3s ease-out}@keyframes panel-in{from{transform:translateX(-48px);opacity:0}}
+.panel[data-kind=end] #go{box-shadow:0 0 0 7px #10141b,0 0 12px 12px #10141b}
+.panel[data-kind=end] #brief{margin:0}.panel[data-kind=end] h1{margin-bottom:6px}
+.next{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 20px;font-size:14px}.next b{flex:1;color:#fff}.next span{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
+.next small{flex-basis:100%;color:#aab3bf;font-size:12.5px}.next u{flex-basis:100%;height:8px;margin-top:4px;border-radius:4px;background:#ffffff1f;overflow:hidden;text-decoration:none}.next s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#f4a644,#ffe363)}
+
 body.menu .hud,body.menu #tip{opacity:0}
 @media(max-height:700px){.panel{padding:20px 24px}h1{margin:6px 0 10px;font-size:40px}#brief{margin-bottom:12px;font-size:14px}#brief>ul>li{padding:2px 0 2px 20px}.keys{margin-top:8px}.panel a{margin-top:8px}}
 
-#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}#nav [data-view=looks]{grid-column:1/-1}
 #nav button,.back,.setting button{padding:9px;border:0;border-radius:10px;background:#ffffff14;font-size:13.5px;font-weight:700}
 #nav button:hover,.back:hover,.setting button:hover{background:#ffffff26}
 #view{margin:0 0 18px;color:#cfd5de;font-weight:500}#view[hidden],#brief[hidden]{display:none}
@@ -164,6 +174,28 @@ body.touch.menu .tools,body.touch.menu .tests,body.touch.menu #touch,body.crashe
 body.touch .keys{display:none}
 @media(max-width:760px),(max-height:460px){.hud b{font-size:32px}#top{width:min(40vw,320px)}#stars{font-size:17px}.panel{padding:20px}h1{font-size:38px}.stats dd{font-size:16px}.score{font-size:42px}}
 
+/* On a low screen (a phone on its side) the menu and the pause stand in two columns, and the end screen is packed tighter. */
+@media(max-height:480px){
+ #overlay{padding-top:8px;padding-bottom:8px}.panel{max-height:calc(100dvh - 16px);padding:14px 18px}
+ .panel[data-kind=menu],.panel[data-kind=pause]{width:min(600px,100%);display:grid;grid-template:"kicker side" auto "title side" auto "brief side" auto "go side" auto "link side" 1fr/minmax(0,1.15fr) minmax(0,1fr);column-gap:22px}
+ .panel[data-kind=menu] .kicker,.panel[data-kind=pause] .kicker{grid-area:kicker}
+ .panel[data-kind=menu] h1,.panel[data-kind=pause] h1{grid-area:title;margin-bottom:14px}
+ .keyboard{gap:12px}.keyboard .row{gap:4px}.key kbd{width:34px;height:30px;font-size:12px}.key.wide kbd{width:84px}.key span{font-size:10px}
+ .panel[data-kind=menu] #brief,.panel[data-kind=pause] #brief{grid-area:brief}
+ .panel[data-kind=menu] #go,.panel[data-kind=pause] #go{grid-area:go}
+ .panel[data-kind=menu]>a,.panel[data-kind=pause]>a{grid-area:link;justify-self:start;align-self:start}
+ .panel[data-kind=menu] #nav,.panel[data-kind=pause] #nav{grid-area:side;grid-template-columns:1fr;margin:0;align-content:center}
+ .panel[data-kind=menu] #view,.panel[data-kind=pause] #view{grid-area:side;margin:0}
+ .panel[data-kind=menu] #view:not([hidden])~#nav,.panel[data-kind=pause] #view:not([hidden])~#nav{display:none}
+ .panel>a{margin-top:12px}
+ .panel[data-kind=end]{width:min(380px,56vw)}.panel[data-kind=end] .kicker{display:none}
+ .panel[data-kind=end] h1{margin:0;font-size:28px}.panel[data-kind=end] .cause{margin:2px 0 4px;font-size:13px}
+ .panel[data-kind=end] .score{margin-bottom:8px;font-size:36px}
+ .unlock,#save,#saved{margin-bottom:10px}.next{margin-bottom:14px;font-size:13.5px}.unlock{padding-top:6px;padding-bottom:6px;font-size:13px}
+ #save{position:relative;padding:8px 10px}#save label{margin-bottom:5px;font-size:12.5px}#save small{margin-top:4px;font-size:11.5px}#name{padding:6px 10px}#save button{padding:6px 14px}
+ .panel[data-kind=end] #go{padding:10px;top:8px;bottom:8px}
+}
+
 /* ---- Garderoben: a screen of its own. The picture behind shows the bird; beside it are the tabs, the tiles and what is picked. ---- */
 #wardrobe{position:fixed;inset:0;z-index:6;display:grid;grid-template:auto minmax(0,1fr)/minmax(300px,410px) minmax(0,1fr);grid-template-areas:"head head" "side stage";pointer-events:none}
 #wardrobe[hidden]{display:none}#wardrobe>*{pointer-events:auto}
@@ -210,7 +242,7 @@ body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it
 #w-info .hint{color:#8d97a5;font-size:12px}
 #w-actions{display:flex;gap:8px;margin-top:auto}#w-actions button{flex:1}
 #w-note{margin:0;color:#8d97a5;font-size:12px}#w-note button{padding:4px 9px;font-size:11.5px;margin-left:4px}
-.unlock{margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#ffd24a1f;color:#fff;font-size:13.5px;box-shadow:inset 0 0 0 1px #ffd24a66}.unlock b{display:block;color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.unlock{position:relative;width:100%;margin:0 0 14px;padding:9px 78px 9px 12px;border:0;border-radius:10px;background:#ffd24a1f;color:#fff;font-size:13.5px;text-align:left;box-shadow:inset 0 0 0 1px #ffd24a66}.unlock i{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--gold);font-style:normal;font-weight:800}#brief .unlock b{display:block;color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 /* On a narrow, upright screen the bird is on top and the tiles run in one row underneath it. */
 @media(max-width:720px) and (orientation:portrait){
  #wardrobe{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"head" "stage" "side"}
