@@ -15,9 +15,11 @@ const camTries=[['Nuvarande',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:
   sky:.15,widest:.8,               // and it is just wide enough to get the skyline in, this far down from the upper edge, but never wider than this
   under:3,overMost:9,              // the bird is at most so far above and below the middle of the view
   // -- Dive and climb. The flight path decides how much of each view there is: all of it at dive and climb degrees.
-  dive:60,diveLook:51,diveUnder:3, // the street comes straight at you. look must be less than dive, or the landing spot leaves the picture
+  dive:60,diveLook:51,diveUnder:-4, // the street comes straight at you. look must be less than dive, or the landing spot leaves the picture. under: below 0 lifts the bird clear of the ring
   climb:44,climbLook:-4,climbLookHigh:8,climbUnder:13,climbMost:1.25, // sky and roof edges ahead; less of it high up, where nothing is in the way
   climbEase:8,                     // how quickly the climb view comes and goes: a short tap on the key should not rock the picture
+  climbAim:.12,                    // the share of it that is left while pooping: then the landing spot must be in the picture
+  calm:9,                          // a path less steep than this (degrees) hardly tips the picture: a bird that has lost feathers bobs all the time
   // -- Speed
   wideFast:.12,wideTuck:.07,       // a wider view at full speed and with folded wings
   diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
@@ -27,8 +29,8 @@ const camTries=[['Nuvarande',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:
  }]];
 let camTry=0; // the one in use: today's camera, always so in the live game
 if(testSite)camTry=save.num('chase',0,camTries.length-1);
-const chaseLabel=()=>{$('chase-swap').textContent='Kamera: '+(camTry?'ny':'nuvarande');};
-function swapCamera(){camTry=(camTry+1)%camTries.length;save.put('chase',camTry);chaseLabel();feedLine('KAMERA: '+camTries[camTry][0].toUpperCase());}
+const chaseLabel=()=>{$('chase-swap').textContent='Kamera: '+(camTry?'ny':'gamla');};
+function swapCamera(){camTry=(camTry+1)%camTries.length;save.put('chase',camTry);chaseLabel();feedLine('KAMERA: '+(camTry?'NY':'GAMLA'));}
 // Through the bird's eyes: true is the view from beside the cheek, with the eye and the side of the head in the picture;
 // false is the original, from in front of the face with no bird in sight. On the test site B switches between them.
 let povCheek=true;
@@ -93,11 +95,11 @@ function flyCamera(dt,T){
  // How far down the landing spot is in level flight at a speed, and how wide the view must be to hold both it and the skyline at cruising speed.
  const down=v=>Math.atan2(up0+y,T.back+v*t),A=Math.max(.1,Math.min(T.ring,1-T.clear/H)-.43),B=.43-T.sky,W=Math.tan(down(FLIGHT.cruise)-Math.atan((up0+y)/230));
  const fit=Math.max(T.widest*full,H*(A+B+Math.sqrt((A+B)**2+4*W*W*A*B))/(2*W)),room=(full+fit-Math.hypot(full-fit,.06*H))/2; // the smaller of the two, with a soft corner
- const path=(Math.atan2(b.vy,Math.max(v,2))+(oldFlight?0:b.pathRate*T.lead))/DEG,dive=clamp(-path/T.dive,0,1.25); // where it is flying, a moment ahead
+ const bent=(Math.atan2(b.vy,Math.max(v,2))+(oldFlight?0:b.pathRate*T.lead))/DEG,path=bent*ramp(Math.abs(bent),0,T.calm),dive=clamp(-path/T.dive,0,1.25); // where it is flying, a moment ahead
  scale=mix(room,full,T.diveWide*Math.min(1,dive))*(1-T.wideFast*rushNow()-T.wideTuck*b.tuck);
  const need=(down(V)-Math.atan(A*H/scale))/DEG,least=mix(T.look,T.lookHigh,high),look=(least+need+Math.hypot(least-need,2))/2; // the larger
  const over=clamp(over0,look-T.under,look+T.overMost);
- rig.up=mix(rig.up,clamp(path/T.climb,0,T.climbMost),fresh?1:ease(T.climbEase,dt));
+ rig.up=mix(rig.up,clamp(path/T.climb,0,T.climbMost)*(keys.has('Space')||chiliOn()?T.climbAim:1),fresh?1:ease(T.climbEase,dt));
  const up=rig.up*(1-Math.min(1,dive)),rise0=mix(T.climbLook,T.climbLookHigh,ramp(y,20,60));
  const lookTo=(look+(T.diveLook-look)*dive+(rise0-look)*up)*DEG,overTo=(over+(T.diveLook+T.diveUnder-over)*dive+(rise0+T.climbUnder-over)*up)*DEG;
  if(fresh){rig.pitch=lookTo;rig.over=overTo;}

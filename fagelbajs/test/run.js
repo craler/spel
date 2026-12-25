@@ -1,7 +1,15 @@
 // Tests for the rules and the flight, in plain Node and without packages: node fagelbajs/test/run.js. Run them before every release.
 const fs=require('fs'),path=require('path'),vm=require('vm');const {load}=require('./sim.js');
-const root=process.argv[2]||path.join(__dirname,'..');let failed=0;const t0=Date.now();
-const test=(name,f)=>{let e='';try{e=f()||'';}catch(x){e=x.message;}if(e)failed++;console.log((e?'FAIL ':'ok   ')+name+(e?'  -> '+e:''));};
+const {Worker,isMainThread,parentPort,workerData}=require('worker_threads'),root=(workerData||{}).root||process.argv[2]||path.join(__dirname,'..');
+// The tests share nothing, so four copies of this file run side by side and each takes the next test that nobody has taken.
+if(isMainThread){
+ const taken=new Int32Array(new SharedArrayBuffer(4*200)),said=[],t0=Date.now();let left=4,failed=0;
+ for(let n=0;n<4;n++)new Worker(__filename,{workerData:{root,taken}}).on('message',([k,line,bad])=>{said[k]=line;failed+=bad;}).on('error',e=>{failed++;said.push('FAIL '+(e.stack||e));})
+  .on('exit',()=>{if(--left)return;console.log(said.filter(Boolean).join('\n')+'\n'+(failed?failed+' FAILED':'all fine')+', '+((Date.now()-t0)/1000).toFixed(1)+' s');process.exit(failed?1:0);});
+ return;
+}
+let count=0;
+const test=(name,f)=>{const k=count++;if(Atomics.compareExchange(workerData.taken,k,0,1))return;let e='';try{e=f()||'';}catch(x){e=x.message;}parentPort.postMessage([k,(e?'FAIL ':'ok   ')+name+(e?'  -> '+e:''),e?1:0]);};
 const js=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/src="\.\/(js\/[\w.-]+)(\?v=[\w.]+)?"/g)],src=f=>fs.readFileSync(path.join(root,f),'utf8');
 const open="block=(o=>(i,j)=>({...o(i,j),blds:[],trees:[],chili:null}))(block);balloons=()=>[];updateHawk=()=>{};updateEvent=()=>{};";
 // ---- the files
@@ -47,6 +55,8 @@ test('dives: the landing spot stays in the picture and the bird between 25 and 6
 test('letting go of a dive: the picture comes up without swinging past, and is never turned hard',()=>{const R=filmed(1280,720,60,[[.5,[]],[1.75,['ShiftLeft']],[1.8,[]]]).map(q=>q[3]),end=R.at(-1);let hard=0;
  for(let i=30;i<R.length;i++)hard=Math.max(hard,Math.abs(R[i]-2*R[i-1]+R[i-2])*3600);return Math.min(...R)<end-1||hard>900?'past '+(end-Math.min(...R)).toFixed(1)+' degrees, '+hard.toFixed(0)+' degrees/s2':'';});
 test('a climb looks up, never down',()=>{const R=filmed(1280,720,12,[[.5,[]],[1.5,['ArrowDown']]]).map(q=>q[3]);return Math.max(...R.slice(30))>R[29]+1||R.at(-1)>5?'ends at '+R.at(-1).toFixed(0):'';});
+test('climbing and pooping: the landing spot stays in the picture',()=>{const R=filmed(1280,720,14,[[.5,[]],[2,['ArrowDown','Space']]]),low=Math.max(...R.slice(40).map(q=>q[1]));return low<.97?'':'down to '+low.toFixed(2)+' of the height';});
+test('one feather left: the picture hardly nods',()=>{const p=filmed(1280,720,20,[[5,[]]],'feathers=1').slice(90).map(q=>q[3]),n=Math.max(...p)-Math.min(...p);return n<3.2?'':n.toFixed(1)+' degrees';});
 test('a window without any size does not break the flight camera',()=>{const G=load({root});G.start();G.eval(open+'camTry=1;width=height=0');for(let i=0;i<9;i++)G.step();G.eval('width=1280;height=720');for(let i=0;i<99;i++)G.step();return Number.isFinite(G.eval('camera.x+camera.y+camera.sp+scale'))?'':'NaN';});
 // ---- the performance meter (js/meter.js), which only the test site has
 const meter=G=>G.eval('var views={},glCanvas=document.body;'+src('js/meter.js')+';({lap,bakeLap,keepWorld})');
@@ -81,4 +91,3 @@ test('thumb: on a button it holds that one, on the seam both, off them what it h
 // ---- what comes from outside
 test('odd rows in the shared list cannot break it',()=>{const G=load({root});for(const row of [{name:'x',points:9,stars:-1},{name:'x',points:9,stars:1e9},{name:null,points:null,stars:null},null,5,{name:'<img src=x onerror=1>',points:'7',stars:'2'}]){G.eval(typeof G.eval('typeof cleanRows')==='string'&&G.eval('typeof cleanRows')==='function'?'shared=cleanRows('+JSON.stringify([row])+')':'shared='+JSON.stringify([row]));let h;try{h=G.eval('scoreList()');}catch(e){return JSON.stringify(row)+': '+e.message;}if(/<img/.test(h))return 'markup gets through';}});
 test('damaged values in the browser memory cannot stop the start',()=>{for(const k of ['scores','look','stats','feats','vol','best','flights','quality','autoLevel','lookTold','name'])for(const v of ['null','{}','[]','[null]','x','-5','1e99','""']){try{const G=load({root,store:{['fagelbajs.'+k]:v}});G.start();G.eval('points=50;finish("a","b","c");saveScore("T");rankOf(best)');}catch(e){return k+' = '+v+': '+e.message;}}});
-console.log((failed?failed+' FAILED':'all fine')+', '+((Date.now()-t0)/1000).toFixed(1)+' s');process.exit(failed?1:0);
