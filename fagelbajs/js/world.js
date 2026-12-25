@@ -63,7 +63,10 @@ function moveWalker(h,dt){
 function folkOf(b){
  if(b.folkPeople)return b.folkPeople;
  const {i,j}=b;
- return b.folkPeople=b.folk.map((f,n)=>({x:f.x,y:0,z:f.z,id:'f'+i+','+j+','+n,i,j,route:0,walk:0,yaw:0,yaw0:hash(i,j,n+300)*tau,
+ // They face each other: the guests of a café their table, a party its middle.
+ const about=f=>{const t=b.tables.find(([x,z])=>Math.hypot(x-f.x,z-f.z)<1.6),near=t?[f]:b.folk.filter(q=>Math.hypot(q.x-f.x,q.z-f.z)<9);
+  return t?Math.atan2(t[0]-f.x,t[1]-f.z):Math.atan2(near.reduce((s,q)=>s+q.x-f.x,0),near.reduce((s,q)=>s+q.z-f.z,0));};
+ return b.folkPeople=b.folk.map((f,n)=>({x:f.x,y:0,z:f.z,id:'f'+i+','+j+','+n,i,j,route:0,walk:0,yaw:0,yaw0:about(f)+.7*(hash(i,j,n+300)-.5),
   running:false,c:f.c,phase:n,fixed:true,base:f.base,label:f.label,shout:f.shout,bride:f.bride,umb:false}));
 }
 // The two rowers on a canal block.
