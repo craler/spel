@@ -33,7 +33,7 @@ in vec2 uv;out vec4 o;
 `;
  const HEAD2=HEAD.replace('out vec4 o;','layout(location=0) out vec4 o;layout(location=1) out vec4 o1;'); // for passes that fill two pictures at once
  // From a place in the picture and its depth to metres to the right, up and ahead of the eye, and back again (the same view as viewMatrix() in gl.js).
- const VIEW=`uniform sampler2D uDepth;uniform vec2 uK,uLens;
+ const VIEW=`uniform sampler2D uDistance;uniform vec2 uK,uLens;
 float metres(float d){return uLens.y/(2.*d-1.-uLens.x);}
 vec3 place(vec2 at,float z){return vec3((at*2.-vec2(1.,1.14))*uK*z,z);}
 `;
@@ -42,9 +42,9 @@ vec3 place(vec2 at,float z){return vec3((at*2.-vec2(1.,1.14))*uK*z,z);}
 `;
  // ---- First, at half size, the way every surface faces and how far off it is, and next to that how much sunlight it throws back.
  const SURFACE=HEAD2+VIEW+LOOSEN+`uniform sampler2D uPic;
-float raw(ivec2 p,ivec2 most){return texelFetch(uDepth,clamp(p,ivec2(0),most),0).r;}
+float raw(ivec2 p,ivec2 most){return texelFetch(uDistance,clamp(p,ivec2(0),most),0).r;}
 void main(){
- ivec2 size=textureSize(uDepth,0),most=size-1,p=min(ivec2(gl_FragCoord.xy)*2,most);vec2 px=1./vec2(size),at=(vec2(p)+.5)*px;float d=raw(p,most),z=metres(d);
+ ivec2 size=textureSize(uDistance,0),most=size-1,p=min(ivec2(gl_FragCoord.xy)*2,most);vec2 px=1./vec2(size),at=(vec2(p)+.5)*px;float d=raw(p,most),z=metres(d);
  if(d>=1.){o=vec4(0.,0.,-1.,3000.);o1=vec4(0.);return;}
  // Along a flat surface the raw depth is a straight line, so of the two sides the one whose line hits this pixel belongs to it.
  vec3 P=place(at,z);
@@ -60,7 +60,7 @@ void main(){
  // Every pixel looks in directions of its own, sixteen different ones in a square of four by four, and SMOOTH below mixes them.
  const AIR=HEAD2+LIGHT+VIEW+`uniform sampler2D uSurface,uSunny;uniform vec3 uR,uU,uF,uSunV;uniform vec4 uCorner;uniform vec3 uBeam;
 void main(){
- ivec2 size=textureSize(uDepth,0),half2=textureSize(uSurface,0),most=half2-1,p=ivec2(gl_FragCoord.xy),q=p&3;
+ ivec2 size=textureSize(uDistance,0),half2=textureSize(uSurface,0),most=half2-1,p=ivec2(gl_FragCoord.xy),q=p&3;
  vec2 px=1./vec2(size),hp=1./vec2(half2),at=(vec2(p)*2.+.5)*px;vec4 here=texelFetch(uSurface,p,0);float z=here.w,open=1.,sun=1.;vec3 thrown=vec3(0.);
  float turn=(float(((q.x+q.y&3)<<2)+q.x)+.5)/16.,first=(float((q.y-q.x)&3)+.5)*.25;
  if(z<420.){
@@ -94,17 +94,17 @@ void main(){
   if(dot(n,uSunV)>0.&&z<uCorner.w*60.){
    float len=min(uCorner.w,.2*z);vec3 s=P+n*(.012+.0016*z),e=uSunV*len/float(TOUCH);
    for(int i=0;i<TOUCH;i++){
-    vec3 c=s+e*(float(i)+first);vec2 u=(c.xy/(c.z*uK)+vec2(0.,.14))*.5+.5;float gap=c.z-metres(texelFetch(uDepth,clamp(ivec2(u*vec2(size)),ivec2(0),size-1),0).r);
+    vec3 c=s+e*(float(i)+first);vec2 u=(c.xy/(c.z*uK)+vec2(0.,.14))*.5+.5;float gap=c.z-metres(texelFetch(uDistance,clamp(ivec2(u*vec2(size)),ivec2(0),size-1),0).r);
     if(gap>.01+.0012*z&&gap<.45+.004*z){sun=smoothstep(.55,1.,float(i)/float(TOUCH));break;}
    }
    sun=mix(sun,1.,smoothstep(uCorner.w*35.,uCorner.w*60.,z));
   }
  }
  // The air: from the eye to what is seen there, how much of it lies in the sun. It is thickest at street level.
- vec3 way=(uF+uR*(at.x*2.-1.)*uK.x+uU*(at.y*2.-1.14)*uK.y)*min(z,uBeam.x);vec3 la=(uLight*vec4(uEye,1.)).xyz*.5+.5,lw=(uLight*vec4(way,0.)).xyz*.5;float lit=0.;
+ vec3 way=(uF+uR*(at.x*2.-1.)*uK.x+uU*(at.y*2.-1.14)*uK.y)*min(z,uBeam.x);vec3 la=(uLight*vec4(uEye,1.)).xyz*.5+.5,lw=(uLight*vec4(way,0.)).xyz*.5,fa=(uLightFar*vec4(uEye,1.)).xyz*.5+.5,fw=(uLightFar*vec4(way,0.)).xyz*.5;float lit=0.;
  for(int i=0;i<BEAM;i++){
-  float k=(float(i)+turn)/float(BEAM);vec3 c=la+lw*k;vec2 e=abs(c.xy-.5);
-  lit+=exp(-max(uEye.y+way.y*k,0.)*uBeam.z)*(max(e.x,e.y)<.495?texture(uShadow,vec3(c.xy,c.z-.0009)):1.);
+  float k=(float(i)+turn)/float(BEAM);vec3 c=la+lw*k,q=fa+fw*k;vec2 e=abs(c.xy-.5);
+  lit+=exp(-max(uEye.y+way.y*k,0.)*uBeam.z)*(max(e.x,e.y)<.49?textureLod(uShadow,vec3(c.xy,c.z-.0009),0.):textureLod(uShadowFar,vec3(q.xy,q.z-.0009),0.));
  }
  o=vec4(open,sun,lit*length(way)*uBeam.y/float(BEAM),z);o1=vec4(thrown,1.);
 }`;
@@ -143,7 +143,7 @@ void main(){uv=aPos*.5+.5;gain=exp2(texelFetch(uExposure,ivec2(0),0).r);gl_Posit
  // ---- What the half pictures say, laid over the big one: darker corners, contact, and sun in the air. Gives back light, not colours for the screen.
  const LAY=HEAD+LIGHT+VIEW+LOOSEN+`uniform sampler2D uPic,uAir,uThrown;uniform vec3 uR,uU,uF,uBeam;uniform vec4 uMixes;uniform vec3 uRush;uniform vec2 uSharp;
 vec3 laid(out float z){
- ivec2 p=ivec2(gl_FragCoord.xy);vec4 t=texelFetch(uPic,p,0);float d=texelFetch(uDepth,p,0).r;z=min(metres(d),3000.);
+ ivec2 p=ivec2(gl_FragCoord.xy);vec4 t=texelFetch(uPic,p,0);float d=texelFetch(uDistance,p,0).r;z=min(metres(d),3000.);
  // A little sharper than it was drawn, but never brighter or darker than the pixels next to it, so that edges get no rims.
  ivec2 last=textureSize(uPic,0)-1;vec3 n1=texelFetch(uPic,max(p-ivec2(1,0),ivec2(0)),0).rgb,n2=texelFetch(uPic,min(p+ivec2(1,0),last),0).rgb,n3=texelFetch(uPic,max(p-ivec2(0,1),ivec2(0)),0).rgb,n4=texelFetch(uPic,min(p+ivec2(0,1),last),0).rgb;
  vec3 c=loosen(clamp(t.rgb+(t.rgb-(n1+n2+n3+n4)*.25)*uSharp.x,min(t.rgb,min(min(n1,n2),min(n3,n4))),max(t.rgb,max(max(n1,n2),max(n3,n4)))));
@@ -229,6 +229,7 @@ void main(){vec4 c=texelFetch(uPic,ivec2(gl_FragCoord.xy),0),s=texture(uSoft,uv)
    const r=gl.createRenderbuffer();T.rough.push(r);gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,format,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,r);}
   fresh=true;return T.fbo;
  }
+ // Units 8 and up are for the pictures here: those below belong to the scene (see drawFrame in gl.js), and lightUniforms() points at them.
  const look=(unit,t)=>{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t.tex);};
  function pass(prog,to){gl.useProgram(prog.p);gl.bindFramebuffer(gl.FRAMEBUFFER,to?to.fbo:null);gl.viewport(0,0,to?to.w:glCanvas.width,to?to.h:glCanvas.height);return prog.u;}
  const run=()=>gl.drawArrays(gl.TRIANGLES,0,6);
@@ -251,12 +252,12 @@ void main(){vec4 c=texelFetch(uPic,ivec2(gl_FragCoord.xy),0),s=texture(uSoft,uv)
   sharpAt=Math.max(.3,cameraPoint(to)[2]);return k;
  }
  function lay(u,rush){
-  const N=darkroom;gl.uniform1i(u.uDepth,5);gl.uniform1i(u.uPic,6);gl.uniform1i(u.uAir,7);gl.uniform1i(u.uThrown,10);viewUniforms(u);
+  const N=darkroom;gl.uniform1i(u.uDistance,8);gl.uniform1i(u.uPic,9);gl.uniform1i(u.uAir,10);gl.uniform1i(u.uThrown,13);viewUniforms(u);
   gl.uniform3f(u.uBeam,N.beamFar,N.beamThick,1/N.beamTop);gl.uniform2f(u.uSharp,N.crisp,N.fill);gl.uniform4f(u.uMixes,N.cornerDark,N.touchDark,N.beamGlow,N.beamMean);
   if(rush>0){const w=windFrom();gl.uniform3f(u.uRush,w[0]/width,1-w[1]/height,rush);}else gl.uniform3f(u.uRush,0,0,0);
  }
  function print(u){
-  const N=darkroom,g=prints[sky.name]||prints.middag;gl.uniform1i(u.uGlowed,8);gl.uniform1i(u.uExposure,9);look(8,T.up[0]);look(9,T.meter[flip]);
+  const N=darkroom,g=prints[sky.name]||prints.middag;gl.uniform1i(u.uGlowed,11);gl.uniform1i(u.uExposure,12);look(11,T.up[0]);look(12,T.meter[flip]);
   gl.uniform1f(u.uDeep,N.deep);gl.uniform4f(u.uPrint,g.bite,g.rich,N.rim,N.glow*(.8+.6*(sky.glow||0)));gl.uniform3fv(u.uLow,g.low);gl.uniform3fv(u.uHigh,g.high);run();
  }
  function develop(){
@@ -266,29 +267,29 @@ void main(){vec4 c=texelFetch(uPic,ivec2(gl_FragCoord.xy),0),s=texture(uSoft,uv)
   gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.bindVertexArray(quadVao);
   // Corners, bounced sun, contact and air at half size, smoothed across and down
-  u=pass(p.surface,T.surface);viewUniforms(u);look(5,T.depth);look(6,T.pic);gl.uniform1i(u.uDepth,5);gl.uniform1i(u.uPic,6);run();
-  look(7,T.sunny);gl.generateMipmap(gl.TEXTURE_2D);
-  lightUniforms(p.air);u=pass(p.air,T.air);viewUniforms(u);look(6,T.surface);gl.uniform1i(u.uDepth,5);gl.uniform1i(u.uSurface,6);gl.uniform1i(u.uSunny,7);
+  u=pass(p.surface,T.surface);viewUniforms(u);look(8,T.depth);look(9,T.pic);gl.uniform1i(u.uDistance,8);gl.uniform1i(u.uPic,9);run();
+  look(10,T.sunny);gl.generateMipmap(gl.TEXTURE_2D);
+  lightUniforms(p.air);u=pass(p.air,T.air);viewUniforms(u);look(9,T.surface);gl.uniform1i(u.uDistance,8);gl.uniform1i(u.uSurface,9);gl.uniform1i(u.uSunny,10);
   gl.uniform4f(u.uCorner,N.corner,N.bounce,N.bounceGlow,N.touch);gl.uniform3f(u.uBeam,N.beamFar,N.beamThick,1/N.beamTop);run();
-  u=pass(p.smooth,T.air2);gl.uniform1i(u.uFrom,5);gl.uniform1i(u.uFrom1,6);look(5,T.air);look(6,T.thrown);gl.uniform2f(u.uStep,1/T.air.w,0);run();
-  pass(p.smooth,T.air);look(5,T.air2);look(6,T.thrown2);gl.uniform2f(u.uStep,0,1/T.air.h);run();
+  u=pass(p.smooth,T.air2);gl.uniform1i(u.uFrom,8);gl.uniform1i(u.uFrom1,9);look(8,T.air);look(9,T.thrown);gl.uniform2f(u.uStep,1/T.air.w,0);run();
+  pass(p.smooth,T.air);look(8,T.air2);look(9,T.thrown2);gl.uniform2f(u.uStep,0,1/T.air.h);run();
   // The glow
-  u=pass(p.halve,T.down[0]);gl.uniform1i(u.uFrom,5);gl.uniform1f(u.uFirst,1);look(5,T.pic);run();gl.uniform1f(u.uFirst,0);
-  for(let i=1;i<T.down.length;i++){pass(p.halve,T.down[i]);look(5,T.down[i-1]);run();}
-  u=pass(p.widen,T.up.at(-1));gl.uniform1i(u.uFrom,5);gl.uniform1i(u.uAdd,6);gl.uniform1f(u.uMix,N.glowWide);
-  for(let i=T.up.length-1;i>=0;i--){pass(p.widen,T.up[i]);look(5,T.down[i]);look(6,T.up[i+1]||T.down[i+1]);run();}
+  u=pass(p.halve,T.down[0]);gl.uniform1i(u.uFrom,8);gl.uniform1f(u.uFirst,1);look(8,T.pic);run();gl.uniform1f(u.uFirst,0);
+  for(let i=1;i<T.down.length;i++){pass(p.halve,T.down[i]);look(8,T.down[i-1]);run();}
+  u=pass(p.widen,T.up.at(-1));gl.uniform1i(u.uFrom,8);gl.uniform1i(u.uAdd,9);gl.uniform1f(u.uMix,N.glowWide);
+  for(let i=T.up.length-1;i>=0;i--){pass(p.widen,T.up[i]);look(8,T.down[i]);look(9,T.up[i+1]||T.down[i+1]);run();}
   // Exposure. A new scene gets the right one at once: a new sky, the replay, the wardrobe.
   const shown=previewLooks()?'looks':state==='end'&&killClip?'replay':sky;if(shown!==scene){scene=shown;fresh=true;}
-  flip^=1;u=pass(p.meter,T.meter[flip]);look(5,T.down[Math.min(4,T.down.length-1)]);look(6,T.meter[flip^1]);gl.uniform1i(u.uFrom,5);gl.uniform1i(u.uLast,6);
+  flip^=1;u=pass(p.meter,T.meter[flip]);look(8,T.down[Math.min(4,T.down.length-1)]);look(9,T.meter[flip^1]);gl.uniform1i(u.uFrom,8);gl.uniform1i(u.uLast,9);
   gl.uniform4f(u.uAim,N.key,N.help,N.least,N.most);gl.uniform1f(u.uStep,fresh?1:1-Math.exp(-Math.min(dt,.25)/N.adapt));fresh=false;run();
   // The print, straight away in flight and by way of the lens in a show
-  look(5,T.depth);look(6,T.pic);look(7,T.air);look(10,T.thrown);
+  look(8,T.depth);look(9,T.pic);look(10,T.air);look(13,T.thrown);
   const soft=focus();
   if(soft>0){
-   if(!T.lens.length){gl.activeTexture(gl.TEXTURE11);T.lens=[sheet(T.w,T.h),sheet(T.air.w,T.air.h)];}
+   if(!T.lens.length){gl.activeTexture(gl.TEXTURE14);T.lens=[sheet(T.w,T.h),sheet(T.air.w,T.air.h)];}
    const most=T.h*soft*.5;lightUniforms(p.whole);u=pass(p.whole,T.lens[0]);lay(u,0);gl.uniform4f(u.uLens2,sharpAt,most,N.sharp,most);run();
-   look(6,T.lens[0]);u=pass(p.blur,T.lens[1]);gl.uniform1i(u.uFrom,6);gl.uniform1f(u.uMost,most);run();
-   look(7,T.lens[1]);u=pass(p.show,null);gl.uniform1i(u.uPic,6);gl.uniform1i(u.uSoft,7);print(u);
+   look(9,T.lens[0]);u=pass(p.blur,T.lens[1]);gl.uniform1i(u.uFrom,9);gl.uniform1f(u.uMost,most);run();
+   look(10,T.lens[1]);u=pass(p.show,null);gl.uniform1i(u.uPic,9);gl.uniform1i(u.uSoft,10);print(u);
   }else{
    if(T.lens.length&&state==='play'){for(const t of T.lens){gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.fbo);}T.lens=[];}
    lightUniforms(p.last);u=pass(p.last,null);lay(u,state==='play'&&!stillEyes.matches?N.rush*bird.tuck*rushNow():0);print(u);
