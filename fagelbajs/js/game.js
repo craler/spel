@@ -221,11 +221,11 @@ function featList(open){
   feats.map(([id,name,text])=>'<li class="'+(done.has(id)?'done':'')+'"><b>'+name+'</b> '+text+'</li>').join('')+'</ul></details>';
 }
 // ---- Feedback: a big sign for big moments, a list of what was hit under the points, numbers and speech bubbles in the world.
-let popups=[],feed=[],bubbles=[],splash=[],marker=-9,markerGold=false,bannerUntil=0,lastDrop=-9,lastBubble=-9;
+let bannerOn=false,popups=[],feed=[],bubbles=[],splash=[],marker=-9,markerGold=false,bannerUntil=0,lastDrop=-9,lastBubble=-9;
 const wantedNote=['','Allmänheten får kasta frukt','Fler kastar. Även skor','Hök utsänd. Nät är tillåtet','Höken jobbar övertid','Stridsvagnar. Kommunen beklagar'];
 const shouts=['USCH!','ÄSCH!','MEN VA?!','MIN FRISYR!','FY BUBBLAN!','NEEEJ!','MITT I NYLLET!','BLÄ!','DUVJÄKEL!','INTE IGEN!'];
 // A big word is a sign that grows out of the wanted sign, with a small plate under it (bigSign in render.js). kind: 'alert' and 'hurt' are yellow with a red edge, all else is blue.
-function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,kind==='alert'||kind==='hurt',icon);bannerUntil=elapsed+time;}
+function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,kind==='alert'||kind==='hurt',icon);bannerUntil=elapsed+time;bannerOn=true;}
 const plain=label=>label===label.toUpperCase()?label[0]+label.slice(1).toLowerCase():label; // KULTURSKYMF is written Kulturskymf on a sign
 function feedLine(label,amount=0){feed.unshift({label:plain(label.replace(/!+$/,'')),amount,t:elapsed});if(feed.length>5)feed.length=5;}
 function bubble(x,y,z,text){if(elapsed-lastBubble<.2)return;lastBubble=elapsed;bubbles.push({x,y,z,text,t:elapsed});if(bubbles.length>8)bubbles.shift();}
@@ -477,7 +477,7 @@ function simulate(dt){
   return true;
  });
  splashHot=false;
- if(elapsed>bannerUntil)$('feedback').classList.remove('on');
+ if(bannerOn&&elapsed>bannerUntil){bannerOn=false;$('feedback').classList.remove('on');}
  if(++slipTick%5===0)slips();if(slipTick%30===0)checkFeats();
  popups=popups.filter(p=>elapsed-p.t<1.1);bubbles=bubbles.filter(b=>elapsed-b.t<1.5);
  const maxStains=fastest?150:fast?250:650;if(stains.length>maxStains)stains.splice(0,stains.length-maxStains+50);

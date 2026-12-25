@@ -1170,6 +1170,7 @@ function saying(str){ // a white plate with a tail
 }
 // What was hit and what it paid: the newest line on top, painted on the picture under the small signs in the left-hand corner.
 let extraRows=0; // how many rows the small signs take up (see extra)
+let feedLow=0; // how far down the list of hits reaches: no signs over targets behind it
 function drawFeed(){
  if(state==='end')return;
  const f0=ui.form,u=ui.u,pc=f0==='pc',m=pc?24*u:f0==='wide'?20*u:14*u,x=Math.max(touchMode?safeEdge.l:0,m)+4*u,top=Math.max(touchMode?safeEdge.t:0,pc?24*u:f0==='wide'?12*u:14*u),step=(pc?29:24)*u,px=Math.round((pc?20:17)*u);
@@ -1181,7 +1182,7 @@ function drawFeed(){
   if(f.amount)text('+'+f.amount,cx,yy,px,'#fff','left',820);
   text(f.label,cx+(f.amount?Math.max(px*2.4,textSprite('+'+f.amount,px,'#fff',820).w+px*.45):0),yy,px,'#fff','left',740);
  }
- ctx.globalAlpha=1;
+ ctx.globalAlpha=1;feedLow=y+step*row+12*u;
 }
 // ---- The small signs under the points. A sign is only touched when what it says is new; one that has nothing to say comes down.
 const extraSays={};
@@ -1264,7 +1265,7 @@ function render(dt=1/60){
  if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();
   // What is worth going out of the way for carries a small round sign with what it pays.
-  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
+  posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m||feed.length&&m[1]<feedLow&&m[0]<200*ui.u&&elapsed-feed[0].t<1.9)return;for(let i=0;i<posts;i+=2)if(Math.abs(postAt[i]-m[0])<17*ui.u&&Math.abs(postAt[i+1]-m[1])<17*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
   for(const h of people)if((h.star||h.base>=60)&&!scored.has(h.id))post(h.base,h.x,h.y+2.3,h.z);
   for(const c of cars)if(c.show&&!alarms.has(c.id))post(60,c.x,2.1,c.z);
   for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))post(c.bus?40:50,c.x,c.bus?3.4:1.9,c.z);
