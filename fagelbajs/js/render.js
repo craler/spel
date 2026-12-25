@@ -279,7 +279,7 @@ function renderBird(){
  const calm=crash?0:(1-power)*(1-fl)*(1-br),trim=calm*(.6*Math.sin(wingPhase*.53)+.4*Math.sin(wingPhase*1.17+1)),trim2=calm*Math.sin(wingPhase*.71+2);
  const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),crash?1.5*(1-live):1.15*ease01(br*1.3));
  row(5,Math.min(1.05,.07+.12*(1-fl)+.04*trim2+.5*Math.abs(lean)*(1-fl)+.8*br+.12*(b.climb||0)*power+.12*clamp(strain/2,0,1)+.3*squirm),.42*br+.1*vee+.03*trim2,.35*lean+.09*trim,hug);
- row(6,t%600,wind,3-feathers,1);row(7,size,up,on,.095);
+ row(6,t%600,wind,3-feathers,0);row(7,size,up,on,.095);
  // The stroke: deep, with the front edge down on the way down; on the way up the wrist leads, the hand folds and trails, and is flung open again at the top. The tip lags behind the arm all the way.
  const deep=(.05+1.13*power*(1.7-.7*power))*(1-fl),mid=.15+.36*vee,go=Math.min(1,power*2.2),press=Math.sqrt(Math.max(0,1-Math.abs(wave(beat-.02))))*(beat<down?1:0);
  const arm=(mid+deep*wave(beat))*(1-fl)+.05*strain,hand=(mid-.07+.05*vee+deep*1.04*wave(beat-.075))*(1-fl)+.12*strain,tip=(mid-.02+.1*vee+deep*1.06*wave(beat-.14))*(1-fl)+.2*strain;
@@ -346,17 +346,6 @@ function drawHitmarker([x,y]){
 function hud(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 // ---- 3D scene -------------------------------------------------------------
 const overlay=$('overlay2d'), ctx=overlay.getContext('2d');
-// The bird code above describes its feathers as polygons; they go straight into the per-frame triangle batch.
-// Each feather is shaded as if gently domed: the normals lean outwards towards its edges, so the light rolls
-// over it instead of the whole patch turning one flat colour.
-function poly(points,color){
- const col=rgb(color),n=points.length,a=points[0],b=points[1],c=points[n-1];
- const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
- let f=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];const fl=Math.hypot(...f)||1;f=f.map(q=>q/fl);
- const m=[0,1,2].map(k=>points.reduce((s,p)=>s+p[k],0)/n);
- const nrm=points.map(p=>{const d=[p[0]-m[0],p[1]-m[1],p[2]-m[2]],l=Math.hypot(...d)||1,q=[f[0]+.55*d[0]/l,f[1]+.55*d[1]/l,f[2]+.55*d[2]/l],ql=Math.hypot(...q)||1;return [q[0]/ql,q[1]/ql,q[2]/ql];});
- for(let i=2;i<n;i++)dyn.smooth([points[0],points[i-1],points[i]],[nrm[0],nrm[i-1],nrm[i]],[col,col,col]);
-}
 const M={
  cube:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
  ball:new Mesh().ball(0,0,0,1,1,1,WHITE,1,0,0,10,6).build(),
