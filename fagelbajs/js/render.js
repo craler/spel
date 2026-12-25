@@ -472,7 +472,9 @@ const M={
   m.ball(.45,2.32,-.3,.32,.14,.32,[.75,.75,.75],1,0,0,8,4);return m.build();})(),
  // Trees, lamps, people and cars come in a near and a far version: past a few blocks the haze hides the detail,
  // so they are drawn with far fewer triangles. Most of the time a frame takes goes into drawing triangles.
- lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bikes:bikesMesh(),bed:bedMesh(),kerb:kerbMesh(), // (props.js)
+ // Street furniture (props.js), and a plain version of each for the faster levels.
+ lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bed:bedMesh(),kerb:kerbMesh(),bikes:bikesMesh(),
+ plain:{lamp:lampMesh(1),table:tableMesh(1),stall:stallMesh(1),bench:benchMesh(1),statue:statueMesh(1),bed:bedMesh(1),kerb:kerbMesh(1)},
  chili:chiliMesh(),
  dome:(()=>{const m=new Mesh();for(let j=0;j<3;j++)for(let i=0;i<9;i++){const q=(a,b)=>{const t=a*tau/9,u=b*Math.PI/6,n=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)];return [n,n];};
   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];for(const k of [0,1,2,0,2,3])m.v(c[k][0],c[k][1],WHITE,1);}return m.build();})(),
@@ -524,7 +526,7 @@ function splatMesh(upright,simple){
  return m.build();
 }
 M.cube.cull=M.house.cull=true;
-const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb];
+const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
 const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades)]; // (shades are only drawn into the shadow map)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
@@ -554,7 +556,7 @@ function packBlock(i,j){
  for(const [x,z,p] of b.tables)put('table',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,p] of b.stalls)put('stall',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,yaw] of b.benches)put('bench',x,0,z,yaw);
- if(b.statue)put('statue',b.statue[0],0,b.statue[1],.6);
+ if(b.statue)put('statue',b.statue[0],0,b.statue[1],statueTurn);
  dressStreet(b,put);
  if(b.type===3){ // canal: quay walls down to the water, bridge edges and railings, gabled roofs
   const {x,z}=b,stone=rgb('#5d5850'),iron=rgb('#1e2124');
@@ -578,6 +580,7 @@ function appendInst(m,arr){
 function fillStatics(keep){
  const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile);
  const n=sight.blocks;
+ const F=gfx?M.plain:M;
  visBlocks.length=0;
  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++){
   const g=packBlock(i,j);if(!keep(g))continue;
@@ -588,10 +591,11 @@ function fillStatics(keep){
  for(const g of visBlocks){
   dressed(g,keep!==blockInView);
   if(g.d<sight.trees)appendTrees(g.tree);
-  if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
-  if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);appendInst(M.bed,g.bed);}else if(g.lawn)appendInst(M.bed,g.bed);
-  if(g.d<sight.small){appendInst(M.bikes,g.bikes);appendInst(M.kerb,g.kerb);appendInst(M.cube,g.low);}
-  appendInst(M.bench,g.bench);appendInst(M.statue,g.statue);
+  if(g.d<sight.lamps)appendInst(F.lamp,g.lamp);
+  const near=g.d<sight.small;
+  if(!onEventSquare(g.i,g.j)){appendInst(F.table,g.table);appendInst(F.stall,g.stall);if(near)appendInst(F.bed,g.bed);}
+  appendInst(F.statue,g.statue);
+  if(near){appendInst(F.bench,g.bench);appendInst(F.kerb,g.kerb);appendInst(M.cube,g.low);if(!gfx&&g.d<sight.small-1)appendInst(M.bikes,g.bikes);}
  }
  for(const m of statics)m.upload();for(const m of trees)m.upload();
 }
