@@ -612,7 +612,7 @@ function drawWardrobe(dt){
 // (The frame that is shown is drawn afterwards, on top, so this one is never seen.)
 function makeThumb(l){
  const size=Math.round(128*Math.min(devicePixelRatio||1,2)),side=Math.min(width,height)*.5,v=thumbView[l.id],was=tryOn,phase=wingPhase;
- tryOn={head:null,eyes:null,neck:null,back:null,poop:null,[l.slot]:l.id};applyLook();wingPhase=1.15;
+ tryOn={head:null,eyes:null,neck:null,back:null,poop:null,[l.slot]:l.id};applyLook();wingPhase=3.3;
  onStage(()=>{
   stageBird.lookYaw=0;stageBird.lookPitch=-.04;clothDt=1/60;
   if(['mantel','pannband','halsduk','slips','monokel'].includes(l.id))for(let i=0;i<45;i++){updateCape(1/60);dyn.n=0;goo.n=0;glow.n=0;for(const b of extraBatches)b.n=0;renderBird();} // let the cloth settle in the wind first
