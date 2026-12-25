@@ -159,7 +159,7 @@ const iron=rgb('#23272a'),wood=rgb('#74512f'),paleWood=rgb('#92704a'),cream=rgb(
 function bar(m,a,b,r,c){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],up=Math.abs(d[1])>Math.hypot(d[0],d[2])?[1,0,0]:[0,1,0],unit=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},x=unit([d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]]),y=unit([d[1]*x[2]-d[2]*x[1],d[2]*x[0]-d[0]*x[2],d[0]*x[1]-d[1]*x[0]]);
  const at=(o,i)=>{const u=Math.cos(i*tau/3)*r,v=Math.sin(i*tau/3)*r;return [o[0]+x[0]*u+y[0]*v,o[1]+x[1]*u+y[1]*v,o[2]+x[2]*u+y[2]*v];};for(let i=0;i<3;i++)m.quad(at(a,i),at(a,i+1),at(b,i+1),at(b,i),c);}
 // A soft bump on n corners: a plant, or a heap of fruit. t: it takes the colour of the instance.
-function bump(m,x,y,z,r,h,n,c,t=0,turn=0){
+function berry(m,x,y,z,r,h,n,c,t=0,turn=0){
  const at=i=>[x+r*Math.cos(turn+i*tau/n),y,z+r*Math.sin(turn+i*tau/n)],out=i=>[.8*Math.cos(turn+i*tau/n),.6,.8*Math.sin(turn+i*tau/n)],dark=c.map(v=>v*.62);
  for(let i=0;i<n;i++){m.v(at(i+1),out(i+1),dark,t);m.v(at(i),out(i),dark,t);m.v([x,y+h,z],[0,1,0],c,t);}
 }
@@ -191,8 +191,8 @@ function stallMesh(plain){ // a market stall: a striped roof with a scalloped he
  for(const x of [-1.85,1.85])for(const z of [-1.05,1.05])bar(m,[x,0,z],[x,2.3,z],.05,wood);
  for(let n=0;n<N;n++){const x=-2+n*W,X=x+W,t=n%2,c=t?WHITE:cream,h=c.map(v=>v*.88);for(const s of [-1,1]){m.quad([x,2.66,0],[X,2.66,0],[X,2.22,s*1.35],[x,2.22,s*1.35],c,t);if(plain)continue;m.quad([x,2.22,s*1.35],[X,2.22,s*1.35],[X-.04,2.02,s*1.37],[x+.04,2.02,s*1.37],h,t);m.tri([x+.04,2.02,s*1.37],[X-.04,2.02,s*1.37],[x+.2,1.94,s*1.37],h,t);}}
  for(const x of [-2,2])m.tri([x,2.66,0],[x,2.22,1.35],[x,2.22,-1.35],cream,0);
- const fruit=['#b3281f','#d98a1c','#6f8f2c','#c9b02c','#8a2b46','#c7541e'].map(rgb),crate=(x,y,z,c,k)=>{m.box(x-.27,y,z-.2,x+.27,y+.18,z+.2,k%2?wood:paleWood);if(plain){bump(m,x,y+.18,z,.24,.1,4,c,0,tau/8);return;}
-  for(let n=0;n<6;n++)bump(m,x-.17+.17*(n%3),y+.15,z-.09+.18*(n>1&&n<5?0:1),.105,.13+.03*hash(n,k,3),4,c.map(w=>w*(.8+.4*hash(k,n,4))),0,n);};
+ const fruit=['#b3281f','#d98a1c','#6f8f2c','#c9b02c','#8a2b46','#c7541e'].map(rgb),crate=(x,y,z,c,k)=>{m.box(x-.27,y,z-.2,x+.27,y+.18,z+.2,k%2?wood:paleWood);if(plain){berry(m,x,y+.18,z,.24,.1,4,c,0,tau/8);return;}
+  for(let n=0;n<6;n++)berry(m,x-.17+.17*(n%3),y+.15,z-.09+.18*(n>1&&n<5?0:1),.105,.13+.03*hash(n,k,3),4,c.map(w=>w*(.8+.4*hash(k,n,4))),0,n);};
  if(plain)for(let n=0;n<3;n++)crate(-1.1+n*1.1,.92,0,fruit[n],n);
  else{for(let n=0;n<5;n++)crate(-1.36+n*.68,.92,.26,fruit[n],n);for(let n=0;n<3;n++)crate(-1+n,.92,-.36,fruit[(n+3)%6],n+6);crate(2.35,0,.3,fruit[2],12);crate(-2.4,0,-.1,fruit[1],14);}
  return m.build();
@@ -219,7 +219,7 @@ function bikesMesh(){ // four bikes in a rack, no two alike
 }
 function bedMesh(plain){ // a stone trough full of flowers. In a park it is sunk into the lawn, so that only the flowers and the edge show
  const m=new Mesh(),green=[[.055,.11,.028],[.075,.13,.034],[.04,.085,.028],[.09,.125,.045]];m.box(-1.5,0,-.44,1.5,.44,.44,rgb('#8f897d'));m.quad([-1.42,.445,-.36],[-1.42,.445,.36],[1.42,.445,.36],[1.42,.445,-.36],rgb('#2c2118'));
- for(let n=0;n<(plain?7:15);n++)bump(m,plain?-1.2+n*.4:-1.3+2.6*(n*.61803%1),.42,plain?.1*(n%2?1:-1):-.24+.48*hash(n,1,8),plain?.36:.22+.08*hash(n,2,8),.17+.11*hash(n,3,8),plain?4:5,green[n%4],0,n);
+ for(let n=0;n<(plain?7:15);n++)berry(m,plain?-1.2+n*.4:-1.3+2.6*(n*.61803%1),.42,plain?.1*(n%2?1:-1):-.24+.48*hash(n,1,8),plain?.36:.22+.08*hash(n,2,8),.17+.11*hash(n,3,8),plain?4:5,green[n%4],0,n);
  for(let n=0;n<(plain?18:42);n++){const x=-1.36+2.72*(n*.75488%1),z=-.33+.66*(n*.56984%1),y=.55+.1*hash(n,4,8),r=(plain?.085:.06)+.03*hash(n,5,8),a=n,u=[r*Math.cos(a),r*.5*Math.cos(n*3),r*Math.sin(a)],v=[-r*Math.sin(a),r*.5*Math.sin(n*5),r*Math.cos(a)],k=n%7,c=k<5?[1,1,1].map(q=>q*(.75+.4*hash(n,6,8))):k<6?[.72,.68,.58]:[.68,.42,.03]; // the flowers on them
   m.quad([x+u[0]+v[0],y+u[1]+v[1],z+u[2]+v[2]],[x+u[0]-v[0],y+u[1]-v[1],z+u[2]-v[2]],[x-u[0]-v[0],y-u[1]-v[1],z-u[2]-v[2]],[x-u[0]+v[0],y-u[1]+v[1],z-u[2]+v[2]],c,k<5?1:0);}
  return m.build();

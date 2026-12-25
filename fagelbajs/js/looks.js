@@ -500,7 +500,7 @@ function openWardrobe(){
  $('wardrobe').hidden=false;document.body.classList.add('wardrobe');pausedDrawn=false;
  const l=lookList.find(l=>l.id===W.first);W.first=null;if(l)W.slot=l.slot; // straight from the ticket: that thing is put on at once
  drawShelf();if(l)pickLook(l.slot,l.id);else{drawWardrobeUI();showPicks();}
- dirtySign();swing();showPicked();document.querySelector('.tile.on')?.focus({preventScroll:true});
+ dirtySign();swingTag();showPicked();document.querySelector('.tile.on')?.focus({preventScroll:true});
 }
 function closeWardrobe(){
  $('wardrobe').hidden=true;document.body.classList.remove('wardrobe');tryOn=null;applyLook();pausedDrawn=false;
@@ -577,9 +577,9 @@ function dirtySign(){
  const got=lookList.filter(unlocked).length,spots=[[93,20,54,46],[3,99,46,0],[80,98,40,0],[60,3,40,16]];
  $('w-kladd').innerHTML=spots.slice(0,Math.ceil(got/5)).map(([x,y,d,drip],i)=>splatOf('none',i+11,drip,x,y,d,'gammal')).join('');
 }
-function swing(){const c=$('w-count');c.classList.remove('gung');void c.offsetWidth;c.classList.add('gung');}
+function swingTag(){const c=$('w-count');c.classList.remove('gung');void c.offsetWidth;c.classList.add('gung');}
 $('w-stage').innerHTML='<p><span class="rund">'+roundSign('rond',{size:70})+'</span><b class="malad">Dra i duvan så vrider den sig</b></p>';
-$('w-count').onclick=swing;
+$('w-count').onclick=swingTag;
 document.querySelector('#w-head h2').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();splatWardrobe(W.pick.poop||'none',100*(e.clientX-r.left)/r.width,100*(e.clientY-r.top)/r.height);};
 $('wardrobe').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;

@@ -511,7 +511,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 /* What moves. The signs are put up; the head of the ticket shrinks into place, the rest is printed out of it, and then the stamp hits (it is allowed to miss a little). */
 .namn>*,.panel #go,#nav,#brief>.styr,#brief>.hallplats,#view>*{animation:upp .26s cubic-bezier(.2,.9,.3,1) backwards}
 .panel #go{animation-delay:.05s}#nav,#brief>.hallplats{animation-delay:.1s}#brief>.styr{animation-delay:.16s}
-.nr.los{animation:gung 1.5s .1s ease-out backwards}.panel .gung{animation:gungo .8s ease-out!important}
+.nr.los{animation:gung 1.5s .1s ease-out backwards}.panel .panel .gung{animation:gungo .8s ease-out!important}
 @keyframes gung{0%{transform:translateY(-12px) rotate(24deg);opacity:0}18%{transform:rotate(-9deg);opacity:1}38%{transform:rotate(13deg)}58%{transform:rotate(-.5deg)}78%{transform:rotate(6.4deg)}}
 @keyframes gungo{0%{transform:rotate(0)}14%{transform:rotate(3.4deg)}34%{transform:rotate(-2.2deg)}54%{transform:rotate(1.4deg)}76%{transform:rotate(-.6deg)}}
 .panel[data-kind=end] #go{animation-delay:.5s}

@@ -100,46 +100,46 @@ function moveBody(b,dt,flow,idle){
 function jumpTo(b,yaw,pitch,roll,hold,aside=0){
  const far=Math.hypot(yaw-b.lookYaw,pitch-b.lookPitch,.6*(roll-b.lookRoll));b.hold=hold;b.aside=aside;if(far<.04)return;
  b.fromYaw=b.lookYaw;b.fromPitch=b.lookPitch;b.fromRoll=b.lookRoll;b.toYaw=yaw;b.toPitch=pitch;b.toRoll=roll;b.jump=0;b.jumpTime=.055+.065*far;b.looks++;
- if(far>.6&&dice(b,3)<.6&&b.lid>=1)b.lid=0; // birds like to blink while the picture moves anyway
+ if(far>.6&&chance(b,3)<.6&&b.lid>=1)b.lid=0; // birds like to blink while the picture moves anyway
 }
 // Turned towards something in the world. An eye sits on the side of the head, so what is not straight ahead is looked at with one of them.
 function lookAt(b,x,y,z,hold,aside,roll=0){
  const dx=x-b.x,dy=y-b.y-.3,dz=z-b.z,to=wrap(Math.atan2(dx,dz)-b.angle+Math.PI,tau)-Math.PI,up=Math.atan2(dy,Math.hypot(dx,dz)),side=Math.sign(to)||1;
  jumpTo(b,Math.abs(to)<.7?to:side*clamp(Math.abs(to)-.95,.5,2.2),clamp(up*.6,-1,.6),roll*side,hold,aside);
 }
-const dice=(b,n)=>hash(b.looks,n,Math.floor(b.age*60)); // never Math.random in what is drawn
+const chance=(b,n)=>hash(b.looks,n,Math.floor(b.age*60)); // never Math.random in what is drawn
 function lookAround(b,dt,flow,idle){
  const spun=wrap(b.angle-b.seen+Math.PI,tau)-Math.PI;b.seen=b.angle;b.lookYaw-=spun;b.fromYaw-=spun;b.toYaw-=spun;
- if((b.nextBlink-=dt)<0){b.nextBlink=1.6+4.5*dice(b,7);if(b.lid>=1)b.lid=0;}
+ if((b.nextBlink-=dt)<0){b.nextBlink=1.6+4.5*chance(b,7);if(b.lid>=1)b.lid=0;}
  b.lid=Math.min(1,b.lid+dt/.17);b.hold-=dt;
  if(b.jump<1){b.jump=Math.min(1,b.jump+dt/b.jumpTime);const k=ease01(b.jump);b.lookYaw=mix(b.fromYaw,b.toYaw,k);b.lookPitch=mix(b.fromPitch,b.toPitch,k);b.lookRoll=mix(b.fromRoll,b.toRoll,k);return;}
  const beat=beatAt(),ripe=b.flap<.3||beat>.38&&beat<.68; // a flying pigeon jumps with its head as the wings turn from down to up
  const path=b.path||0,turn=b.turn||0,ahead=clamp(turn*.3,-.75,.75),level=path>0?.3*path-.07:path*mix(.4,.95,ramp(-path,.3,1))-.07;
  if(idle){ // it has all the time in the world: looks ahead, at you, at something to the side, at the street
-  if(b.hold>0)return;const q=dice(b,1),s=dice(b,2)<.5?-1:1,k=b.idle;
-  if(b.aside===1||q<.2)jumpTo(b,.12*s*dice(b,3),-.08+.1*dice(b,4),0,.5+1.6*dice(b,5),2);
-  else if(q<.5)lookAt(b,camera.x,camera.y,camera.z,.8+1.8*dice(b,5),1,dice(b,3)<.4?.4:0);
-  else if(q<.85)jumpTo(b,k*s*(.35+.7*dice(b,3)),-.2+.3*dice(b,4),dice(b,6)<.3?.3*s:0,.4+1.2*dice(b,5),1);
-  else jumpTo(b,k*s*(.2+.5*dice(b,3)),-.2-k*(.35+.3*dice(b,4)),.25*s,.4+.8*dice(b,5),1);
+  if(b.hold>0)return;const q=chance(b,1),s=chance(b,2)<.5?-1:1,k=b.idle;
+  if(b.aside===1||q<.2)jumpTo(b,.12*s*chance(b,3),-.08+.1*chance(b,4),0,.5+1.6*chance(b,5),2);
+  else if(q<.5)lookAt(b,camera.x,camera.y,camera.z,.8+1.8*chance(b,5),1,chance(b,3)<.4?.4:0);
+  else if(q<.85)jumpTo(b,k*s*(.35+.7*chance(b,3)),-.2+.3*chance(b,4),chance(b,6)<.3?.3*s:0,.4+1.2*chance(b,5),1);
+  else jumpTo(b,k*s*(.2+.5*chance(b,3)),-.2-k*(.35+.3*chance(b,4)),.25*s,.4+.8*chance(b,5),1);
   return;
  }
  const chased=hawk&&hawk.mode!=='circle'&&Math.hypot(hawk.x-b.x,hawk.y-b.y,hawk.z-b.z)<26,proud=run.stars>b.cheers;b.cheers=run.stars;
- if(b.snare>0){if(b.hold<=0)jumpTo(b,1.4*(dice(b,1)-.5),-.5+.8*dice(b,2),.8*(dice(b,3)-.5),.12+.25*dice(b,4),1);return;}
- if(proud&&popups.length){const p=popups[popups.length-1];lookAt(b,p.x,p.y-2,p.z,.55+.3*dice(b,1),1,.35);return;} // and one satisfied look at what it has done
+ if(b.snare>0){if(b.hold<=0)jumpTo(b,1.4*(chance(b,1)-.5),-.5+.8*chance(b,2),.8*(chance(b,3)-.5),.12+.25*chance(b,4),1);return;}
+ if(proud&&popups.length){const p=popups[popups.length-1];lookAt(b,p.x,p.y-2,p.z,.55+.3*chance(b,1),1,.35);return;} // and one satisfied look at what it has done
  if(flow||b.dry<.05){ // at what it aims for, then back at what comes out, and so on
-  if(b.hold>0&&b.aside)return;const aim=-Math.atan2(b.y,Math.max(4,b.speed*Math.cos(path)*(Math.sqrt(36+2*gravity*b.y)-6)/gravity)),s=dice(b,2)<.5?-1:1;
-  if(b.aside===2||path<-.6)jumpTo(b,.25*s*dice(b,3),clamp(aim,-1.05,path*.95-.1),0,.7+.9*dice(b,4),path<-.6?0:3);else if(b.aside===3)jumpTo(b,s*(1.3+.5*dice(b,3)),-.65,.2*s,.3+.25*dice(b,4),2);else jumpTo(b,.25*s*dice(b,3),clamp(aim,-1.05,-.45),0,.45+.5*dice(b,4),3);
+  if(b.hold>0&&b.aside)return;const aim=-Math.atan2(b.y,Math.max(4,b.speed*Math.cos(path)*(Math.sqrt(36+2*gravity*b.y)-6)/gravity)),s=chance(b,2)<.5?-1:1;
+  if(b.aside===2||path<-.6)jumpTo(b,.25*s*chance(b,3),clamp(aim,-1.05,path*.95-.1),0,.7+.9*chance(b,4),path<-.6?0:3);else if(b.aside===3)jumpTo(b,s*(1.3+.5*chance(b,3)),-.65,.2*s,.3+.25*chance(b,4),2);else jumpTo(b,.25*s*chance(b,3),clamp(aim,-1.05,-.45),0,.45+.5*chance(b,4),3);
   return;
  }
- if(!chased)b.wary=0;else if(ripe&&(!b.wary||b.hold<=0&&!b.aside)){b.wary=1;lookAt(b,hawk.x,hawk.y,hawk.z,.22+.2*dice(b,1),1);return;} // over the shoulder: at once when the hawk comes close, then again and again
+ if(!chased)b.wary=0;else if(ripe&&(!b.wary||b.hold<=0&&!b.aside)){b.wary=1;lookAt(b,hawk.x,hawk.y,hawk.z,.22+.2*chance(b,1),1);return;} // over the shoulder: at once when the hawk comes close, then again and again
  const off=ahead-b.lookYaw,up=level-b.lookPitch;
- if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9)jumpTo(b,ahead*(1+.2*dice(b,1)),level,0,chased?.7+.8*dice(b,2):.5+2.2*dice(b,2)**1.5);return;}
- if((Math.abs(off)>(.34+.14*dice(b,9))||Math.abs(up)>.2)&&(ripe||Math.abs(off)>.62||Math.abs(up)>.35)){jumpTo(b,ahead*(1.05+.25*dice(b,1)),level,0,Math.max(b.hold,.3));return;}
+ if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9)jumpTo(b,ahead*(1+.2*chance(b,1)),level,0,chased?.7+.8*chance(b,2):.5+2.2*chance(b,2)**1.5);return;}
+ if((Math.abs(off)>(.34+.14*chance(b,9))||Math.abs(up)>.2)&&(ripe||Math.abs(off)>.62||Math.abs(up)>.35)){jumpTo(b,ahead*(1.05+.25*chance(b,1)),level,0,Math.max(b.hold,.3));return;}
  if(b.hold>0||!ripe||Math.abs(turn)>.5||b.brake>.3)return;
- const q=dice(b,3),s=dice(b,4)<.5?-1:1; // a glance: to a side, down at the street with the head on one side, or only a little to check
- if(q<.45)jumpTo(b,s*(.45+.7*dice(b,5)),level-.25*dice(b,6),0,.22+.5*dice(b,7),1);
- else if(q<.8)jumpTo(b,s*(.25+.6*dice(b,5)),level-.4-.4*dice(b,6),s*(.15+.35*dice(b,8)),.28+.6*dice(b,7),1);
- else jumpTo(b,s*(.1+.15*dice(b,5)),level-.1*dice(b,6),0,.4+dice(b,7));
+ const q=chance(b,3),s=chance(b,4)<.5?-1:1; // a glance: to a side, down at the street with the head on one side, or only a little to check
+ if(q<.45)jumpTo(b,s*(.45+.7*chance(b,5)),level-.25*chance(b,6),0,.22+.5*chance(b,7),1);
+ else if(q<.8)jumpTo(b,s*(.25+.6*chance(b,5)),level-.4-.4*chance(b,6),s*(.15+.35*chance(b,8)),.28+.6*chance(b,7),1);
+ else jumpTo(b,s*(.1+.15*chance(b,5)),level-.1*chance(b,6),0,.4+chance(b,7));
 }
 // ---- And how all that is held right now
 function bodyMoves(b){
