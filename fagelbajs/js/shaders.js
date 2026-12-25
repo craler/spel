@@ -429,7 +429,8 @@ void main(){
 #endif
  o=vec4(tone(fogged(c,vW)),1.);
 }`;
-// ---- The water in the canals: small moving waves bend the surface, which mirrors the sky more the flatter you look at it, with sun glints.
+// ---- The water in the canals: two lots of small waves that cross each other bend the surface. It mirrors more the flatter you look at it: the quay, the row
+// of houses over it with the sun on them or not, and the sky over the roofs. Where it mirrors little you look down into it, and it is deep and green.
 const WATER_VS=`#version 300 es
 layout(location=0) in vec2 aPos;uniform mat4 uVP;uniform vec3 uCentre;out vec3 vW;
 void main(){vW=vec3(aPos.x*1700.+uCentre.x,-2.6,aPos.y*1700.+uCentre.z);gl_Position=uVP*vec4(vW,1.);}`;
@@ -437,13 +438,28 @@ const WATER_FS=`#version 300 es
 precision highp float;
 in vec3 vW;out vec4 o;
 ${LIGHT}
-float swell(vec2 q){return .6*vnoise(q*.55+vec2(uTime*.45,uTime*.25))+.3*vnoise(q*1.6-vec2(uTime*.6,uTime*.2))+.1*vnoise(q*4.4+uTime*.9);}
+float swell(vec2 q){return .64*vnoise(q*vec2(.62,.42)+uTime*vec2(.30,.19))+.27*vnoise(q*vec2(1.7,1.3)-uTime*vec2(.47,.21))+.09*vnoise(q*4.6+uTime*vec2(-.5,.9));}
 void main(){
- vec2 p=vW.xz;float h=swell(p),e=.3;
- vec3 n=normalize(vec3((h-swell(p+vec2(e,0.)))*1.5,1.,(h-swell(p+vec2(0.,e)))*1.5)),v=normalize(uEye-vW);
- float fres=pow(1.-max(dot(n,v),0.),3.),sh=shadow(vW,n);
- vec3 r=reflect(-v,n),c=mix(mix(vec3(.008,.04,.045),vec3(.03,.1,.085),h),skyBase(vec3(r.x,abs(r.y),r.z)),.12+.8*fres)*(.4+.6*sh);
- c+=uSunCol*pow(max(dot(n,normalize(v+uSun)),1e-4),200.)*sh;
+ vec2 p=vW.xz,e=vec2(.24,0.);float h=swell(p),x=mod(p.x,42.),px=max(fwidth(p.x),fwidth(p.y));
+ vec3 v=normalize(uEye-vW),n=normalize(vec3(h-swell(p+e),.62,h-swell(p+e.yx))),r=reflect(-v,n);r.y=abs(r.y);
+ float open=skyShare(vW,vec3(0.,1.,0.)),sh=shadow(vW,vec3(0.,1.,0.)),side=r.x>0.?1.:-1.,flat5=1.-max(dot(n,v),0.);flat5*=flat5*flat5;
+ // In the mirror: where the ray gets to the quay, and to the front of the houses behind it (their outlines are about right, the water blurs the rest).
+ float run=1./max(abs(r.x),.001),quay=(side>0.?25.5-x:x-16.5)*run,wall=quay+2.*run,up=wall*r.y-2.6,along=mod(p.y+r.z*wall,42.)-8.5,seed=h21(vec2(floor(along*.2),side+3.));
+ vec3 sky=skyBase(r);
+#if LEVEL<2
+ sky=cloudy(sky,r,max(dot(r,uSun),0.),1.5);
+#endif
+ float sunny=max(-side*uSun.x,0.),front=smoothstep(-1.5,1.5,up-10.+13.*uSun.y/max(abs(uSun.x),.05)); // the houses across the water shade the lower part
+ vec3 paint=mix(vec3(.22,.075,.045),mix(vec3(.42,.27,.12),vec3(.5,.47,.42),step(.66,seed)),step(.33,seed));
+ vec3 house=paint*(mix(uGroundCol,uSkyCol,.55)*.62+uSunCol*sunny*front)*(.7+.3*smoothstep(.1,.4,abs(fract(up/3.1)-.5))); // (darker where the rows of windows are)
+ vec3 c=mix(sky,house,smoothstep(.6,-.6,up-11.-6.*seed)*smoothstep(12.8,12.2,abs(along-12.5)));
+ c=mix(vec3(.12,.11,.10)*(uSkyCol*.5+uSunCol*sunny*.25),c,smoothstep(-.12,.12,quay*r.y-2.6));
+ float deep=smoothstep(0.,1.4,min(x-16.5,25.5-x));
+ c=mix(vec3(.010,.034,.030)*(uSkyCol*open*1.3+uSunCol*uSun.y*(.12+.5*sh))*(.45+.55*deep)*(.7+.6*h),c,.035+.93*flat5*(1.-flat5*.35));
+ // The sun in the waves: a broad sheen, and on top of it single glints that come and go. Far off they are too small to see one by one and only the sheen is left.
+ float g=max(dot(n,normalize(v+uSun)),1e-4),near=1.-smoothstep(.05,.3,px);
+ float glint=smoothstep(.50,.62,noiseAt(p*vec2(11.,8.)+uTime*vec2(2.1,.9))*noiseAt(p*vec2(15.,19.)-uTime*vec2(1.3,2.3))*1.35);
+ c+=uSunCol*sh*(pow(g,140.)*.55+pow(g,60.)*glint*near*3.);
  o=vec4(tone(fogged(c,vW)),1.);
 }`;
 // ---- The clouds. They are worked out once for each sky, looking at light and shade inside them for real, and kept as a picture of the whole dome of the sky, which
