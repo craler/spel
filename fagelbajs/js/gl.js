@@ -27,7 +27,7 @@ function rgb(str){
 // LIGHT block in shaders.js). p and u always belong to the build in use, so whoever makes a program need not know about it.
 function program(vs,fs,level=gfx){
  const made=[],two=level===0&&(vs+fs).includes('tone(');
- const build=(high=ultra)=>made[+(high&&two)]||(made[+(high&&two)]=compile(vs,high&&two&&fs.includes('float direct')?fs.replace('void main(){','void main1(){')+'\nvoid main(){main1();if(o.a==1.)o.a=direct;}':fs,
+ const build=(high=ultra)=>made[+(high&&two)]||(made[+(high&&two)]=compile(vs,high&&two&&fs.includes('float direct')?fs.replace('void main(){','void main1(){')+'\nvoid main(){main1();if(o.a>.999)o.a=direct;}':fs,
   '#define LEVEL '+level+(high&&two?'\n#define ULTRA':'')+(heliEnabled?'\n#define SPOT':'')));
  build();return {build,get p(){return build().p;},get u(){return build().u;}};
 }
