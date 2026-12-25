@@ -465,7 +465,8 @@ function simulate(dt){
    }
   }
   if(p.age>=end){
-   const [x,y,z]=at(p,end),fall=clamp(p.alt-y,0,80),stain={x,y,z,t:elapsed,seed:hash(p.seed,3,1),r:(p.big?1.15:.55)*(1+.011*fall),hot:p.hot};
+   const [x,y,z]=at(p,end),fall=clamp(p.alt-y,0,80),stain={x,y,z,t:elapsed,seed:hash(p.seed,3,1),r:(p.big?1.15:.55)*(1+.011*fall),hot:p.hot,n:p.seed,
+    dir:Math.atan2(p.vx,p.vz),run:Math.hypot(p.vx,p.vz)/Math.abs(p.vy-gravity*end)}; // the way it flew, and how flat it came in
    const wall=y>.3?wallAt(x,y,z):null;
    if(wall){ // on a wall it sticks, then runs
     stain.x=wall.x;stain.z=wall.z;stain.wall=wall.yaw;stain.drip=.3+1.9*hash(p.seed,5,2);

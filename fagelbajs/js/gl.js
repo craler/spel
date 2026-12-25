@@ -26,7 +26,7 @@ function program(vs,fs,level=gfx){
 }
 // The programs of each level, made when the level is first used, or a little ahead of that (see warmLevel), and then kept.
 const levelPrograms=[];let progMesh,progGround,progSky,progWater;
-function warmLevel(n){return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS]].map(([v,f])=>program(v,f,n)));}
+function warmLevel(n){warmGoo(n);return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS]].map(([v,f])=>program(v,f,n)));}
 function useLevel(){[progMesh,progGround,progSky,progWater]=warmLevel(gfx);}
 const progDepth=program(VS,DEPTH_FS);useLevel();
 // ---- Geometry. Vertex: position 3, normal 3, colour 3, tint flag, limb id, limb pivot height.

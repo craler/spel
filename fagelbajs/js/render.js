@@ -546,7 +546,7 @@ function splatMesh(upright,simple){
 M.cube.cull=true;
 const statics=[M.cube,M.tree,M.treeFar,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable];
 const moving=[...M.people,...M.peopleFar,M.umbrella,M.car,M.carFar,M.hatchFar,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome];
-const decals=[M.splat,M.splatWall,M.splatFar,M.splatWallFar,M.drip];
+const decals=[gooStains,gooJets]; // (goo.js)
 const leaf=['#3f6b2a','#4d7a2c','#5a7f33','#6b8a36','#3b6034'], roofKit=rgb('#8b8f92');
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
 const fr={kx:1,nx:1,ku:1,nu:1,kd:1,nd:1};
@@ -629,7 +629,7 @@ function drawShadowStatics(ax,az,reach){
  for(const m of statics)m.draw();
 }
 let gooMat=-1; // -1 wet and glossy, -2 polished gold
-const gooShade=['#efe9d2','#e2dbb4','#d3cf9a','#f4f0e2','#c9c08a'].map(rgb);
+const gooShade=['#f3f0e6','#ece6d2','#e0dabd','#f7f5ef','#d8d1b0'].map(rgb);
 const hotShade=['#e8742a','#d9541e','#f0a03a','#c8401c','#e89a2a'].map(rgb); // what comes out after a chili
 // The colour of a drop or a stain: number k of the palette in use (the two palettes need not be equally long).
 const gooColour=(hot,k)=>{const list=hot?hotShade:gooShade;return list[((k%list.length)+list.length)%list.length];};
@@ -732,47 +732,6 @@ function buildMoving(){
    M.ball.add(t.x-Math.sin(t.yaw)*3.1+.4*Math.sin(i*2),1.6+f*2.4,t.z-Math.cos(t.yaw)*3.1,0,q,q,q,charred);}
   for(const [dx,dz] of t.splats)M.ball.add(t.x+clamp(dx,-1.4,1.4),Math.hypot(dx,dz)<1.2?2.32:1.6,t.z+clamp(dz,-3,3),0,.34,.07,.3,splatCol,gooMat);
   if(!alive)smokeColumn(t.x,2.3,t.z,t.dead,t.id,2.2);
- }
- for(const m of mist){const a=1-m.age/m.life,r=.02+.035*a;M.dot.add(m.x,m.y,m.z,0,r,r,r,splatCol,gooMat);}
- // The spray: wet, glossy blobs stretched along their fall, in mixed shades with darker bits,
- // joined by thick strands that thin out and snap as they fall apart. While it flows, a strand hangs from the vent.
- let prior=null;
- const vent=ventPoint(),flowing=state==='play'&&elapsed-lastDrop<.09;
- for(const d of drops){
-  const p=at(d,d.age),vx=d.vx,vy=d.vy-gravity*d.age,vz=d.vz,sp=Math.hypot(vx,vy,vz)||1;
-  const stretch=1+clamp(sp*.035,0,1.6)*(d.big?.6:1),wob=1+.22*Math.sin(d.age*26+d.seed),tilt=Math.atan2(-vy,Math.hypot(vx,vz)||1e-3);
-  const shade=gooColour(d.hot,d.seed);
-  (d.big?M.ball:M.blob).add(p[0],p[1],p[2],Math.atan2(vx,vz),d.r*wob,d.r/wob,d.r*stretch,shade,gooMat,0,0,tilt);
-  if(d.dark)M.dot.add(p[0]+.4*d.r,p[1]+.2*d.r,p[2]+.3*d.r,d.seed,d.r*.5,d.r*.45,d.r*.6,bits,-1);
-  if(prior&&prior.age-d.age<.1&&d.age<1.1)strand(at(prior,prior.age),p,prior.r*.75*(1-prior.age*.8),d.r*.75*(1-d.age*.8),shade);
-  prior=d;
- }
- if(flowing&&drops.length){const d=drops.at(-1),shade=gooColour(d.hot,0);strand(vent,at(d,d.age),.07,d.r*.7,shade);M.ball.add(vent[0],vent[1],vent[2],0,.06,.06,.06,shade,gooMat);}
- for(const s of splash){const r=.05*(1-.5*s.age/s.life);M.dot.add(s.x,s.y,s.z,0,r,r*1.5,r,gooColour(s.hot,Math.floor(s.life*20)),gooMat);}
- // Stains: close to the camera they have a raised wet heap, dark streaks and flung droplets; further off only the flat
- // splat in a simpler outline. There can be hundreds of them, so the far ones have to be cheap.
- const stainNear=(fastest?16:fast?22:28)**2;
- for(const s of stains){
-  const dx=s.x-camera.x,dz=s.z-camera.z;
-  if(Math.abs(dx)>130||Math.abs(dz)>130||!inView(s.x,s.y,s.z,3))continue;
-  const age=elapsed-s.t,r=s.r*Math.min(1,.4+age*6),turn=s.seed*tau,col=gooColour(s.hot,Math.floor(s.seed*97));
-  const near=dx*dx+dz*dz+(s.y-camera.y)**2<stainNear;
-  if(s.wall!==undefined){
-   (near?M.splatWall:M.splatWallFar).add(s.x,s.y,s.z,s.wall,r,r,1,col,gooMat);
-   const len=Math.min(s.drip,age*.45,s.y-.1),off=r*.5*(s.seed-.5);
-   if(len>.05){const px=s.x+Math.cos(s.wall)*off,pz=s.z-Math.sin(s.wall)*off,w=.09+.09*s.seed;
-    M.drip.add(px,s.y-r*.3,pz,s.wall,w,len,1,col,gooMat);
-    if(near)M.dome.add(px+Math.sin(s.wall)*.02,s.y-r*.3-len*.8-.05,pz+Math.cos(s.wall)*.02,s.wall,w*.55,w*.7,w*.45,col,gooMat);} // a fat drop at the end of the run
-  }else{
-   (near?M.splat:M.splatFar).add(s.x,s.y+.04,s.z,turn,r,1,r*(.8+.4*s.seed),col,gooMat);
-   if(!near)continue;
-   // A raised, glistening heap in the middle, a dark streak through it, and a few droplets flung out around it.
-   const heap=Math.min(1,age*9)*r;
-   M.dome.add(s.x+.08*r*Math.cos(turn),s.y+.03,s.z+.08*r*Math.sin(turn),turn,heap*.34,heap*(.07+.06*s.seed),heap*.27,col,gooMat);
-   M.dome.add(s.x+.15*r*Math.cos(turn+1),s.y+.05,s.z+.15*r*Math.sin(turn+1),turn,heap*.2,heap*.08,heap*.09,bits,-1);M.dome.add(s.x-.2*r*Math.cos(turn+2),s.y+.04,s.z-.2*r*Math.sin(turn+2),turn+1,heap*.12,heap*.05,heap*.06,bits,-1);
-   if(r>.4&&!fast)for(let k=0;k<3;k++){const a=turn+k*2.1+s.seed*3,dd=r*(1.25+.5*hash(k,s.seed,3));
-    M.dome.add(s.x+Math.cos(a)*dd,s.y+.03,s.z+Math.sin(a)*dd,0,r*.07,r*.05,r*.07,col,gooMat);}
-  }
  }
  for(let i=Math.floor(bird.x/tile)-2;i<=Math.floor(bird.x/tile)+2;i++)for(let j=Math.floor(bird.z/tile)-2;j<=Math.floor(bird.z/tile)+2;j++){
   const b=block(i,j);if(b.statue&&scored.has('st'+b.key)){M.ball.add(b.statue[0],5.2,b.statue[1],0,.36,.2,.36,splatCol,gooMat);M.ball.add(b.statue[0],4.3,b.statue[1]+.3,0,.3,.5,.12,splatCol,gooMat);}
