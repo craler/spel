@@ -9,44 +9,65 @@ function setLevel(n){
  lastTune=paceNow||performance.now();quickFor=0; // let the frame times settle at the new level before the resolution is judged
 }
 const qualityNames={auto:'Auto',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
-const keycap=(key,does,wide)=>'<div class="key'+(wide?' wide':'')+'"><kbd>'+key+'</kbd><span>'+does+'</span></div>';
+// The controls as the signs they are: round and blue says do this.
+const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
 function controlsPicture(){
- if(touchMode)return '<div class="pads"><div><i class="pad"></i><span>Spaken styr</span></div><div><i class="round">DYK</i><span>Störtdyk</span></div><div><i class="round">BAJSA</i><span>Bajsa</span></div></div>';
- return '<div class="keyboard"><div><div class="row">'+keycap('↑',reversePitch?'stig':'sjunk')+'</div><div class="row">'+keycap('←','vänster')+keycap('↓',reversePitch?'sjunk':'stig')+keycap('→','höger')+'</div></div>'+
-  '<div>'+keycap('Shift','störtdyk',1)+keycap('Space','bajsa',1)+'</div><div>'+keycap('C','kamera')+keycap('X','upp/ner')+keycap('Q','broms')+'</div></div><p class="hint">WASD fungerar också · Esc pausar</p>';
+ if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('ner',58,'Dyk')+controlSign('duva',62,'Bajsa')+'</ul>';
+ return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('ner',58,'Störtdyk','Shift')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
+  '<ul class="styr">'+[['Q','Broms'],['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
 }
 // X swaps which of W and S climbs, in the air or in the menus, and remembers the choice.
 function flipPitch(){
  reversePitch=!reversePitch;try{localStorage.setItem('fagelbajs.upClimbs',reversePitch?'yes':'no');}catch{}
  if(state==='play')banner(reversePitch?'W STIGER':'S STIGER',reversePitch?'S sjunker · X ändrar tillbaka':'W sjunker · X ändrar tillbaka','',1.6);
- else if(!$('view').hidden&&$('view').dataset.name)openView($('view').dataset.name);
+ else if(!$('view').hidden)openView($('view').dataset.name);
  else if(state==='menu')homeMenu();
 }
-function homeMenu(){panel('Duv-Diarré',controlsPicture()+(best||goals.done?'<p class="best">Nivå '+levelNow().l+' · '+levelNow().title+(best?' · Rekord '+number(best):'')+'</p>':''),'Nytt spel →');}
-const setting=(label,value,id)=>'<div class="setting"><span>'+label+'</span><button data-set="'+id+'">'+value+'</button></div>';
+function homeMenu(){panel('Duv-Diarré',controlsPicture(),'Nytt spel');}
+const setting=(label,value,id)=>'<div class="setting"><span>'+label+'</span><button class="skylt val" data-set="'+id+'">'+value+'</button></div>';
+const rule=(sign,text)=>'<li>'+sign+'<p>'+text+'</p></li>',ruleSign=(id,size=62)=>'<span class="rund">'+roundSign(id,{size})+'</span>',rulePlate=(icon,kind)=>'<span class="skylt '+kind+'">'+icon+'</span>';
+// The pages behind the white table: the words on the blue sign, what is said after them, and what stands on the white one.
 const views={
- volumes:()=>['Ljudnivåer','<div class="vols">'+volKinds.map(([k,name])=>'<label><span>'+name+'</span><input type="range" min="0" max="2" step="0.05" value="'+vol[k]+'" data-vol="'+k+'"><b>'+Math.round(vol[k]*100)+'%</b></label>').join('')+
+ volumes:()=>['Ljudnivåer','','<div class="vols">'+volKinds.map(([k,name])=>'<label><span>'+name+'</span><input type="range" min="0" max="2" step="0.05" value="'+vol[k]+'" data-vol="'+k+'"><b class="tn">'+Math.round(vol[k]*100)+' %</b></label>').join('')+
   '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan till Claude när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
-  return ['Topplista',board().length?scoreList()+sendNote():'<p class="cause">Inga flygningar än.</p>'];},
- feats:()=>['Bedrifter',goalPanel()+featList(true)],
- settings:()=>['Inställningar',setting('Invertera upp/ner',reversePitch?'↑ stiger':'↓ stiger','pitch')+setting('Ljud',muted?'Av':'På','sound')+(testSite?setting('Ljudnivåer','Ställ in →','volumes'):'')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?' (just nu '+['snygg','snabb','snabbast'][gfx]+')':''),'graphics')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')+(views.meter?setting('Prestanda','Mät →','meter'):'')],
- help:()=>['Så spelar du','<ul><li><b>Pricka folk och bilar.</b> 100 poäng startar jakten.</li><li><b>Tre uppdrag</b> åt gången. Klara dem så stiger duvan i nivå.</li><li><b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.</li>'+(touchMode?'<li><b>Tummen mitt emellan</b> DYK och BAJSA håller in båda.</li>':'')+'<li><b>Guldstjärnor</b> är värda mest.</li><li><b>Bajset</b> fylls på när du slutar spruta.</li><li><b>Tre fjädrar = tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen eller ner i marken är det slut.</li><li><b>Röd ring</b> betyder att marken kommer: dra upp.</li><li><b>Nät</b> drar ner dig – håll upp nosen.</li><li><b>Röd chili</b> över vissa tak: flyg in i den och få obegränsat bajs i tio sekunder.</li></ul>'+controlsPicture()],
+  return ['Topplista','Stadens mest efterlysta',board().length?scoreList()+sendNote():'<p>Ingen har bajsat här än. Det är misstänkt rent.</p>'];},
+ feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik bedriftsrubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
+ settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['snygg','snabb','snabbast'][gfx]:''),'graphics')+
+  (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
+ help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
+  rule(ruleSign('duva'),'<b>Släpp när ringen blir blå.</b> Folk och bilar ger poäng. Bajset fylls på när du slutar spruta.')+
+  rule(ruleSign('ner',58),'<b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
+  rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
+  rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
+  rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen eller ner i marken är det slut.')+
+  rule(rulePlate('<b>50</b>','siffra'),'<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
+  rule(rulePlate(signIcon('nat'),'gul'),'<b>Nät drar ner dig.</b> Håll upp nosen.')+
+  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> svävar över vissa tak. Ät den: tio sekunder utan botten.')+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
- const [title,body]=views[name](),v=$('view');if(v.hidden||v.dataset.name!==name)document.querySelector('.panel').scrollTop=0;
- $('brief').hidden=true;v.hidden=false;v.dataset.name=name;
- v.innerHTML='<h2>'+title+'</h2>'+body+'<button class="back" data-view="back">← Tillbaka</button>';
+ const [title,note,body]=views[name](),v=$('view'),same=!v.hidden&&v.dataset.name===name,far=same?v.querySelector('.blad>div').scrollTop:0,held=same&&v.contains(document.activeElement)?document.activeElement.dataset.set:'';
+ v.hidden=false;v.dataset.name=name;document.querySelector('.panel').classList.add('sida');
+ v.innerHTML='<h2 class="skylt lyse tavelhuvud">'+title+(note?'<small>'+note+'</small>':'')+'<button class="bak" data-view="back" aria-label="Tillbaka">'+signIcon('bak')+'</button></h2><div class="skylt vit lyse blad"><div>'+body+'</div></div>';
+ if(same){for(const q of v.children)q.style.animation='none';v.querySelector('.blad>div').scrollTop=far;if(held)v.querySelector('[data-set="'+held+'"]')?.focus({preventScroll:true});}
+ markPage(name);
 }
+function closeView(){
+ const from=$('view').dataset.name;$('view').hidden=true;document.querySelector('.panel').classList.remove('sida');if(state==='menu')$('brief').innerHTML=controlsPicture();markPage('');
+ (document.querySelector('.panel.vand .lankar [data-view="'+from+'"],.panel:not([data-kind=end]) #nav [data-view="'+from+'"]')||$('go')).focus({preventScroll:true});
+}
+function markPage(name){for(const b of document.querySelectorAll('#nav button')){const on=b.dataset.view===name;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
 function setAudio(){save.put('muted',muted?'yes':'no');if(master)master.gain.setTargetAtTime(muted?0:.85*vol.master,sound.currentTime,.035);$('audio').textContent=muted?'Ljud av':'Ljud på';}
+let turnedAt=0; // a second tap in the same place must not turn the ticket back again
 document.querySelector('.panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.view==='back'){$('view').hidden=true;$('brief').hidden=false;document.querySelector('.panel').scrollTop=0;if(state==='menu')homeMenu();}
+ if(b.dataset.view==='back')closeView();
  else if(b.dataset.view)openView(b.dataset.view);
+ else if(b.dataset.turn)turnTicket(b.dataset.turn==='1');
  else if(b.dataset.set){
   const what=b.dataset.set;
-  if(what==='volumes'||what==='meter'){openView(what);e.currentTarget.scrollTop=0;return;}
+  if(what==='volumes'||what==='meter'){openView(what);return;}
   if(what==='pitch'){reversePitch=!reversePitch;try{localStorage.setItem('fagelbajs.upClimbs',reversePitch?'yes':'no');}catch{}}
   if(what==='sound'){muted=!muted;setAudio();}
   if(what==='camera')view();
@@ -54,6 +75,23 @@ document.querySelector('.panel').addEventListener('click',e=>{
   openView('settings');
  }
 });
+function turnTicket(over){
+ if(performance.now()-turnedAt<350)return;turnedAt=performance.now();
+ const box=document.querySelector('.panel'),front=$('ticket');if(!box.classList.contains('vand'))$('more').firstElementChild.style.minHeight=front.offsetHeight+'px'; // (the two sides of a paper are the same size)
+ box.classList.toggle('vand',over);tone(900,1500,.05,'triangle',.03);
+}
+// The name of the game is a sign, and pigeons cannot leave signs alone: press it, and there it lands, right where you pressed. The sign swings, and after a while it hangs by one bolt.
+let onSign=0;
+document.querySelector('.gata').addEventListener('pointerdown',e=>{
+ const sign=e.currentTarget,layer=sign.querySelector('.kladd'),r=layer.getBoundingClientRect(),old=layer.querySelectorAll('.ny');if(old.length>11)old[0].remove();
+ layer.insertAdjacentHTML('beforeend',splatSign(20+onSign,24+50*hash(onSign,2,9),'class="ny" style="left:'+(100*(e.clientX-r.left)/r.width).toFixed(1)+'%;top:'+(100*(e.clientY-r.top)/r.height).toFixed(1)+'%;--d:calc('+Math.round(44+26*hash(onSign,1,9))+'*var(--u))"'));
+ if(++onSign===7)sign.classList.add('los');
+ sign.classList.remove('gung');void sign.offsetWidth;if(onSign!==7)sign.classList.add('gung');
+ try{sound ||= new AudioContext();setupAudio();if(state!=='pause')sound.resume().catch(()=>{});}catch{}
+ play('hitsplat'+(1+onSign%4),.5);
+});
+// The ring round the big sign is shown to who uses the keys.
+addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('tangent');},true);addEventListener('pointerdown',()=>document.body.classList.remove('tangent'),true);
 $('go').onclick=start;$('pause').onclick=togglePause;$('camera').onclick=view;
 $('audio').onclick=()=>{muted=!muted;setAudio();};
 onblur=()=>{keys.clear();for(const q of [tapped,liftLater,overruled])q.clear();letGo();if(state==='play')togglePause();};
@@ -94,8 +132,9 @@ onkeydown=e=>{
   if((e.repeat||!settled())&&flyKeys.includes(e.code)){e.preventDefault();return;}
   if(previewLooks()){if(e.code==='Escape')closeWardrobe();return;}
   // Made the list, with no name yet: just start typing, the letters go into the box.
-  if($('save')&&!$('name').value&&$('view').hidden&&settled()&&!e.repeat&&e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){$('name').focus({preventScroll:true});return;}
-  if(e.code==='Escape'&&state==='pause')togglePause();
+  if($('save')&&!$('name').value&&$('view').hidden&&!document.querySelector('.panel.vand')&&settled()&&!e.repeat&&e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){$('name').focus({preventScroll:true});return;}
+  if(e.code==='Escape'&&!$('view').hidden)closeView();
+  else if(e.code==='Escape'&&state==='pause')togglePause();
   else if(e.code==='KeyX'&&!e.repeat&&!(e.target instanceof HTMLInputElement))flipPitch();
   // Enter or Space flies again from the wasted screen, the menu and the pause, unless a name is being typed.
   else if(flyKeys.includes(e.code)&&!(e.target instanceof HTMLInputElement)&&!(e.target.closest&&e.target.closest('button:not(#go),a,summary'))){e.preventDefault();start();}
@@ -214,7 +253,7 @@ function fit(){
  if(touchMode){readEdges();if(stickFinger!==null)placeStick(stickX,stickY);} // (this also runs in the air: the address bar slides away, the resolution steps down)
  ink=Math.min(devicePixelRatio||1,fastest?1.25:fast?1.5:2);
  for(const [c,k] of [[glCanvas,density],[overlay,ink]]){c.width=Math.round(width*k);c.height=Math.round(height*k);}
- ctx.setTransform(ink,0,0,ink,0,0);
+ ctx.setTransform(ink,0,0,ink,0,0);if(state==='end')fitTicket();
 }
 onresize=fit;fit();
 // The letters come with the page like everything else. What the 2D layer wrote before they were there is written again.

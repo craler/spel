@@ -156,124 +156,321 @@ body.menu .hud,body.menu #tip{opacity:0}
 
 /* ============================== 3. THE MENUS, THE PAUSE AND THE END OF A FLIGHT ============================== */
 
-/* ---- Crash ---- */
-#crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font-size:clamp(38px,8vw,104px);font-weight:900;line-height:1.1;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none}
-#crash-banner:not([hidden]){animation:reveal-word .5s ease-out both}
-@keyframes reveal-word{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-body.crashed canvas{animation:lose-color 1.6s ease-in-out both}
-@keyframes lose-color{from{filter:grayscale(0) contrast(1)}to{filter:grayscale(1) contrast(1.1)}}
-body.crashed .tools,body.crashed #feedback,body.crashed .hud,body.crashed #tip,body.crashed #touch,body.replay .tools,body.replay .hud,body.replay #tip,body.replay #touch{visibility:hidden}
+/* The start and the pause are signs on a post at the left; what goes with them stands at the right: the controls, the bus stop, or the page that was asked for in the white table.
+   A phone held upright has all of it in one column. The end of a flight is a parking ticket with a second side.
+   --s, --st, --sb: how far the signs keep from the sides, the top and the bottom, clear of the notch and the home bar. */
+#overlay{--s:calc(56*var(--u));--st:calc(48*var(--u));--sb:calc(24*var(--u));position:fixed;inset:0;color:var(--svart);font-weight:var(--mork);line-height:1}
+.wide #overlay{--s:max(calc(20*var(--u)),env(safe-area-inset-left),env(safe-area-inset-right));--st:calc(16*var(--u));--sb:max(calc(14*var(--u)),env(safe-area-inset-bottom))}
+.tall #overlay{--s:calc(20*var(--u));--st:max(calc(24*var(--u)),env(safe-area-inset-top) + calc(6*var(--u)));--sb:max(calc(18*var(--u)),env(safe-area-inset-bottom) + calc(4*var(--u)))}
+#overlay[hidden],.panel [hidden]{display:none!important}
+#overlay.fresh{pointer-events:none}
+.panel{position:absolute;inset:0;display:grid;padding:var(--st) var(--s) var(--sb);overflow:hidden;grid-template:auto auto auto minmax(0,1fr)/calc(496*var(--u)) minmax(0,1fr);column-gap:calc(52*var(--u))}
+.wide .panel{grid-template-columns:calc(316*var(--u)) minmax(0,1fr);column-gap:calc(20*var(--u))}
+.tall .panel{grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr)}
+.panel[data-kind=pause]{background:rgba(var(--natt),.5)}
+:where(.panel,.lapp) :is(h1,h2,p,ul,ol){margin:0;padding:0;list-style:none;font:inherit;letter-spacing:inherit}
+:where(.panel) :is(button,input){margin:0;letter-spacing:inherit}
+:where(.panel) button:where(:not(.pil)){border:0;border-radius:0}
+.panel button:where(:not(.skylt,.back)){background:none}
+:where(.panel) .skylt{border-radius:var(--r)}
+body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for who uses the keys, not for everybody who opens the page */
 
-/* ---- Menu, pause and summary ---- */
-#overlay{position:fixed;inset:0;display:grid;align-content:center;padding:2vh max(5vw,env(safe-area-inset-right)) 2vh max(5vw,env(safe-area-inset-left));background:#0b0e1466}
-#overlay.fresh{pointer-events:none}#overlay.fresh #go{opacity:.6}
-#overlay[hidden]{display:none}
-.panel{width:min(410px,100%);max-height:92dvh;overflow:auto;padding:28px;border-radius:20px;background:#10141bf2;box-shadow:0 20px 60px #0009,0 0 0 1px #fff2}
-.kicker{font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
-h1{margin:8px 0 14px;font-size:clamp(40px,6vw,60px);font-weight:900;font-style:italic;line-height:.95;letter-spacing:-.03em}
-#brief{margin:0 0 18px;color:#cfd5de;font-weight:500}
-#brief ul{margin:0;padding:0;list-style:none}
-#brief>ul>li{position:relative;padding:4px 0 4px 20px}
-#brief>ul>li::before{content:"";position:absolute;left:2px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
-#brief b{color:#fff;font-weight:700}
-#record{margin:0 0 14px;color:var(--gold);font-size:13px;font-weight:700}#record:empty{display:none}
-#go{position:sticky;top:12px;bottom:12px;z-index:1;width:100%;padding:13px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font-size:16px;font-weight:900}
-.pitch-switch{width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:#aab3bf;font-size:13px;text-decoration:underline}
-.keys{margin:12px 0 0;color:#8d97a5;font-size:12.5px}
-.panel a{display:inline-block;margin-top:14px;color:#aab3bf;font-size:13px}
-.cause{margin:0 0 6px;color:#aab3bf}
-.score{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 14px;font-size:54px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.score small{color:#aab3bf;font-size:15px;font-weight:700}
-.score em{align-self:center;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-style:normal;font-weight:900;letter-spacing:.1em;white-space:nowrap}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
-.stats div{padding:8px 10px;border-radius:10px;background:#ffffff0f}
-.stats dt{color:#8d97a5;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-.stats dd{margin:2px 0 0;font-size:19px;font-weight:800}
-.rank{margin:0;color:#aab3bf}
-.panel .level{display:flex;align-items:baseline;gap:9px;margin:0 0 7px;font-size:14px}#brief .level b,#view .level b{color:var(--gold);font-size:17px;font-weight:900}.level span{color:#fff}.level i{margin-left:auto;color:var(--gold);font-style:normal;letter-spacing:.14em}
-.level em,.goals em{padding:2px 7px;border-radius:5px;background:var(--gold);color:var(--ink);font-size:10.5px;font-style:normal;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-#brief .goals,#view .goals{display:grid;gap:5px;margin:0 0 14px;padding:0;list-style:none;font-size:14px}#brief .goals>li,#view .goals>li{display:grid;overflow:hidden;padding:0;border-radius:9px;background:#ffffff0f}#brief .goals>li::before,#view .goals>li::before{display:none}
-.goals li>div{position:relative;grid-area:1/1;display:flex;gap:8px;align-items:baseline;padding:6px 11px}.goals span{flex:1}.goals b{color:#fff;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.goals u{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff14;text-decoration:none}.goals s{display:block;height:100%;background:linear-gradient(90deg,#f4a644,#ffe363)}
-.goals .won>div:first-child{background:#ffd24a26;color:var(--gold)}#brief .goals .won>div:first-child b{color:var(--gold)}.goals .won>div:first-child::before{content:"✓";font-weight:900}
-.goals .swap>div:first-child{animation:goal-out .35s 1.9s ease-in both}.goals .swap>div:last-child{animation:goal-in .4s 2.15s ease-out both}
+/* The post */
+.stolpe{position:absolute;left:calc(var(--s) + calc(28*var(--u)));top:calc(var(--st) - calc(16*var(--u)));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:calc(3*var(--u)) 0 calc(6*var(--u)) rgba(var(--natt),.25)}
+.namn{position:relative;grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) calc(84*var(--u));gap:calc(8*var(--u))}
+.panel :is(.gata,.nr){--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(3*var(--u));height:calc(112*var(--u));display:flex;flex-direction:column;justify-content:center;font-weight:var(--ljus);white-space:nowrap}
+.panel .gata{padding:0 calc(30*var(--u));font-size:calc(63*var(--u));letter-spacing:-.012em;transform-origin:calc(34*var(--u)) calc(16*var(--u));cursor:pointer}
+.gata small{margin:calc(2*var(--u)) 0 calc(7*var(--u)) calc(3*var(--u));font-size:calc(15*var(--u));font-weight:600;letter-spacing:.01em}
+.nr{align-items:center;transform-origin:calc(16*var(--u)) calc(16*var(--u))}
+.nr small{margin:calc(2*var(--u)) 0 calc(5*var(--u));font-size:calc(15*var(--u));font-weight:600}
+.nr b{font-size:calc(58*var(--u));font-weight:inherit;line-height:.9}
+.panel .info{grid-column:1/-1;height:calc(40*var(--u));padding:0 calc(30*var(--u));display:flex;justify-content:space-between;align-items:center;font-size:calc(18*var(--u));white-space:nowrap}
+.info i{font-style:normal}
+/* The bolts that hold the signs, and what happens when only one of them is left. */
+:is(.gata,.nr)::after{content:"";position:absolute;inset:calc(10*var(--u));pointer-events:none;--n:radial-gradient(circle at 50% 38%,#e9edef 0 18%,#9aa3a9 46%,#59626a 60%,#0000 64%);background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--n) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+.los::after{background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+.nr.los{transform:rotate(4.5deg)}.gata.los{transform:rotate(2.4deg)}
+.panel #go{grid-area:2/1;width:100%;margin-top:calc(22*var(--u));--h:calc(88*var(--u));padding-left:calc(12*var(--u));font-size:calc(42*var(--u))}
+/* The white table: the ways to everything else. */
+#nav{grid-area:3/1;margin-top:calc(14*var(--u));padding:calc(8*var(--u)) calc(12*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));display:grid;grid-template-columns:1fr 1fr}
+#nav::after{content:"";position:absolute;left:50%;top:calc(18*var(--u));bottom:calc(18*var(--u));width:calc(2*var(--u));margin-left:calc(-1*var(--u));background:currentColor;opacity:.16}
+#nav :is(button,a){position:relative;display:flex;align-items:center;height:calc(40*var(--u));padding:0 calc(18*var(--u));border-radius:calc(5*var(--u));color:inherit;font-size:calc(19*var(--u));font-weight:var(--mork);text-decoration:none;white-space:nowrap;outline:0}
+#nav :is(:focus-visible,.on){background:var(--bla);color:var(--vit);font-weight:var(--ljus)}
+@media(hover:hover){#nav :is(button,a):hover{background:var(--bla);color:var(--vit);font-weight:var(--ljus)}}
+/* The controls, as the three signs they are */
+#brief{grid-area:1/2/-1/3;justify-self:end;align-self:end}
+.panel[data-kind=menu] #brief{margin-bottom:calc(20*var(--u))}
+.styr{display:flex;gap:calc(10*var(--u))}
+.styr li{width:calc(118*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u))}
+.panel .styr .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));width:100%;height:calc(46*var(--u));display:grid;place-content:center;gap:calc(4*var(--u));text-align:center;font-size:calc(17*var(--u));font-weight:var(--ljus)}
+.styr small{font-size:calc(13.5*var(--u));font-weight:600}
+.styr+.styr{margin-top:calc(10*var(--u))}.panel .styr .skylt.vit{height:calc(32*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(9*var(--u));font-size:calc(15.5*var(--u));font-weight:var(--mork)}
+.tang{display:grid;place-items:center;min-width:calc(18*var(--u));height:calc(18*var(--u));padding:0 calc(4*var(--u));border-radius:calc(3.5*var(--u));background:var(--svart);color:var(--vit);font-size:calc(12.5*var(--u));font-weight:700}
+
+/* The pause: a bus stop. The missions are the lines, with stops, and the pigeon is the bus. */
+.hallplats{display:grid;grid-template-rows:calc(56*var(--u)) minmax(0,1fr);gap:calc(8*var(--u));height:100%}
+.panel[data-kind=pause] #brief{width:min(calc(560*var(--u)),100%);height:min(calc(420*var(--u)),100%);align-self:start}
+.panel .tavelhuvud{--r:calc(10*var(--u));--o:calc(4*var(--u));display:flex;align-items:center;justify-content:space-between;padding:0 calc(30*var(--u));font-size:calc(26*var(--u));font-weight:var(--ljus);white-space:nowrap}
+.tavelhuvud small{font-size:calc(16*var(--u));font-weight:600}
+.tavla{--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(2.5*var(--u));padding:0 calc(32*var(--u));display:grid;grid-template-rows:repeat(3,1fr)}
+.tavla li{align-self:center;min-width:0}
+.tavla p{display:flex;justify-content:space-between;gap:calc(12*var(--u));margin-bottom:calc(14*var(--u));font-size:calc(21*var(--u))}
+.linje{position:relative;height:calc(32*var(--u));margin:0 calc(8*var(--u))}
+.linje::before,.linje u{content:"";position:absolute;left:0;top:50%;width:100%;height:calc(2.5*var(--u));transform:translateY(-50%);background:var(--bla);opacity:.5}
+.linje u{height:calc(7.4*var(--u));opacity:1}
+.linje i{position:absolute;top:50%;width:calc(16*var(--u));height:calc(16*var(--u));margin:calc(-8*var(--u)) 0 0 calc(-8*var(--u));border:calc(2.5*var(--u)) solid var(--bla);border-radius:50%;background:var(--vit)}
+.linje i.on{background:var(--bla)}
+.linje span{position:absolute;top:50%;width:calc(32*var(--u));height:calc(32*var(--u));margin:calc(-16*var(--u)) 0 0 calc(-16*var(--u));border-radius:50%;box-shadow:0 0 0 calc(3*var(--u)) var(--vit)}
+.linje svg{display:block;width:100%;height:100%}
+
+/* A page: a blue sign with its name, and a white one with what it says. The sign stays, what is on it scrolls. */
+#view{grid-area:1/2/-1/3;justify-self:end;width:min(calc(600*var(--u)),100%);min-height:0;display:grid;grid-template-rows:calc(56*var(--u)) minmax(0,1fr);gap:calc(8*var(--u));margin-bottom:calc(24*var(--u))}
+.panel.sida #brief{display:none}
+#view .tavelhuvud{padding-right:calc(9*var(--u))}
+#view .tavelhuvud small{margin:calc(4*var(--u)) auto 0 calc(14*var(--u));opacity:.86}
+.bak{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));width:calc(40*var(--u));height:calc(40*var(--u));display:grid;place-items:center;border-radius:calc(6*var(--u))}
+.bak svg{width:calc(24*var(--u));height:calc(24*var(--u))}
+.bak:focus-visible{outline-offset:calc(-3*var(--u))}
+@media(hover:hover){.bak:hover{background:#ffffff2e!important}}
+.blad{--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(2.5*var(--u))}
+.blad>div{position:absolute;inset:calc(9*var(--u));overflow:auto;padding:calc(15*var(--u)) calc(20*var(--u)) calc(18*var(--u));overscroll-behavior:contain;font-size:calc(17*var(--u));line-height:1.32}
+.blad :is(.cause,.liten){font-size:calc(14.5*var(--u));font-weight:600;color:#3d4248}
+.blad p+p{margin-top:calc(8*var(--u))}
+.panel .back{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(1.5*var(--u));position:relative;min-height:max(calc(40*var(--u)),40px);margin:calc(12*var(--u)) calc(8*var(--u)) 0 0;padding:0 calc(18*var(--u));border-radius:var(--r);background:var(--bla);color:var(--vit);font-size:calc(16*var(--u));font-weight:var(--ljus)}
+.panel .back::before{content:"";position:absolute;inset:var(--o);border:var(--b) solid;border-radius:calc(var(--r) - var(--o))}
+.panel :is(.back,.spara,.val):active{background-color:var(--bla-tryck)}
+.panel :is(.back,.val):focus-visible,.spara:focus-visible,.vand-lank:focus-visible{outline:3px solid var(--bla);outline-offset:2px}
+/* The high scores */
+.lista li{display:flex;align-items:center;gap:calc(12*var(--u));height:calc(34*var(--u));border-bottom:calc(1.5*var(--u)) solid rgba(20,23,27,.12)}
+.lista li:last-child{border:0}
+.lista em{--d:calc(26*var(--u));display:grid;place-items:center;flex:none;width:calc(30*var(--u));height:calc(23*var(--u));border-radius:calc(4*var(--u));background:var(--bla);color:var(--vit);font-style:normal;font-size:calc(14.5*var(--u));font-weight:700;box-shadow:inset 0 0 0 calc(1.5*var(--u)) var(--bla),inset 0 0 0 calc(2.7*var(--u)) var(--vit)}
+.lista span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.lista i{display:flex;gap:calc(1.5*var(--u))}.lista i svg{width:calc(14*var(--u));height:calc(14*var(--u))}
+.lista b{min-width:3.6em;text-align:right;font-weight:inherit}
+.lista .me{margin:0 calc(-8*var(--u));padding:0 calc(8*var(--u));border-radius:calc(5*var(--u));background:var(--gul)}
+/* Rows with a box to cross: missions and feats */
+.kryss li{min-width:0}
+.kryss svg{flex:none;width:calc(18*var(--u));height:calc(18*var(--u))}
+.bedrifter{display:grid;grid-template-columns:1fr 1fr;gap:calc(9*var(--u)) calc(20*var(--u));margin-top:calc(14*var(--u));padding-top:calc(14*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
+.bedrifter li{display:flex;gap:calc(9*var(--u));font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}
+.bedrifter b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
+.bedrifter svg{margin-top:calc(1*var(--u))}
+.rubrik{display:flex;justify-content:space-between;align-items:baseline;gap:calc(12*var(--u))}
+/* Settings */
+.setting{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u));min-height:max(calc(54*var(--u)),48px);border-bottom:calc(1.5*var(--u)) solid rgba(20,23,27,.12);font-size:calc(19*var(--u))}
+.panel .val{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(1.5*var(--u));min-width:calc(190*var(--u));height:max(calc(40*var(--u)),40px);padding:0 calc(16*var(--u));border-radius:var(--r);background-color:var(--bla);font-size:calc(16.5*var(--u));font-weight:var(--ljus);white-space:nowrap}
+.setting+.cause{margin-top:calc(12*var(--u))}
+/* How to play: every rule beside the sign that says it in the air */
+.regler li{display:grid;grid-template-columns:calc(46*var(--u)) minmax(0,1fr);gap:calc(14*var(--u));align-items:center;min-height:calc(58*var(--u));font-size:calc(16*var(--u));font-weight:600;line-height:1.3}
+.regler b{font-weight:800}
+.regler .rund,.regler .skylt{--d:calc(46*var(--u))}
+.regler .skylt{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(2*var(--u));display:grid;place-items:center;width:calc(46*var(--u));height:calc(46*var(--u))}
+.regler .skylt svg{width:calc(27*var(--u));height:calc(27*var(--u))}
+
+/* The crash: the head of the ticket lands in the air, large. Then it shrinks into its place on the ticket and the rest is printed under it. */
+.lapp{--v:calc(var(--u)*var(--k,1));--p:calc(18*var(--v));--h:calc(8*var(--v));position:absolute;right:var(--s);bottom:calc(106*var(--u));width:calc(460*var(--v));container-type:inline-size;isolation:isolate;color:var(--svart);font-weight:var(--mork);line-height:1}
+.lapp::before{content:"";position:absolute;z-index:-1;inset:calc(3*var(--v)) calc(2*var(--v)) calc(1*var(--v));box-shadow:0 calc(2*var(--v)) calc(3*var(--v)) rgba(var(--natt),.4),calc(5*var(--v)) calc(12*var(--v)) calc(20*var(--v)) rgba(var(--natt),.34)}
+.huvud,.blankett,.talong{background:var(--gul);padding:0 var(--p)}
+.huvud{transform-origin:0 0}
+.lapp header{display:flex;align-items:center;gap:calc(10*var(--v));height:calc(43*var(--v));font-size:calc(19*var(--v))}
+.lapp header i{display:grid;place-items:center;width:calc(26*var(--v));height:calc(26*var(--v));border-radius:calc(4*var(--v));background:var(--bla);color:var(--vit);font-size:calc(19*var(--v));font-style:normal;font-weight:750}
+.lapp header small{margin-left:auto;font-size:calc(13*var(--v));font-weight:600}
+.lapp :is(h2,strong){display:block;margin:calc(3*var(--v)) 0 0 -.037em;padding-bottom:calc(15*var(--v));font-size:calc(108*var(--v));font-size:calc((100cqi - 2*var(--p))*.2566);line-height:.7;font-weight:900;letter-spacing:-.022em;white-space:nowrap}
+.lapp h2{height:calc(.7em + calc(15*var(--v)));padding:0}
+.ifylld{font:600 calc(17*var(--v))/1 var(--blankett);letter-spacing:-.03em}
+#crash-banner{--p:calc(28*var(--v));right:auto;bottom:auto;left:50%;top:calc(22*var(--u));width:calc(680*var(--u));margin-left:calc(-340*var(--u));pointer-events:none;z-index:2}
+#crash-banner header{gap:calc(12*var(--v));height:calc(52*var(--v));font-size:calc(23*var(--v))}#crash-banner header i{width:calc(31*var(--v));height:calc(31*var(--v));border-radius:calc(5*var(--v));font-size:calc(23*var(--v))}
+#crash-banner strong{padding-bottom:0}
+#crash-banner .ifylld{padding:calc(20*var(--v)) 0 calc(22*var(--v));font-size:calc(25*var(--v))}
+#crash-banner[hidden]{display:none}
+#crash-banner:not([hidden]){animation:slam .14s ease-in backwards}
+
+/* The ticket: a yellow form with white fields to fill in, a perforation, and a stub for the name. Everything on it is in --v, so that a long one can be printed smaller (fitTicket in game.js). */
+.panel[data-kind=end]{display:block;padding:0;--v:calc(var(--u)*var(--k,1))}
+.panel[data-kind=end] :is(.stolpe,.namn,#nav){display:none}
+.remsa{overflow:hidden}
+.blankett:not(:last-child){background:radial-gradient(circle var(--h) at 0 100%,#0000 97%,var(--gul)) 0 0/51% 100% no-repeat,radial-gradient(circle var(--h) at 100% 100%,#0000 97%,var(--gul)) 100% 0/51% 100% no-repeat}
+.talong{position:relative;padding-top:calc(14*var(--v));padding-bottom:calc(16*var(--v));background:radial-gradient(circle var(--h) at 0 0,#0000 97%,var(--gul)) 0 0/51% 100% no-repeat,radial-gradient(circle var(--h) at 100% 0,#0000 97%,var(--gul)) 100% 0/51% 100% no-repeat}
+.talong::before{content:"";position:absolute;left:calc(14*var(--v));right:calc(14*var(--v));top:calc(-1*var(--v));border-top:calc(2*var(--v)) dashed rgba(20,23,27,.55)}
+.falt{display:grid;grid-template-columns:1fr 1fr;gap:calc(4*var(--v))}
+.falt>*{position:relative;min-width:0;padding:calc(7*var(--v)) calc(12*var(--v)) calc(9*var(--v));background:var(--vit)}
+.falt .hel{grid-column:1/-1}
+.lapp .falt small{display:block;margin-bottom:calc(7*var(--v));font-size:calc(12*var(--v));font-weight:600;color:#3d4248}
+.summa{display:flex;align-items:baseline;gap:calc(9*var(--v));font-size:calc(20*var(--v))}
+.summa b{font-size:calc(50*var(--v));font-weight:820;line-height:.86;letter-spacing:-.01em}
+.stampel{position:absolute;right:calc(16*var(--v));top:calc(19*var(--v));padding:calc(8*var(--v)) calc(11*var(--v));border:calc(2.5*var(--v)) solid;border-radius:calc(5*var(--v));transform:rotate(-7deg);color:var(--rod);font-size:calc(18*var(--v));font-style:normal;font-weight:820;white-space:nowrap;opacity:.92}
+.stampel.tom{padding:0;border:0;transform:none;top:auto;bottom:calc(10*var(--v));color:#3d4248;font-size:calc(15*var(--v));font-weight:600}
+.niva p{display:flex;justify-content:space-between;margin-bottom:calc(9*var(--v));font-size:calc(17*var(--v))}
+.niva em{padding:calc(3*var(--v)) calc(7*var(--v));margin:calc(-3*var(--v)) 0;border-radius:calc(4*var(--v));background:var(--bla);color:var(--vit);font-style:normal;font-weight:var(--ljus);font-size:calc(15*var(--v))}
+.lapp .linje{--u:var(--v);height:calc(18*var(--v));margin:0 calc(7*var(--v))}.lapp .linje i{width:calc(14*var(--v));height:calc(14*var(--v));margin:calc(-7*var(--v)) 0 0 calc(-7*var(--v))}
+.lapp .kryss svg{width:calc(18*var(--v));height:calc(18*var(--v))}
+.lapp .kryss li{display:grid;overflow:hidden;height:calc(25*var(--v));font-size:calc(16*var(--v))}
+.lapp .kryss li>div{grid-area:1/1;display:flex;align-items:center;gap:calc(10*var(--v));white-space:nowrap}
+.lapp .kryss span{margin-left:auto}
+.lapp .kryss em{padding:calc(3*var(--v)) calc(6*var(--v));border-radius:calc(4*var(--v));background:var(--bla);color:var(--vit);font-size:calc(13*var(--v));font-style:normal;font-weight:700}
+.nytt{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--v))}
+.nytt .ifylld{font-size:calc(19*var(--v))}
+.nytt .pil{--h:calc(44*var(--v));padding-left:calc(4*var(--v));font-size:calc(17*var(--v))}
+.nytt .pil::before{content:"";position:absolute;inset:calc(-7*var(--v)) calc(-22*var(--v)) calc(-7*var(--v)) calc(-14*var(--v))}
+.lapp .fin{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--v));height:calc(33*var(--v));font-size:calc(13*var(--v));font-weight:600}
+.vand-lank{position:relative;flex:none;padding:0;color:inherit;font-size:calc(13*var(--v));font-weight:750;text-decoration:underline;text-underline-offset:.2em}
+.vand-lank::before{content:"";position:absolute;inset:max(calc(-14*var(--v)),-14px) calc(-16*var(--v))}
+.talong label{display:block;margin-bottom:calc(11*var(--v));font-size:calc(17*var(--v))}
+.talong>small{position:absolute;right:var(--p);top:calc(17*var(--v));font-size:calc(13*var(--v));font-weight:600}
+.rad{display:flex;gap:calc(8*var(--v))}
+.reg{flex:1;display:flex;min-width:0;height:calc(52*var(--v));overflow:hidden;border:calc(2*var(--v)) solid var(--svart);border-radius:calc(7*var(--v));background:var(--vit)}
+.reg i{flex:none;display:flex;align-items:flex-end;justify-content:center;width:calc(24*var(--v));padding-bottom:calc(7*var(--v));background:var(--bla);color:var(--vit);font-size:calc(15*var(--v));font-style:normal;font-weight:700}
+.reg:focus-within{outline:3px solid var(--bla);outline-offset:1px}
+.panel #name{flex:1;min-width:0;padding:0 calc(14*var(--v));border:0;outline:0;background:none;color:inherit;font-family:inherit;font-size:max(16px,calc(24*var(--v)));font-weight:760;letter-spacing:.03em;user-select:text;-webkit-user-select:text}
+#name::placeholder{color:#626970;opacity:1;font-weight:600}
+.panel .spara{--r:calc(7*var(--v));--o:calc(3*var(--v));--b:calc(2*var(--v));height:calc(52*var(--v));padding:0 calc(22*var(--v));font-size:calc(19*var(--v))}
+#saved{display:grid;align-content:center;gap:calc(9*var(--v));font-size:calc(19*var(--v))}#saved small{font-size:calc(13*var(--v));font-weight:600}
+.panel[data-kind=end] #go{position:absolute;right:var(--s);bottom:calc(24*var(--u));width:calc(460*var(--v));margin:0;--h:calc(72*var(--u));font-size:calc(33*var(--u))}
+/* The other side: the rest of the numbers and the list */
+.panel:not(.vand) #more,.panel.vand #brief,.panel.sida #more{display:none}
+.baksida,.baksida .blankett{display:flex;flex-direction:column}.baksida .blankett{flex:1;min-height:0}
+.baksida .falt{flex:1;min-height:0;grid-template:auto auto auto minmax(0,1fr) auto/repeat(3,1fr)}
+#board{overflow:auto;overscroll-behavior:contain;padding-top:calc(3*var(--v));padding-bottom:calc(3*var(--v))}
+.baksida .ifylld{font-size:calc(16*var(--v))}
+.baksida .lista{--u:var(--v)}
+.baksida .lista li{height:calc(29*var(--v));font-size:calc(16*var(--v))}
+.baksida .plats{grid-column:1/3}
+.panel[data-kind=end] #view{position:absolute;right:var(--s);top:calc(20*var(--u));bottom:calc(106*var(--u));width:calc(560*var(--u));margin:0}
+.lankar{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(12*var(--v));padding:calc(5*var(--v)) calc(8*var(--v))}
+.lankar button{height:max(calc(34*var(--v)),34px);padding:0 calc(8*var(--v));border-radius:calc(4*var(--v));color:inherit;font-size:calc(16*var(--v));font-weight:var(--mork);text-align:left}
+.lankar button:focus-visible{outline:0;background:var(--bla)!important;color:var(--vit)}
+@media(hover:hover){.lankar button:hover{background:var(--bla)!important;color:var(--vit)}}
+
+/* What the pigeon has left on the signs (splatSign in signs.js). Inside the plate, and never on a letter that has to be read. */
+.kladd{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.kladd svg{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);overflow:visible}
+.kladd .ny{animation:klet .11s ease-out}
+.kladd .rinn{stroke-dasharray:100;stroke-dashoffset:var(--kvar,0)}.kladd .ny .rinn{animation:rinn 5s .15s cubic-bezier(.2,.5,.3,1) backwards}
+@keyframes klet{from{transform:scale(.3)}60%{transform:scale(1.14)}}
+@keyframes rinn{from{stroke-dashoffset:100}}
+
+/* ---- A phone on its side */
+.wide .stolpe,.tall .stolpe{width:calc(8*var(--u))}
+.wide .stolpe{left:calc(var(--s) + calc(22*var(--u)));top:calc(7*var(--u))}
+.wide .namn{grid-template-columns:minmax(0,1fr) calc(58*var(--u));gap:calc(6*var(--u))}
+.wide .panel :is(.gata,.nr){--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u));height:calc(66*var(--u))}
+.wide .panel .gata{padding:0 calc(18*var(--u));font-size:calc(43*var(--u))}.wide .gata small{display:none}
+.wide .nr small{margin-bottom:calc(3*var(--u));font-size:calc(12*var(--u))}.wide .nr b{font-size:calc(34*var(--u))}
+.wide .panel .info{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(30*var(--u));padding:0 calc(18*var(--u));font-size:calc(15*var(--u))}
+:is(.wide,.tall) :is(.gata,.nr)::after{inset:calc(7*var(--u));background-size:calc(5*var(--u)) calc(5*var(--u))}
+:is(.wide,.tall) .info .pcbara{display:none}
+.wide .panel #go{margin-top:calc(8*var(--u));--h:calc(64*var(--u));padding-left:calc(5*var(--u));font-size:calc(30*var(--u))}
+.wide #nav{margin-top:calc(8*var(--u));padding:calc(6*var(--u)) calc(7*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u))}
+:is(.wide,.tall) #nav :is(button,a){height:max(calc(44*var(--u)),44px);padding:0 calc(12*var(--u));font-size:calc(16.5*var(--u))}
+.wide .panel[data-kind=menu] #brief{margin-bottom:calc(4*var(--u))}
+.wide .styr{gap:calc(6*var(--u))}
+:is(.wide,.tall) .styr li{width:calc(74*var(--u));gap:calc(5*var(--u))}
+:is(.wide,.tall) .styr .rund{--d:calc(50*var(--u))}
+:is(.wide,.tall) .panel .styr .skylt{height:calc(28*var(--u));font-size:calc(15*var(--u))}
+.wide .panel[data-kind=pause] #brief{width:min(calc(440*var(--u)),100%);height:min(calc(332*var(--u)),100%)}
+:is(.wide,.tall) :is(.hallplats,#view){grid-template-rows:calc(42*var(--u)) minmax(0,1fr);gap:calc(6*var(--u))}
+:is(.wide,.tall) .panel .tavelhuvud{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));padding:0 calc(20*var(--u));font-size:calc(19*var(--u))}
+:is(.wide,.tall) .tavelhuvud small{font-size:calc(14*var(--u))}
+:is(.wide,.tall) :is(.tavla,.blad){--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u))}
+:is(.wide,.tall) .tavla{padding:0 calc(20*var(--u))}
+:is(.wide,.tall) .tavla p{margin-bottom:calc(8*var(--u));font-size:calc(16.5*var(--u))}
+:is(.wide,.tall) .panel>div>.hallplats .linje{height:calc(26*var(--u));margin:0 calc(7*var(--u))}
+:is(.wide,.tall) .hallplats .linje i{width:calc(14*var(--u));height:calc(14*var(--u));margin:calc(-7*var(--u)) 0 0 calc(-7*var(--u))}
+:is(.wide,.tall) .hallplats .linje span{width:calc(27*var(--u));height:calc(27*var(--u));margin:calc(-13.5*var(--u)) 0 0 calc(-13.5*var(--u))}
+.wide #view{width:min(calc(440*var(--u)),100%);margin:0}
+:is(.wide,.tall) #view{grid-template-rows:max(calc(46*var(--u)),46px) minmax(0,1fr)}
+:is(.wide,.tall) #view .tavelhuvud{padding-right:calc(1*var(--u))}
+:is(.wide,.tall) .bak{width:max(calc(44*var(--u)),44px);height:max(calc(44*var(--u)),44px)}
+:is(.wide,.tall) .blad>div{inset:calc(7*var(--u));padding:calc(10*var(--u)) calc(13*var(--u)) calc(14*var(--u));font-size:calc(16*var(--u))}
+:is(.wide,.tall) .panel .val{min-width:calc(150*var(--u));height:max(calc(44*var(--u)),44px);font-size:calc(15.5*var(--u))}
+:is(.wide,.tall) .setting{font-size:calc(17*var(--u))}
+:is(.wide,.tall) .bedrifter{grid-template-columns:1fr}
+.wide #crash-banner{--p:calc(12*var(--v));top:calc(8*var(--u));width:calc(300*var(--u));margin-left:calc(-150*var(--u))}
+.wide #crash-banner header{gap:calc(7*var(--v));height:calc(29*var(--v));font-size:calc(14.5*var(--v))}.wide #crash-banner header i{width:calc(18*var(--v));height:calc(18*var(--v));border-radius:calc(3*var(--v));font-size:calc(13.5*var(--v))}
+.wide #crash-banner .ifylld{padding:calc(9*var(--v)) 0 calc(11*var(--v));font-size:calc(14*var(--v))}
+/* The ticket beside the pigeon, and the way on under it: WASTED and the reason share a line. */
+.wide .panel .lapp{--p:calc(12*var(--v));--h:calc(6*var(--v));top:calc(12*var(--u));bottom:auto;width:calc(392*var(--v))}
+.wide .panel .huvud{position:absolute;z-index:1;left:0;top:0;background:none;pointer-events:none}
+.wide .panel .lapp header{gap:calc(7*var(--v));height:calc(27*var(--v));padding-top:calc(2*var(--v));font-size:calc(14.5*var(--v))}.wide .panel .lapp header i{width:calc(18*var(--v));height:calc(18*var(--v));border-radius:calc(3*var(--v));font-size:calc(13.5*var(--v))}
+.wide .panel h2{height:auto;margin-top:calc(8*var(--v));font-size:calc(48.4*var(--v))}
+.wide .panel .lapp .blankett{padding-top:calc(27*var(--v))}
+.wide .panel .baksida .blankett{padding-top:0}
+.wide .remsa .falt{grid-template-columns:calc(189*var(--v)) minmax(0,1fr);gap:calc(3*var(--v))}
+.wide .falt>*{padding:calc(5*var(--v)) calc(10*var(--v)) calc(7*var(--v))}
+.wide .lapp .falt small{margin-bottom:calc(5*var(--v));font-size:calc(11.5*var(--v))}
+.wide .falt .ifylld{font-size:calc(15*var(--v))}
+.wide .orsak{grid-area:1/2;min-height:calc(47*var(--v))}.wide .fordon{display:none}
+.wide .summa{gap:calc(7*var(--v));font-size:calc(16*var(--v))}.wide .summa b{font-size:calc(33*var(--v))}
+.wide .avgift{display:flex;align-items:center;gap:calc(14*var(--v));height:calc(42*var(--v));padding-top:0;padding-bottom:0}.wide .lapp .avgift small{margin:0}
+.wide .stampel{right:calc(10*var(--v));top:calc(7*var(--v));padding:calc(5*var(--v)) calc(8*var(--v));border-width:calc(2*var(--v));font-size:calc(14*var(--v))}.wide .stampel.tom{bottom:calc(14*var(--v))}
+.wide .niva{display:grid;grid-template-columns:auto minmax(calc(60*var(--v)),1fr);align-items:center;gap:calc(14*var(--v));height:calc(30*var(--v));padding-top:0;padding-bottom:0}
+.wide .niva p{margin:0;font-size:calc(14*var(--v));gap:calc(8*var(--v))}.wide .niva p span+span{display:none}.wide .niva em{font-size:calc(12.5*var(--v))}
+.wide .lapp .kryss li{height:calc(20*var(--v));font-size:calc(14*var(--v))}.wide .lapp .kryss li>div{gap:calc(8*var(--v))}.wide .lapp .kryss svg{width:calc(14*var(--v));height:calc(14*var(--v))}
+.wide .nytt{height:calc(40*var(--v));padding-top:0;padding-bottom:0}.wide .nytt div{display:flex;align-items:center;gap:calc(12*var(--v));min-width:0}.wide .lapp .nytt small{margin:0;font-size:calc(13*var(--v));white-space:nowrap}
+.wide .nytt .pil{--h:calc(32*var(--v));padding:0 calc(2*var(--v)) 0 calc(3*var(--v));font-size:calc(14*var(--v))}.wide .nytt .pil::before{inset:-10px calc(-22*var(--v)) -10px calc(-14*var(--v))}
+.wide .lapp .fin{height:calc(26*var(--v));font-size:calc(12*var(--v))}.wide .vand-lank{font-size:calc(12.5*var(--v))}
+.wide .talong{padding-top:calc(9*var(--v));padding-bottom:calc(12*var(--v))}.wide .talong label{margin-bottom:calc(7*var(--v));font-size:calc(14.5*var(--v))}.wide .talong>small{top:calc(10.5*var(--v));font-size:calc(12*var(--v))}
+.wide .panel :is(.reg,.spara){height:max(calc(44*var(--v)),42px)}.wide .panel #name{padding:0 calc(11*var(--v));font-size:max(16px,calc(19*var(--v)))}.wide .panel .spara{padding:0 calc(18*var(--v));font-size:calc(16.5*var(--v))}
+.wide .reg i{width:calc(20*var(--v));font-size:calc(13*var(--v))}
+.wide .panel[data-kind=end] #go{right:auto;left:var(--s);bottom:var(--sb);width:min(calc(300*var(--u)),100vw - 2*var(--s) - calc(404*var(--v)));--h:calc(62*var(--u));padding-left:calc(7*var(--u));font-size:calc(29*var(--u))}
+.wide .panel[data-kind=end] #view{top:calc(12*var(--u));bottom:var(--sb);width:calc(392*var(--u))}
+.wide .baksida .falt{grid-template:auto auto minmax(0,1fr) auto/repeat(4,1fr)}.wide .baksida .plats{grid-column:1/3}
+.wide .baksida .lista li{height:calc(24*var(--v));font-size:calc(14.5*var(--v))}
+/* ---- A phone held upright */
+.tall .stolpe{left:calc(44*var(--u));top:calc(var(--st) - calc(10*var(--u)))}
+.tall .namn{grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
+.tall .panel :is(.gata,.nr){--r:calc(10*var(--u));--o:calc(4*var(--u));--b:calc(2.5*var(--u));height:calc(86*var(--u))}
+.tall .panel .gata{padding:0 calc(20*var(--u));font-size:calc(46*var(--u))}.tall .gata small{margin:calc(1*var(--u)) 0 calc(5*var(--u)) calc(2*var(--u));font-size:calc(13*var(--u))}
+.tall .nr small{margin-bottom:calc(4*var(--u));font-size:calc(13*var(--u))}.tall .nr b{font-size:calc(42*var(--u))}
+.tall .panel .info{--r:calc(7*var(--u));height:calc(36*var(--u));padding:0 calc(20*var(--u));font-size:calc(16.5*var(--u))}
+.tall .panel #go{grid-area:3/1;margin-top:0;--h:calc(70*var(--u));padding-left:calc(4.5*var(--u));font-size:calc(33*var(--u))}
+.tall #nav{grid-area:4/1;margin-top:calc(12*var(--u));padding:calc(7*var(--u)) calc(8*var(--u));--r:calc(9*var(--u))}
+.tall .panel[data-kind=menu] #brief{grid-area:5/1;justify-self:stretch;margin:calc(14*var(--u)) 0 0}
+.tall .styr{justify-content:space-between}.tall .styr li{width:calc(112*var(--u))}
+.tall .panel[data-kind=pause] #brief{grid-area:2/1;justify-self:stretch;width:auto;height:min(calc(292*var(--u)),100% - calc(24*var(--u)));margin-top:calc(12*var(--u))}
+.tall #view{grid-area:1/1/-1/2;width:100%;margin:0}
+.tall .panel.sida>:not(#view,#go),.tall .panel.sida:not([data-kind=end])>#go{display:none}
+.tall #crash-banner{--p:calc(16*var(--v));left:calc(14*var(--u));right:calc(14*var(--u));top:max(calc(64*var(--u)),env(safe-area-inset-top) + calc(10*var(--u)));width:auto;margin:0}
+.tall #crash-banner header{gap:calc(10*var(--v));height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall #crash-banner header i{width:calc(23*var(--v));height:calc(23*var(--v));border-radius:calc(4*var(--v));font-size:calc(17*var(--v))}
+.tall #crash-banner .ifylld{padding:calc(15*var(--v)) 0 calc(17*var(--v));font-size:calc(19*var(--v))}
+.tall .panel .lapp{--p:calc(14*var(--v));--h:calc(7*var(--v));left:calc(16*var(--u));right:calc(16*var(--u));bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
+.tall .panel .lapp header{height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall .panel .lapp header i{width:calc(23*var(--v));height:calc(23*var(--v));font-size:calc(17*var(--v))}
+.tall .falt>*{padding:calc(7*var(--v)) calc(10*var(--v)) calc(9*var(--v))}
+.tall .falt .ifylld{font-size:calc(15*var(--v))}
+.tall .summa{font-size:calc(18*var(--v))}.tall .summa b{font-size:calc(43*var(--v))}
+.tall .stampel{right:calc(12*var(--v));top:calc(18*var(--v));padding:calc(7*var(--v)) calc(9*var(--v));font-size:calc(16*var(--v))}
+.tall .niva p{font-size:calc(15.5*var(--v))}
+.tall .lapp .kryss li{font-size:calc(14.5*var(--v))}.tall .lapp .kryss li>div{gap:calc(8*var(--v))}
+.tall .lapp .fin{font-size:calc(12*var(--v))}
+.tall .talong{padding-bottom:calc(15*var(--v))}.tall .talong label{margin-bottom:calc(9*var(--v));font-size:calc(16*var(--v))}.tall .talong>small{top:calc(16*var(--v));font-size:calc(12*var(--v))}
+.tall .panel :is(.reg,.spara){height:max(calc(48*var(--v)),44px)}.tall .panel #name{padding:0 calc(11*var(--v));font-size:max(16px,calc(21*var(--v)))}.tall .panel .spara{padding:0 calc(17*var(--v));font-size:calc(18*var(--v))}
+.tall .panel[data-kind=end] #go{left:calc(16*var(--u));right:calc(16*var(--u));bottom:var(--sb);width:auto;--h:calc(68*var(--u));padding-left:calc(8*var(--u));font-size:calc(30*var(--u))}
+.tall .panel[data-kind=end] #view{left:calc(16*var(--u));right:calc(16*var(--u));top:var(--st);bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
+
+/* What moves. The signs are put up; the head of the ticket shrinks into place, the rest is printed out of it, and then the stamp hits (it is allowed to miss a little). */
+.namn>*,.panel #go,#nav,#brief>.styr,#brief>.hallplats,#view>*{animation:upp .26s cubic-bezier(.2,.9,.3,1) backwards}
+.panel #go{animation-delay:.05s}#nav,#brief>.hallplats{animation-delay:.1s}#brief>.styr{animation-delay:.16s}
+.nr.los{animation:gung 1.5s .1s ease-out backwards}.gung{animation:gungo .8s ease-out!important}
+@keyframes gung{0%{transform:translateY(-12px) rotate(24deg);opacity:0}18%{transform:rotate(-9deg);opacity:1}38%{transform:rotate(13deg)}58%{transform:rotate(-.5deg)}78%{transform:rotate(6.4deg)}}
+@keyframes gungo{0%{transform:rotate(0)}14%{transform:rotate(3.4deg)}34%{transform:rotate(-2.2deg)}54%{transform:rotate(1.4deg)}76%{transform:rotate(-.6deg)}}
+.panel[data-kind=end] #go{animation-delay:.5s}
+.huvud{animation:krymp .24s cubic-bezier(.3,.1,.3,1) backwards}
+@keyframes krymp{from{transform:translate(var(--dx,0),var(--dy,0)) scale(var(--ds,1))}}
+.remsa>div{animation:skriv .56s .2s linear backwards}
+.lapp::before{animation:tona .2s .7s backwards}@keyframes tona{from{opacity:0}}
+.wide .huvud{animation:none}.wide .panel .lapp:not(.baksida){animation:skriv .56s linear backwards}.wide .remsa>div{animation:none}
+.stampel:not(.tom){animation:slag .13s .86s ease-in backwards}@keyframes slag{from{transform:rotate(-7deg) scale(2.2);opacity:0}}
+.swap>div:first-child{animation:goal-out .3s 2.4s ease-in both}.swap>div:last-child{animation:goal-in .3s 2.6s ease-out both}
 @keyframes goal-out{to{transform:translateY(-100%);opacity:0}}@keyframes goal-in{from{transform:translateY(100%);opacity:0}}
-.scores{margin:10px 0 0;padding:0;list-style:none;counter-reset:place;font-size:13.5px;font-variant-numeric:tabular-nums}
-.scores li{display:flex;gap:8px;align-items:baseline;padding:3px 8px;border-radius:6px;counter-increment:place;color:#cfd5de}
-.scores li::before{content:counter(place)".";width:1.6em;color:#8d97a5}
-.scores span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scores i{color:var(--gold);font-style:normal;font-size:11px}.scores b{color:#fff}
-.scores li.me{background:var(--gold);color:var(--ink)}.scores li.me b,.scores li.me i,.scores li.me::before{color:var(--ink)}
-#save{margin:0 0 14px;padding:12px;border-radius:12px;background:#ffd24a1f;box-shadow:inset 0 0 0 1px #ffd24a66}
-#save label{display:block;margin-bottom:8px;color:var(--gold);font-size:13px;font-weight:700}
-#save div{display:flex;gap:8px}#save small{display:block;margin-top:7px;color:#cfd5de;font-size:12px}
-#saved{display:grid;align-items:center;margin:0 0 14px;padding:0 12px;border-radius:12px;background:#ffd24a1f;box-shadow:inset 0 0 0 1px #ffd24a66;color:var(--gold);font-weight:700}
-#name{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:700;user-select:text;-webkit-user-select:text}
-#save button{padding:9px 16px;border:0;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:900}
-.feats{margin:12px 0 0;font-size:13px;color:#8d97a5}#feats .feats{margin:0 0 14px}
-.feats summary{cursor:pointer;color:#cfd5de;font-weight:700}
-.feats ul{margin:8px 0 0;padding:0;list-style:none;columns:2;column-gap:14px}
-.feats li{padding:3px 0 3px 18px;position:relative;break-inside:avoid;opacity:.6}
-.feats li::before{content:"";position:absolute;left:1px;top:8px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px #8d97a5}
-.feats li.done{opacity:1}.feats li.done::before{background:var(--gold);box-shadow:none}
-.feats li b{display:block;color:#fff;font-weight:700}
+.baksida{animation:vandning .22s ease-out}@keyframes vandning{from{transform:scaleX(.04)}}
 
-/* The end screen: points, what is new or close, the name and the button. The button stays in sight, the rest scrolls behind it. */
-#view:not([hidden])~#go{position:static} /* on the sub-pages it would lie on top of the text */
-#more{margin-top:18px;color:#cfd5de;font-weight:500}#more[hidden],#view:not([hidden])~#more{display:none}
-.panel[data-kind=end]{animation:panel-in .3s ease-out}@keyframes panel-in{from{transform:translateX(-48px);opacity:0}}
-.panel[data-kind=end] #go{box-shadow:0 0 0 7px #10141b,0 0 12px 12px #10141b}
-.panel[data-kind=end] #brief{margin:0}.panel[data-kind=end] h1{margin-bottom:6px}
-.next{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0 0 20px;font-size:14px}.next b{flex:1;color:#fff}.next span{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums}
-.next small{flex-basis:100%;color:#aab3bf;font-size:12.5px}.next u{flex-basis:100%;height:8px;margin-top:4px;border-radius:4px;background:#ffffff1f;overflow:hidden;text-decoration:none}.next s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#f4a644,#ffe363)}
-@media(max-height:700px){.panel{padding:20px 24px}h1{margin:6px 0 10px;font-size:40px}#brief{margin-bottom:12px;font-size:14px}#brief>ul>li{padding:2px 0 2px 20px}.keys{margin-top:8px}.panel a{margin-top:8px}}
+/* The crash and the replay have the screen to themselves. */
+body.menu :is(.tools,.tests,#feedback,#touch),body.paus #overlay2d,body.crashed :is(.tools,#feedback,.hud,#tip,#touch),body.replay :is(.tools,.hud,#tip,#touch){visibility:hidden}
 
-#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}#nav [data-view=looks]{grid-column:1/-1}
-#nav button,.back,.setting button{padding:9px;border:0;border-radius:10px;background:#ffffff14;font-size:13.5px;font-weight:700}
-#nav button:hover,.back:hover,.setting button:hover{background:#ffffff26}
-#view{margin:0 0 18px;color:#cfd5de;font-weight:500}#view[hidden],#brief[hidden]{display:none}
-#view h2{margin:0 0 10px;color:#fff;font-size:20px}#view ul{margin:0 0 12px;padding:0;list-style:none}#view>ul>li{padding:3px 0}#view b{color:#fff}
-.back{margin-top:14px}
-.setting{display:flex;align-items:center;justify-content:space-between;padding:6px 0}.setting button{min-width:120px}
-.keyboard{display:flex;gap:22px;align-items:flex-end;justify-content:center;margin:4px 0 6px}
-.row{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
-.key{display:flex;flex-direction:column;align-items:center;gap:3px;margin-bottom:6px}
-.key kbd{display:grid;place-items:center;width:46px;height:44px;border-radius:9px;background:linear-gradient(#fdfdfd,#d4d8de);box-shadow:0 3px 0 #8d97a5;color:var(--ink);font:800 15px system-ui,sans-serif}
-.key.wide kbd{width:118px}.key span{color:var(--gold);font-size:11.5px;font-weight:800;letter-spacing:.04em}
-.hint{margin:6px 0 0;text-align:center;color:#8d97a5;font-size:12px}.best{margin:12px 0 0;text-align:center;color:var(--gold);font-size:13px;font-weight:700}
-.pads{display:flex;gap:18px;justify-content:center;text-align:center;font-size:12px;color:var(--gold);font-weight:800}
-.pads i{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 5px;border:2px solid #fff8;border-radius:50%;color:#fff;font-style:normal;font-size:11px}.pads .pad{background:radial-gradient(circle,#fffc 32%,transparent 34%)}
-@media(max-width:760px),(max-height:460px){.panel{padding:20px}h1{font-size:38px}.stats dd{font-size:16px}.score{font-size:42px}}
-
-/* On a low screen (a phone on its side) the menu and the pause stand in two columns, and the end screen is packed tighter. */
-@media(max-height:480px){
- #overlay{padding-top:8px;padding-bottom:8px}.panel{max-height:calc(100dvh - 16px);padding:14px 18px}
- .panel[data-kind=menu],.panel[data-kind=pause]{width:min(600px,100%);display:grid;grid-template:"kicker side" auto "title side" auto "brief side" auto "go side" auto "link side" 1fr/minmax(0,1.15fr) minmax(0,1fr);column-gap:22px}
- .panel[data-kind=menu] .kicker,.panel[data-kind=pause] .kicker{grid-area:kicker}
- .panel[data-kind=menu] h1,.panel[data-kind=pause] h1{grid-area:title;margin-bottom:14px}
- .keyboard{gap:12px}.keyboard .row{gap:4px}.key kbd{width:34px;height:30px;font-size:12px}.key.wide kbd{width:84px}.key span{font-size:10px}
- .panel[data-kind=menu] #brief,.panel[data-kind=pause] #brief{grid-area:brief}
- .panel[data-kind=menu] #go,.panel[data-kind=pause] #go{grid-area:go}
- .panel[data-kind=menu]>a,.panel[data-kind=pause]>a{grid-area:link;justify-self:start;align-self:start}
- .panel[data-kind=menu] #nav,.panel[data-kind=pause] #nav{grid-area:side;grid-template-columns:1fr;margin:0;align-content:center}
- .panel[data-kind=menu] #view,.panel[data-kind=pause] #view{grid-area:side;margin:0}
- .panel[data-kind=menu] #view:not([hidden])~#nav,.panel[data-kind=pause] #view:not([hidden])~#nav{display:none}
- .panel>a{margin-top:12px}
- .panel[data-kind=end]{width:min(380px,56vw)}.panel[data-kind=end] .kicker{display:none}
- .panel[data-kind=end] h1{margin:0;font-size:28px}.panel[data-kind=end] .cause{margin:2px 0 4px;font-size:13px}
- .panel[data-kind=end]{position:relative}.panel[data-kind=end] .score{position:absolute;top:16px;right:18px;justify-content:flex-end;width:220px;margin:0;font-size:36px}
- #brief .goals,#view .goals{gap:4px;margin-bottom:10px;font-size:13px}.goals li>div{padding:4px 10px}.panel .level{margin-bottom:5px}
- .unlock,#save,#saved{margin-bottom:10px}.next{margin-bottom:14px;font-size:13.5px}.unlock{padding-top:6px;padding-bottom:6px;font-size:13px}
- #save{position:relative;display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:6px 10px 8px}#save label{margin-bottom:5px;font-size:12.5px}#save small{grid-area:1/2;margin:0;font-size:11px}#save div{grid-area:2/1/auto/span 2}#name{padding:5px 10px}#save button{padding:5px 14px}
- .unlock{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.panel #brief .unlock b{display:none}.unlock::before{content:"Nytt: ";color:var(--gold);font-weight:800}
- .panel[data-kind=end] #go{padding:10px;top:8px;bottom:8px}
-}
-
-.unlock{position:relative;width:100%;margin:0 0 14px;padding:9px 78px 9px 12px;border:0;border-radius:10px;background:#ffd24a1f;color:#fff;font-size:13.5px;text-align:left;box-shadow:inset 0 0 0 1px #ffd24a66}.unlock i{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--gold);font-style:normal;font-weight:800}#brief .unlock b{display:block;color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
-
-/* Ljudnivåer */
-.vols{display:grid;gap:6px;margin:4px 0 8px}.vols label{display:grid;grid-template-columns:1fr 1.2fr 44px;align-items:center;gap:10px;font-size:13.5px}
-.vols input{width:100%;accent-color:var(--gold)}.vols b{text-align:right;font-variant-numeric:tabular-nums}
-#volcode{display:block;padding:8px 10px;border-radius:8px;background:#ffffff12;font-size:12px;line-height:1.5;user-select:text;-webkit-user-select:text;word-break:break-word}
+/* Ljudnivåer, on the test site */
+.vols{display:grid;gap:calc(9*var(--u));margin:calc(4*var(--u)) 0 calc(10*var(--u))}.vols label{display:grid;grid-template-columns:1fr 1.2fr calc(48*var(--u));align-items:center;gap:calc(10*var(--u));font-size:calc(16*var(--u))}
+.vols input{width:100%;accent-color:var(--bla)}.vols b{text-align:right}
+#volcode{display:block;margin-top:calc(10*var(--u));padding:calc(10*var(--u)) calc(12*var(--u));border:calc(1.5*var(--u)) solid var(--svart);border-radius:calc(5*var(--u));font:600 calc(13*var(--u))/1.5 var(--blankett);user-select:text;-webkit-user-select:text;word-break:break-word}
 
 /* ============================== 4. THE WARDROBE ============================== */
 

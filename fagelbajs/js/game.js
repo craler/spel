@@ -21,8 +21,8 @@ function fetchScores(){
 }
 fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
 function scoreList(mark=-1,count=10){
- return '<ol class="scores">'+board().slice(0,count).map((s,i)=>'<li class="'+(i===mark?'me':'')+'"><span>'+esc(s.name)+'</span><i>'+'★'.repeat(s.stars)+'</i><b>'+number(s.points)+'</b></li>').join('')+'</ol>'+
-  (testSite?'<p class="cause">Testläge: topplistan sparas bara på den här enheten.</p>':shared?'':'<p class="cause">Den gemensamma topplistan gick inte att nå, så här visas bara den här datorns.</p>');
+ return '<ol class="lista tn">'+board().slice(0,count).map((s,i)=>'<li class="'+(i===mark?'me':'')+'"><em>'+(i+1)+'</em><span>'+esc(s.name)+'</span><i role="img" aria-label="'+s.stars+' stjärnor">'+starSign(1).repeat(s.stars)+'</i><b>'+number(s.points)+'</b></li>').join('')+'</ol>'+
+  (testSite?'<p class="cause">Testläge: listan sparas bara på den här enheten.</p>':shared?'':'<p class="cause">Den gemensamma listan gick inte att nå. Här visas bara den här datorns.</p>');
 }
 // Said under the list when a score that was sent on the way into the next flight never arrived.
 const sendNote=()=>sendFailed?'<p class="cause">Din förra poäng kunde inte skickas, men är sparad här.</p>':'';
@@ -50,33 +50,56 @@ function finish(heading,cause,action,now){
  keys.clear();checkFeats();const missions=endGoals();
  const record=points>best;if(record){best=points;try{localStorage.setItem('fagelbajs.best',String(best));}catch{}}
  const top=board().slice(0,10),listed=points>0&&(top.length<10||points>top.at(-1).points);if(Date.now()-sharedAt>20000)fetchScores();
- const row=(k,v)=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>',mins=Math.floor(elapsed/60),secs=String(Math.floor(elapsed%60)).padStart(2,'0');
- // First what everybody wants to know, then what is new or close, then the name; the numbers and the lists come after the button.
- const first='<p class="cause">'+cause+'</p><p class="score">'+number(points)+'<small>poäng</small>'+(record?'<em>NYTT REKORD</em>':'')+'</p>'+goalPanel(missions)+(looksLive?lookNews():'')+
-  (listed?'<form id="save"><label for="name">På topplistan! Välj ett namn:</label><div><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"><button>Spara</button></div>'+(testSite?'':'<small>Alla kan se namnet.</small>')+'</form>':'');
- const more=(record?'':'<p class="rank">Rekord '+number(best)+'</p>')+'<dl class="stats">'+row('Stjärnor','★'.repeat(wanted)||'–')+row('Träffar',hits)+row('Bilar',carsHit)+row('Bästa kombo','×'+bestCombo)+row('Stjärnmål',run.stars)+row('I luften',mins+':'+secs)+'</dl>'+
-  '<div id="board">'+(board().length?scoreList(-1,5)+sendNote():'')+'</div>'+featList();
+ const mins=Math.floor(elapsed/60),secs=String(Math.floor(elapsed%60)).padStart(2,'0'),head='<header><i>P</i>',field=(name,value,x='')=>'<div class="'+x+'"><small>'+name+'</small><p class="ifylld">'+value+'</p></div>';
+ // The ticket: first what everybody wants to know, then what is new or close, and a stub for the name. The rest of the numbers and the list are on its other side.
+ const first='<section class="lapp" id="ticket"><div class="huvud">'+head+'Parkeringsanmärkning</header><h2>'+heading.toUpperCase()+'</h2></div><div class="remsa"><div><div class="blankett"><div class="falt">'+
+  field('Orsak',cause,'orsak')+field('Fordon',vehicleName(),'fordon')+
+  '<div class="hel avgift"><small>Avgift</small><p class="summa tn"><b>'+number(points)+'</b> poäng</p>'+(record?'<em class="stampel">Nytt rekord</em>':points?'<em class="stampel tom tn">Rekord '+number(best)+'</em>':'<em class="stampel">Frikänd</em>')+'</div>'+
+  goalPanel(missions)+(looksLive?lookNews():'')+'</div><p class="fin"><span>'+smallPrint[flights%smallPrint.length]+'</span><button type="button" class="vand-lank" data-turn="1">Se baksidan</button></p></div>'+
+  (listed?'<form id="save" class="talong"><label for="name">På topplistan! Välj ett namn:</label>'+(testSite?'':'<small>Alla kan se det.</small>')+'<div class="rad"><span class="reg"><i>S</i><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"></span><button class="skylt spara">Spara</button></div></form>':'')+'</div></div></section>';
+ const more='<section class="lapp baksida"><div class="blankett">'+head+'Baksidan<small>Bajsa ej på denna sida.</small></header><div class="falt">'+field('Plats',placeName(),'plats')+field('I luften',mins+':'+secs)+field('Träffar',hits)+field('Bilar',carsHit)+field('Bästa kombo','×'+bestCombo)+
+  field('Stjärnor',wanted+' av 5')+field('Skyltmål',run.stars)+field('Rekord',number(best))+'<div class="hel" id="board">'+(board().length?scoreList()+sendNote():'<p class="cause">Topplistan är tom. Än så länge.</p>')+'</div>'+
+  '<nav class="hel lankar">'+[['looks','Garderob'],['scores','Topplista'],['feats','Bedrifter'],['settings','Inställningar']].filter(v=>looksLive||v[0]!=='looks').map(([v,name])=>'<button type="button" data-view="'+v+'">'+name+'</button>').join('')+'</nav></div>'+
+  '<p class="fin"><span>Duvan har läst och förstått.</span><button type="button" class="vand-lank" data-turn="0">Se framsidan</button></p></div></section>';
  endPanel=()=>{
-  endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);
+  endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);fitTicket(true);
   const form=$('save');if(!form)return;
   form.onsubmit=e=>{
    e.preventDefault();const name=$('name').value,list=$('board'),said=document.createElement('p');
    if(!name.trim()){form.querySelector('label').textContent='Skriv ett namn först:';$('name').focus({preventScroll:true});return;}
    const show=(place,sent)=>{
-    said.textContent=sent===undefined?'Skickar …':sent===false?'Kunde inte skickas, men är sparad här.':sent===null?'Sparad på den här enheten.':'Sparad!'+(place>=0&&(testSite||shared)?' Plats '+(place+1)+' på topplistan.':'');
-    list.innerHTML=scoreList(place,Math.max(5,place+1));};
-   show(saveScore(name,show));said.id='saved';said.style.minHeight=form.offsetHeight+'px';form.replaceWith(said); // as tall as the form, so that the button stays put under the finger
-   $('go').focus({preventScroll:true});
+    said.innerHTML=sent===undefined?'Skickar …':sent===false?'Kunde inte skickas, men är sparad här.':sent===null?'Sparad på den här enheten.':'Inskickad'+(place>=0&&(testSite||shared)?': plats '+(place+1)+' på topplistan.':'.')+'<small>Tack för din medverkan.</small>';
+    list.innerHTML=scoreList(place,Math.max(10,place+1));const me=list.querySelector('.me');if(me)list.scrollTop=me.offsetTop-list.clientHeight/2;};
+   show(saveScore(name,show));said.id='saved';said.className='talong';said.style.minHeight=form.offsetHeight+'px';form.replaceWith(said); // as tall as the form, so that the button stays put under the finger
+   $('go').focus({preventScroll:true});if(document.querySelector('.panel').dataset.kind==='end')turnTicket(true); // the list is on the other side, with the new name in it
   };
  };
  endAt=performance.now();
  if(killClip){document.body.classList.remove('crashed');document.body.classList.add('replay');} // the replay plays in colour, with nothing on top
  if(!killClip||now)endPanel();
 }
+const crashCause=c=>c.cause?c.cause:c.thrown?'Träffad av frukt.':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.';
+// What the authorities have to say. Another line for every flight.
+const smallPrint=['Kan överklagas hos närmaste katt.','Betalas i brödsmulor inom åtta dagar.','Fjädrar återlämnas ej.','Du har rätt till en advokat, men inte råd.','Utdömd av P-vakt 117, nedbajsad.','Kvittot får ej användas som toapapper.','Det hjälper inte att säga kutter.','Fiskmåsar betalar dubbelt.','Blanketten tål fukt. Den har fått vänja sig.','Du har rätt att tiga. Magen har inte det.','Avgiften dras från fågelbordet.','Duvan är varnad. Duvan lyssnade inte.','Gäller även statyer.','Vittnen: elva. Alla behöver tvätta håret.'];
+const vehicles=['Duva, grå, utan ljus','Duva, ej besiktigad','Duva, läcker baktill','Duva, saknar körkort','Duva, för fullastad','Duva, dålig broms'],streets=['Stuprörsgatan','Splattgränd','Kuttervägen','Brödsmulegatan','Fjädergatan','Takåsvägen','Hala gatan','Paraplygatan','Statyplan'];
+// Who was flying: with what it wears, every other time there is something to tell.
+function vehicleName(){
+ const on=looksLive&&flights%2&&['head','neck','back','eyes'].map(slot=>lookList.find(l=>l.id===wornNow(slot))).find(l=>l&&l.name.length<13);
+ return on?'Duva, '+on.name[0].toLowerCase()+on.name.slice(1):vehicles[flights%vehicles.length];
+}
+const placeName=()=>{const i=Math.floor(bird.x/tile),j=Math.floor(bird.z/tile);return streets[Math.floor(hash(i,1,5)*streets.length)]+' '+(1+Math.floor(hash(i,j,6)*97));};
+// The ticket is as long as what is written on it: one that does not fit in the window is printed smaller. The first time (land) it is also told from where its head comes flying: the place of the crash banner.
+function fitTicket(land){
+ const t=$('ticket'),box=document.querySelector('.panel');if(!t||!t.offsetHeight)return;
+ const side=ui.form==='wide',top=side?t.offsetTop:Math.max(12*ui.u,touchMode?safeEdge.t:0),room=(side?height-Math.max(8*ui.u,touchMode?safeEdge.b-6:0):t.offsetTop+t.offsetHeight)-top;let k=1;
+ box.style.setProperty('--k',1);for(let i=0;i<3&&t.offsetHeight>room;i++)box.style.setProperty('--k',(k*=Math.max(.7,room/t.offsetHeight-.004)).toFixed(4));
+ if(!land)return;
+ const b=$('crash-banner'),h=t.querySelector('.huvud');b.hidden=false;h.style.animation='none';const from=b.getBoundingClientRect(),to=h.getBoundingClientRect();b.hidden=true;h.style.animation='';
+ for(const [name,v] of [['--dx',from.left-to.left+'px'],['--dy',from.top-to.top+'px'],['--ds',from.width/to.width]])h.style.setProperty(name,v);
+}
 // The crash is over, by itself or because the player has seen enough (now: no replay first, it plays beside the panel instead).
 function endCrash(now){
- const c=crash;$('crash-banner').hidden=true;
- finish('wasted',c.cause?c.cause:c.thrown?'Träffad av frukt!':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.','Ta ny sats →',now);
+ $('crash-banner').hidden=true;finish('wasted',crashCause(crash),'Ta ny sats',now);
 }
 // A fresh press or tap during the crash or the replay. Too early is not saved up: the crash has to be seen first.
 function skipEnd(){
@@ -216,9 +239,8 @@ function checkFeats(){
   feedLine('BEDRIFT: '+name.toUpperCase());tone(660,990,.12,'triangle',.06);tone(990,1320,.18,'triangle',.06,.11);
  }
 }
-function featList(open){
- return '<details class="feats"'+(open?' open':'')+'><summary>Bedrifter '+done.size+' / '+feats.length+'</summary><ul>'+
-  feats.map(([id,name,text])=>'<li class="'+(done.has(id)?'done':'')+'"><b>'+name+'</b> '+text+'</li>').join('')+'</ul></details>';
+function featList(){
+ return '<ul class="bedrifter">'+feats.map(([id,name,text])=>'<li>'+tickBox(done.has(id))+'<span><b>'+name+'</b>'+text+'</span></li>').join('')+'</ul>';
 }
 // ---- Feedback: banner for big moments, a score feed by the sight, numbers and speech bubbles in the world.
 let popups=[],feed=[],bubbles=[],splash=[],marker=-9,markerGold=false,bannerUntil=0,lastDrop=-9,lastBubble=-9;
@@ -311,14 +333,14 @@ function holdPanel(ms){
  freeTimer=setTimeout(()=>$('overlay').classList.remove('fresh'),freeAt-performance.now());
 }
 function panel(heading,body,action,more=''){
- const box=document.querySelector('.panel'),all=$('overlay');box.dataset.kind=state;freeAt=0;
- $('title').textContent=heading;$('brief').innerHTML=body;$('brief').hidden=false;$('view').hidden=true;$('go').textContent=action;$('more').innerHTML=more;$('more').hidden=!more;
+ const box=document.querySelector('.panel'),all=$('overlay');box.dataset.kind=state;box.classList.remove('sida','vand');freeAt=0;
+ $('title').textContent=heading;$('brief').innerHTML=body;$('view').hidden=true;$('go').textContent=action;$('more').innerHTML=more;$('more').hidden=!more;if(state!=='end')postSigns();document.body.classList.toggle('paus',state==='pause');
  all.classList.toggle('fresh',state==='end');holdPanel(state==='end'?restartAfter:500);
- all.hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});box.scrollTop=0;
+ all.hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});
 }
-function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus',goalPanel(),'Fortsätt flyga →');}else if(state==='pause')start();}
+function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus',busStop(),'Fortsätt flyga');}else if(state==='pause')start();}
 function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
- reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
+ reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay','paus');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','ovanifrån','duvans ögon'];
 function view(){if(state==='crash')return;camView=[2,0,1][camView];rig=null;save.put('view',camView);$('camera').textContent='Vy: '+viewNames[camView];}
@@ -647,6 +669,6 @@ function advanceCrash(dt){
  if(c.ground)crashView(c,dt);
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
- if(c.age>.5)$('crash-banner').hidden=false;
+ if(c.age>.5&&$('crash-banner').hidden){$('cause').textContent=crashCause(c);$('crash-banner').hidden=false;}
  if(c.age>=(clipComing()?crashTimeReplay:crashTime))endCrash();
 }
