@@ -63,6 +63,8 @@ function finish(heading,cause,action,now){
   '<p class="fin"><span class="skrivet">Duvans underskrift: '+signIcon('fot')+'</span><button type="button" class="vand-lank" data-turn="0">Se framsidan</button></p></div></section>';
  endPanel=()=>{
   endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);fitTicket(true);
+  for(let i=0;i<6;i++)burst({type:'bandpass',from:2300-130*(i%2),q:3,gain:.045,dur:.045,delay:.1+.075*i}); // the ticket is printed
+  if(record||!points)tone(190,60,.09,'triangle',.1,.96); // and stamped
   const form=$('save');if(!form)return;
   form.onsubmit=e=>{
    e.preventDefault();const name=$('name').value,list=$('board'),said=document.createElement('p');
@@ -656,6 +658,6 @@ function advanceCrash(dt){
  if(c.haul)haulView(c,dt);else if(c.ground)crashView(c,dt);
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
- if(c.age>.5&&$('crash-banner').hidden){const why=crashCause(c);$('cause').textContent=why+(crashNote[why]?' '+crashNote[why]:'');$('crash-banner').hidden=false;}
+ if(c.age>.5&&$('crash-banner').hidden){const why=crashCause(c);$('cause').innerHTML=esc(why)+(crashNote[why]?' <span>'+crashNote[why]+'</span>':'');$('crash-banner').hidden=false;}
  if(c.age>=(clipComing()?crashTimeReplay:crashTime))endCrash();
 }

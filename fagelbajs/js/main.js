@@ -39,7 +39,7 @@ const rule=(sign,text)=>'<li>'+sign+'<p>'+text+'</p></li>',ruleSign=(id,size=62)
 // The pages behind the white table: the words on the blue sign, what is said after them, and what stands on the white one.
 const views={
  volumes:()=>['Ljudnivåer','','<div class="vols">'+volKinds.map(([k,name])=>'<label><span>'+name+'</span><input type="range" min="0" max="2" step="0.05" value="'+vol[k]+'" data-vol="'+k+'"><b class="tn">'+Math.round(vol[k]*100)+' %</b></label>').join('')+
-  '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan till Claude när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
+  '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
   return ['Topplista','Stadens mest efterlysta',board().length?scoreList()+sendNote():'<p>Ingen har bajsat här än. Det är misstänkt rent.</p>'];},
  feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
