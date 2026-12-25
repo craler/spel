@@ -113,11 +113,18 @@ vec3 cloudy(vec3 c,vec3 d,float s,float blur){
 // Haze thickens with ground distance, not altitude: slowly on the way (uAir: how fast, for each colour, since blue is the first to be lost and to come back from the
 // air itself), and then like a wall just before the last houses that are drawn (uHaze.x: one over the square of where that is). uHaze.y: how much the mist keeps to the streets.
 vec3 fogged(vec3 c,vec3 wp){
- vec3 v=wp-uEye;float d=dot(v.xz,v.xz)+.12*v.y*v.y,k=min(d*uHaze.x,1.);vec3 h=d/(1.+uHaze.y*max(wp.y,0.))*uAir;h/=1.+h;k*=k;
- return mix(c,skyBase(normalize(v)),h+(1.-h)*k*k);}
+ vec3 v=wp-uEye;float d=dot(v.xz,v.xz)+.12*v.y*v.y,k=min(d*uHaze.x,1.);k*=k;k*=k;
+#if LEVEL==2
+ float h=d*uAir.y;h/=1.+h; // (all colours alike)
+#else
+ vec3 h=d*uAir;h/=1.+uHaze.y*max(wp.y,0.)+h;
+#endif
+ return mix(c,skyBase(normalize(v)),k+h*(1.-k));}
 // The sun as it gets to a surface that may be turned away from it, under the shadows of the drifting clouds.
 float sunAt(vec3 wp,vec3 n){
+#if LEVEL<2
  if(dot(n,uSun)<=0.)return 0.;
+#endif
 #if LEVEL==0
  return shadow(wp,n)*(1.-uClouds.y*smoothstep(.56,.78,noiseAt(wp.xz*.011+uTime*.012)));
 #else
@@ -175,11 +182,14 @@ vec3 surf(vec3 alb,vec3 n,vec3 wp,vec3 v,float rough,float metal,float open){
 #endif
 }
 // The picture is developed like film. In: the light in the scene, linear. Out: what the screen shows, its own curve included. First a little of every colour spills
-// into the others, so that what is very bright bleaches to white and never turns neon. Then the curve: straight in the shade and through the middle, so that
-// the dark parts keep their detail, and a long roll-off up to white. Last a touch of cool in the shade and of warm in the light.
+// into the others, so that what is very bright bleaches to white and never turns neon (Snabbast skips that). Then the curve: deep but not empty in the shade, steep
+// through the middle, and a long roll-off up to white. As in real film each colour has a slightly different one: that is what makes the shade cool and the light warm.
 vec3 tone(vec3 c){
- c=max(c,0.);c+=(dot(c,vec3(.25,.6,.15))-c)*.05;vec3 s=sqrt(c),o=min(c*(95.7928*s+23.3677)/(s*((96.4972*s+9.1916)*s+31.5367)+1.),1.);
- return o+o*(1.-o)*(dot(o,vec3(.3,.6,.1))-.42)*vec3(.2,.03,-.24);
+ c=max(c,0.);
+#if LEVEL<2
+ c=c*.95+dot(c,vec3(1./60.));
+#endif
+ vec3 s=sqrt(c);return min(c*(vec3(227.9,106.1,50.98)*s+vec3(32.28,23.97,21.75))/(s*((vec3(229.4,106.8,51.56)*s+vec3(2.542,8.649,12.06))*s+vec3(65.51,34.11,20.98))+1.),1.);
 }
 `;
 // ---- Everything solid
