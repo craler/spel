@@ -101,27 +101,31 @@ vec3 air(vec3 d){
  return mix(uFogCol,uFogSun,smoothstep(-.15,1.,dot(d,uSun))); // golden towards the sun, cool on the other side
 #endif
 }
-vec3 skyBase(vec3 d){float y=1.-max(d.y,0.);return mix(uZenith,air(d),y*y*y);}
+// (Upwards the red of the horizon goes first and the blue last: gold, pale, turquoise and then blue, as in a real evening, and not grey in between.)
+vec3 skyBase(vec3 d){float y=1.-max(d.y,0.),q=y*y;return mix(uZenith,air(d),vec3(q*q,q*y,q));}
 // The clouds in front of the sky c in the direction d, from the picture of the dome (CLOUD_FS). s: how close to the sun, blur: 0 sharp, and up for rough surfaces.
 #if LEVEL<2||defined SKY
 uniform sampler2D uDome;
 vec3 cloudy(vec3 c,vec3 d,float s,float blur){
- vec4 k=textureLod(uDome,d.xz/(1.+max(d.y,0.))*.5+.5,blur);float rise=smoothstep(.0,.16,d.y);
- vec3 lit=uSunCol*.31+uSkyCol*.22,shade=mix(uFogCol,uSkyCol,.5)*.5+uSunCol*.04;
+ vec2 u=d.xz/(1.+max(d.y,0.));vec4 k=textureLod(uDome,u*.5+.5,blur);float rise=smoothstep(.0,.16,d.y);
+#ifdef SKY
+ k.g=smoothstep(.12,.88,k.g+(.6*noiseAt(u*38.+uTime*.03)+.4*noiseAt(u*91.-uTime*.05)-.5)*3.*k.g*(1.-k.g)); // frayed edges that never quite stand still
+#endif
+ vec3 lit=uSunCol*.32+uSkyCol*.2,shade=mix(uFogCol,uSkyCol,.5)*.5+uSunCol*.04;
  c=mix(c,lit*.8+uFogCol*.2,k.a*.45*rise);
  return mix(c,mix(shade,lit,k.r)+uSunCol*(.5*k.b*pow(s,12.)),k.g*rise);
 }
 #endif
 // Haze thickens with ground distance, not altitude: slowly on the way (uAir: how fast, for each colour, since blue is the first to be lost and to come back from the
-// air itself), and then like a wall just before the last houses that are drawn (uHaze.x: one over the square of where that is).
+// air itself), and then like a wall just before the last houses that are drawn (uHaze.x: one over the square of where that is). uHaze.y: how much the mist keeps to the streets.
 vec3 fogged(vec3 c,vec3 wp){
- vec3 v=wp-uEye;float d=dot(v.xz,v.xz)+.12*v.y*v.y,k=min(d*uHaze.x,1.);vec3 h=d*uAir;h/=1.+h;k*=k;
+ vec3 v=wp-uEye;float d=dot(v.xz,v.xz)+.12*v.y*v.y,k=min(d*uHaze.x,1.);vec3 h=d/(1.+uHaze.y*max(wp.y,0.))*uAir;h/=1.+h;k*=k;
  return mix(c,skyBase(normalize(v)),h+(1.-h)*k*k);}
 // The sun as it gets to a surface that may be turned away from it, under the shadows of the drifting clouds.
 float sunAt(vec3 wp,vec3 n){
  if(dot(n,uSun)<=0.)return 0.;
 #if LEVEL==0
- return shadow(wp,n)*(1.-uClouds.y*smoothstep(.56,.78,vnoise(wp.xz*.011+uTime*.012)));
+ return shadow(wp,n)*(1.-uClouds.y*smoothstep(.56,.78,noiseAt(wp.xz*.011+uTime*.012)));
 #else
  return shadow(wp,n);
 #endif
@@ -869,18 +873,17 @@ void main(){
 }`;
 // ---- The clouds. They are worked out once for each sky, looking at light and shade inside them for real, and kept as a picture of the whole dome of the sky, which
 // the sky itself, the windows, the cars and the water then only look up (cloudy() above). That costs less than drawing simple ones anew in every picture.
-// First a map of how much cloud there is over each place: heaps with rounded heads and sharp creases between them. Red: at the base, green: at the top. Blue: high streaks.
+// First a map of how much cloud there is over each place. Red: at the base, green: at the top, blue: high streaks, alpha: bumps with sharp creases between them.
 const CLOUDMAP_FS=`#version 300 es
 precision highp float;
 in vec2 vP;out vec4 o;uniform sampler2D uNoise;
 float vn(vec2 p){return textureLod(uNoise,p*(1./64.),0.).r;}
-float heap(vec2 p,vec2 by){ // p counts in steps of the noise, which starts over after 64: whole multiples keep the edges together
- float a=.62*vn(p+by)+.38*vn(p*2.+by.yx+9.),b=abs(2.*vn(p*3.+by*3.)-1.)*.5+abs(2.*vn(p*7.+by*5.)-1.)*.3+abs(2.*vn(p*15.+by*9.)-1.)*.2;
- return a+.34*(b-.42);}
+float heap(vec2 p){return .62*vn(p)+.38*vn(p*2.+9.);} // p counts in steps of the noise, which starts over after 64: whole multiples keep the edges together
+float bump(vec2 p){return abs(2.*vn(p)-1.);}
 void main(){
  vec2 p=(vP*.5+.5)*64.;float w=vn(p*2.);
  float high=.55*vn(p*vec2(1.,4.)+vec2(0.,w*3.))+.3*vn(p*vec2(3.,11.)+vec2(5.,w*5.))+.15*vn(p*vec2(7.,29.)+w*4.);
- o=vec4(heap(p,vec2(0.)),heap(p,vec2(3.3,7.1)),high,1.);
+ o=vec4(heap(p),heap(p+vec2(3.3,7.1)),high,bump(p*3.)*.55+bump(p*6.+3.)*.3+bump(p*12.+7.)*.15);
 }`;
 // Then the dome, seen from the ground: a walk up through the layer of cloud along the line of sight, and from every point where there is some, a short one towards
 // the sun. Red: how much sun gets there, green: how much of the sky behind is hidden, blue: how thin it is (it glows round the sun), alpha: the high streaks.
@@ -888,19 +891,23 @@ const CLOUD_FS=`#version 300 es
 precision highp float;
 in vec2 vP;out vec4 o;uniform sampler2D uMap;uniform vec3 uTo;uniform float uCover;
 const float LOW=1.,DEEP=.75;
-float at(vec3 q,float blur){float h=(q.y-LOW)/DEEP;vec2 m=textureLod(uMap,q.xz*(1.5/64.)+.5,blur).rg;return mix(m.r,m.g,h)-uCover-.30*h*h-.10*h;} // heads that get smaller upwards, on a flat base
+// How far inside a cloud a point is: heaps that get smaller upwards, on a flat base, with bumps all over. (The bumps are two lots, looked up further and further to
+// different sides the higher up the point is. Where they cross they make round knobs, not pillars.)
+float heap(vec3 q,float blur){float h=(q.y-LOW)/DEEP;vec2 m=textureLod(uMap,q.xz*(1.5/64.)+.5,blur).rg;return mix(m.r,m.g,h)-uCover-.33*h*h;}
+float bumps(vec3 q,float blur){return .27*(textureLod(uMap,(q.xz*1.7+q.y*vec2(2.1,-1.3))*(1.5/64.)+.2,blur+.5).a+textureLod(uMap,(q.zx*2.1+q.y*vec2(1.7,-2.3))*(1.5/64.)+.7,blur+.7).a-.74);}
 float far(float y,float h){return -260.*y+sqrt(67600.*y*y+520.*h+h*h);} // how far off the layer is along a line that rises by y: the world is round, so it dips below the horizon
 void main(){
  float r2=dot(vP,vP);if(r2>1.05){o=vec4(0.);return;}
  vec3 d=vec3(vP.x*2.,max(1.-r2,0.),vP.y*2.)/(1.+r2);float left=1.,sun=0.,blur=clamp(log2(16.*(far(d.y,LOW+DEEP)-far(d.y,LOW))/float(STEPS)),0.,4.); // (where the steps are longer than the detail, less detail)
+ float start=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); // every point starts its walk a little differently, or the steps would show as terraces
  for(int i=0;i<STEPS;i++){
-  float h=(float(i)+.5)/float(STEPS),over=0.,f=far(d.y,LOW+DEEP*h);vec3 q=vec3(d.x*f,LOW+DEEP*h,d.z*f);float k=at(q,blur);if(k<=0.)continue;
-  for(int j=0;j<4;j++){float s=.05+.075*float(j*j);vec3 e=q+uTo*s;if(e.y<LOW+DEEP)over+=max(at(e,blur),0.)*(.06+.12*float(j));}
-  float hide=1.-exp(-k*(260./float(STEPS)));
+  float h=(float(i)+start)/float(STEPS),over=0.,f=far(d.y,LOW+DEEP*h);vec3 q=vec3(d.x*f,LOW+DEEP*h,d.z*f);float k=heap(q,blur);if(k<-.16)continue;k+=bumps(q,blur);if(k<=0.)continue;
+  for(int j=0;j<4;j++){float s=.05+.075*float(j*j);vec3 e=q+uTo*s;if(e.y<LOW+DEEP)over+=max(heap(e,blur)+(j==0?bumps(e,blur):0.),0.)*(.06+.12*float(j));}
+  float hide=1.-exp(-k*(420./float(STEPS)));
   sun+=left*hide*(exp(-over*60.)*.85+.15*exp(-over*12.))*(1.-.55*exp(-k*22.));left*=1.-hide;if(left<.02)break;
  }
  vec3 m=textureLod(uMap,d.xz/(d.y+.12)*vec2(.025,.025)+.3,0.).rgb;
- float a=1.-left;o=vec4(a>.004?sun/a:0.,a,a*(1.-a)*4.,smoothstep(.47,.80,m.b)*smoothstep(.35,.62,m.r+.12));
+ float a=1.-left;o=vec4(a>.004?sun/a:0.,a,a*(1.-a)*4.,smoothstep(.50,.84,m.b)*smoothstep(.42,.66,m.r+.08));
 }`;
 // ---- The sky
 const SKY_VS=`#version 300 es
@@ -912,7 +919,7 @@ in vec2 vP;out vec4 o;uniform vec3 uR,uU,uF;uniform vec2 uK;
 ${LIGHT}
 void main(){
  vec3 d=normalize(uF+uR*vP.x*uK.x+uU*(vP.y-.14)*uK.y);float s=max(dot(d,uSun),1e-4),g=1.-s;
- vec3 c=skyBase(d)+uSunCol*(.005/(g+.04)+.0006/(g*g+.002)+7.*smoothstep(.99955,.99978,s)); // the glow round the sun, wide and narrow, and the sun
+ vec3 c=skyBase(d)+uFogSun*(.012/(g+.04)+.0002/(g*g+.0002))+uSunCol*(uClouds.x*smoothstep(.99955,.99978,s)); // the glow round the sun, wide and narrow, and the sun
  if(d.y>.004)c=cloudy(c,d,s,0.);
  o=vec4(tone(c),1.);
 }`;

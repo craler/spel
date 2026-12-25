@@ -262,10 +262,10 @@ function updateOpen(){
 // metres of soft shadow edge for every metre up to what throws the shadow. clouds: how much of the sky they fill and how dark the shadows are that they send over
 // the city. wet (0 when left out, up to 1): how wet the streets are after rain.
 const skies=[
- {name:'kvällssol',dir:[-.56,.45,.66],sun:[5.4,3.3,1.5],sky:[.30,.43,.78],ground:[.25,.19,.14],fog:[.30,.42,.68],fogSun:[1.7,.93,.38],zenith:[.035,.13,.45],haze:[.0036,.0042,.0050],glow:1,soft:.012,clouds:[.42,.4]},
- {name:'middag',dir:[.42,.86,.46],sun:[4.7,4.35,3.7],sky:[.30,.46,.88],ground:[.27,.25,.21],fog:[.36,.60,1.0],fogSun:[.66,.84,1.04],zenith:[.018,.09,.46],haze:[.0021,.0026,.0034],glow:.15,soft:.010,clouds:[.5,.5]},
- {name:'morgon',dir:[.68,.45,-.55],sun:[2.5,2.1,1.6],sky:[.52,.63,.80],ground:[.33,.34,.35],fog:[.60,.69,.80],fogSun:[1.2,1.05,.86],zenith:[.30,.45,.70],haze:[.0068,.0072,.0078],glow:.7,soft:.03,clouds:[0,0]},
- {name:'skymning',dir:[-.7,.38,-.5],sun:[3.0,1.15,.46],sky:[.23,.31,.68],ground:[.14,.13,.18],fog:[.25,.24,.48],fogSun:[1.8,.68,.30],zenith:[.028,.055,.25],haze:[.0036,.0040,.0046],glow:2.1,soft:.022,clouds:[.35,.2]},
+ {name:'kvällssol',dir:[-.56,.45,.66],sun:[5.4,3.3,1.5],sky:[.30,.43,.78],ground:[.25,.19,.14],fog:[.30,.42,.68],fogSun:[1.45,.63,.20],zenith:[.03,.13,.48],haze:[.0036,.0042,.0050],glow:1,soft:.012,disc:7,clouds:[.42,.4]},
+ {name:'middag',dir:[.42,.86,.46],sun:[4.7,4.35,3.7],sky:[.30,.46,.88],ground:[.27,.25,.21],fog:[.36,.60,1.0],fogSun:[.66,.84,1.04],zenith:[.018,.09,.46],haze:[.0021,.0026,.0034],glow:.15,soft:.010,disc:9,clouds:[.5,.5]},
+ {name:'morgon',dir:[.68,.45,-.55],sun:[2.8,2.35,1.75],sky:[.46,.58,.78],ground:[.29,.30,.32],fog:[.52,.63,.76],fogSun:[1.15,1.0,.80],zenith:[.26,.42,.70],haze:[.0074,.0079,.0086],low:.05,glow:.7,soft:.025,disc:.9,clouds:[0,0]},
+ {name:'skymning',dir:[-.7,.38,-.5],sun:[3.0,1.15,.46],sky:[.23,.31,.68],ground:[.14,.13,.18],fog:[.20,.24,.50],fogSun:[1.4,.50,.19],zenith:[.022,.05,.24],haze:[.0036,.0040,.0046],glow:2.6,soft:.02,disc:6,clouds:[.35,.2]},
 ];
 for(const s of skies){const l=Math.hypot(...s.dir);s.dir=s.dir.map(v=>v/l);}
 let sky=skies[0],fogBoost=1; // fogBoost thickens the haze, for the wardrobe, where the city is only a backdrop
@@ -299,11 +299,11 @@ function lightUniforms(prog){
  const set3=(at,v)=>{if(at)gl.uniform3fv(at,v);},set1=(at,v)=>{if(at)gl.uniform1f(at,v);},tex=(at,n)=>{if(at)gl.uniform1i(at,n);};
  set3(u.uSun,sky.dir);set3(u.uSunCol,sky.sun);set3(u.uSkyCol,sky.sky);set3(u.uGroundCol,sky.ground);set3(u.uFogSun,sky.fogSun);set3(u.uZenith,sky.zenith);
  set3(u.uFogCol,fastest?sky.fog.map((v,k)=>mix(v,sky.fogSun[k],.35)):sky.fog); // (Snabbast has one colour of air all round)
- if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,0);if(u.uAir){const k=(sight.haze*fogBoost)**2,h=sky.haze;gl.uniform3f(u.uAir,h[0]*h[0]*k,h[1]*h[1]*k,h[2]*h[2]*k);}
+ if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,sky.low||0);if(u.uAir){const k=(sight.haze*fogBoost)**2,h=sky.haze;gl.uniform3f(u.uAir,h[0]*h[0]*k,h[1]*h[1]*k,h[2]*h[2]*k);}
  if(u.uSpot){set1(u.uSpot,spot.on);set3(u.uSpotPos,spot.pos);set3(u.uSpotDir,spot.dir);}
  set1(u.uGlow,sky.glow);set1(u.uWet,sky.wet||0);set1(u.uTexel,1/SHADOW);set1(u.uTime,performance.now()/1000);
  if(u.uFit){lightFit[3]=sky.soft;farFit[3]=1/farMap.size;gl.uniform4fv(u.uFit,lightFit);gl.uniform4fv(u.uFitFar,farFit);}
- if(u.uClouds)gl.uniform2fv(u.uClouds,sky.clouds);
+ if(u.uClouds)gl.uniform2f(u.uClouds,sky.disc,sky.clouds[1]);
  if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,viewM);if(u.uLight)gl.uniformMatrix4fv(u.uLight,false,lightM);if(u.uLightFar)gl.uniformMatrix4fv(u.uLightFar,false,farM);
  tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);tex(u.uDepth,5);tex(u.uBounce,6);tex(u.uDome,7);
 }
@@ -321,7 +321,7 @@ function dome(){
  gl.activeTexture(gl.TEXTURE0);
  cloudMap||=picture(1024,gl.REPEAT,program(SKY_VS,CLOUDMAP_FS,0),u=>{gl.bindTexture(gl.TEXTURE_2D,noiseTex);gl.uniform1i(u.uNoise,0);});
  const [x,y,z]=sky.dir,low=sky.under||y,l=Math.hypot(x,low,z);
- t=picture(gfx?512:768,gl.CLAMP_TO_EDGE,program(SKY_VS,CLOUD_FS.replace(/STEPS/g,gfx?'20':'28'),0),u=>{gl.bindTexture(gl.TEXTURE_2D,cloudMap);gl.uniform1i(u.uMap,0);gl.uniform3f(u.uTo,x/l,low/l,z/l);gl.uniform1f(u.uCover,.78-.42*sky.clouds[0]);});
+ t=picture(gfx?512:768,gl.CLAMP_TO_EDGE,program(SKY_VS,CLOUD_FS.replace(/STEPS/g,gfx?'24':'40'),0),u=>{gl.bindTexture(gl.TEXTURE_2D,cloudMap);gl.uniform1i(u.uMap,0);gl.uniform3f(u.uTo,x/l,low/l,z/l);gl.uniform1f(u.uCover,.78-.42*sky.clouds[0]);});
  domes.set(sky,t);return t;
 }
 // The same map read as plain depths, on a place of its own: how far up it is to what is in the way (see shadow() in shaders.js).
