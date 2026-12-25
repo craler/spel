@@ -47,9 +47,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 #feedback.alert strong{color:var(--gold)}#feedback.hurt strong{color:var(--red)}#feedback.hot strong{color:#ff7a1a}
 #tip{position:fixed;left:50%;bottom:22px;max-width:min(92vw,520px);padding:9px 18px;border-radius:999px;background:var(--glass);font-size:14.5px;text-align:center;transform:translateX(-50%);opacity:0;transition:opacity .4s;pointer-events:none}
 #tip.on{opacity:1}
-#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent 36%,#1a0408a6 78%,#000d 125%)}
+#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,#05070f1f 18%,#05070f8c 62%,#04050af0 118%)}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px #e3263c}
 #flash.on{animation:hurt .6s ease-out}@keyframes hurt{from{opacity:.9}to{opacity:0}}
+/* The hawk: one white blink while everything stands still, then the edges close in, dark red, and let go again. */
+#flash.worst{animation:struck 1.5s ease-out;box-shadow:inset 0 0 26vmax 9vmax #3a0208,inset 0 0 90px 20px #b3121f}
+@keyframes struck{0%{opacity:1;background:#fffc}4%{opacity:1;background:#fff3}7%{opacity:1;background:#fff0}45%{opacity:.85;background:#fff0}100%{opacity:0;background:#fff0}}
 
 /* ---- Crash ---- */
 #crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font-size:clamp(38px,8vw,104px);font-weight:900;line-height:1.1;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none}

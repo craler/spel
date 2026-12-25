@@ -41,7 +41,7 @@ function tone(from,to,duration,type='sine',gain=.08,delay=0){
 function setupAudio(){
  if(!sound)return;
  if(!master){
-  master=sound.createGain();master.gain.value=muted?0:.85*vol.master;master.connect(sound.destination);
+  master=sound.createGain();master.gain.value=muted?0:.85*vol.master;ears=sound.createBiquadFilter();ears.type='lowpass';ears.frequency.value=21000;ears.Q.value=.3;master.connect(ears);ears.connect(sound.destination); // (ears: see deafen)
   noiseBuf=sound.createBuffer(1,sound.sampleRate*2,sound.sampleRate);const data=noiseBuf.getChannelData(0);
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   const source=sound.createBufferSource(),filter=sound.createBiquadFilter(),gain=sound.createGain();
@@ -147,14 +147,49 @@ function hitTick(strong,pitch=1){
 function chiliBite(){burst({type:'bandpass',from:2600,to:900,q:2,gain:.4,dur:.09});burst({type:'highpass',from:3000,to:6000,gain:.16,attack:.05,dur:.7,delay:.08});tone(300,900,.35,'sawtooth',.05,.05);tone(450,1350,.3,'triangle',.05,.12);}
 function gutGrowl(){const f=48+30*Math.random();tone(f,f*.6,.28+.2*Math.random(),'sawtooth',.07);burst({type:'bandpass',from:160,to:70,q:5,gain:.16,dur:.3});}
 function crunch(){burst({from:2400,to:160,gain:.55,dur:.34});burst({type:'bandpass',from:1800,to:700,q:6,gain:.34,dur:.2,delay:.02});tone(310,63,.26,'sawtooth',.045);}
-// The hawk's talons hitting the bird: a heavy thud, the crack of the strike, the pigeon's squawk and a rush of feathers.
-// It follows the hawk's volume slider.
+// ---- The hawk's blow. All of it follows the hawk's volume slider (hawkVol undoes the one that burst() and tone() follow).
+let ears=null;const hawkVol=()=>vol.hok/Math.max(.05,vol.ovrigt);
+// A weight at full speed: a punch in the chest that drops to where it is felt more than heard, the crack of the strike, cloth being torn, the squawk of the
+// pigeon and the cry of the hawk right on top of it. Then the ears go dull for half a second.
 function hawkStrike(){
- if(!master||muted)return;const k=vol.hok/Math.max(.05,vol.ovrigt);
- burst({from:650,to:60,q:1.3,gain:1.25*k,dur:.22});tone(150,40,.24,'sine',.6*k);tone(92,34,.3,'triangle',.4*k,.01);
- burst({type:'bandpass',from:3000,to:1000,q:3,gain:.55*k,dur:.06});
- tone(1350,640,.13,'sawtooth',.085*k,.045);tone(1050,520,.17,'square',.045*k,.1);
- burst({type:'highpass',from:2400,to:5600,gain:.24*k,attack:.02,dur:.38,delay:.05});
+ if(!master||muted)return;const k=hawkVol();
+ tone(190,31,.5,'sine',.95*k);tone(118,27,.62,'triangle',.6*k,.012);burst({from:900,to:45,q:1.1,gain:1.7*k,attack:.002,dur:.3});           // the thud, and the bird's body under it
+ burst({type:'highpass',from:5200,to:2200,q:.8,gain:.9*k,attack:.001,dur:.035});burst({type:'bandpass',from:2600,to:700,q:2.4,gain:1.1*k,attack:.001,dur:.08}); // the crack
+ for(let i=0;i<9;i++)burst({type:'bandpass',from:1500+2600*Math.random(),to:3200+2600*Math.random(),q:2.2,gain:(.5-.035*i)*k,attack:.002,dur:.035+.02*Math.random(),delay:.03+i*.026+.01*Math.random()}); // torn
+ squawk(.07,1.15*k);
+ if(sfx.hawk1){const c=play('hawk2',1.5,1.12);if(c)c.src.playbackRate.setTargetAtTime(.9,sound.currentTime+.2,.25);}else screech(true);
+ burst({from:240,to:60,gain:.8*k,attack:.02,dur:.5,delay:.1});deafen(.17,.5);
+}
+// The pigeon in fear: two hoarse notes that break.
+function squawk(delay,k){
+ const t=sound.currentTime+delay,f=sound.createBiquadFilter(),g=sound.createGain(),o=sound.createOscillator(),rough=sound.createOscillator(),depth=sound.createGain();
+ o.type='sawtooth';o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(1280,t+.05);o.frequency.exponentialRampToValueAtTime(760,t+.17);o.frequency.setValueAtTime(1050,t+.2);o.frequency.exponentialRampToValueAtTime(430,t+.38);
+ rough.type='square';rough.frequency.value=74;depth.gain.value=170;rough.connect(depth);depth.connect(o.frequency);
+ f.type='bandpass';f.frequency.setValueAtTime(1500,t);f.frequency.linearRampToValueAtTime(2300,t+.09);f.frequency.linearRampToValueAtTime(1000,t+.38);f.Q.value=1.7;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.42*k,t+.012);g.gain.setValueAtTime(.4*k,t+.15);g.gain.linearRampToValueAtTime(.05*k,t+.19);g.gain.linearRampToValueAtTime(.34*k,t+.21);g.gain.exponentialRampToValueAtTime(.0001,t+.4);
+ o.connect(f);f.connect(g);g.connect(master);o.start(t);rough.start(t);o.stop(t+.42);rough.stop(t+.42);
+}
+// Dull ears after `delay` seconds, for so long, with a thin ringing in them.
+function deafen(delay,secs){
+ if(!ears)return;const t=sound.currentTime+delay,f=ears.frequency;f.cancelScheduledValues(t-delay);f.setValueAtTime(21000,t);f.exponentialRampToValueAtTime(420,t+.05);f.setValueAtTime(420,t+secs*.55);f.exponentialRampToValueAtTime(21000,t+secs+.25);
+ tone(3350,3300,secs+.35,'sine',.028*hawkVol(),delay);
+}
+// The last moment before it hits: air that is torn apart, rising, coming from behind; it ends when the blow comes.
+function closeIn(){
+ if(!master||muted)return;const k=hawkVol();
+ burst({type:'bandpass',from:240,to:2600,q:.9,gain:1.15*k,attack:.55,dur:.72});burst({from:90,to:300,q:1,gain:.7*k,attack:.45,dur:.7});tone(60,41,.5,'triangle',.5*k,.02);tone(60,38,.5,'triangle',.42*k,.32);
+}
+// It went past: the wind of its wings, close to the ear.
+function swish(){
+ const k=hawkVol();burst({type:'bandpass',from:380,to:3000,q:.9,gain:1.15*k,attack:.05,dur:.26});burst({from:700,to:70,q:.8,gain:.9*k,attack:.03,dur:.42,delay:.05});if(sfx.hawk1)play('hawk1',.9,1.08);
+}
+// One heavy wing stroke, v from 0 to 1.
+function wingWhuff(v){if(!master||muted)return;const k=v*hawkVol();burst({from:620,to:75,q:.7,gain:1.05*k,attack:.028,dur:.2});burst({type:'bandpass',from:1500,to:500,q:.8,gain:.22*k,attack:.02,dur:.12});}
+// Loose again: skin and feathers let go one after another.
+function ripLoose(){
+ if(!master||muted)return;const k=hawkVol();
+ for(let i=0;i<7;i++)burst({type:'bandpass',from:900+500*i,to:2600+500*i,q:2.6,gain:.42*k,attack:.002,dur:.03+.012*i,delay:i*.021});
+ burst({type:'highpass',from:2200,to:5200,gain:.3*k,attack:.03,dur:.5,delay:.1});tone(140,60,.16,'sine',.35*k,.13);squawk(.12,.7*k);
 }
 // The bird against a wall: a soft thud, a squawk and a flutter of wings.
 function bump(){

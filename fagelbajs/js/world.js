@@ -235,9 +235,9 @@ function hurt(text,surface,wall){
  if(shield>0||state!=='play')return;
  if(run.cleanPts===undefined)run.cleanPts=points; // how far the flight got with every feather left (see countFlight)
  if(--feathers>0){
-  shield=1.5;combo=0;comboTime=0;shake=1;shed(9,3);if(!wall){bird.vy-=7;bird.speed=Math.max(10,bird.speed*.7);}
-  banner(text,feathers===1?'Sista fjädern':feathers+' fjädrar kvar','hurt',1.9);tone(260,90,.25,'sawtooth',.06);
-  const fl=$('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');return;
+  const hawked=surface.hawk;shield=hawked?gripTime+1.5:1.5;combo=0;comboTime=0;blow(surface.n,hawked?1:.4);
+  if(hawked)slowDown(.28,.62);else if(!wall){bird.vy-=7;bird.speed=Math.max(10,bird.speed*.7);} // (what the hawk does to the flight: mauled in hawk.js)
+  banner(text,feathers===1?'Sista fjädern':feathers+' fjädrar kvar','hurt',1.9);tone(260,90,.25,'sawtooth',.06);return;
  }
  startCrash(surface);
 }
