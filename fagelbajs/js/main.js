@@ -28,6 +28,12 @@ function flipPitch(){
  else if(state==='menu')homeMenu();
 }
 function homeMenu(){panel('Duv-Diarré',controlsPicture(),'Nytt spel');}
+// The picture behind the start page: the bird seen from its side, close by, with the city under it. It goes about its business.
+function drawMenu(){
+ const t=performance.now()/1000,yaw=.55+.05*Math.sin(t*.13),far=1.5/Math.sin(.723),a=yaw+.173;
+ camera={x:bird.x-far*Math.sin(a),y:bird.y+.35+.05*Math.sin(t*.4),z:bird.z-far*Math.cos(a),s:Math.sin(yaw),c:Math.cos(yaw),cp:Math.cos(.1),sp:Math.sin(.1),cr:1,sr:0,near:.05};scale=Math.min(width*.88,height*.97);
+ const was=drops;drops=looksLive?demoDrops().map(q=>({...q,r:q.r*.45,vx:q.vx*.5})):drops;draw3D();drops=was;
+}
 const setting=(label,value,id)=>'<div class="setting"><span>'+label+'</span><button class="skylt val" data-set="'+id+'">'+value+'</button></div>';
 const rule=(sign,text)=>'<li>'+sign+'<p>'+text+'</p></li>',ruleSign=(id,size=62)=>'<span class="rund">'+roundSign(id,{size})+'</span>',rulePlate=(icon,kind)=>'<span class="skylt '+kind+'">'+icon+'</span>';
 // The pages behind the white table: the words on the blue sign, what is said after them, and what stands on the white one.
@@ -36,7 +42,7 @@ const views={
   '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan till Claude när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
   return ['Topplista','Stadens mest efterlysta',board().length?scoreList()+sendNote():'<p>Ingen har bajsat här än. Det är misstänkt rent.</p>'];},
- feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik bedriftsrubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
+ feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
  settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
@@ -45,7 +51,7 @@ const views={
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen eller ner i marken är det slut.')+
-  rule(rulePlate('<b>50</b>','siffra'),'<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
+  rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>Nät drar ner dig.</b> Håll upp nosen.')+
   rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> svävar över vissa tak. Ät den: tio sekunder utan botten.')+'</ul>'],
 };
@@ -81,7 +87,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
 });
 function turnTicket(over){
  if(performance.now()-turnedAt<350)return;turnedAt=performance.now();
- const box=document.querySelector('.panel'),front=$('ticket');if(!box.classList.contains('vand'))$('more').firstElementChild.style.minHeight=front.offsetHeight+'px'; // (the two sides of a paper are the same size)
+ const box=document.querySelector('.panel'),front=$('ticket');if(!box.classList.contains('vand'))$('more').firstElementChild.style.height=front.offsetHeight+'px'; // (the two sides of a paper are the same size)
  box.classList.toggle('vand',over);tone(900,1500,.05,'triangle',.03);
 }
 // The name of the game is a sign, and pigeons cannot leave signs alone: press it, and there it lands, right where you pressed. The sign swings, and after a while it hangs by one bolt.

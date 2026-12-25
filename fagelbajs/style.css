@@ -243,7 +243,8 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 #nav{grid-area:3/1;margin-top:calc(14*var(--u));padding:calc(8*var(--u)) calc(12*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));display:grid;grid-template-columns:1fr 1fr}
 #nav::after{content:"";position:absolute;left:50%;top:calc(18*var(--u));bottom:calc(18*var(--u));width:calc(2*var(--u));margin-left:calc(-1*var(--u));background:currentColor;opacity:.16}
 #nav :is(button,a){position:relative;display:flex;align-items:center;height:calc(40*var(--u));padding:0 calc(18*var(--u));border-radius:calc(5*var(--u));color:inherit;font-size:calc(19*var(--u));font-weight:var(--mork);text-decoration:none;white-space:nowrap;outline:0}
-#nav :is(:focus-visible,.on){background:var(--bla);color:var(--vit);font-weight:var(--ljus)}
+#nav .on{background:var(--bla);color:var(--vit);font-weight:var(--ljus)}
+#nav :focus-visible{outline:3px solid var(--bla);outline-offset:-3px}
 @media(hover:hover){#nav :is(button,a):hover{background:var(--bla);color:var(--vit);font-weight:var(--ljus)}}
 /* The controls, as the three signs they are */
 #brief{grid-area:1/2/-1/3;justify-self:end;align-self:end}
@@ -272,7 +273,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .linje svg{display:block;width:100%;height:100%}
 
 /* A page: a blue sign with its name, and a white one with what it says. The sign stays, what is on it scrolls. */
-#view{grid-area:1/2/-1/3;justify-self:end;width:min(calc(600*var(--u)),100%);min-height:0;display:grid;grid-template-rows:calc(56*var(--u)) minmax(0,1fr);gap:calc(8*var(--u));margin-bottom:calc(24*var(--u))}
+#view{grid-area:1/2/-1/3;justify-self:end;width:min(calc(600*var(--u)),100%);min-height:0;display:grid;grid-template-rows:calc(56*var(--u)) minmax(0,auto);align-content:start;gap:calc(8*var(--u));margin-bottom:calc(24*var(--u))}
 .panel.sida #brief{display:none}
 #view .tavelhuvud{padding-right:calc(9*var(--u))}
 #view .tavelhuvud small{margin:calc(4*var(--u)) auto 0 calc(14*var(--u));opacity:.86}
@@ -280,8 +281,8 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .bak svg{width:calc(24*var(--u));height:calc(24*var(--u))}
 .bak:focus-visible{outline-offset:calc(-3*var(--u))}
 @media(hover:hover){.bak:hover{background:#ffffff2e!important}}
-.blad{--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(2.5*var(--u))}
-.blad>div{position:absolute;inset:calc(9*var(--u));overflow:auto;padding:calc(15*var(--u)) calc(20*var(--u)) calc(18*var(--u));overscroll-behavior:contain;font-size:calc(17*var(--u));line-height:1.32}
+.blad{--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(2.5*var(--u));display:grid;grid-template-rows:minmax(0,1fr);padding:calc(9*var(--u))}
+.blad>div{overflow:auto;padding:calc(15*var(--u)) calc(20*var(--u)) calc(18*var(--u));overscroll-behavior:contain;font-size:calc(17*var(--u));line-height:1.32}
 .blad :is(.cause,.liten){font-size:calc(14.5*var(--u));font-weight:600;color:#3d4248}
 .blad p+p{margin-top:calc(8*var(--u))}
 .panel .back{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(1.5*var(--u));position:relative;min-height:max(calc(40*var(--u)),40px);margin:calc(12*var(--u)) calc(8*var(--u)) 0 0;padding:0 calc(18*var(--u));border-radius:var(--r);background:var(--bla);color:var(--vit);font-size:calc(16*var(--u));font-weight:var(--ljus)}
@@ -297,9 +298,11 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .lista b{min-width:3.6em;text-align:right;font-weight:inherit}
 .lista .me{margin:0 calc(-8*var(--u));padding:0 calc(8*var(--u));border-radius:calc(5*var(--u));background:var(--gul)}
 /* Rows with a box to cross: missions and feats */
-.kryss li{min-width:0}
-.kryss svg{flex:none;width:calc(18*var(--u));height:calc(18*var(--u))}
-.bedrifter{display:grid;grid-template-columns:1fr 1fr;gap:calc(9*var(--u)) calc(20*var(--u));margin-top:calc(14*var(--u));padding-top:calc(14*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
+.kryss svg,.bedrifter svg{flex:none;width:calc(18*var(--u));height:calc(18*var(--u))}
+.blad .niva{margin-bottom:calc(10*var(--u))}.blad .niva p{display:flex;justify-content:space-between;margin-bottom:calc(6*var(--u));font-size:calc(18*var(--u))}.blad .linje{height:calc(22*var(--u))}
+.blad .kryss li>div{display:flex;align-items:center;gap:calc(10*var(--u));height:calc(29*var(--u));font-size:calc(17*var(--u))}.blad .kryss span{margin-left:auto}
+.rubrik{margin-top:calc(18*var(--u))}
+.bedrifter{display:grid;grid-template-columns:1fr 1fr;gap:calc(9*var(--u)) calc(20*var(--u));margin-top:calc(9*var(--u));padding-top:calc(14*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
 .bedrifter li{display:flex;gap:calc(9*var(--u));font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}
 .bedrifter b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
 .bedrifter svg{margin-top:calc(1*var(--u))}
@@ -329,7 +332,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 #crash-banner{--p:calc(28*var(--v));right:auto;bottom:auto;left:50%;top:calc(22*var(--u));width:calc(680*var(--u));margin-left:calc(-340*var(--u));pointer-events:none;z-index:2}
 #crash-banner header{gap:calc(12*var(--v));height:calc(52*var(--v));font-size:calc(23*var(--v))}#crash-banner header i{width:calc(31*var(--v));height:calc(31*var(--v));border-radius:calc(5*var(--v));font-size:calc(23*var(--v))}
 #crash-banner strong{padding-bottom:0}
-#crash-banner .ifylld{padding:calc(20*var(--v)) 0 calc(22*var(--v));font-size:calc(25*var(--v))}
+#crash-banner .ifylld{padding:calc(20*var(--v)) 0 calc(22*var(--v));font-size:calc(25*var(--v));line-height:1.2}
 #crash-banner[hidden]{display:none}
 #crash-banner:not([hidden]){animation:slam .14s ease-in backwards}
 
@@ -361,6 +364,8 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .nytt .pil{--h:calc(44*var(--v));padding-left:calc(4*var(--v));font-size:calc(17*var(--v))}
 .nytt .pil::before{content:"";position:absolute;inset:calc(-7*var(--v)) calc(-22*var(--v)) calc(-7*var(--v)) calc(-14*var(--v))}
 .lapp .fin{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--v));height:calc(33*var(--v));font-size:calc(13*var(--v));font-weight:600}
+.skrivet{display:flex;align-items:center;gap:calc(7*var(--v))}.skrivet svg{width:calc(23*var(--v));height:calc(23*var(--v));transform:rotate(14deg)}
+.baksida header{position:relative}.baksida header .kladd{display:block;overflow:visible;width:auto;height:auto;border-radius:0;background:none}
 .vand-lank{position:relative;flex:none;padding:0;color:inherit;font-size:calc(13*var(--v));font-weight:750;text-decoration:underline;text-underline-offset:.2em}
 .vand-lank::before{content:"";position:absolute;inset:max(calc(-14*var(--v)),-14px) calc(-16*var(--v))}
 .talong label{display:block;margin-bottom:calc(11*var(--v));font-size:calc(17*var(--v))}
@@ -393,9 +398,9 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .kladd{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
 .kladd svg{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);overflow:visible}
 .kladd .ny{animation:klet .11s ease-out}
-.kladd .rinn{stroke-dasharray:100;stroke-dashoffset:var(--kvar,0)}.kladd .ny .rinn{animation:rinn 5s .15s cubic-bezier(.2,.5,.3,1) backwards}
+.kladd .rinn{stroke-dasharray:100}.kladd .ny .rinn{animation:rinn 6s .2s cubic-bezier(.2,.5,.3,1) backwards}.kladd .ny .droppe{animation:droppe 6s .2s cubic-bezier(.2,.5,.3,1) backwards}
 @keyframes klet{from{transform:scale(.3)}60%{transform:scale(1.14)}}
-@keyframes rinn{from{stroke-dashoffset:100}}
+@keyframes rinn{from{stroke-dashoffset:100}}@keyframes droppe{from{transform:translateY(var(--fall))}}
 
 /* ---- A phone on its side */
 .wide .stolpe,.tall .stolpe{width:calc(8*var(--u))}
@@ -416,7 +421,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 :is(.wide,.tall) .styr .rund{--d:calc(50*var(--u))}
 :is(.wide,.tall) .panel .styr .skylt{height:calc(28*var(--u));font-size:calc(15*var(--u))}
 .wide .panel[data-kind=pause] #brief{width:min(calc(440*var(--u)),100%);height:min(calc(332*var(--u)),100%)}
-:is(.wide,.tall) :is(.hallplats,#view){grid-template-rows:calc(42*var(--u)) minmax(0,1fr);gap:calc(6*var(--u))}
+:is(.wide,.tall) .hallplats{grid-template-rows:calc(42*var(--u)) minmax(0,1fr);gap:calc(6*var(--u))}
 :is(.wide,.tall) .panel .tavelhuvud{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));padding:0 calc(20*var(--u));font-size:calc(19*var(--u))}
 :is(.wide,.tall) .tavelhuvud small{font-size:calc(14*var(--u))}
 :is(.wide,.tall) :is(.tavla,.blad){--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u))}
@@ -426,10 +431,10 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 :is(.wide,.tall) .hallplats .linje i{width:calc(14*var(--u));height:calc(14*var(--u));margin:calc(-7*var(--u)) 0 0 calc(-7*var(--u))}
 :is(.wide,.tall) .hallplats .linje span{width:calc(27*var(--u));height:calc(27*var(--u));margin:calc(-13.5*var(--u)) 0 0 calc(-13.5*var(--u))}
 .wide #view{width:min(calc(440*var(--u)),100%);margin:0}
-:is(.wide,.tall) #view{grid-template-rows:max(calc(46*var(--u)),46px) minmax(0,1fr)}
+:is(.wide,.tall) #view{grid-template-rows:max(calc(46*var(--u)),46px) minmax(0,auto);gap:calc(6*var(--u))}
 :is(.wide,.tall) #view .tavelhuvud{padding-right:calc(1*var(--u))}
 :is(.wide,.tall) .bak{width:max(calc(44*var(--u)),44px);height:max(calc(44*var(--u)),44px)}
-:is(.wide,.tall) .blad>div{inset:calc(7*var(--u));padding:calc(10*var(--u)) calc(13*var(--u)) calc(14*var(--u));font-size:calc(16*var(--u))}
+:is(.wide,.tall) .blad{padding:calc(7*var(--u))}:is(.wide,.tall) .blad>div{padding:calc(10*var(--u)) calc(13*var(--u)) calc(14*var(--u));font-size:calc(16*var(--u))}
 :is(.wide,.tall) .panel .val{min-width:calc(150*var(--u));height:max(calc(44*var(--u)),44px);font-size:calc(15.5*var(--u))}
 :is(.wide,.tall) .setting{font-size:calc(17*var(--u))}
 :is(.wide,.tall) .bedrifter{grid-template-columns:1fr}
@@ -453,7 +458,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .wide .stampel{right:calc(10*var(--v));top:calc(7*var(--v));padding:calc(5*var(--v)) calc(8*var(--v));border-width:calc(2*var(--v));font-size:calc(14*var(--v))}.wide .stampel.tom{bottom:calc(14*var(--v))}
 .wide .niva{display:grid;grid-template-columns:auto minmax(calc(60*var(--v)),1fr);align-items:center;gap:calc(14*var(--v));height:calc(30*var(--v));padding-top:0;padding-bottom:0}
 .wide .niva p{margin:0;font-size:calc(14*var(--v));gap:calc(8*var(--v))}.wide .niva p span+span{display:none}.wide .niva em{font-size:calc(12.5*var(--v))}
-.wide .lapp .kryss li{height:calc(20*var(--v));font-size:calc(14*var(--v))}.wide .lapp .kryss li>div{gap:calc(8*var(--v))}.wide .lapp .kryss svg{width:calc(14*var(--v));height:calc(14*var(--v))}
+.wide .lapp .kryss li{height:calc(20*var(--v));font-size:calc(14*var(--v))}.wide .lapp .kryss em{padding:calc(2*var(--v)) calc(5*var(--v));font-size:calc(11.5*var(--v))}.wide .lapp .kryss li>div{gap:calc(8*var(--v))}.wide .lapp .kryss svg{width:calc(14*var(--v));height:calc(14*var(--v))}
 .wide .nytt{height:calc(40*var(--v));padding-top:0;padding-bottom:0}.wide .nytt div{display:flex;align-items:center;gap:calc(12*var(--v));min-width:0}.wide .lapp .nytt small{margin:0;font-size:calc(13*var(--v));white-space:nowrap}
 .wide .nytt .pil{--h:calc(32*var(--v));padding:0 calc(2*var(--v)) 0 calc(3*var(--v));font-size:calc(14*var(--v))}.wide .nytt .pil::before{inset:-10px calc(-22*var(--v)) -10px calc(-14*var(--v))}
 .wide .lapp .fin{height:calc(26*var(--v));font-size:calc(12*var(--v))}.wide .vand-lank{font-size:calc(12.5*var(--v))}
@@ -463,7 +468,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .wide .panel[data-kind=end] #go{right:auto;left:var(--s);bottom:var(--sb);width:min(calc(300*var(--u)),100vw - 2*var(--s) - calc(404*var(--v)));--h:calc(62*var(--u));padding-left:calc(7*var(--u));font-size:calc(29*var(--u))}
 .wide .panel[data-kind=end] #view{top:calc(12*var(--u));bottom:var(--sb);width:calc(392*var(--u))}
 .wide .baksida .falt{grid-template:auto auto minmax(0,1fr) auto/repeat(4,1fr)}.wide .baksida .plats{grid-column:1/3}
-.wide .baksida .lista li{height:calc(24*var(--v));font-size:calc(14.5*var(--v))}
+.wide .baksida .lista li{height:calc(24*var(--v));font-size:calc(14.5*var(--v))}.wide .baksida .smalt{display:none}.wide .lankar{display:flex;justify-content:space-between;padding:0 calc(3*var(--v))}.wide .lankar button{font-size:calc(13.5*var(--v));padding:0 calc(7*var(--v))}
 /* ---- A phone held upright */
 .tall .stolpe{left:calc(44*var(--u));top:calc(var(--st) - calc(10*var(--u)))}
 .tall .namn{grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
@@ -484,7 +489,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .tall .panel .lapp{--p:calc(14*var(--v));--h:calc(7*var(--v));left:calc(16*var(--u));right:calc(16*var(--u));bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
 .tall .panel .lapp header{height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall .panel .lapp header i{width:calc(23*var(--v));height:calc(23*var(--v));font-size:calc(17*var(--v))}
 .tall .falt>*{padding:calc(7*var(--v)) calc(10*var(--v)) calc(9*var(--v))}
-.tall .falt .ifylld{font-size:calc(15*var(--v))}
+.tall .falt .ifylld{font-size:calc(14.5*var(--v))}
 .tall .summa{font-size:calc(18*var(--v))}.tall .summa b{font-size:calc(43*var(--v))}
 .tall .stampel{right:calc(12*var(--v));top:calc(18*var(--v));padding:calc(7*var(--v)) calc(9*var(--v));font-size:calc(16*var(--v))}
 .tall .niva p{font-size:calc(15.5*var(--v))}
