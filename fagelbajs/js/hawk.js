@@ -248,7 +248,7 @@ const hawkBird={on:false,rows:new Float32Array(38*4),level:-1,steps:0,prog:[],me
  },
  draw(){
   const wake=this.steps===40&&!this.on;if(!this.on&&!wake)return;
-  const p=this.prog[gfx]||=program(HAWK_VS,hawkPlumage(),gfx),m=this.mesh[gfx?1:0]||=hawkMesh(gfx?1:0);if(wake)this.rows.fill(0);
+  const p=this.prog[gfx]||=program(HAWK_VS,hawkPlumage(),gfx),m=this.mesh[gfx?1:0]||=hawkMesh(gfx?1:0);if(wake){const P=this.rows;P.fill(0);P[28]=P[40]=-1;P[32]=P[44]=-2;P[34]=P[46]=1;P[32+1]=P[44+1]=-2;P[13*4+3]=P[26*4+3]=1;}
   lightUniforms(p);gl.uniform4fv(p.u['uB[0]'],this.rows);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0);gl.useProgram(progMesh.p);
  }};
 // Cross-sections from the rump to the forehead [z, y, half as wide, half as high]: a deep chest, a thick neck and a flat, broad head.
@@ -391,8 +391,8 @@ float tiles(vec2 p){
 #endif
 void main(){
  vec3 v=normalize(uEye-vW),n=normalize(vN);float part=vT.x,face=dot(n,v);bool below=part>5.5&&part<6.5||part>3.5&&face<0.;if(face<0.){n=-n;face=-face;}
- vec4 fl=fwidth(vL)+1e-5,ff=fwidth(vF)+1e-5;vec3 c,em=vec3(0.),pass=vec3(0.);float spec=.04,shine=14.,thin=0.,rim=.35,t=vF.x,e=vF.y;
- const vec3 slate=vec3(.052,.057,.066),crown=vec3(.013,.0135,.016),white=vec3(.70,.69,.65),dark=vec3(.05,.048,.05),horn=vec3(.016,.017,.021),yellow=vec3(.70,.43,.03);
+ vec4 fl=fwidth(vL)+1e-5,ff=fwidth(vF)+1e-5;vec3 c,em=vec3(0.),pass=vec3(0.);float spec=.05,shine=12.,thin=0.,ao=1.,rim=.35,t=vF.x,e=vF.y;
+ const vec3 slate=vec3(.029,.036,.049),crown=vec3(.013,.0135,.016),white=vec3(.70,.69,.65),dark=vec3(.05,.048,.05),horn=vec3(.016,.017,.021),yellow=vec3(.70,.43,.03);
  if(part<.5){ // the skin
   float z=vL.z,a=atan(t,abs(e)),wob=.006*sin(a*19.)*step(-.9,-abs(t))+.02*(noiseAt(vL.xz*26.+vL.y*19.)-.5);
   if(vF.z>1.5){float k=noiseAt(vec2(vF.y*9.,z*7.))-.5+.5*(noiseAt(vec2(vF.y*31.,z*16.))-.5);c=white*(.86+.5*k);n=normalize(n+vec3(uB[0].x,uB[1].x,uB[2].x)*k*1.1);thin=.3;pass=c*.7;rim=.6;}
@@ -411,6 +411,7 @@ void main(){
     c=mix(c,h,head);
    }
    c=mix(c,crown*1.8,.7*smoothstep(.3,.42,z)*(1.-head)*smoothstep(.35,.6,t));
+   ao=1.-.4*smoothstep(.45,.1,abs(t-.3))*smoothstep(-.5,-.2,z)*smoothstep(.4,.2,z);
 #if LEVEL==0
    float row=.052,fine=1.-smoothstep(.2,.55,fl.z/row);if(fine>0.&&t>edge-.1)c*=1.+fine*.85*(1.-head*.6)*tiles(vec2(atan(t,e)*4.4,z/row));
 #endif
@@ -425,12 +426,12 @@ void main(){
   else{c=yellow*(1.-.22*band(vT.z<1.5?vL.z*11.:vL.y*7.,.24,(vT.z<1.5?fl.z*11.:fl.y*7.)));spec=.16;shine=22.;if(vT.z>1.5&&t>1.0005){c=horn;spec=.75;shine=60.;}}
  }else if(part<4.5){ // the tail: five broad dark bands and a thin white tip
   float bar=band(t*5.2+.2+.1*vF.w+.05*abs(e),.44,ff.x*5.2)*(1.-smoothstep(.95,.96,t)),fine=1.-smoothstep(.25,.8,ff.y);
-  c=mix(below?vec3(.50,.49,.46):vec3(.135,.13,.125)*(.85+.3*vF.w),below?vec3(.085,.08,.08):vec3(.017,.0165,.018),bar);c=mix(c,white*.8,cover(t,.972,2.,ff.x));thin=.55;pass=mix(vec3(.40,.34,.26),vec3(.035,.03,.027),bar)*(1.-.45*fine*(1.-smoothstep(-1.,-.3,e)));rim=.15;
+  c=mix(below?vec3(.50,.49,.46):vec3(.115,.121,.133)*(.85+.3*vF.w),below?vec3(.085,.08,.08):vec3(.017,.0165,.018),bar);c=mix(c,white*.8,cover(t,.972,2.,ff.x));thin=.55;ao=mix(.55,1.,smoothstep(.12,.42,vL.x));pass=mix(vec3(.40,.34,.26),vec3(.035,.03,.027),bar)*(1.-.45*fine*(1.-smoothstep(-1.,-.3,e)));rim=.15;
   c*=1.-.4*fine*(1.-smoothstep(-1.,-.5,e));c=mix(c,c*1.9+.012,fine*.5*cover(e,.84,2.,ff.y));c=mix(c,vec3(.10,.09,.08),fine*.7*cover(e,-.045,.045,ff.y)); // shade from the next feather, a pale edge, the quill
   VANES(vL.x)
  }else if(part<6.5){ // the wing's smooth part: skin and small feathers over the bones
-  float s=vL.x,b=vL.y;rim=.2;
-  if(below){thin=.2;pass=vec3(.40,.35,.28);float k=s*(s<1.?.73:.26)/.055,sc=abs(fract(k+.5*floor(max(b,0.)/.075))-.5);c=mix(white,dark,.72*band((b+.05*sc*sc)/.075,.27,(fl.y+.1*fl.x)/.075));c=mix(c,slate*3.,.7*smoothstep(-.6,-.95,b));}
+  float s=vL.x,b=vL.y;rim=.2;ao=mix(.5,1.,smoothstep(0.,.4,s));
+  if(below){thin=.2;pass=vec3(.40,.35,.28);float k=(s<1.?s*.73:.73+(s-1.)*.26)/.055,sc=fract(k)-.5;c=mix(white,dark,.72*band((b+.06*sc*sc+.075*h21(vec2(floor(k),7.)))/.075,.27,(fl.y+.1*fl.x)/.075)*(1.-smoothstep(.36,.5,abs(sc))));c=mix(c,slate*3.,.7*smoothstep(-.6,-.95,b));}
   else{
    c=mix(slate,slate*.62,smoothstep(.95,1.7,s));c=mix(c,slate*1.35,.4*smoothstep(.1,-.8,b));
 #if LEVEL==0
@@ -438,7 +439,7 @@ void main(){
 #endif
   }
  }else{ // a flight feather: t from root to tip, e across it, from the edge that hides under its neighbour to the one in the open
-  float hand=step(7.5,part),bar=band(t*(hand>.5?6.3:4.6)+.1*vF.w+.03*e,.36,ff.x*6.),tip=smoothstep(hand>.5?.8:.9,1.,t);thin=.55;rim=.1;pass=mix(vec3(.42,.36,.28),vec3(.06,.052,.045),max(bar*.85,tip*hand*.9));
+  float hand=step(7.5,part),bar=band(t*(hand>.5?6.3:4.6)+.1*vF.w+.03*e,.36,ff.x*6.),tip=smoothstep(hand>.5?.8:.9,1.,t);thin=.55;ao=mix(.55,1.,smoothstep(0.,.4,vL.x));rim=.1;pass=mix(vec3(.42,.36,.28),vec3(.06,.052,.045),max(bar*.85,tip*hand*.9));
   if(below)c=mix(mix(vec3(.56,.55,.52),vec3(.075),bar*.88),vec3(.07,.072,.08),tip*(hand>.5?.9:.6));
   else{c=mix(slate*.95,slate*.5,hand*smoothstep(.2,.9,t));c*=1.-.42*bar;c=mix(c,slate*1.7,.6*cover(t,.975,2.,ff.x));}
   float fine=1.-smoothstep(.25,.8,ff.y);
@@ -450,8 +451,8 @@ void main(){
 #if LEVEL==0
  sh*=mix(1.,.62,smoothstep(.56,.78,vnoise(vW.xz*.011+uTime*.012)));
 #endif
- vec3 h=normalize(v+uSun);
- c=c*(skyLight(n,skyShare(vW,n))+uSunCol*sh*max(nl,0.))+pass*uSunCol*(sh*thin*max(-nl,0.))+uSunCol*sh*spec*pow(max(dot(n,h),1e-4),shine)+em;
+ vec3 h=normalize(v+uSun);sh*=mix(.6,1.,ao);
+ c=c*(skyLight(n,skyShare(vW,n))*ao+uSunCol*sh*max(nl,0.))+pass*uSunCol*(sh*thin*max(-nl,0.))+uSunCol*sh*spec*pow(max(dot(n,h),1e-4),shine)+em;
  float edge=1.-face;edge*=edge*edge;c+=rim*edge*(uSkyCol*(.5+.5*n.y)+.35*uSunCol*sh*max(-dot(v,uSun),0.));
  o=vec4(tone(fogged(c,vW)),1.);
 }`;
@@ -459,8 +460,11 @@ void main(){
 // the sun projects it onto the streets undistorted, so the shadow always reads as a hawk. The lightest graphics have no shadows of what moves: there it is laid on the street as a dark patch.
 const hawkOutline=[[0,.47],[.035,.44],[.065,.38],[.075,.31],[.13,.24],[.38,.31],[.56,.29],[.9,.22],[.93,.17],[.82,.14],[.99,.09],[.99,.045],[.82,.06],[.97,-.03],[.95,-.07],[.79,-.02],[.88,-.13],[.84,-.16],[.7,-.08],[.6,-.12],[.36,-.15],[.14,-.13],[.1,-.2],[.14,-.68],[.1,-.72],[0,-.74]],
  hawkFolded=[[0,.47],[.035,.44],[.065,.38],[.09,.31],[.17,.26],[.32,.3],[.42,.24],[.52,.02],[.53,-.05],[.47,-.02],[.53,-.16],[.52,-.2],[.44,-.1],[.5,-.3],[.48,-.34],[.4,-.2],[.42,-.38],[.39,-.4],[.33,-.24],[.28,-.24],[.2,-.22],[.12,-.2],[.08,-.24],[.075,-.7],[.05,-.73],[0,-.74]];
+// The triangles: a fan from the middle past the roots of the fingers, and then the fingers. None lies over another, or the patch would be darker there.
+const hawkFan=[0,1,2,3,4,5,6,7,8,9,12,15,18,19,20,21,22,23,24,25],hawkTips=[9,10,11,9,11,12,12,13,14,12,14,15,15,16,17,15,17,18];
 function hawkShadow(){
- const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.09)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop,dark=fastest?.42:0;
- const at=(side,k)=>{const x=mix(hawkOutline[k][0],hawkFolded[k][0],t)*side*half,z=mix(hawkOutline[k][1],hawkFolded[k][1],t)*half,to=fastest?veil:omen;to.vert(ax+x*c+z*s,ay,az-x*s+z*c,0,1,0,.01,.012,.02,dark);};
- for(const side of [-1,1])for(let i=1;i<hawkOutline.length;i++){const to=fastest?veil:omen;to.vert(ax,ay,az,0,1,0,.01,.012,.02,dark);at(side,i-1);at(side,i);}
+ const h=hawk,yaw=Math.atan2(h.vx,h.vz),s=Math.sin(yaw),c=Math.cos(yaw),half=2.1*h.size,t=(h.tuck||0)*(1-(h.fling||0)),L=sky.dir,to=fastest?veil:omen,dark=fastest?.55:0;
+ const X=h.sx??h.x,Y=h.sy??h.y,Z=h.sz??h.z,drop=fastest?(Y-.3)/L[1]:0,ax=X-L[0]*drop,ay=Y-L[1]*drop,az=Z-L[2]*drop;
+ const at=(side,k)=>{const x=mix(hawkOutline[k][0],hawkFolded[k][0],t)*side*half,z=mix(hawkOutline[k][1],hawkFolded[k][1],t)*half;to.vert(ax+x*c+z*s,ay,az-x*s+z*c,0,1,0,.01,.012,.02,dark);};
+ for(const side of [-1,1]){for(let n=1;n<hawkFan.length;n++){to.vert(ax,ay,az,0,1,0,.01,.012,.02,dark);at(side,hawkFan[n-1]);at(side,hawkFan[n]);}for(const k of hawkTips)at(side,k);}
 }
