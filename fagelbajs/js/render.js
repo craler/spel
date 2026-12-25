@@ -362,8 +362,6 @@ const M={
   m.ball(.45,2.32,-.3,.32,.14,.32,[.75,.75,.75],1,0,0,8,4);return m.build();})(),
  // Trees, lamps, people and cars come in a near and a far version: past a few blocks the haze hides the detail,
  // so they are drawn with far fewer triangles. Most of the time a frame takes goes into drawing triangles.
- tree:new Mesh().tube(0,0,2.6,0,.24,.15,rgb('#463222'),0,0,0,5).ball(0,4.3,0,2.3,2.1,2.3,WHITE,1,0,0,8,5,.3).ball(1.25,3.3,.55,1.5,1.3,1.5,[.85,.9,.85],1,0,0,7,4,.3).ball(-1,3.5,-.8,1.65,1.45,1.6,[.92,1.08,.9],1,0,0,7,4,.3).build(),
- treeFar:new Mesh().tube(0,0,2.4,0,.24,.17,rgb('#463222'),0,0,0,4,false).ball(0,3.95,0,2.5,2.35,2.5,WHITE,1,0,0,7,4,.3).build(),
  lamp:new Mesh().tube(0,0,5.4,0,.08,.05,rgb('#24272b'),0,0,0,4,false).box(-.05,5.3,-.05,.05,5.4,.9,rgb('#24272b')).box(-.16,5.18,.62,.16,5.32,1.08,rgb('#fff1c0'),0,0,0,.7).build(), // a plain tapered lamp head
  table:new Mesh().tube(0,0,.98,0,.05,.05,rgb('#5a5d60'),0,0,0,6).tube(0,.98,1.04,0,.62,.62,rgb('#d8d0c0'),0,0,0,10).tube(0,1.04,2.55,0,.03,.03,rgb('#3a3d40'),0,0,0,5)
   .tube(0,2.2,2.8,0,1.55,.03,WHITE,1,0,0,10,false).build(),
@@ -470,10 +468,9 @@ function splatMesh(upright,simple){
  return m.build();
 }
 M.cube.cull=M.house.cull=true;
-const statics=[M.house,M.cube,M.tree,M.treeFar,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony];
+const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony];
 const moving=[...M.people,...M.peopleFar,M.umbrella,M.car,M.carFar,M.hatchFar,M.hatch,M.cab,M.bus,M.tank,M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome];
 const decals=[M.splat,M.splatWall,M.splatFar,M.splatWallFar,M.drip];
-const leaf=['#3f6b2a','#4d7a2c','#5a7f33','#6b8a36','#3b6034'];
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
 const fr={kx:1,nx:1,ku:1,nu:1,kd:1,nd:1};
 function frustumSetup(){
@@ -496,7 +493,7 @@ function packBlock(i,j){
  const b=block(i,j),lists={};
  const put=(name,x,y,z,yaw=0,sx=1,sy=1,sz=1,col=WHITE,mat=0,a0=0,a1=0,a2=0,a3=0)=>(lists[name]||(lists[name]=[])).push(x,y,z,yaw,sx,sy,sz,col[0],col[1],col[2],mat,a0,a1,a2,a3);
  let top=dressBlock(b,put);
- for(const [x,z,s,seed] of b.trees){put('tree',x,0,z,seed*tau,s,s*(.9+.25*seed),s,rgb(leaf[Math.floor(seed*leaf.length)]));top=Math.max(top,7.5*s);}
+ for(const [x,z,s,seed] of b.trees){const q=treeKind(s,seed),t=(lists.tree||(lists.tree=[]));t.push(x,treeRise(s,seed),z,seed*tau,s,s,s,...q.col,4,seed,q.kind,q.tall,q.wide);top=Math.max(top,7.5*s);}
  for(const [n,[x,z]] of b.lamps.entries())put('lamp',x,0,z,[.8,-.8,2.4,-2.4][n]);
  for(const [x,z,p] of b.tables)put('table',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,p] of b.stalls)put('stall',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
@@ -520,7 +517,7 @@ function appendInst(m,arr){
  m.inst.set(arr,at);m.n+=arr.length/ISTRIDE;
 }
 // Fills the static meshes with the blocks that pass keep(block), nearest first, and uploads them.
-// Trees further away than a few blocks use the simple far model, and lamp posts are only drawn nearby (sights in gl.js).
+// Trees further off use simpler models (appendTrees in props.js), and lamp posts are only drawn nearby (sights in gl.js).
 function fillStatics(keep){
  const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile);
  const n=sight.blocks;
@@ -530,22 +527,23 @@ function fillStatics(keep){
   g.d=Math.max(Math.abs(i-ix+.5),Math.abs(j-iz+.5));g.dist=(g.x-camera.x)**2+(g.z-camera.z)**2;visBlocks.push(g);
  }
  visBlocks.sort((a,b)=>a.dist-b.dist);
- for(const m of statics)m.n=0;
+ for(const m of statics)m.n=0;for(const m of trees)m.n=0;
  for(const g of visBlocks){
   dressed(g);
-  if(g.d<sight.trees)appendInst(g.d<sight.nearTrees?M.tree:M.treeFar,g.tree);
+  if(g.d<sight.trees)appendTrees(g.tree);
   if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
   if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);}
   appendInst(M.bench,g.bench);appendInst(M.statue,g.statue);
  }
- for(const m of statics)m.upload();
+ for(const m of statics)m.upload();for(const m of trees)m.upload();
 }
 const blockInView=g=>inView(g.x,g.top/2,g.z,g.r);
 function buildStatics(){fillStatics(blockInView);}
 // For the stored shadow maps: everything static that throws a shadow into the map of M, in view or not, drawn straight into it.
 function drawShadowStatics(M){
- fillStatics(g=>throwsInto(M,g.x,g.top/2,g.z,g.r));
+ treeShade=true;fillStatics(g=>throwsInto(M,g.x,g.top/2,g.z,g.r));treeShade=false;
  for(const m of statics)m.draw();
+ drawTrees(M);
 }
 let gooMat=-1; // -1 wet and glossy, -2 polished gold
 const gooShade=['#efe9d2','#e2dbb4','#d3cf9a','#f4f0e2','#c9c08a'].map(rgb);
