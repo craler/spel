@@ -227,12 +227,12 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  what=vec3(float(slot),kind,aCol.r);
  if(slot==7){vec3 m=vec3(0.,1.69,-.012); // the dome on the head, fitted: a cap sits close, a woolly hat is high, a hood is wide, and a bald head has none
   p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,p.y>1.7?1.05:.62,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
- float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),A=iAnim.y*mix(.78,1.,run),side=part==3?-1.:1.;
+ float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),A=iAnim.y*mix(.58,.85,run),side=part==3?-1.:1.;
  if(part==0)p.x*=1.-slim*(.13*smoothstep(1.25,1.42,p.y)+.09*(1.-smoothstep(0.,.1,abs(p.y-1.14)))-.04*(1.-smoothstep(0.,.12,abs(p.y-.9))));
  else if(part==3||part==4)p.x-=side*slim*.024;
  // The legs. h: how far back the thigh is, k: how much the knee is bent, first of the left leg and then of the right.
  float fall=smoothstep(.15,1.3,iAnim.z),up=max(abs(iAnim.w),.92*fall);
- vec2 f=vec2(iAnim.x,iAnim.x+3.1416),h=A*sin(f)-.02,k=.05+mix(1.9*A,1.75,run)*pow(max(-cos(f+.6),0.),vec2(1.4))*step(.01,A);h-=run*.16;h+=fall*vec2(.05,-.2);k+=fall*vec2(.1,.5);
+ vec2 f=vec2(iAnim.x,iAnim.x+3.1416),h=A*sin(f)-.02,k=.05+mix(2.6*A,1.75,run)*pow(max(-cos(f+.6),0.),vec2(1.4))*step(.01,A);h-=run*.16;h+=fall*vec2(.05,-.2);k+=fall*vec2(.1,.5);
  vec2 reach=.42*cos(h)+.48*cos(h+k);float sink=max(reach.x,reach.y)-.9;
  if(part==1||part==2){float hip=part==1?h.x:h.y,knee=(part==1?k.x:k.y)*bend;
   if(aCol.b>.5){float a=mix(-.72*(hip+knee),1.2,fall);p.y-=.08;p=rotX(p,a);n=rotX(n,a);p.y+=.08;}
@@ -240,7 +240,7 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  }else if(part==6){p.z*=1.+bend*A*.75;p.z+=bend*.12*(h.x+h.y);}
  else{
   if(part>2&&part<5){ // the arms swing against the legs; running they are bent, and both go up to throw or to catch a fall
-   float a=-.8*(part==3?h.x:h.y),e=-mix(.2+.5*A,1.55,run),u=part==3&&iAnim.w<0.?.92*fall:up;
+   float a=-mix(1.05,.8,run)*(part==3?h.x:h.y),e=-mix(.2+.7*A,1.55,run),u=part==3&&iAnim.w<0.?.92*fall:up;
    if(part==4&&shut==1&&u<.05&&run<.5){a=-.42;e=-1.85;}
    a-=2.7*u;e*=1.-.75*u;if(u>.05&&u<.3)e-=.55; // (a little up: both hands on the pram)
    p.y-=1.14;p=rotX(p,e*bend);n=rotX(n,e*bend);p.y-=.28;p.x-=side*.2;p=rotX(p,a);n=rotX(n,a);
@@ -263,7 +263,8 @@ void main(){
   p.xz+=(1.-2.*aPos.xz)*(part>-2.5?.3:part>-4.5?-iAnim.w:0.);p.y+=part<-3.5?-.35:part<-1.5&&part>-2.5?0.:iAnim.y;
  }
  vL=p;
- if(part>.5&&!one&&!car){ // limbs swing around their own pivot height
+ if(part>4.5&&!one&&!car)p.z+=(part>5.5?-1.:1.)*sin(iAnim.x)*iAnim.y*(aAux.y-p.y); // the legs of a dog
+ else if(part>.5&&!one&&!car){ // limbs swing around their own pivot height
   float a=((part<1.5||part>3.5)?1.:-1.)*sin(iAnim.x)*iAnim.y;
   if(part>2.5)a=a*.8-2.7*iAnim.w;
   p.y-=aAux.y;p=rotX(p,a);n=rotX(n,a);p.y+=aAux.y;
@@ -595,7 +596,7 @@ vec3 plumage(vec3 c,vec3 n,vec3 v,float open){ // satin; the pigeon itself has a
 float slab(float x,float a,float b,float fw){return clamp((x-a)/fw+.5,0.,1.)*clamp((b-x)/fw+.5,0.,1.);} // 1 between a and b, with a soft edge one pixel wide
 vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
  vec3 q=vec3(abs(vL.x),vL.yz),fw=fwidth(vL)+1e-4,g=normalize(vN),em=vec3(0.);vec2 st=vS.yz,fs=fwidth(vS.yz)+1e-4;float far=dot(g,v);
- int is=int(vSeed+.5);float slot=vS.x,on=float(is&1),metal=0.,rough=.12,flake=max(vC.a-6.,0.)*2.,dusk=smoothstep(.4,1.,uGlow),black=0.;
+ int is=int(vSeed+.5);float slot=vS.x,on=float(is&1),metal=0.,rough=.12,glass1=0.,flake=max(vC.a-6.,0.)*2.,dusk=smoothstep(.4,1.,uGlow),black=0.;
  n=far<-.35?-g:normalize(g+v*max(.04-far,0.)); // where the smooth shading turns away from the eye along an edge it is bent back instead of turned over
  if(slot<1.5){ // paint, with seams, handles, lamps, grille and number plates
   float h=st.y,seam=0.,line=max(fw.z,max(fw.x,fw.y));
@@ -634,7 +635,7 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
  }else if(slot<2.5){ // front and rear window: black round the edge, and something pale of the seats and the dashboard inside
   float edge=max(slab(abs(st.x),.93,9.,fs.x),max(slab(st.y,-9.,.05,fs.y),slab(st.y,.93,9.,fs.y)));
   float seat=(1.-smoothstep(.1,.16,abs(abs(st.x)-.45)))*slab(st.y,.2,.62,.06)+.5*(1.-smoothstep(.06,.1,st.y));
-  c=mix(vec3(.012,.015,.016)+vec3(.02,.019,.018)*seat,vec3(.005),edge);rough=.045;
+  c=mix(vec3(.012,.015,.016)+vec3(.02,.019,.018)*seat,vec3(.005),edge);rough=.045;glass1=1.;
  }else if(slot<3.5){rough=.6;open*=.6;}
  else if(slot<4.5){ // a wheel: tyre, rim and five spokes with the dark between them
   float r=length(st),w=max(fs.x,fs.y),a=atan(st.x,st.y)*.7958,spoke=1.-smoothstep(.13,.13+max(w,.02)*1.2,abs(fract(a)-.5)*1.256*max(r,.12)),in1=1.-smoothstep(.64-w,.64+w,r);
@@ -645,14 +646,14 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
  else if(slot<7.5){float text=slab(q.y,q.y,9.,1.)*band(vL.x*11.,.55,fw.x*11.)*slab(q.x,-1.,.15,fw.x)*step(abs(g.z),2.)*step(.5,abs(g.z));c=mix(c,vec3(.02),text);em=vec3(.9,.55,.04)*(1.-text)*(.12+1.1*dusk*on);rough=.4;}
  else if(slot<8.5){ // the roof: of glass or black on some, with a black strip along each side
   float in1=slab(abs(st.x),-1.,.76,fs.x)*slab(st.y,.1,.95,fs.y);if((is&16)>0)c=vec3(.012);
-  if((is&8)>0){c=mix(c,vec3(.01,.012,.013),in1);rough=mix(rough,.05,in1);flake*=1.-in1;}
+  if((is&8)>0){glass1=in1;c=mix(c,vec3(.01,.012,.013),in1);rough=mix(rough,.05,in1);flake*=1.-in1;}
 #if LEVEL==0
   c*=1.-.85*slab(abs(st.x),.9,.912+fs.x,fs.x);
 #endif
  }else if(slot<9.5){ // the side windows, with a dark pillar behind the front door; behind the last window comes paint again
   float in1=slab(st.x,.02,1.93-.12*st.y,fs.x)*slab(st.y,.02,.95,fs.y),pane=slab(st.x,.1,.955,fs.x)+slab(st.x,1.045,1.6,fs.x)+slab(st.x,1.65,1.87-.12*st.y,fs.x);pane*=slab(st.y,.08,.9,fs.y);
   vec3 room=vec3(.012,.015,.016)+vec3(.018,.017,.016)*(slab(fract(st.x),.3,.62,.08)*slab(st.y,-1.,.55,.1));
-  c=mix(c,mix(vec3(.006),room,pane),in1);rough=mix(rough,mix(.3,.045,pane),in1);flake*=1.-in1;
+  c=mix(c,mix(vec3(.006),room,pane),in1);rough=mix(rough,mix(.3,.045,pane),in1);flake*=1.-in1;glass1=pane*in1;
  }else if(slot<10.5||slot>14.5&&slot<15.5){ // a bus: its long sides (st.x runs along it), and its nose and tail
   float z=slot<11.?st.x:q.x,fz=slot<11.?fs.x:fw.x,y=st.y,glass,frame=0.,pale=0.;
   if(slot<11.){
@@ -669,7 +670,7 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
    float lamp=slab(z,.98,1.13,fz)*slab(y,.72,1.42,fs.y);c*=1.-.75*slab(z,-1.,.72,fz)*slab(y,.62,1.12,fs.y)*band(y*16.,.5,fs.y*16.);
    c=mix(c,vec3(.13,.006,.005),lamp);em=vec3(1.,.022,.012)*lamp*(.04+on*(.1+.8*dusk+((is&2)>0?1.9:0.)));
   }
-  c=mix(c,mix(vec3(.007),vec3(.014,.018,.02),glass),frame);rough=mix(.2,mix(.35,.05,glass),frame);flake=0.;
+  c=mix(c,mix(vec3(.007),vec3(.014,.018,.02),glass),frame);rough=mix(.2,mix(.35,.05,glass),frame);flake=0.;glass1=glass;
   float low=1.-smoothstep(.3,.95,y);c=mix(c,vec3(.12,.1,.08),.3*low);open*=1.-.5*low;
  }else if(slot<11.5){}
  else if(slot<12.5){ // the box of a lorry: white panels with a broad stripe in the colour of the cab
@@ -683,8 +684,8 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
   c=vec3(.6,.61,.6);rough=.4;flake=0.;
 #if LEVEL==0
   c*=1.-.4*band(st.x/1.9,.012,fs.x/1.9);c*=.84+.3*vnoise(vL.xz*1.7);
-  vec2 d=vec2((vL.z+2.1)/.62,(.55-vL.x)/1.1);int k=int(floor(d.x));if(k>=0&&k<3&&d.y>0.&&d.y<1.){ // digits like on a clock: seven strokes, some of them drawn
-   int z=is>>8,num=k==0?z/100:k==1?z/10%10:z%10,on7=int[10](119,36,93,109,46,107,123,37,127,111)[num];vec2 e=vec2(fract(d.x)*.62,d.y*1.1),x=vec2(.09,.53);float t=.05,pw=max(fw.x,fw.z);
+  vec2 d=vec2((vL.x+.81)/.54,(-1.05-vL.z)/1.25);int k=int(floor(d.x));if(k>=0&&k<3&&d.y>0.&&d.y<1.){ // digits like on a clock: seven strokes, some of them drawn
+   int z=is>>8,num=k==0?z/100:k==1?z/10%10:z%10,on7=int[10](119,36,93,109,46,107,123,37,127,111)[num];vec2 e=vec2(fract(d.x)*.58,d.y*1.1);float t=.05,pw=max(fw.x,fw.z);
    #define STROKE(b,cx,cy,hx,hy) ((on7>>b&1)>0?slab(e.x,cx-hx,cx+hx,pw)*slab(e.y,cy-hy,cy+hy,pw):0.)
    float ink=max(max(max(STROKE(0,.29,.12,.17,t),STROKE(3,.29,.55,.17,t)),max(STROKE(6,.29,.98,.17,t),STROKE(1,.14,.33,t,.2))),max(max(STROKE(2,.44,.33,t,.2),STROKE(4,.14,.77,t,.2)),STROKE(5,.44,.77,t,.2)));
    c=mix(c,vec3(.02),ink);}
@@ -692,6 +693,11 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
  }else{rough=.5;c*=.85+.3*vnoise(vL.xz*3.);c*=1.-.5*slab(q.y,-9.,2.84,.03);}
  // Metallic paint: brighter towards the light, darker away from it.
  if(flake>.02){vec3 h=normalize(v+uSun);float k=max(dot(n,h),0.);k*=k;k*=k;c*=mix(1.,.62+1.5*k*k,flake);}
+#if LEVEL==0
+ if(glass1>.01)em+=mirror(reflect(-v,n))*(.07*glass1*(.3+.7*open)); // tinted glass mirrors more than paint does
+#else
+ em+=uSkyCol*(.05*glass1*open);
+#endif
  return surf(c,n,vW,v,rough,metal,open)+em;
 }
 // ---- 7: the poop
@@ -706,13 +712,12 @@ vec3 person(vec3 c,vec3 n,vec3 v,float open){
  vec3 q=vL,fw=fwidth(vL)+1e-4;float px=max(fw.x,max(fw.y,fw.z)),near=1.-smoothstep(.006,.03,px),x=abs(q.x);int w=int(vSeed+.5);
  float r=h21(vec2(float(w&4095),float(w>>12))),front=smoothstep(.02,.05,q.z+.02);
  if(slot<2.5&&slot>1.5||slot>2.5&&slot<3.5&&kind>1.5){ // the top: some striped, some open over a shirt, all with a collar and a hem
-  if(r<.13)c=mix(c,dot(c,vec3(.33))>.25?vec3(.02,.03,.08):vec3(.6,.58,.53),band(q.y/.075,.42,fw.y/.075));
+  if(r<.13)c=mix(c,min(c.r,min(c.g,c.b))>.3?vec3(.02,.03,.08):vec3(.6,.58,.53),band(q.y/.062,.4,fw.y/.062));
   else if(r<.42&&slot<2.5){float gap=.018+.05*smoothstep(.95,1.45,q.y);c=mix(c,dot(c,vec3(.33))>.3?vec3(.05,.08,.16):vec3(.55,.54,.5),front*(1.-smoothstep(gap,gap+fw.x,x)));c*=1.-.5*front*(1.-smoothstep(.006,.006+fw.x,abs(x-gap)));}
-  else if(r<.5)c=mix(c,vec3(.02,.022,.03),step(1.3,q.y));
   c*=1.-.35*(1.-smoothstep(.0,.012+px,abs(q.y-1.452)))*near;
  }
  if(kind>1.5&&kind<2.5){ // folds, and light caught by the nap along the edges
-  float k=noiseAt(vec2(q.x*13.+q.z*17.,q.y*(slot>3.5&&slot<5.5?9.:15.)))-.5;c*=1.+.55*k*near;n=normalize(n+.35*k*near*vec3(n.z,.4,-n.x));c*=1.+.7*rim*rim*rim;
+  float k=noiseAt(vec2(q.x*9.+q.z*11.+q.y*4.,q.y*(slot>3.5&&slot<5.5?14.:19.)+q.x*5.))-.5;c*=1.+.16*k*near;n=normalize(n+.75*k*near*vec3(n.z*.3,1.,-n.x*.3));c*=1.+.7*rim*rim*rim;
  }else if(kind>2.5&&kind<3.5){float k=noiseAt(vec2(atan(q.x,q.z+.012)*9.,q.y*7.));c*=.6+.8*mix(.5,k,near);spec=.12;shine=14.;}
  else if(kind>3.5){spec=.12;shine=30.;c*=mix(1.,.35,(1.-smoothstep(.012,.02,q.y))*step(slot,6.5));}
  if(slot<1.5&&q.y>1.54){ // a face: brows, eyes, the shade under the nose and a mouth
@@ -970,12 +975,14 @@ layout(location=0) in vec2 aPos;layout(location=4) in vec4 iPos;layout(location=
 ${LIGHT}
 void main(){
  vec2 q=aPos*iSize.xy;float s=sin(iPos.w),c=cos(iPos.w);vec3 p=iPos.xyz+vec3(q.x*c+q.y*s,0.,q.y*c-q.x*s);
- vP=aPos;vC=vec4(tone(fogged(vec3(.012,.014,.02)*(uSkyCol+uSunCol*uSun.y),p)),iSize.z);gl_Position=uVP*vec4(p,1.);
+ vP=aPos;vC=vec4(iSize.z<0.?vec3(0.):tone(fogged(vec3(.012,.014,.02)*(uSkyCol+uSunCol*uSun.y),p)),iSize.z);gl_Position=uVP*vec4(p,1.);
 }`;
 const PATCH_FS=`#version 300 es
 precision mediump float;
 in vec2 vP;in vec4 vC;out vec4 o;
-void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+void main(){vec2 q=vP*vP;
+ o=vec4(vC.rgb,vC.a<0.?-vC.a*smoothstep(1.,.72,sqrt(sqrt(dot(q,q)))):vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+// (less than nothing of it is the dark right under a car or a shoe: black, so that it darkens what lies there already, in sun or shade, and with square corners)
 // ---- The pigeon and the hawk. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
 // uB, row by row: 0-2 where the bird is and how it is turned · 3 the head: turn, nod, tilt, and 1 if it is dead · 4 the rump in a cramp, and how far the legs hang · 5 the tail: how wide, how low,
 // how tilted · 6 time, wind, feathers lost, size · 7 how far it is moved aside in its own eyes' view, and where the shoulders are.
