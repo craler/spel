@@ -5,7 +5,7 @@
 // lower resolution and fewer old stains. Edge smoothing follows on the next page load.
 function topDensity(){const d=devicePixelRatio||1;return fastest?Math.min(d,1)*.7:fast?Math.min(d,1)*.85:Math.min(d,1.5);}
 function setLevel(n){
- if(n===gfx)return;gfx=n;fast=n>=1;fastest=n>=2;shadowSize(fastest?512:fast?1024:2048);density=topDensity();fit();
+ if(n===gfx)return;gfx=n;fast=n>=1;fastest=n>=2;sight=sights[n];useLevel();shadowSizes();density=topDensity();fit();
  lastTune=paceNow||performance.now();quickFor=0; // let the frame times settle at the new level before the resolution is judged
 }
 const qualityNames={auto:'Auto',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
@@ -232,6 +232,7 @@ function keepPace(real,now){
   }
   // Too slow: go straight to the lightest graphics. If that helps, the levels above are tried one at a time once things are calm.
   if(pace.clock>4&&slow&&gfx<2){pace.trial={down:true,before:frameTime,from:gfx};pace.clock=0;setAuto(2);return;}
+  if(pace.calm>11&&gfx>0&&!pace.triedUp.has(gfx-1))warmLevel(gfx-1); // (its shaders are ready by the time they are needed)
   if(pace.calm>15&&gfx>0&&!pace.triedUp.has(gfx-1)&&ceilingAllows(gfx-1)){pace.triedUp.add(gfx-1);pace.trial={down:false,from:gfx,to:gfx-1};pace.clock=0;pace.calm=0;setAuto(gfx-1);return;}
   if(gfx<2)return; // the resolution is only touched once the graphics level cannot go any lower
  }
@@ -262,6 +263,7 @@ function frame(now){
  if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();keysUsed();
 }
 requestAnimationFrame(frame);
+if(quality==='auto'&&gfx<2)setTimeout(()=>warmLevel(2),1500); // should it turn out too heavy, the lightest graphics are there at once, without a hitch
 
 // ---- Ljudnivåer: one slider per kind of sound. Moving one plays an example of it.
 function volLine(){return volKinds.map(([k])=>k+' '+Math.round(vol[k]*100)).join(' · ');}

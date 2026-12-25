@@ -579,7 +579,7 @@ const stageBird={...restFlight(),x:0,y:0,z:0,angle:0,bank:0,turn:0,spread:1,spee
 function onStage(draw,pooping){
  const real={bird,crash,drops,thrown,hawk,splash,mist,plume};
  stageBird.x=bird.x;stageBird.z=bird.z;stageBird.y=76;
- bird=stageBird;crash=null;thrown=[];hawk=null;splash=[];mist=[];plume=[];drops=pooping?demoDrops():[];fogBoost=3;
+ bird=stageBird;crash=null;thrown=[];hawk=null;splash=[];mist=[];plume=[];drops=pooping?demoDrops():[];fogBoost=2.5;
  try{draw();}finally{({bird,crash,drops,thrown,hawk,splash,mist,plume}=real);fogBoost=1;}
 }
 // A steady trickle to show what the droppings look like: drops born one after another at the vent, falling behind.

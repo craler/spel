@@ -600,12 +600,12 @@ function appendInst(m,arr){
  m.inst.set(arr,at);m.n+=arr.length/ISTRIDE;
 }
 // Fills the static meshes with the blocks that pass keep(block), nearest first, and uploads them.
-// Trees further away than a few blocks use the simple far model, and lamp posts are only drawn nearby.
+// Trees further away than a few blocks use the simple far model, and lamp posts are only drawn nearby (sights in gl.js).
 function fillStatics(keep){
  const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile);
- const reach=fastest?3.5:fast?4.5:6,treeNear=fastest?1.5:2.5,treeEnd=fastest?2.5:fast?3.5:4.5,lampNear=fastest?2.5:3.5;
+ const n=sight.blocks;
  visBlocks.length=0;
- for(let i=Math.ceil(ix-.5-reach);i<=Math.floor(ix-.5+reach);i++)for(let j=Math.ceil(iz-.5-reach);j<=Math.floor(iz-.5+reach);j++){
+ for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++){
   const g=packBlock(i,j);if(!keep(g))continue;
   g.d=Math.max(Math.abs(i-ix+.5),Math.abs(j-iz+.5));g.dist=(g.x-camera.x)**2+(g.z-camera.z)**2;visBlocks.push(g);
  }
@@ -613,9 +613,9 @@ function fillStatics(keep){
  for(const m of statics)m.n=0;
  for(const g of visBlocks){
   appendInst(M.cube,g.cube);
-  if(g.d<=treeEnd)appendInst(g.d>treeNear?M.treeFar:M.tree,g.tree);
+  if(g.d<sight.trees)appendInst(g.d<sight.nearTrees?M.tree:M.treeFar,g.tree);
   appendInst(M.gable,g.gable);
-  if(g.d<=lampNear)appendInst(M.lamp,g.lamp);
+  if(g.d<sight.lamps)appendInst(M.lamp,g.lamp);
   if(!onEventSquare(g.i,g.j)){appendInst(M.table,g.table);appendInst(M.stall,g.stall);}
   appendInst(M.bench,g.bench);appendInst(M.statue,g.statue);
  }
@@ -624,8 +624,8 @@ function fillStatics(keep){
 const blockInView=g=>inView(g.x,g.top/2,g.z,g.r);
 function buildStatics(){fillStatics(blockInView);}
 // For the stored shadow map: everything static that the map covers, in view or not, drawn straight into it.
-function drawShadowStatics(ax,az){
- const R=SHADOW_R+tile*.75;fillStatics(g=>Math.abs(g.x-ax)<R&&Math.abs(g.z-az)<R);
+function drawShadowStatics(ax,az,reach){
+ const R=reach+tile*.75;fillStatics(g=>Math.abs(g.x-ax)<R&&Math.abs(g.z-az)<R);
  for(const m of statics)m.draw();
 }
 let gooMat=-1; // -1 wet and glossy, -2 polished gold
@@ -831,15 +831,11 @@ function nightLights(){
 // Smoke as soft, see-through puffs that always face the camera: thick and dark where it leaves the wreck, then
 // rising, swelling, drifting off with the wind, turning paler and thinning out. A small engine fire flickers at
 // its foot for the first seconds.
-// Snabbast has no real shadows, and without any, people, cars and trees seem to float. A soft dark patch under each of
+// On Snabbast only houses and trees throw real shadows, and without one, people and cars seem to float. A soft dark patch under each of
 // them costs next to nothing and puts them back on the ground. The one under the bird also shows how high it is flying.
 let shadeX=0,shadeZ=1,shadeYaw=0; // which way shadows fall this flight: away from the sun, along the ground
 function blob(x,y,z,rx,rz,yaw,alpha){patches.add(x,y,z,yaw,rx*.967,rz*.967,alpha);} // (a circle this size covers as much as the ten-sided patch the sizes were tuned with)
 function blobShadows(){
- for(const g of visBlocks){ // trees, straight from the blocks that are in view
-  const t=g.tree;if(!t||g.d>2.5)continue;
-  for(let k=0;k<t.length;k+=ISTRIDE){const q=t[k+4];blob(t[k]+shadeX*2.6*q,.05,t[k+2]+shadeZ*2.6*q,2.9*q,3.9*q,shadeYaw,.72);}
- }
  const below=supportAt(bird.x,bird.z),high=bird.y-below;
  if(high>0&&(camView!==2||crash))blob(bird.x,below+.07,bird.z,.6+high*.012,.6+high*.012,0,.8*clamp(1-high/70,.4,1));
 }
@@ -1107,7 +1103,7 @@ const shadowCasters=[...M.people,M.umbrella,M.car,M.hatch,M.cab,M.bus,M.tank,M.t
 const solidScene=[...statics,...moving,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();
- if(!fastest)staticShadow(drawShadowStatics); // only does anything when the stored shadows are out of date
+ updateOpen();staticShadow(drawShadowStatics); // these only do anything when what is stored is out of date
  buildStatics();buildMoving();
  drawFrame(shadowCasters,solidScene,decals);
 }

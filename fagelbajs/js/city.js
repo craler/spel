@@ -70,6 +70,46 @@ function block(i,j){
  blockCache.set(key,b);return b;
 }
 function buildings(i,j){return block(i,j).blds;}
+// How much of the sky each place in a block sees, from 0 to 1 (as 0 to 255): what makes a narrow street dim and a square bright.
+// Sixteen by sixteen spots, each at four heights above the street (openAt), four numbers a spot. From every spot we look twelve ways and
+// find how high up the houses reach; the lower the skyline, the more sky. Where a house stands there is no street to light, so the numbers
+// there continue those just outside its walls, except the last one, which is what its roof sees. gl.js puts them in a texture.
+const OPEN=16,openAt=[.2,6,14,28],openStep=tile/OPEN,houseGrid=new Map();
+function heightGrid(i,j){ // the height of the house at every spot of a block, 0 where there is none
+ const key=i+','+j;let g=houseGrid.get(key);if(g)return g;
+ g=new Float32Array(OPEN*OPEN);const x0=i*tile,z0=j*tile;
+ for(const [a,b,w,d,h] of block(i,j).blds)for(let n=0;n<OPEN;n++){const z=z0+(n+.5)*openStep;if(z<b||z>b+d)continue;
+  for(let m=0;m<OPEN;m++){const x=x0+(m+.5)*openStep;if(x>=a&&x<=a+w)g[n*OPEN+m]=Math.max(g[n*OPEN+m],h);}}
+ if(houseGrid.size>900)houseGrid.clear();
+ houseGrid.set(key,g);return g;
+}
+const openRays=[];for(let a=0;a<12;a++)for(let k=0;k<8;k++){ // steps outwards in twelve directions, longer and longer
+ const r=2.4*1.42**k,t=(a+.5)*tau/12,dx=Math.round(Math.cos(t)*r/openStep),dz=Math.round(Math.sin(t)*r/openStep);openRays.push(dx+dz*OPEN*3,Math.hypot(dx,dz)*openStep);}
+function openSky(i,j){
+ const W=OPEN*3,win=new Float32Array(W*W),out=new Uint8Array(OPEN*OPEN*4),sum=new Float32Array(4),t=new Float32Array(4),own=heightGrid(i,j); // the block and its neighbours
+ for(let bj=0;bj<3;bj++)for(let bi=0;bi<3;bi++){const g=heightGrid(i+bi-1,j+bj-1);for(let n=0;n<OPEN;n++)win.set(g.subarray(n*OPEN,n*OPEN+OPEN),(bj*OPEN+n)*W+bi*OPEN);}
+ for(let n=0;n<OPEN;n++)for(let m=0;m<OPEN;m++){
+  const at=(n+OPEN)*W+m+OPEN,o=(n*OPEN+m)*4,here=own[n*OPEN+m];sum.fill(0);
+  const l0=openAt[0],l1=openAt[1],l2=openAt[2],l3=Math.max(openAt[3],here+.2),lr=here?here+.2:l3; // (on a roof the last height is the roof's own)
+  for(let a=0,q=0;a<12;a++){let t0=0,t1=0,t2=0,t3=0;
+   for(let k=0;k<8;k++,q+=2){const h=win[at+openRays[q]];if(!h)continue;const r=openRays[q+1];
+    if((h-l0)/r>t0)t0=(h-l0)/r;if((h-l1)/r>t1)t1=(h-l1)/r;if((h-l2)/r>t2)t2=(h-l2)/r;if((h-lr)/r>t3)t3=(h-lr)/r;}
+   sum[0]+=1/(1+t0*t0);sum[1]+=1/(1+t1*t1);sum[2]+=1/(1+t2*t2);sum[3]+=1/(1+t3*t3);}
+  for(let c=0;c<4;c++)out[o+c]=Math.round(255*sum[c]/12);
+ }
+ for(let n=0;n<OPEN;n++)for(let m=0;m<OPEN;m++){ // inside the walls: the mean of what is just outside them
+  const here=own[n*OPEN+m];if(!here)continue;const o=(n*OPEN+m)*4;
+  for(let c=0;c<3;c++){if(openAt[c]>here)continue;let s=0,k=0;
+   for(let r=1;r<4&&!k;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const x=m+a,z=n+b;if(x<0||z<0||x>=OPEN||z>=OPEN||own[z*OPEN+x])continue;s+=out[(z*OPEN+x)*4+c];k++;}
+   out[o+c]=k?s/k:120;}
+ }
+ for(const [x,z,size] of block(i,j).trees){ // under a tree there is less of it
+  const cx=(x-i*tile)/openStep-.5,cz=(z-j*tile)/openStep-.5,R=2.6*size/openStep;
+  for(let n=Math.max(0,Math.ceil(cz-R));n<=Math.min(OPEN-1,cz+R);n++)for(let m=Math.max(0,Math.ceil(cx-R));m<=Math.min(OPEN-1,cx+R);m++){
+   const far=Math.hypot(m-cx,n-cz)/R;if(far<1)out[(n*OPEN+m)*4]*=1-.45*(1-far*far);}
+ }
+ return out;
+}
 // The canal runs down the middle of its blocks, a storey below street level. The cross streets pass over it as bridges.
 const WATER=-2.6;
 function inCanal(x,z){

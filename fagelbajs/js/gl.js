@@ -1,6 +1,6 @@
 'use strict';
-// A small WebGL2 renderer with no dependencies: instanced lit meshes, one sun shadow map,
-// and procedural shaders for the ground, the building facades and the sky.
+// A small WebGL2 renderer with no dependencies: instanced lit meshes and the shadows of the sun.
+// What the surfaces, the ground and the sky look like is worked out by the shaders in shaders.js.
 const glCanvas=$('world'), gl=glCanvas.getContext('webgl2',{antialias:smoothEdges,alpha:false,powerPreference:'high-performance'});
 if(!gl)$('brief').textContent='Din webbläsare saknar WebGL 2, som spelet behöver.';
 const colorCache=new Map();
@@ -12,208 +12,23 @@ function rgb(str){
   c=[0,8,4].map(n=>{const k=(n+h/30)%12;return (l/100-a*Math.max(-1,Math.min(k-3,9-k,1)))**2.2;});}
  colorCache.set(str,c);return c;
 }
-const LIGHT=`
-uniform vec3 uSun,uSunCol,uSkyCol,uGroundCol,uFogCol,uEye;uniform float uFogD,uTime,uFast,uTexel,uNight;uniform vec3 uSpotPos,uSpotDir;uniform float uSpot;
-uniform highp sampler2DShadow uShadow;uniform mat4 uLight;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float shadow(vec3 wp,vec3 n){
- if(uFast>1.5)return 1.; // Snabbast: no shadows at all
- vec4 lp=uLight*vec4(wp+n*.12,1.);vec3 c=lp.xyz*.5+.5;
- if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;
- if(uFast>.5)return texture(uShadow,vec3(c.xy,c.z-.0009)); // fast: one sample
- // Four taps, each already filtered over 2 x 2 texels by the sampler: as soft as nine plain ones for less than half the work.
- float o=.75*uTexel,z=c.z-.0006;
- return .25*(texture(uShadow,vec3(c.xy+vec2(-o,-o),z))+texture(uShadow,vec3(c.xy+vec2(o,-o),z))+texture(uShadow,vec3(c.xy+vec2(-o,o),z))+texture(uShadow,vec3(c.xy+vec2(o,o),z)));
+// A shader program for one graphics level. The card compiles it on its own time: nothing here waits for it. The first use asks for the result.
+function program(vs,fs,level=gfx){
+ const p=gl.createProgram(),shaders=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([type,src])=>{
+  const s=gl.createShader(type);gl.shaderSource(s,src.replace('#version 300 es','#version 300 es\n#define LEVEL '+level+(heliEnabled?'\n#define SPOT':'')));gl.compileShader(s);gl.attachShader(p,s);return s;});
+ gl.linkProgram(p);let u=null;
+ return {p,get u(){
+  if(u)return u;
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){for(const s of shaders)if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));console.error(gl.getProgramInfoLog(p));}
+  u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const name=gl.getActiveUniform(p,i).name;u[name]=gl.getUniformLocation(p,name);}
+  return u;
+ }};
 }
-vec3 fogged(vec3 c,vec3 wp){vec3 v=uEye-wp;float d=length(v*vec3(1.,.35,1.))*uFogD; // haze thickens with ground distance, not altitude
- vec3 fc=uFogCol;if(uFast<.5)fc+=uSunCol*.1*pow(max(-dot(normalize(v),uSun),0.),6.); // and glows towards the sun, exactly as the sky does
- return mix(c,fc,1.-exp(-d*d));}
-vec3 lit(vec3 alb,vec3 n,vec3 wp,float spec){
- float sh=shadow(wp,n);
- if(uFast<.5)sh*=mix(1.,.5,smoothstep(.52,.74,vnoise(wp.xz*.011+uTime*.012))); // drifting cloud shadows
- float d=max(dot(n,uSun),0.)*sh;
- vec3 c=alb*(mix(uGroundCol,uSkyCol,n.y*.5+.5)+uSunCol*d);
- if(spec>0.){vec3 h=normalize(normalize(uEye-wp)+uSun);c+=uSunCol*spec*pow(max(dot(n,h),1e-4),60.)*sh;} // the highlight, only where something is glossy
- // A searchlight: a real light with a soft-edged cone and inverse-square falloff, so it is a bright pool close by
- // and fades with distance. In daylight it hardly shows next to the sun, at night it lights up the street.
- if(uSpot>0.){vec3 L=uSpotPos-wp;float d=length(L);L/=d;float cone=smoothstep(.972,.993,dot(-L,uSpotDir));
-  c+=alb*vec3(1.,.95,.82)*uSpot*cone*max(dot(n,L),0.)*900./(400.+d*d);}
- return c;
-}
-vec3 tone(vec3 c){c=1.-exp(-max(c,0.)*1.25);return pow(max(c,vec3(1e-5)),vec3(1./2.2));} // pow(0,y) is undefined on some GPUs and showed up as black
-`;
-const VS=`#version 300 es
-layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux;
-layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim;
-uniform mat4 uVP;
-out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;
-vec3 rotX(vec3 p,float a){float s=sin(a),c=cos(a);return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c);}
-void main(){
- vec3 p=aPos*iScale,n=aNor;float part=aAux.x;
- if(part>.5){ // limbs swing around their own pivot height
-  float a=((part<1.5||part>3.5)?1.:-1.)*sin(iAnim.x)*iAnim.y;
-  if(part>2.5)a=a*.8-2.7*iAnim.w;
-  p.y-=aAux.y;p=rotX(p,a);n=rotX(n,a);p.y+=aAux.y;
- }
- if(iAnim.z!=0.){p=rotX(p,iAnim.z);n=rotX(n,iAnim.z);}
- float s=sin(iPos.w),c=cos(iPos.w);
- vW=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;
- vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
- vL=aPos*iScale;vS=iScale;vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
- vC=vec4(aCol.a>.5?iCol.rgb*aCol.rgb:aCol.rgb,iCol.a);
- gl_Position=uVP*vec4(vW,1.);
-}`;
-const FS=`#version 300 es
-precision highp float;
-in vec3 vW,vN,vL,vS;in vec4 vC;flat in float vSeed;in float vA;out vec4 o;uniform float uGlow;
-${LIGHT}
-vec3 facade(vec3 base,vec3 lp,vec3 n,vec3 size,float seed,out float spec,out vec3 em){
- spec=0.;em=vec3(0);
- if(n.y>.5){vec2 e=min(lp.xz,size.xz-lp.xz);
-  return min(e.x,e.y)<.32?base*.5:vec3(.17,.17,.18)*(uFast>.5?1.:.8+.4*vnoise(lp.xz*1.7+seed*40.));}
- bool sideX=abs(n.x)>.5;float u=sideX?lp.z:lp.x,w=sideX?size.z:size.x,y=lp.y;
- if(fract(seed*17.)<.2){ // glass curtain wall
-  vec2 g=vec2(fract(u/1.7),fract(y/3.1));spec=1.;
-  if(g.x<.05||g.y<.07){spec=0.;return vec3(.2,.21,.22);}
-  float r=h21(vec2(floor(u/1.7)+floor(n.x*3.+n.z*7.+.25)*17.,floor(y/3.1))+seed*53.);
-  if(r>.8)em=vec3(1.,.72,.4)*(r-.6)*1.5*uGlow;
-  return mix(vec3(.02,.05,.07),uSkyCol*.35,.35+.5*r);
- }
- float bay=2.3+fract(seed*7.)*.9,cnt=max(1.,floor((w-.9)/bay)),m=(w-cnt*bay)*.5;
- float fu=(u-m)/bay,fy=y/3.1;vec2 f=vec2(fract(fu),fract(fy));
- vec2 cell=vec2(floor(fu)+floor(n.x*3.+n.z*7.+.25)*17.,floor(fy));
- vec3 wall=base*(uFast>.5?1.:.86+.28*vnoise(vec2(u,y)*.8+seed*91.));
- wall*=1.-.3*step(1.,fy)*smoothstep(.05,.0,f.y);
- if(y>size.y-.75)return base*.58;
- if(u<m||u>w-m)return wall;
- bool shop=fy<1.;
- if(shop&&f.y>.88&&fract(seed*13.)<.6){ // a striped awning over the shop windows
-  vec3 dye=.5+.5*cos(6.283*(seed*5.+vec3(0.,.33,.67)));
-  return mix(vec3(.72,.7,.64),dye*.55+.06,step(.5,fract(u*1.3)));
- }
- vec2 lo=shop?vec2(.07,.13):vec2(.25,.27),hi=shop?vec2(.93,.86):vec2(.75,.81);
- if(f.x>lo.x&&f.x<hi.x&&f.y>lo.y&&f.y<hi.y){
-  vec2 d=min(f-lo,hi-f)*vec2(bay,3.1);
-  if(min(d.x,d.y)<.08||(!shop&&abs(f.x-.5)*bay<.035))return vec3(.62,.6,.56);
-  float r=h21(cell+seed*53.);spec=1.;
-  if(r>.72)em=vec3(1.,.66,.3)*(r-.5)*(shop?3.:2.)*uGlow;
-  return mix(vec3(.012,.018,.03),uSkyCol*.22,.5+.5*h21(cell.yx+seed));
- }
- return shop?wall*.72:wall;
-}
-void main(){
- vec3 g=normalize(vN),n=dot(g,uEye-vW)<0.?-g:g,alb=vC.rgb,em=vec3(0);float spec=0.;
- if(vC.a>.5&&vC.a<1.5){alb=facade(vC.rgb,vL,g,vS,vSeed,spec,em);alb*=.74+.26*smoothstep(0.,3.4,vL.y);} // darker towards the street: it sits the building on the ground
- else if(vC.a>2.5){alb*=1.+.85*pow(1.-max(dot(n,normalize(uEye-vW)),0.),2.5);} // cloth: felt, knit and velvet catch the light along their edges
- else if(vC.a>1.5){em=alb*1.6;alb=vec3(0);}
- else if(vC.a<-1.5){ // polished metal: it mirrors the sky above and the ground below, with a hard highlight
-  vec3 v=normalize(uEye-vW),r=reflect(-v,n);float edge=pow(1.-max(dot(n,v),0.),4.);
-  vec3 env=mix(uGroundCol*1.3,uSkyCol*1.7,smoothstep(-.35,.55,r.y));
-  em=alb*env*1.1+env*.3*edge;spec=3.;alb*=.5;}
- else if(vC.a<-.5){spec=.8;em=uSkyCol*.3*pow(1.-max(dot(n,normalize(uEye-vW)),0.),3.);} // glossy: paint, glass and wet things pick up a little sky at a glancing angle
- o=vec4(tone(fogged(lit(alb,n,vW,spec)+em,vW)),vA);
-}`;
-const DEPTH_FS=`#version 300 es
-precision highp float;in vec3 vW,vN,vL,vS;in vec4 vC;flat in float vSeed;in float vA;void main(){}`;
-const GROUND_VS=`#version 300 es
-layout(location=0) in vec2 aPos;uniform mat4 uVP;uniform vec3 uCentre;out vec3 vW;
-void main(){vW=vec3(aPos.x*1700.+uCentre.x,0.,aPos.y*1700.+uCentre.z);gl_Position=uVP*vec4(vW,1.);}`;
-const GROUND_FS=`#version 300 es
-precision highp float;
-in vec3 vW;out vec4 o;uniform sampler2D uCity;
-${LIGHT}
-void main(){
- vec2 p=vW.xz,cell=floor(p/42.),q=p-cell*42.;
- float type=floor(texture(uCity,(cell+.5)/64.).r*255.+.5);
- bool rx=q.x<5.||q.x>37.,rz=q.y<5.||q.y>37.;
- float n1=uFast>.5?.5:vnoise(p*3.),n2=vnoise(p*.31);vec3 c;float spec=0.;
- if(rx||rz){
-  c=vec3(.038,.04,.045)*(.75+.3*n1+.3*n2);
-  vec2 d=min(q,42.-q);
-  if(rx!=rz){
-   float across=rx?d.x:d.y,along=rx?p.y:p.x,into=rx?min(q.y-5.,37.-q.y):min(q.x-5.,37.-q.x);
-   if(across<.1&&fract(along/6.)<.5&&into>4.)c=vec3(.5,.48,.4);
-   if(into>.4&&into<2.9&&across<4.3&&fract((rx?p.x:p.y)/1.1)<.52)c=vec3(.55);
-   if(abs(across-4.75)<.07)c=vec3(.3,.29,.27);
-  }
- }else{
-  vec2 e2=min(q-5.,37.-q);float e=min(e2.x,e2.y);
-  vec3 grass=vec3(.05,.12,.022)*(.65+.5*n1)*(.75+.5*n2);
-  vec3 gravel=vec3(.36,.3,.21)*(.75+.45*h21(floor(p*7.)));
-  if(e<3.){
-   vec2 t=fract(p/1.2);
-   c=vec3(.3,.29,.27)*(.82+.26*h21(floor(p/1.2)))*mix(.7,1.,step(.035,t.x)*step(.035,t.y));
-   if(e<.2)c=vec3(.4,.4,.38);
-  }else if(type<.5){
-   c=mix(grass,gravel*.8,smoothstep(.45,.6,vnoise(p*.22+7.)));
-  }else if(type>2.5){ // canal street: brick quays, and a hole where the water shows through from below
-   if(q.x>16.5&&q.x<25.5&&q.y>8.&&q.y<34.)discard;
-   vec2 s=p*vec2(4.5,2.2);s.x+=.5*floor(s.y);vec2 t=fract(s);
-   c=vec3(.2,.1,.075)*(.7+.5*h21(floor(s)))*mix(.6,1.,step(.08,t.x)*step(.12,t.y));
-  }else if(type<1.5){
-   vec2 r=q-21.;c=grass*1.15;
-   if(min(abs(r.x-r.y),abs(r.x+r.y))<1.5||abs(length(r)-7.4)<1.||e<4.2)c=gravel;
-  }else{
-   vec2 s=p*2.4;s.x+=.5*floor(s.y);vec2 t=fract(s);
-   c=vec3(.25,.235,.22)*(.7+.5*h21(floor(s)))*mix(.6,1.,step(.07,t.x)*step(.1,t.y));
-   float ring=length(q-21.);if(abs(ring-4.)<.3||abs(ring-9.)<.2)c*=1.55;
-  }
- }
- o=vec4(tone(fogged(lit(c,vec3(0,1,0),vW,spec),vW)),1.);
-}`;
-const WATER_VS=`#version 300 es
-layout(location=0) in vec2 aPos;uniform mat4 uVP;uniform vec3 uCentre;out vec3 vW;
-void main(){vW=vec3(aPos.x*1700.+uCentre.x,-2.6,aPos.y*1700.+uCentre.z);gl_Position=uVP*vec4(vW,1.);}`;
-// Water: small moving waves bend the surface, which mirrors the sky more the flatter you look at it, with sun glints.
-const WATER_FS=`#version 300 es
-precision highp float;
-in vec3 vW;out vec4 o;
-${LIGHT}
-float swell(vec2 q){return .6*vnoise(q*.55+vec2(uTime*.45,uTime*.25))+.3*vnoise(q*1.6-vec2(uTime*.6,uTime*.2))+.1*vnoise(q*4.4+uTime*.9);}
-void main(){
- vec2 p=vW.xz;float h=swell(p),e=.3;
- vec3 n=normalize(vec3((h-swell(p+vec2(e,0.)))*1.5,1.,(h-swell(p+vec2(0.,e)))*1.5)),v=normalize(uEye-vW);
- float fres=pow(1.-max(dot(n,v),0.),3.),sh=shadow(vW,n);
- vec3 mirror=mix(uFogCol,uSkyCol*1.7,clamp(reflect(-v,n).y,0.,1.));
- vec3 c=mix(mix(vec3(.008,.04,.045),vec3(.03,.1,.085),h),mirror,.12+.8*fres)*(.4+.6*sh);
- c+=uSunCol*pow(max(dot(n,normalize(v+uSun)),1e-4),200.)*sh;
- o=vec4(tone(fogged(c,vW)),1.);
-}`;
-const SKY_VS=`#version 300 es
-layout(location=0) in vec2 aPos;out vec2 vP;void main(){vP=aPos;gl_Position=vec4(aPos,1.,1.);}`;
-const SKY_FS=`#version 300 es
-precision highp float;
-in vec2 vP;out vec4 o;uniform vec3 uR,uU,uF,uZenith;uniform vec2 uK;
-${LIGHT}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){if(uFast>.5&&i>1){s+=a*.5*1.6;break;}s+=a*vnoise(p);p=p*2.03+17.;a*=.5;}return s;}
-void main(){
- vec3 d=normalize(uF+uR*vP.x*uK.x+uU*(vP.y-.14)*uK.y);
- float t=clamp(d.y,1e-4,1.),s=max(dot(d,uSun),1e-4);
- vec3 c=mix(uFogCol,uZenith,pow(t,.55));
- c+=uSunCol*(.1*pow(s,6.)+.25*pow(s,60.)+6.*smoothstep(.9992,.9997,s));
- if(uNight>.5&&d.y>.02){vec2 g=floor(d.xz/(d.y+.25)*260.);float h=h21(g);c+=vec3(.9,.9,1.)*step(.996,h)*(h-.996)*160.*smoothstep(.02,.25,d.y);} // stars
- if(d.y>.015){
-  float n=fbm(d.xz/(d.y+.12)*1.25+uTime*.006),cl=smoothstep(.4,.68,n)*smoothstep(.015,.16,d.y);
-  if(uFast<.5)cl=max(cl,.65*smoothstep(.5,.72,fbm(d.xz/(d.y+.2)*3.1-uTime*.004+9.))*smoothstep(.04,.3,d.y)); // a higher, finer layer
-  c=mix(c,mix(uFogCol*1.15,uSunCol*.5,.35+.65*pow(s,3.))*(1.1-.45*smoothstep(.6,.85,n)),cl*.9);
- }
- o=vec4(tone(c),1.);
-}`;
-function program(vs,fs){
- const p=gl.createProgram();
- for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
-  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));
-  gl.attachShader(p,s);
- }
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));
- const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
- for(let i=0;i<n;i++){const name=gl.getActiveUniform(p,i).name;u[name]=gl.getUniformLocation(p,name);}
- return {p,u};
-}
-const progMesh=program(VS,FS), progDepth=program(VS,DEPTH_FS), progGround=program(GROUND_VS,GROUND_FS), progSky=program(SKY_VS,SKY_FS), progWater=program(WATER_VS,WATER_FS);
+// The programs of each level, made when the level is first used, or a little ahead of that (see warmLevel), and then kept.
+const levelPrograms=[];let progMesh,progGround,progSky,progWater;
+function warmLevel(n){return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS]].map(([v,f])=>program(v,f,n)));}
+function useLevel(){[progMesh,progGround,progSky,progWater]=warmLevel(gfx);}
+const progDepth=program(VS,DEPTH_FS);useLevel();
 // ---- Geometry. Vertex: position 3, normal 3, colour 3, tint flag, limb id, limb pivot height.
 const STRIDE=12, ISTRIDE=15;
 class Mesh{
@@ -336,21 +151,8 @@ function triBatch(mat=0){
 // dyn is drawn normally; omen only casts a shadow (the hawk's oversized silhouette).
 const cloth=triBatch(3), gloss=triBatch(-1), metal=triBatch(-2), aglow=triBatch(2), extraBatches=[cloth,gloss,metal,aglow]; // what the bird wears: fabric, shiny things, gold, and what shines by itself (a halo, a flame)
 const dyn=triBatch(), omen=triBatch(), goo=triBatch(-1), glow=triBatch(2), veil=triBatch(); // veil: see-through, like spinning rotor discs // glow: light added on top, like the searchlight
-// Soft dark patches on the ground, the shadows of the fastest graphics (see blob() in render.js). Each is one square of seven numbers,
-// where it used to be ninety corners worked out and sent again for every picture: that alone was five sixths of all that Snabbast sent.
-// The round shape and its soft rim are made in the fragment shader, which does nothing else; the colour is near black in the light
-// and haze of the sky in use, the same as lit() and fogged() give. A program of its own, made the first time it is needed, so the other levels pay nothing.
-const PATCH_VS=`#version 300 es
-layout(location=0) in vec2 aPos;layout(location=4) in vec4 iPos;layout(location=5) in vec3 iSize;uniform mat4 uVP;out vec2 vP;out vec4 vC;
-${LIGHT}
-void main(){
- vec2 q=aPos*iSize.xy;float s=sin(iPos.w),c=cos(iPos.w);vec3 p=iPos.xyz+vec3(q.x*c+q.y*s,0.,q.y*c-q.x*s);
- vP=aPos;vC=vec4(tone(fogged(vec3(.012,.014,.02)*(uSkyCol+uSunCol*uSun.y),p)),iSize.z);gl_Position=uVP*vec4(p,1.);
-}`;
-const PATCH_FS=`#version 300 es
-precision mediump float;
-in vec2 vP;in vec4 vC;out vec4 o;
-void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+// The soft dark patches of the fastest graphics (see blob() in render.js and PATCH_VS in shaders.js): each is one square of seven numbers.
+// The program is made the first time it is needed, so the other levels pay nothing.
 const patches={data:new Float32Array(7*128),n:0,prog:null,vao:null,buf:null,
  add(x,y,z,yaw,rx,rz,alpha){
   if((this.n+1)*7>this.data.length){const g=new Float32Array(this.data.length*2);g.set(this.data);this.data=g;}
@@ -370,46 +172,86 @@ const patches={data:new Float32Array(7*128),n:0,prog:null,vao:null,buf:null,
 // Fullscreen / ground quad.
 const quadVao=gl.createVertexArray();gl.bindVertexArray(quadVao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);attribs([[0,2,0]],2,0);gl.bindVertexArray(null);
-// Shadow maps. Buildings, trees and street furniture stand still, so their shadows are drawn into a map of their own
-// (staticTex) only when the bird has moved a little way or something has changed. Every frame that map is copied
-// and only the things that move are drawn on top of the copy (shadowTex, the one the shaders read).
-// Fast graphics use a quarter of the pixels; Snabbast has no shadows at all.
-let SHADOW=fastest?512:fast?1024:2048,shadowDirty=true,shadowAt=[1e9,1e9,null],blitOk=true,blitChecked=false;
-const shadowTex=gl.createTexture(), shadowFbo=gl.createFramebuffer(), staticTex=gl.createTexture(), staticFbo=gl.createFramebuffer();
-function shadowSize(n){
- SHADOW=n;shadowDirty=true;
- for(const t of [shadowTex,staticTex]){gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW,SHADOW,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);}
-}
-shadowSize(SHADOW);
-for(const [t,f] of [[shadowTex,shadowFbo],[staticTex,staticFbo]]){
- gl.bindTexture(gl.TEXTURE_2D,t);
+// ---- What each graphics level shows: Snygg, Snabb and Snabbast.
+// blocks: how many blocks are drawn each way. trees: within how many blocks trees are drawn at all, and nearTrees: with every leaf ball. lamps: street lamps.
+// (Far off there are only houses: twelve triangles each, so a long view costs next to nothing.) haze: how thick the air is; it always closes just before
+// the last block, so nobody sees the city end. shadow: pixels each way in the shadow map, and how many metres it reaches from the bird. far: the same for a
+// second, coarser map that reaches as far as the eye (Snabbast does with one). open: blocks a picture whose view of the sky may be worked out.
+const sights=[
+ {blocks:9,trees:7,nearTrees:3,lamps:5,haze:1,shadow:[2048,141],far:[2048,400],open:4},
+ {blocks:7,trees:5,nearTrees:3,lamps:4,haze:1.1,shadow:[1024,141],far:[1024,310],open:2},
+ {blocks:6,trees:4,nearTrees:2,lamps:3,haze:1.2,shadow:[1024,215],far:null,open:1}];
+let sight=sights[gfx];
+// ---- Shadow maps. Buildings, trees and street furniture stand still, so their shadows are drawn into a map of their own
+// (staticMap) only when the bird has moved a little way or something has changed. Every frame that map is copied and only the things
+// that move are drawn on top of the copy (shadowMap, the one the shaders read). Snabbast stops at the first map: there the houses and trees
+// throw real shadows, and what moves has a soft patch under it (see blob() in render.js).
+let SHADOW=0,shadowDirty=true,shadowAt=[1e9,1e9,null],farAt=[1e9,1e9,null],blitOk=true,blitChecked=false;
+const [shadowMap,staticMap,farMap]=[0,0,0].map(()=>{
+ const m={tex:gl.createTexture(),fbo:gl.createFramebuffer(),size:0};gl.bindTexture(gl.TEXTURE_2D,m.tex);
  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(gl.TEXTURE_2D,k,v);
- gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,t,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ return m;
+});
+function shadowSizes(){ // for the level in use; a map it does without is one pixel
+ SHADOW=sight.shadow[0];shadowDirty=true;
+ for(const [m,n] of [[shadowMap,fastest?1:SHADOW],[staticMap,SHADOW],[farMap,sight.far?sight.far[0]:1]]){
+  if(m.size===n)continue;const first=!m.size;m.size=n;gl.bindTexture(gl.TEXTURE_2D,m.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,n,n,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  if(first){gl.bindFramebuffer(gl.FRAMEBUFFER,m.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,m.tex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+ }
 }
-gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+shadowSizes();
 // Block type table for the ground shader.
-const cityTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,cityTex);
+const cityTex=gl.createTexture();gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.bindTexture(gl.TEXTURE_2D,cityTex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CITY,CITY,0,gl.RED,gl.UNSIGNED_BYTE,cityType);
 for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-// Times of day. Each flight gets the next one. The sun never drops below 30 degrees, so shadows stay readable.
+// Soft random hills, one for each of 64 x 64 steps and four points to a step, for the shaders' vnoise(). It wraps around.
+const noiseTex=gl.createTexture();{
+ const N=64,at=new Float32Array(N*N).map(()=>Math.random()),px=new Uint8Array(N*N*16),bend=t=>t*t*(3-2*t);
+ for(let y=0,k=0;y<N*4;y++)for(let x=0;x<N*4;x++){
+  const i=x>>2,j=y>>2,u=bend((x&3)/4),v=bend((y&3)/4),a=j*N,b=(j+1)%N*N,c=(i+1)%N;
+  px[k++]=255*mix(mix(at[a+i],at[a+c],u),mix(at[b+i],at[b+c],u),v);
+ }
+ gl.bindTexture(gl.TEXTURE_2D,noiseTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,N*4,N*4,0,gl.RED,gl.UNSIGNED_BYTE,px);gl.generateMipmap(gl.TEXTURE_2D);
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+}
+// How much of the sky each place sees (openSky() in city.js): a texture of sixteen by sixteen blocks that wraps around, so a block that comes
+// closer takes the place of one that was left behind. The nearest come first, a few for each picture.
+const openTex=gl.createTexture(),openHas=new Array(256).fill('');let openLeft=[],openFrom='';
+gl.bindTexture(gl.TEXTURE_2D,openTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,OPEN*16,OPEN*16,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(OPEN*OPEN*1024).fill(215));
+for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+function updateOpen(){
+ const ix=Math.round(bird.x/tile),iz=Math.round(bird.z/tile),from=ix+','+iz+','+gfx;
+ if(from!==openFrom){
+  openFrom=from;openLeft=[];const n=Math.min(8,sight.blocks);
+  for(let i=ix-n;i<ix+n;i++)for(let j=iz-n;j<iz+n;j++)if(openHas[(i&15)+(j&15)*16]!==i+','+j)openLeft.push([i,j,(i+.5-ix)**2+(j+.5-iz)**2]);
+  openLeft.sort((a,b)=>b[2]-a[2]);
+ }
+ for(let k=0;openLeft.length&&(k<sight.open||openLeft.at(-1)[2]<5);k++){ // what is right here is never left for later
+  const [i,j]=openLeft.pop();openHas[(i&15)+(j&15)*16]=i+','+j;
+  gl.bindTexture(gl.TEXTURE_2D,openTex);gl.texSubImage2D(gl.TEXTURE_2D,0,(i&15)*OPEN,(j&15)*OPEN,OPEN,OPEN,gl.RGBA,gl.UNSIGNED_BYTE,openSky(i,j));
+ }
+}
+// ---- Times of day. Each flight gets the next one. The sun never drops below 30 degrees, so shadows stay readable.
+// fog is the colour of the air away from the sun and fogSun towards it, zenith the sky straight up, haze how thick the air is (at 1/haze metres 63 % of the
+// colour is gone), and glow how brightly the windows are lit.
 const skies=[
- {name:'kvällssol',dir:[-.52,.6,.61],sun:[3.1,2.25,1.45],sky:[.3,.42,.66],ground:[.2,.17,.14],fog:[.78,.62,.48],zenith:[.14,.28,.62],fogD:.0058,glow:1},
- {name:'middag',dir:[.35,.86,.36],sun:[2.9,2.7,2.4],sky:[.4,.52,.78],ground:[.22,.2,.17],fog:[.62,.71,.82],zenith:[.1,.27,.68],fogD:.0044,glow:.2},
- {name:'morgon',dir:[.66,.52,-.54],sun:[2.5,2.15,1.9],sky:[.36,.44,.6],ground:[.17,.17,.18],fog:[.82,.77,.74],zenith:[.2,.36,.66],fogD:.0072,glow:.55},
- {name:'skymning',dir:[-.7,.5,-.5],sun:[2.6,1.45,.9],sky:[.22,.26,.5],ground:[.13,.1,.12],fog:[.7,.44,.42],zenith:[.09,.13,.38],fogD:.006,glow:1.7},
+ {name:'kvällssol',dir:[-.52,.6,.61],sun:[3.5,2.45,1.5],sky:[.42,.54,.82],ground:[.25,.2,.16],fog:[.38,.47,.68],fogSun:[1,.68,.41],zenith:[.07,.2,.56],haze:.0031,glow:1},
+ {name:'middag',dir:[.35,.86,.36],sun:[3.2,3,2.65],sky:[.5,.64,.92],ground:[.26,.24,.2],fog:[.4,.58,.84],fogSun:[.66,.77,.9],zenith:[.05,.19,.64],haze:.0027,glow:.2},
+ {name:'morgon',dir:[.66,.52,-.54],sun:[3.1,2.6,2.1],sky:[.46,.56,.76],ground:[.22,.21,.2],fog:[.5,.6,.74],fogSun:[.98,.84,.68],zenith:[.13,.31,.68],haze:.0041,glow:.55},
+ {name:'skymning',dir:[-.7,.5,-.5],sun:[3.2,1.65,.92],sky:[.34,.36,.66],ground:[.19,.14,.15],fog:[.34,.28,.5],fogSun:[1.1,.49,.27],zenith:[.06,.08,.34],haze:.0035,glow:1.7},
 ];
 for(const s of skies){const l=Math.hypot(...s.dir);s.dir=s.dir.map(v=>v/l);}
 let sky=skies[0],fogBoost=1; // fogBoost thickens the haze, for the wardrobe, where the city is only a backdrop
 const spot={on:0,pos:[0,0,0],dir:[0,-1,0]}; // the helicopter's searchlight, set each frame
 function setSky(n){sky=skies[n%skies.length];}
-const lightM=new Float32Array(16), viewM=new Float32Array(16), SHADOW_R=141, SHADOW_STEP=32; // the map reaches 141 m from its centre, which is moved in steps of 32 m
-function lightMatrix(cx,cy,cz){
- const R=SHADOW_R,D=260,L=sky.dir,rl=Math.hypot(L[2],L[0]),r=[L[2]/rl,0,-L[0]/rl];
+const lightM=new Float32Array(16), farM=new Float32Array(16), viewM=new Float32Array(16);
+const SHADOW_STEP=32, FAR_STEP=64; // the middle of the near map is moved in steps of 32 m, that of the far one in steps of 64
+function lightMatrix(M,cx,cy,cz,R,D,size){
+ const L=sky.dir,rl=Math.hypot(L[2],L[0]),r=[L[2]/rl,0,-L[0]/rl];
  const u=[L[1]*r[2]-L[2]*r[1],L[2]*r[0]-L[0]*r[2],L[0]*r[1]-L[1]*r[0]];
- const texel=2*R/SHADOW,snap=(v)=>Math.round((cx*v[0]+cy*v[1]+cz*v[2])/texel)*texel;
+ const texel=2*R/size,snap=(v)=>Math.round((cx*v[0]+cy*v[1]+cz*v[2])/texel)*texel;
  const sr=snap(r),su=snap(u),sl=cx*L[0]+cy*L[1]+cz*L[2];
- lightM.set([r[0]/R,u[0]/R,-L[0]/D,0, r[1]/R,u[1]/R,-L[1]/D,0, r[2]/R,u[2]/R,-L[2]/D,0, -sr/R,-su/R,sl/D,1]);
+ M.set([r[0]/R,u[0]/R,-L[0]/D,0, r[1]/R,u[1]/R,-L[1]/D,0, r[2]/R,u[2]/R,-L[2]/D,0, -sr/R,-su/R,sl/D,1]);
 }
 // View-projection that matches the 2D helpers cameraPoint() and screen() exactly.
 function viewMatrix(){
@@ -419,25 +261,29 @@ function viewMatrix(){
  for(let r=0;r<4;r++){const [a,b,d,k]=rows[r];viewM[r]=a;viewM[4+r]=b;viewM[8+r]=d;viewM[12+r]=k-(a*x+b*y+d*z);}
 }
 function lightUniforms(prog){
- const u=prog.u;gl.useProgram(prog.p);
- gl.uniform3fv(u.uSun,sky.dir);if(u.uGlow)gl.uniform1f(u.uGlow,sky.glow);gl.uniform3fv(u.uSunCol,sky.sun);gl.uniform3fv(u.uSkyCol,sky.sky);gl.uniform3fv(u.uGroundCol,sky.ground);
- gl.uniform3fv(u.uFogCol,sky.fog);gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);gl.uniform1f(u.uFogD,sky.fogD*(fastest?1.9:fast?1.35:1.12)*fogBoost);if(u.uNight)gl.uniform1f(u.uNight,sky.night?1:0);
- if(u.uSpot){gl.uniform1f(u.uSpot,spot.on);gl.uniform3fv(u.uSpotPos,spot.pos);gl.uniform3fv(u.uSpotDir,spot.dir);}if(u.uFast)gl.uniform1f(u.uFast,gfx);if(u.uTexel)gl.uniform1f(u.uTexel,1/SHADOW);
- if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,viewM);
- if(u.uLight)gl.uniformMatrix4fv(u.uLight,false,lightM);
- if(u.uShadow)gl.uniform1i(u.uShadow,0);
- if(u.uTime)gl.uniform1f(u.uTime,performance.now()/1000);
+ const u=prog.u,end=(sight.blocks*tile-tile/2-8)/fogBoost;gl.useProgram(prog.p);
+ const set3=(at,v)=>{if(at)gl.uniform3fv(at,v);},set1=(at,v)=>{if(at)gl.uniform1f(at,v);},tex=(at,n)=>{if(at)gl.uniform1i(at,n);};
+ set3(u.uSun,sky.dir);set3(u.uSunCol,sky.sun);set3(u.uSkyCol,sky.sky);set3(u.uGroundCol,sky.ground);set3(u.uFogSun,sky.fogSun);set3(u.uZenith,sky.zenith);
+ set3(u.uFogCol,fastest?sky.fog.map((v,k)=>mix(v,sky.fogSun[k],.35)):sky.fog); // (Snabbast has one colour of air all round)
+ if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,Math.min(.92,.85*(sky.haze*sight.haze*end)**2));
+ if(u.uSpot){set1(u.uSpot,spot.on);set3(u.uSpotPos,spot.pos);set3(u.uSpotDir,spot.dir);}
+ set1(u.uGlow,sky.glow);set1(u.uTexel,1/SHADOW);set1(u.uTime,performance.now()/1000);
+ if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,viewM);if(u.uLight)gl.uniformMatrix4fv(u.uLight,false,lightM);if(u.uLightFar)gl.uniformMatrix4fv(u.uLightFar,false,farM);
+ tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);
 }
-// The shadows of everything that stands still. drawStatics() must upload and draw the static meshes near the bird.
+// The shadows of everything that stands still. drawStatics(x,z,R) must upload and draw the static meshes within R metres.
 // Redrawn only when the bird has moved SHADOW_STEP metres (every couple of seconds), the sun has changed or shadowDirty is set.
 function staticShadow(drawStatics){
- const ax=Math.round(bird.x/SHADOW_STEP)*SHADOW_STEP,az=Math.round(bird.z/SHADOW_STEP)*SHADOW_STEP;
- if(blitOk&&!shadowDirty&&ax===shadowAt[0]&&az===shadowAt[1]&&sky===shadowAt[2])return;
- shadowAt=[ax,az,sky];shadowDirty=false;lightMatrix(ax,12,az);
- gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
- gl.bindFramebuffer(gl.FRAMEBUFFER,blitOk?staticFbo:shadowFbo);gl.viewport(0,0,SHADOW,SHADOW);gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.useProgram(progDepth.p);gl.uniformMatrix4fv(progDepth.u.uVP,false,lightM);
- drawStatics(ax,az);
+ const at=(old,step)=>{const x=Math.round(bird.x/step)*step,z=Math.round(bird.z/step)*step;return !shadowDirty&&x===old[0]&&z===old[1]&&sky===old[2]?null:[x,z,sky];};
+ const into=(m,M,[x,z],R)=>{
+  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,m.fbo);gl.viewport(0,0,m.size,m.size);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(progDepth.p);gl.uniformMatrix4fv(progDepth.u.uVP,false,M);drawStatics(x,z,R);
+ };
+ const near=at(shadowAt,SHADOW_STEP),far=sight.far?at(farAt,FAR_STEP):null;
+ if(near||!blitOk){shadowAt=near||shadowAt;lightMatrix(lightM,shadowAt[0],12,shadowAt[1],sight.shadow[1],fastest?360:260,SHADOW);into(blitOk||fastest?staticMap:shadowMap,lightM,shadowAt,sight.shadow[1]);}
+ if(far&&(!near||shadowDirty)){farAt=far;lightMatrix(farM,far[0],12,far[1],sight.far[1],620,farMap.size);into(farMap,farM,far,sight.far[1]);} // never both in the same picture, unless everything is new
+ shadowDirty=false;
 }
 // Draws one frame. casters are the moving things that throw shadows, scene everything solid, decals the flat stains.
 function drawFrame(casters,scene,decals){
@@ -445,17 +291,18 @@ function drawFrame(casters,scene,decals){
  viewMatrix();
  if(!fastest){
   if(blitOk){ // start from the stored shadows of everything that stands still
-   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,staticFbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,shadowFbo);
+   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,staticMap.fbo);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,shadowMap.fbo);
    gl.blitFramebuffer(0,0,SHADOW,SHADOW,0,0,SHADOW,SHADOW,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
    // If this device cannot copy a depth map, the statics are simply drawn every frame instead (see staticShadow).
    if(!blitChecked){blitChecked=true;if(gl.getError()!==gl.NO_ERROR){blitOk=false;shadowDirty=true;}}
   }
-  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.viewport(0,0,SHADOW,SHADOW);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowMap.fbo);gl.viewport(0,0,SHADOW,SHADOW);
   gl.useProgram(progDepth.p);gl.uniformMatrix4fv(progDepth.u.uVP,false,lightM);
   for(const m of casters)m.draw();
  }
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glCanvas.width,glCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,cityTex);
+ for(const [n,t] of [(fastest?staticMap:shadowMap).tex,cityTex,openTex,farMap.tex,noiseTex].entries()){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}
+ gl.activeTexture(gl.TEXTURE0);
  // Solid things first, nearest first where it matters, so that the ground and the sky behind them are never
  // shaded only to be painted over: their shaders are the most expensive ones, and this way they only run where they show.
  lightUniforms(progMesh);
@@ -465,14 +312,14 @@ function drawFrame(casters,scene,decals){
  }
  // Ground, and the water that is seen only through the hole of the canal.
  gl.bindVertexArray(quadVao);
- lightUniforms(progGround);gl.uniform3f(progGround.u.uCentre,camera.x,0,camera.z);gl.uniform1i(progGround.u.uCity,1);
+ lightUniforms(progGround);gl.uniform3f(progGround.u.uCentre,camera.x,0,camera.z);
  gl.drawArrays(gl.TRIANGLES,0,6);
  lightUniforms(progWater);gl.uniform3f(progWater.u.uCentre,camera.x,0,camera.z);gl.drawArrays(gl.TRIANGLES,0,6);
  // Sky last, at the far end of the depth range: only where nothing else has been drawn.
  gl.depthFunc(gl.LEQUAL);gl.depthMask(false);lightUniforms(progSky);
  const {s,c,cp,sp}=camera,u=progSky.u;
- const cr=camera.cr??1,sr=camera.sr??0;gl.uniform3f(u.uR,c*cr+sp*s*sr,cp*sr,-s*cr+sp*c*sr);gl.uniform3f(u.uU,sp*s*cr-c*sr,cp*cr,sp*c*cr+s*sr);gl.uniform3f(u.uF,cp*s,-sp,cp*c);gl.uniform3fv(u.uZenith,sky.zenith);
- gl.uniform2f(u.uK,width/(2*scale),height/(2*scale));gl.uniform1f(u.uTime,performance.now()/1000);
+ const cr=camera.cr??1,sr=camera.sr??0;gl.uniform3f(u.uR,c*cr+sp*s*sr,cp*sr,-s*cr+sp*c*sr);gl.uniform3f(u.uU,sp*s*cr-c*sr,cp*cr,sp*c*cr+s*sr);gl.uniform3f(u.uF,cp*s,-sp,cp*c);
+ gl.uniform2f(u.uK,width/(2*scale),height/(2*scale));
  gl.drawArrays(gl.TRIANGLES,0,6);gl.depthFunc(gl.LESS);
  // Flat decals: pulled towards the camera, and not written to the depth buffer so they can overlap in order.
  lightUniforms(progMesh);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-2);
