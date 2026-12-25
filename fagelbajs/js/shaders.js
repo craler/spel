@@ -412,3 +412,93 @@ const PATCH_FS=`#version 300 es
 precision mediump float;
 in vec2 vP;in vec4 vC;out vec4 o;
 void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+// ---- Trees (treeMesh and drawTrees in props.js). They have a program of their own because it leaves out the pixels between the leaves, which the big mesh
+// shader must never do. Nearly everything is worked out in the corners: the clusters are small, and a pixel only has to look up its leaf and turn it to the light.
+const TREE_VS=`#version 300 es
+layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux; // (what they mean: see treeMesh)
+layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim; // iAnim: seed, kind of tree, how tall and how wide its crown is
+uniform mat4 uVP;uniform vec4 uFace;uniform vec3 uLod; // uFace: where the eye is (w 1), or the way to the sun (w 0). uLod: how far off the lots of clusters give way, and which model this is
+out vec2 vUV;flat out vec2 vWhat;out vec3 vC,vAmb;out vec4 vSun,vFog;
+${LIGHT}
+#ifndef DEPTH
+float sunAt(vec3 wp){
+ vec4 lp=uLight*vec4(wp,1.);vec3 c=lp.xyz*.5+.5;float e=max(abs(lp.x),abs(lp.y)),s=1.;
+ if(e<.99)s=texture(uShadow,vec3(c.xy,c.z-.0009));
+#if LEVEL<2
+ if(e>.9){vec3 q=(uLightFar*vec4(wp,1.)).xyz*.5+.5;s=mix(s,texture(uShadowFar,vec3(q.xy,q.z-.0009)),smoothstep(.9,.98,e));}
+#endif
+#if LEVEL==0
+ s*=mix(1.,.55,smoothstep(.56,.78,textureLod(uNoise,(wp.xz*.011+uTime*.012)*(1./64.),0.).r)); // the same drifting clouds as in litBy()
+#endif
+ return s;}
+#endif
+void main(){
+ float s=iScale.x,type=aAux.y,kind=iAnim.y,seed=iAnim.x,sn=sin(iPos.w),cs=cos(iPos.w),dim=aCol.a;mat3 R=mat3(cs,0.,-sn,0.,1.,0.,sn,0.,cs);
+ vec3 p=aPos,n=R*aNor,mid=iPos.xyz+vec3(0.,4.3*s,0.),w;vec2 lean=(sin(uTime*vec2(1.1,.83)+iPos.xz*.3)+.4*sin(uTime*vec2(2.3,2.9)+iPos.zx))*.022;
+ vUV=vec2(0.);vWhat=vec2(type,kind);
+#ifdef DEPTH
+ float t1=step(.5,uLod.z),t2=step(1.5,uLod.z);
+#else
+ float d=distance(uEye,mid),t1=clamp((d-uLod.x*.6)/(uLod.x*.4+.01),0.,1.),t2=clamp((d-uLod.y*.66)/(uLod.y*.34),0.,1.);
+#endif
+ vec3 x=vec3(1.,0.,0.),y=vec3(0.,0.,1.),f=vec3(0.,1.,0.);
+ if(type>.5&&type<2.5){ // the crown
+  p+=.17*sin(p.yzx*2.2+seed*40.);p*=iAnim.wzw;if(kind<.5)p.xz*=1.-.09*p.y;                         // no two have the same bumps, and a linden is widest low down
+  vec3 out1=normalize(R*p);w=mid+R*p*s;w.xz+=lean*s*(1.+.25*p.y);
+  if(type<1.5){ // a cluster of leaves: it turns towards the eye, but not quite
+   float small=.66,wide=.94,lot=aCol.z,h=lot<.5?mix(mix(small,wide,t1),1.42,t2):lot<1.5?mix(small,wide,t1)*(1.-t2):small*(1.-t1);
+   vec3 q=cos(aAux.x*vec3(41.,67.,93.)+seed*9.);f=normalize(normalize(uFace.xyz-uFace.w*w)+.5*q);
+   x=normalize(cross(f,kind>.5&&kind<1.5?vec3(.3*q.x,1.,.3*q.z):q.yzx+.01));y=cross(f,x);
+   float a=.06*sin(uTime*1.9+aAux.x*60.);vec2 k=aCol.xy;k+=vec2(-k.y,k.x)*a;vec3 b=x*k.x+y*k.y;
+   w+=(b-out1*.5)*h*s;n=normalize(n+.6*b);dim*=.82+.3*dot(b,out1);vUV=(aCol.xy*.5+.5)*.5+vec2(mod(kind,2.),floor(kind*.5))*.5;
+  }else vUV=vec2(mod(kind,2.),floor(kind*.5))*.5+.25+.16*sin(vec2(p.x*3.1+p.y*2.2,p.z*3.1-p.y*1.9));
+ }else{
+  w=iPos.xyz+R*(p*s);if(type>2.5){w.y-=iPos.y;w.y=p.y;vUV=aCol.xy*.25+.75;if(type>3.5&&s>.9)w=vec3(0.,-9.,0.);} // (what lies on the ground is not raised with the crown, and in a park there is no bed of soil)
+  else{vUV=aCol.xy;w.xz+=lean*s*max(p.y-1.5,0.)*.4;if(kind>.5&&kind<1.5)w.xz+=(iPos.xz-w.xz)*.25*step(p.y,9.);}
+ }
+ gl_Position=uVP*vec4(w,1.);
+#ifdef DEPTH
+ if(type>1.5&&type<2.5)gl_Position=vec4(2.,2.,2.,1.); // the heart throws no shadow: the sun finds its way between the leaves
+ if(type>2.5)gl_Position=vec4(2.,2.,2.,1.);
+#else
+ vec3 v=normalize(uEye-w),up=type<2.5?n:vec3(0.,1.,0.);float open=skyShare(vec3(w.x,max(w.y,1.),w.z),up),sh=sunAt(w+uSun*(type<2.5&&type>.5?.42*s:.1)+up*.08);
+ vAmb=skyLight(up,open)*(type>.5&&type<2.5?dim*1.45:dim);vSun=vec4(dot(x,uSun),dot(y,uSun),dot(up,uSun),sh);
+ vec3 leaf=iCol.rgb*(1.+.22*sin(aAux.x*40.+seed*30.));float back=max(-dot(v,uSun),0.);
+ if(type<.5){vC=kind<.5?vec3(.085,.068,.05):kind<1.5?vec3(.42,.4,.36):vec3(.12,.1,.078);vSun.z=max(vSun.z,0.);}
+ else if(type<1.5)vC=leaf*1.25;
+ else if(type<2.5)vC=leaf*.6;
+ else vC=type<3.5?vec3(.2,.125,.032):vec3(.042,.032,.022);
+ vFog.a=.1+.75*back*back;
+ vec3 q=w-uEye;float k=min((dot(q.xz,q.xz)+.12*q.y*q.y)*uHaze.x,1.);vFog=vec4(vFog.a,x.y,y.y,k*(uHaze.y+(1.-uHaze.y)*k*k*k));
+#endif
+}`;
+const TREE_DEPTH_FS=`#version 300 es
+precision highp float;
+in vec2 vUV;flat in vec2 vWhat;uniform sampler2D uLeaf;
+void main(){if(vWhat.x>.5&&texture(uLeaf,vUV).g<.5)discard;}`;
+const TREE_FS=`#version 300 es
+precision highp float;
+in vec2 vUV;flat in vec2 vWhat;in vec3 vC,vAmb;in vec4 vSun,vFog;out vec4 o;uniform sampler2D uLeaf;
+${LIGHT}
+void main(){
+ vec3 c;float a=1.;
+ if(vWhat.x<.5){ // bark: furrows along the trunk, and on a birch dark scars across it
+  float r=vWhat.y>.5&&vWhat.y<1.5?mix(.22,1.,smoothstep(.36,.46,vnoise(vUV*vec2(9.,7.))))*(.85+.3*vnoise(vUV*vec2(5.,30.))):.55+.9*vnoise(vUV*vec2(26.,3.2));
+  c=vC*r*(vAmb+uSunCol*(vSun.z*vSun.w));
+ }else{
+  vec4 t=texture(uLeaf,vUV);
+  if(vWhat.x<1.5||vWhat.x>2.5){
+   if(vWhat.x<3.5){
+    vec2 px=fwidth(vUV)*float(textureSize(uLeaf,0).x);float far=clamp(log2(max(px.x,px.y)),0.,5.); // (far off a leaf is smaller than a pixel: there the cluster closes up instead of thinning out)
+    a=clamp((t.g*(1.+.16*far)-.5)/max(fwidth(t.g),.04)+.5,0.,1.);if(a<.3)discard;}
+  }
+  vec2 lean=(t.ba-.5)*2.;float sun=clamp(vSun.z*.78+.2+dot(lean,vSun.xy)*.75,0.,1.),shade=t.r;
+  if(vWhat.x>2.5&&vWhat.x<3.5){c=mix(vC,vec3(.075,.042,.02),t.b)*(.5+t.r)*(vAmb+uSunCol*(vSun.z*vSun.w));}
+  else{
+   vec3 alb=vC*shade;
+   c=alb*(vAmb*(1.+.7*dot(lean,vFog.yz))+uSunCol*(sun*vSun.w));                                              // what comes back from the side that is lit
+   c+=alb*vec3(1.5,1.6,.5)*uSunCol*(vSun.w*vFog.x*(.3+.7*(1.-sun)));               // and what comes through from behind: lighter and warmer
+  }
+ }
+ o=vec4(tone(mix(c,uFogCol,vFog.a)),a);
+}`;

@@ -16,6 +16,20 @@ const open="block=(o=>(i,j)=>({...o(i,j),blds:[],trees:[],chili:null}))(block);b
 test('every script parses, and no name is declared twice across the files',()=>{new vm.Script(js.map(m=>src(m[1])).join('\n;\n'));});
 test('no code swallowed by a comment',()=>js.flatMap(m=>src(m[1]).split('\n').map((l,i)=>[m[1]+':'+(i+1),l.replace(/https?:\/\//g,'')]).filter(([,l])=>/\/\/.*\w\([^)]*\);\s*(\w|$)/.test(l))).map(q=>q[0]).join(' '));
 test('every script and the style sheet carry the same version (?v=)',()=>{const v=new Set(js.map(m=>m[2]));v.add((fs.readFileSync(path.join(root,'index.html'),'utf8').match(/style\.css(\?v=[\w.]+)?/)||[])[1]);return v.size===1&&!v.has(undefined)?'':'versions: '+[...v].join(', ');});
+// ---- the city
+// What the city is dressed up with may only be added to: houses, trees, people and chilis stay where they were, down to the last decimal.
+test('two hundred blocks are the same as before the city was dressed up',()=>{const G=load({root}),old=['key','i','j','x','z','type','blds','trees','lamps','tables','stalls','benches','folk','parked','statue','chili','gables'];let h=2166136261;
+ for(let j=-5;j<5;j++)for(let i=-10;i<10;i++){const b=G.eval(`block(${i},${j})`),s=JSON.stringify(old.map(k=>b[k]===undefined?null:b[k]));for(let k=0;k<s.length;k++)h=Math.imul(h^s.charCodeAt(k),16777619);}
+ return h>>>0===674902092?'':'now '+(h>>>0);});
+// The models in props.js, with a stand-in for the class that builds them.
+const props=()=>{const core=src('js/core.js'),pick=(from,to)=>core.slice(core.indexOf(from),core.indexOf(to,core.indexOf(from)));
+ return new Function('Mesh',pick('const clamp=','\n')+'\n'+pick('function hash(','\n')+'\n'+src('js/props.js').split('// The trees stand in meshes of their own')[0]+'\nreturn {treeMesh,treeRise,treeKind,CROWN};')(class{constructor(){this.d=[];}v(p,n,c,t,part,what){this.d.push({p,c,what});}build(){return this;}});};
+test('the crown of every tree model is the ball that the rules crash the bird into, give or take a few leaves',()=>{const P=props(),rule=src('js/game.js');
+ if(!rule.includes('cy=4.3*s*(.9+.25*seed)')||!rule.includes('d<2.05*s+.2'))return 'the rule in game.js has changed: look at CROWN and treeRise in props.js';
+ if([[1,0],[1.7,.4],[.6,.99]].some(([s,seed])=>Math.abs(P.CROWN[0]*s+P.treeRise(s,seed)-4.3*s*(.9+.25*seed))>1e-9))return 'at another height';
+ for(const kind of [0,1,2]){const h=[.66,.94,1.42][kind],mid=P.treeMesh(kind).d.filter(v=>v.what===1).map(v=>{const l=Math.hypot(...v.p);return v.p.map(x=>x*(1-.5*h/l));}); // (a cluster is h wide each way and drawn half of that further in: see TREE_VS)
+  for(let n=0;n<60;n++){const y=1-2*(n+.5)/60,a=n*2.4,r=Math.sqrt(1-y*y),d=[r*Math.cos(a),y,r*Math.sin(a)],far=Math.max(...mid.map(p=>p[0]*d[0]+p[1]*d[1]+p[2]*d[2]))+.7*h;
+   if(far<1.7||far>2.75)return 'model '+kind+' reaches '+far.toFixed(2)+' towards '+d.map(v=>v.toFixed(1));}}});
 // ---- the rules
 test('60 s of random play from 12 places: no exception, no NaN, stars always follow the points',()=>{
  for(let n=1;n<=12;n++){const G=load({root,seed:n*977});G.start();G.eval(`bird.x=${(n%5)*42*7};bird.z=${n*42*3};bird.y=30;points=${n%3*1800};addPoints(1)`);let r=n;const rnd=()=>(r=r*16807%2147483647)/2147483647;let k=[];
