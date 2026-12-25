@@ -44,15 +44,20 @@ När den godkänns tas den gamla flygningen bort. Höken och näten träffar oft
    bara över 15 meter, men den får ändå dubbla poäng. Den som dyker mycket dör däremot av höken efter ungefär två minuter.
 6. Kvar: belöningar för nivåerna, till exempel en fjärde fjäder. Prova ett bo att flyga hem till, så att en flygning kan sluta med vinst.
 
-## Steg 4. Det man ser hela tiden (pågår)
+## Steg 4. Det man ser hela tiden (finns på test, version 2a7)
 
-1. Ljus och dis: klart, finns på test. Hela staden syns, solen ger riktiga skuggor på alla nivåer och trånga gator blir mörkare.
-2. Träden: en första version är byggd men inte granskad.
-3. Duvan: påbörjad. En grå stadsduva med riktiga vingar, svarta band och skimrande hals.
-4. Bajset: inte påbörjat i kod. Blöta fläckar och en sammanhängande stråle i stället för pappersstjärnor och benknotor.
-5. Staden i övrigt: inte påbörjat i kod. Tak med saker på, lugnare och rikare fasader.
-6. Folk och trafik: inte påbörjat i kod. Tydligare figurer, rundare bilar med riktiga rutor.
-7. Fart för svaga datorer: rätt nivå från första sekunden. Ställs in efter siffrorna från prestandamätaren.
+Klart: ljus, moln och dis, Ultra-läget (`js/post.js`), husen (`js/houses.js`), träd, gator och torg (`js/props.js`), folk och bilar (`js/folk.js`),
+bajset (`js/goo.js`), tamduvan med egna rörelser (`js/pigeon.js`), höken och dess träff (`js/hawk.js`, `js/blow.js`) och alla menyer som vägskyltar (`js/signs.js`).
+Marken dödar, och nätet fångar bara den som det faktiskt träffar.
+
+Kvar:
+
+1. Fart: inget av detta är mätt på en riktig iPhone eller Chromebook. Snygg gör 40–60 % mer arbete per bild än 2a4, Snabb och Snabbast ungefär lika mycket.
+2. Starten: 18 program byggs på grafikkortet före första bilden, mot 6 i 2a4. I mjukvarurenderaren tar starten 3 s mot 0,9 s. Höken, ytterst träden och bajset kan byggas efter menyn.
+3. Ljuden: hökens duns, rivande och skri, stämpeln och skrivaren är gjorda utan att någon har lyssnat.
+4. Balkonger och markiser går att flyga igenom.
+5. Duvan: ett förslag på rundare form (smalare hals, bredare stjärtrot) hann ritas men inte byggas. Fjädrarna ser lite fjälliga ut på mycket nära håll.
+6. Ultra ger bara måttlig skillnad mot Snygg. Skruva på `glow`, `beamGlow` och `cornerDark` i `js/post.js` efter att någon sett det på ett riktigt grafikkort.
 
 ## Steg 5. Lansering
 
@@ -63,7 +68,7 @@ När den godkänns tas den gamla flygningen bort. Höken och näten träffar oft
 
 ## Väntar
 
-Ultra-nivå för bra datorer, veckans topplista, dagens uppdrag, stadsdelar.
+Veckans topplista, dagens uppdrag, stadsdelar.
 
 ## Tas bort
 
