@@ -233,12 +233,12 @@ function updateOpen(){
 }
 // ---- Times of day. Each flight gets the next one. The sun never drops below 30 degrees, so shadows stay readable.
 // fog is the colour of the air away from the sun and fogSun towards it, zenith the sky straight up, haze how thick the air is (at 1/haze metres 63 % of the
-// colour is gone), and glow how brightly the windows are lit.
+// colour is gone), glow how brightly the windows are lit, and wet (0 when left out, up to 1) how wet the streets are after rain.
 const skies=[
- {name:'kvällssol',dir:[-.52,.6,.61],sun:[3.5,2.45,1.5],sky:[.42,.54,.82],ground:[.25,.2,.16],fog:[.38,.47,.68],fogSun:[1,.68,.41],zenith:[.07,.2,.56],haze:.0031,glow:1},
- {name:'middag',dir:[.35,.86,.36],sun:[3.2,3,2.65],sky:[.5,.64,.92],ground:[.26,.24,.2],fog:[.4,.58,.84],fogSun:[.66,.77,.9],zenith:[.05,.19,.64],haze:.0027,glow:.2},
- {name:'morgon',dir:[.66,.52,-.54],sun:[3.1,2.6,2.1],sky:[.46,.56,.76],ground:[.22,.21,.2],fog:[.5,.6,.74],fogSun:[.98,.84,.68],zenith:[.13,.31,.68],haze:.0041,glow:.55},
- {name:'skymning',dir:[-.7,.5,-.5],sun:[3.2,1.65,.92],sky:[.34,.36,.66],ground:[.19,.14,.15],fog:[.34,.28,.5],fogSun:[1.1,.49,.27],zenith:[.06,.08,.34],haze:.0035,glow:1.7},
+ {name:'kvällssol',dir:[-.56,.5,.66],sun:[4.3,2.75,1.42],sky:[.31,.43,.74],ground:[.27,.2,.145],fog:[.36,.45,.64],fogSun:[1.12,.72,.41],zenith:[.055,.17,.5],haze:.0034,glow:1},
+ {name:'middag',dir:[.42,.78,.46],sun:[3.75,3.35,2.75],sky:[.36,.5,.82],ground:[.27,.24,.2],fog:[.42,.57,.8],fogSun:[.74,.8,.86],zenith:[.045,.17,.56],haze:.0028,glow:.2},
+ {name:'morgon',dir:[.68,.48,-.55],sun:[3.7,2.85,2.0],sky:[.36,.46,.68],ground:[.23,.2,.175],fog:[.5,.58,.7],fogSun:[1.1,.9,.68],zenith:[.1,.26,.6],haze:.0044,glow:.55},
+ {name:'skymning',dir:[-.7,.46,-.5],sun:[3.7,1.75,.86],sky:[.29,.31,.6],ground:[.2,.14,.14],fog:[.33,.28,.48],fogSun:[1.2,.52,.27],zenith:[.05,.075,.31],haze:.0037,glow:1.7},
 ];
 for(const s of skies){const l=Math.hypot(...s.dir);s.dir=s.dir.map(v=>v/l);}
 let sky=skies[0],fogBoost=1; // fogBoost thickens the haze, for the wardrobe, where the city is only a backdrop
@@ -267,7 +267,7 @@ function lightUniforms(prog){
  set3(u.uFogCol,fastest?sky.fog.map((v,k)=>mix(v,sky.fogSun[k],.35)):sky.fog); // (Snabbast has one colour of air all round)
  if(u.uEye)gl.uniform3f(u.uEye,camera.x,camera.y,camera.z);if(u.uHaze)gl.uniform2f(u.uHaze,1/end/end,Math.min(.92,.85*(sky.haze*sight.haze*end)**2));
  if(u.uSpot){set1(u.uSpot,spot.on);set3(u.uSpotPos,spot.pos);set3(u.uSpotDir,spot.dir);}
- set1(u.uGlow,sky.glow);set1(u.uTexel,1/SHADOW);set1(u.uTime,performance.now()/1000);
+ set1(u.uGlow,sky.glow);set1(u.uWet,sky.wet||0);set1(u.uTexel,1/SHADOW);set1(u.uTime,performance.now()/1000);
  if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,viewM);if(u.uLight)gl.uniformMatrix4fv(u.uLight,false,lightM);if(u.uLightFar)gl.uniformMatrix4fv(u.uLightFar,false,farM);
  tex(u.uShadow,0);tex(u.uCity,1);tex(u.uOpen,2);tex(u.uShadowFar,3);tex(u.uNoise,4);
 }

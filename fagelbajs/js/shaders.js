@@ -3,7 +3,7 @@
 // (program() in gl.js puts LEVEL first: 0 Snygg, 1 Snabb, 2 Snabbast), so a level never pays for what only another one shows.
 // ---- What all of them share: the sun and its shadows, the light from the sky, the haze and how the picture is developed.
 const LIGHT=`
-uniform vec3 uSun,uSunCol,uSkyCol,uGroundCol,uFogCol,uFogSun,uZenith,uEye;uniform vec2 uHaze;uniform float uTime,uTexel;
+uniform vec3 uSun,uSunCol,uSkyCol,uGroundCol,uFogCol,uFogSun,uZenith,uEye;uniform vec2 uHaze;uniform float uTime,uTexel,uWet;
 uniform highp sampler2DShadow uShadow;uniform mat4 uLight;uniform sampler2D uOpen,uNoise;
 #if LEVEL<2
 uniform highp sampler2DShadow uShadowFar;uniform mat4 uLightFar;
@@ -57,13 +57,16 @@ vec3 skyBase(vec3 d){return mix(air(d),uZenith,sqrt(max(d.y,0.)));}
 vec3 fogged(vec3 c,vec3 wp){
  vec3 v=wp-uEye;float k=min((dot(v.xz,v.xz)+.12*v.y*v.y)*uHaze.x,1.);
  return mix(c,skyBase(normalize(v)),k*(uHaze.y+(1.-uHaze.y)*k*k*k));}
+// Light that does not come straight from the sun. From above it is the colour of the sky, from below what the ground throws back, and the half of the
+// sky where the sun stands is brighter than the other: that is what gives a wall in the shade its shape.
+vec3 skyLight(vec3 n,float open){return mix(uGroundCol,uSkyCol,n.y*.5+.5)*(.22+.78*open)*(1.+.38*dot(n.xz,uSun.xz));}
 // spec: how bright the reflection of the sun is, shine: how small and sharp. open: how much of the sky is seen.
 vec3 litBy(vec3 alb,vec3 n,vec3 wp,float spec,float shine,float open){
  float sh=shadow(wp,n);
 #if LEVEL==0
  sh*=mix(1.,.55,smoothstep(.56,.78,vnoise(wp.xz*.011+uTime*.012))); // drifting cloud shadows
 #endif
- vec3 c=alb*(mix(uGroundCol,uSkyCol,n.y*.5+.5)*(.22+.78*open)+uSunCol*(max(dot(n,uSun),0.)*sh));
+ vec3 c=alb*(skyLight(n,open)+uSunCol*(max(dot(n,uSun),0.)*sh));
  if(spec>0.){vec3 h=normalize(normalize(uEye-wp)+uSun);c+=uSunCol*spec*pow(max(dot(n,h),1e-4),shine)*sh;}
 #ifdef SPOT
  // A searchlight: a real light with a soft-edged cone and inverse-square falloff, so it is a bright pool close by
@@ -74,6 +77,31 @@ vec3 litBy(vec3 alb,vec3 n,vec3 wp,float spec,float shine,float open){
  return c;
 }
 vec3 lit(vec3 alb,vec3 n,vec3 wp,float spec){return litBy(alb,n,wp,spec,60.,skyShare(wp,n));}
+#if LEVEL==0
+// What a window or a car door reflects: the sky, and under it a made-up row of roofs.
+vec3 mirror(vec3 r){
+ float az=atan(r.x,r.z)*6.,c=floor(az),top=.04+.34*h21(vec2(c,3.));
+ vec3 s=skyBase(r);s=mix(s,uSunCol*.4,.6*smoothstep(.5,.72,vnoise(r.xz/(abs(r.y)+.25)*2.)));
+ return mix(mix(uFogCol,uSkyCol,.5)*(.16+.2*h21(vec2(c,9.))),s,smoothstep(top-.02,top+.02,r.y))+uSunCol*5.*pow(max(dot(r,uSun),1e-4),900.);
+}
+#endif
+// A surface with a finish, by the same rules for everything that is not plain matt: rough 0 (a mirror) to 1 (chalk), metal 0 or 1, v towards the eye.
+// The sun's highlight is as wide as the surface is rough, and the flatter a surface is seen the more it mirrors what is around it.
+// alb is what the thing is really painted with, in linear light: asphalt .05, grass .06, brick .15, concrete .3, white paint .75.
+vec3 surf(vec3 alb,vec3 n,vec3 wp,vec3 v,float rough,float metal,float open){
+#if LEVEL==0
+ float sh=shadow(wp,n)*mix(1.,.55,smoothstep(.56,.78,vnoise(wp.xz*.011+uTime*.012)));
+ float a=max(rough*rough,.02),a2=a*a,nv=max(dot(n,v),.02),nl=max(dot(n,uSun),0.);vec3 h=normalize(v+uSun);float nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,e=1.-max(dot(v,h),0.),e2=e*e;
+ vec3 f0=mix(vec3(.04),alb,metal),F=f0+(1.-f0)*(e2*e2*e);
+ vec3 c=alb*(1.-metal)*(skyLight(n,open)+uSunCol*(nl*sh)); // what goes in and comes out again in all directions
+ c+=uSunCol*F*min(a2/(d*d)*.5/mix(2.*nl*nv,nl+nv,a),40.)*nl*sh;                           // the sun's highlight
+ vec3 r=reflect(-v,n),far=mix(uGroundCol,uSkyCol,r.y*.5+.5),env=rough<.6?mix(mirror(r),far,smoothstep(.0,.6,rough)):far;
+ float g=1.-nv,g2=g*g;return c+env*(f0+(max(vec3(1.-rough),f0)-f0)*(g2*g2*g))*(.22+.78*open); // and what it mirrors
+#else
+ float shine=2./max(rough*rough*rough*rough,.0008),edge=1.-max(dot(n,v),0.);edge*=edge;
+ vec3 f0=mix(vec3(.04),alb,metal);return litBy(alb*(1.-metal*.6),n,wp,min(.12*shine*mix(.04,.7,metal),2.),min(shine,400.),open)+uSkyCol*(f0*.8*metal+(1.-rough)*.5*edge*edge)*open;
+#endif
+}
 // The picture is developed like film: real blacks, clean colours in the middle and highlights that roll off to white.
 // (The usual film curve and the screen's own in one, as a fraction in the square root of the light: never more than half a step in 255 from the real thing.)
 vec3 tone(vec3 c){vec3 s=sqrt(max(c,0.));return min(s*((6.977*s+1.2696)*s+.5768)/(s*((6.7615*s+1.8384)*s+.3331)+1.),1.);}
@@ -104,14 +132,6 @@ const FS=`#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vS;in vec4 vC;flat in float vSeed;in float vA;out vec4 o;uniform float uGlow;
 ${LIGHT}
-#if LEVEL==0
-// What a window or a car door reflects: the sky, and under it a made-up row of roofs.
-vec3 mirror(vec3 r){
- float az=atan(r.x,r.z)*6.,c=floor(az),top=.04+.34*h21(vec2(c,3.));
- vec3 s=skyBase(r);s=mix(s,uSunCol*.4,.6*smoothstep(.5,.72,vnoise(r.xz/(abs(r.y)+.25)*2.)));
- return mix(mix(uFogCol,uSkyCol,.5)*(.16+.2*h21(vec2(c,9.))),s,smoothstep(top-.02,top+.02,r.y))+uSunCol*5.*pow(max(dot(r,uSun),1e-4),900.);
-}
-#endif
 // A roof. kind picks felt, gravel, brick-red, green copper or grass; round the edge runs a low wall with a stone on top.
 vec3 roof(vec3 base,vec3 lp,vec3 size,float seed,vec3 dl){
  vec2 e=min(lp.xz,size.xz-lp.xz);float ed=min(e.x,e.y),kind=fract(seed*23.),w=max(dl.x,dl.z);
@@ -215,6 +235,28 @@ vec3 facade(vec3 base,vec3 lp,vec3 n,vec3 size,float seed,vec3 v,float far,vec3 
  return mix(wall,alb,pane);
 #endif
 }
+// ---- Materials with code of their own. Each gives back the light that leaves the surface; main() adds the haze and develops the picture.
+// c is the colour of the thing, n points out of it on the side that is seen, v towards the eye, and open is how much of the sky it sees.
+// ---- 4: leaves
+vec3 leaves(vec3 c,vec3 n,vec3 v,float open){
+ return litBy(c,n,vW,0.,60.,open);
+}
+// ---- 5: the pigeon's feathers
+vec3 plumage(vec3 c,vec3 n,vec3 v,float open){
+ return litBy(c,n,vW,0.,60.,open);
+}
+// ---- 6: cars: paint, glass, rubber and lamps
+vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
+ return surf(c,n,vW,v,.35,0.,open);
+}
+// ---- 7: the poop
+vec3 wet(vec3 c,vec3 n,vec3 v,float open){
+ return surf(c,n,vW,v,.25,0.,open);
+}
+// ---- 8: people: skin, hair and clothes
+vec3 person(vec3 c,vec3 n,vec3 v,float open){
+ return litBy(c,n,vW,0.,60.,open);
+}
 void main(){
  vec3 v=uEye-vW,dl=fwidth(vL)+1e-4;float far=length(v);v/=far;
  vec3 g=normalize(vN),n=dot(g,v)<0.?-g:g,alb=vC.rgb,em=vec3(0.);float spec=0.,open=skyShare(vW,n),m=vC.a;
@@ -222,6 +264,7 @@ void main(){
   if(n.y>.5){alb=roof(alb,vL,vS,vSeed,dl);open=texture(uOpen,vW.xz*(1./672.)).w;}
   else{alb=facade(alb,vL,n,vS,vSeed,v,far,dl,spec,em);open*=.62+.38*smoothstep(0.,3.4,vL.y);} // darker towards the street: it sits the house on the ground
  }
+ else if(m>3.5){o=vec4(tone(fogged(m<4.5?leaves(alb,n,v,open):m<5.5?plumage(alb,n,v,open):m<6.5?bodywork(alb,n,v,open):m<7.5?wet(alb,n,v,open):person(alb,n,v,open),vW)),vA);return;}
  else if(m>2.5){alb*=1.+.85*pow(1.-max(dot(n,v),0.),2.5);} // cloth: felt, knit and velvet catch the light along their edges
  else if(m>1.5){em=alb*1.6;alb=vec3(0.);} // shines by itself
  else if(m<-1.5){ // polished metal: it mirrors the sky above and the ground below, with a hard highlight
