@@ -1,47 +1,65 @@
-/* Duv-Diarré. The look is that of a film: letters straight on the picture, no boxes, and one single colour for what matters right now.
+/* Duv-Diarré. The interface is the city's own road signs, with the meaning they have on the street, and a pigeon has got at them.
 
-   In four parts: 1 the ground they all stand on, 2 what is seen while flying, 3 the menus, the pause and the end of a flight, 4 the wardrobe.
+   In four parts: 1 what they all share, 2 what is seen while flying, 3 the menus, the pause and the end of a flight, 4 the wardrobe.
 
    The colours
-     --ben    bone white: everything ordinary
-     --matt   the same, stepped back: what only explains
-     --rod    NOW, as words and lines: pull up, they are after you, it is over
-     --yta    NOW, as a surface with bone white words on it: what is picked, and the button that takes you on
-     --kant   ink: the thin edge that keeps bone white readable on bright asphalt and sky
+     --bla    blue: do this, and what is yours (points, feathers, the way forward)
+     --vit    white: lists, facts, fields to fill in
+     --gul    yellow with a red edge (--rod): look out. Only for danger: wanted, pull up, the hawk, the parking ticket
+     white road paint (.malad): what is written straight on the picture
 
    The measures. Everything is drawn for three pictures: .pc a computer, 768 high; .wide a phone on its side, 390 high; .tall a phone held upright, 390 wide.
    main.js (fit) gives <html> the one that suits the window, and --u: how many pixels one of the pixels of that picture is here. So calc(86*var(--u)) is 86 on the drawing.
 
-   The letters. Titel: League Gothic, narrow and tall, capitals and figures only, for the really big words. Rad: a wider cut of the same for figures, names and buttons.
-   Familjen: Familjen Grotesk 400-700, for everything that is read as a sentence. All three are cut down to what Swedish needs (fonts/). */
+   The letters. Skylt: Overpass, a relative of the American road sign face, 500-900. Blankett: Overpass Mono, what somebody has filled in on a form. Cut down to what Swedish needs (fonts/),
+   and moved so that capitals stand exactly in the middle of the line: line-height 1 is enough everywhere. */
 
-/* ============================== 1. THE GROUND ============================== */
+/* ============================== 1. WHAT THEY ALL SHARE ============================== */
 
-@font-face{font-family:Titel;src:url(fonts/titel.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Rad;src:url(fonts/rad.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Familjen;src:url(fonts/familjen.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Skylt;src:url(fonts/skylt.woff2) format("woff2");font-weight:500 900;font-display:swap}
+@font-face{font-family:Blankett;src:url(fonts/blankett.woff2) format("woff2");font-weight:600;font-display:swap}
 *{box-sizing:border-box}
-:root{--ben:#f6f1e7;--matt:rgba(246,241,231,.78);--rod:#ff3f55;--yta:#d2203b;--black:#0b0d13;--kant:rgba(11,13,19,.62);--kant2:rgba(11,13,19,.34);--u:1px;
- --titel:Titel,Impact,"Arial Narrow",sans-serif;--radf:Rad,Impact,"Arial Narrow",sans-serif;--text:Familjen,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+:root{--bla:#15458c;--bla-tryck:#0f3470;--vit:#f4f4ee;--svart:#14171b;--gul:#ffce1f;--rod:#c9202b;--natt:10,19,38;--u:1px;
+ --ljus:640;--mork:740; /* light letters on dark look bolder than dark on light, so white text is a step thinner, as on real signs */
+ --skylt:Skylt,"Arial Narrow",system-ui,sans-serif;--blankett:Blankett,ui-monospace,Menlo,Consolas,monospace;
  --glass:#10141bd9;--gold:#ffd24a;--ink:#10141b;--red:#ff5d4f} /* (the last row is the old look: gone when nothing uses it any more) */
 html,body{height:100%;margin:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-body{background:#0b0d13;color:var(--ben);font:600 15px/1.35 var(--text);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
+body{background:#10131a;color:var(--vit);font:var(--ljus) 16px/1.3 var(--skylt);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;display:block;width:100vw;height:100dvh}
 #overlay2d{pointer-events:none}
 button{cursor:pointer;font:inherit;color:inherit}
-button:focus-visible,a:focus-visible{outline:2px solid var(--ben);outline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 svg,symbol{overflow:visible}
-/* A line of these is exactly as high as its capitals (.735 of the size), so that everything can be put where the drawing has it. */
-.titel{font-family:var(--titel);font-weight:400;line-height:.735;white-space:nowrap;text-transform:uppercase}
-.rad{font-family:var(--radf);font-weight:400;line-height:.735;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* How far something has come: a hairline, filled as far as it goes. --p from 0 to 1. */
-.strimma{display:block;position:relative;height:3px;background:linear-gradient(var(--ben),var(--ben)) 0 50%/100% 1px no-repeat;opacity:.95}
-.strimma::before{content:"";position:absolute;inset:0;background:var(--ben);transform:scaleX(var(--p,0));transform-origin:0 50%}
-/* Three movements, all of them transform and opacity only. klipp: a word is there at once and is then pushed slowly forwards, like a camera on rails.
-   rulle: new lines come up from below, like closing credits. droppe: the accent falls into place when the title comes. */
-@keyframes klipp{from{transform:scale(.962)}to{transform:none}}
-@keyframes rulle{from{transform:translateY(calc(28*var(--u)));opacity:0}to{transform:none;opacity:1}}
-@keyframes droppe{0%{transform:translate(1.5em,-3em);animation-timing-function:cubic-bezier(.5,.1,1,.7)}72%{transform:none}80%{transform:translateY(.012em) scale(1.12,.86)}100%{transform:none}}
+.tn{font-variant-numeric:tabular-nums}
+/* The sign: a plate with a printed line at an even distance from its edge. --r corner, --o distance, --b how thick the line is. */
+.skylt{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));position:relative;background-color:var(--bla);color:var(--vit);font-weight:var(--ljus);border-radius:var(--r)}
+.skylt::before{content:"";position:absolute;inset:var(--o);border:var(--b) solid;border-radius:calc(var(--r) - var(--o));pointer-events:none}
+.skylt.vit{background-color:var(--vit);color:var(--svart);font-weight:var(--mork)}
+.skylt.gul{background-color:var(--gul);color:var(--svart);font-weight:var(--mork)}.skylt.gul::before{border-color:var(--rod)}
+/* In the menus the plate has the sun of the city on it, and a shadow. In the air it is flat. */
+.lyse{background-image:linear-gradient(168deg,rgba(255,255,255,.17),rgba(255,255,255,0) 48%,rgba(0,0,0,.1));box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 2px 3px rgba(var(--natt),.35),4px 10px 22px rgba(var(--natt),.28)}
+.lyse.vit{background-image:linear-gradient(168deg,rgba(255,255,255,.55),rgba(255,255,255,0) 40%,rgba(30,40,60,.1))}
+.luft{box-shadow:0 1px 3px rgba(var(--natt),.45)}
+/* The arrow sign: always and only the way forward. One picture that is stretched in the middle; its height (--h) sets everything else. */
+.pil{--h:calc(72*var(--u));height:var(--h);border-style:solid;border-width:0 calc(var(--h)*.54) 0 calc(var(--h)*.2);border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.25' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.17'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.12'/%3E%3C/linearGradient%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='%2315458c'/%3E%3Cpath fill-rule='evenodd' d='M4 9A5 5 0 0 1 9 4L105.79 4A3 3 0 0 1 108.06 5.04L133.6 34.69A2 2 0 0 1 133.6 37.31L108.06 66.96A3 3 0 0 1 105.79 68L9 68A5 5 0 0 1 4 63ZM7 9A2 2 0 0 1 9 7L105.42 7A0.8 0.8 0 0 1 106.03 7.28L130.31 35.48A0.8 0.8 0 0 1 130.31 36.52L106.03 64.72A0.8 0.8 0 0 1 105.42 65L9 65A2 2 0 0 1 7 63Z' fill='%23f7f7f2'/%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='url(%23g)'/%3E%3C/svg%3E") 0 39 0 14.4 fill/0 calc(var(--h)*.5417) 0 calc(var(--h)*.2) stretch;
+ color:var(--vit);font-weight:var(--ljus);text-align:left;white-space:nowrap;position:relative;transition:transform .12s ease-out}
+.pil:hover{border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.25' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.17'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.12'/%3E%3C/linearGradient%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='%231d56ab'/%3E%3Cpath fill-rule='evenodd' d='M4 9A5 5 0 0 1 9 4L105.79 4A3 3 0 0 1 108.06 5.04L133.6 34.69A2 2 0 0 1 133.6 37.31L108.06 66.96A3 3 0 0 1 105.79 68L9 68A5 5 0 0 1 4 63ZM7 9A2 2 0 0 1 9 7L105.42 7A0.8 0.8 0 0 1 106.03 7.28L130.31 35.48A0.8 0.8 0 0 1 130.31 36.52L106.03 64.72A0.8 0.8 0 0 1 105.42 65L9 65A2 2 0 0 1 7 63Z' fill='%23fff'/%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='url(%23g)'/%3E%3C/svg%3E");transform:translateX(5px)}
+.pil:active{border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='%230f3470'/%3E%3Cpath fill-rule='evenodd' d='M4 9A5 5 0 0 1 9 4L105.79 4A3 3 0 0 1 108.06 5.04L133.6 34.69A2 2 0 0 1 133.6 37.31L108.06 66.96A3 3 0 0 1 105.79 68L9 68A5 5 0 0 1 4 63ZM7 9A2 2 0 0 1 9 7L105.42 7A0.8 0.8 0 0 1 106.03 7.28L130.31 35.48A0.8 0.8 0 0 1 130.31 36.52L106.03 64.72A0.8 0.8 0 0 1 105.42 65L9 65A2 2 0 0 1 7 63Z' fill='%23f7f7f2'/%3E%3C/svg%3E");transform:translateX(5px) scale(.985)}
+.pil::after{content:"";position:absolute;display:none;inset:-6px calc(var(--h)*-.54 - 7px) -6px calc(var(--h)*-.2 - 6px);border-style:solid;border-width:0 calc(var(--h)*.6) 0 calc(var(--h)*.26);border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3Cpath fill-rule='evenodd' d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63ZM3 9A6 6 0 0 1 9 3L105.79 3A4 4 0 0 1 108.82 4.39L134.36 34.04A3 3 0 0 1 134.36 37.96L108.82 67.61A4 4 0 0 1 105.79 69L9 69A6 6 0 0 1 3 63Z' fill='%23fff'/%3E%3C/svg%3E") 0 39 0 14.4 fill/0 calc(var(--h)*.6) 0 calc(var(--h)*.26) stretch;pointer-events:none}
+.pil:focus-visible{outline:0}
+.pil:focus-visible::after{display:block}
+
+/* A round sign: do this. White edge, blue field (roundSign in signs.js). On BAJSA the edge is the gauge as well. */
+.rund{--d:calc(60*var(--u));width:var(--d);height:var(--d);position:relative;color:var(--vit);display:block;border-radius:50%}
+.rund>svg{display:block;width:100%;height:100%}
+/* Painted on the picture instead of printed on a plate. */
+.malad{color:#fff;font-weight:740;text-shadow:0 0 1px rgb(var(--natt)),1px 0 1px rgba(var(--natt),.8),-1px 0 1px rgba(var(--natt),.8),0 1px 1px rgba(var(--natt),.8),0 -1px 1px rgba(var(--natt),.8),0 1px 5px rgba(var(--natt),.75)}
+/* Movements: transform and opacity only, never in a loop. Signs are put up, a big word grows out of a small sign, the ticket is printed, the stamp hits. */
+@keyframes upp{from{transform:translateY(-12px);opacity:0}}
+@keyframes fall{from{transform:perspective(260px) rotateX(-86deg)}}
+@keyframes vax{from{transform:scale(.26)}}
+@keyframes slam{from{transform:scale(1.9);opacity:0}}
+@keyframes skriv{0%{transform:translateY(-104%)}24%,32%{transform:translateY(-66%)}54%,62%{transform:translateY(-30%)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 
 /* ============================== 2. WHAT IS SEEN WHILE FLYING ============================== */

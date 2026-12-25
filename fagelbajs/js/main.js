@@ -218,7 +218,7 @@ function fit(){
 }
 onresize=fit;fit();
 // The letters come with the page like everything else. What the 2D layer wrote before they were there is written again.
-if(document.fonts?.load)Promise.all(['20px Titel','20px Rad','600 20px Familjen'].map(f=>document.fonts.load(f))).then(()=>{textCache.clear();pausedDrawn=false;},()=>{});
+if(document.fonts?.load)Promise.all(['700 20px Skylt','600 20px Blankett'].map(f=>document.fonts.load(f))).then(()=>{textCache.clear();pausedDrawn=false;},()=>{});
 reset();gather();traffic();let prev=0;
 applyLook();
 muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();$('camera').textContent='Vy: '+viewNames[camView];
