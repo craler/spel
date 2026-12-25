@@ -3,12 +3,16 @@
 // ---- Start menu: the controls as a picture, and sub-pages for the high scores, feats, settings and rules.
 // Switch fast graphics on or off while running: smaller and simpler shadows, fewer blocks drawn, cheaper shaders,
 // lower resolution and fewer old stains. Edge smoothing follows on the next page load.
-function topDensity(){const d=devicePixelRatio||1;return fastest?Math.min(d,1)*.7:fast?Math.min(d,1)*.85:Math.min(d,1.5);}
+// Ultra is as sharp as the screen itself, up to two of its pixels each way and six million in all.
+function topDensity(){const d=devicePixelRatio||1;return ultra?Math.min(d,2,Math.sqrt(6e6/Math.max(1,innerWidth*innerHeight))):fastest?Math.min(d,1)*.7:fast?Math.min(d,1)*.85:Math.min(d,1.5);}
+const levelInUse=()=>ultra?-1:gfx;
+// n: -1 Ultra, 0 Snygg, 1 Snabb, 2 Snabbast. Ultra is only a way to develop the picture of Snygg: what is drawn, and how far, is the same.
 function setLevel(n){
- if(n===gfx)return;gfx=n;fast=n>=1;fastest=n>=2;sight=sights[n];useLevel();shadowSizes();density=topDensity();fit();
+ const up=n<0&&canUltra();n=Math.max(0,n);
+ if(n===gfx&&up===ultra)return;const other=n!==gfx;gfx=n;fast=n>=1;fastest=n>=2;ultra=up;sight=sights[n];useLevel();if(other)shadowSizes();if(!ultra)post.close();density=topDensity();fit();
  lastTune=paceNow||performance.now();quickFor=0; // let the frame times settle at the new level before the resolution is judged
 }
-const qualityNames={auto:'Auto',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
+const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
 const keycap=(key,does,wide)=>'<div class="key'+(wide?' wide':'')+'"><kbd>'+key+'</kbd><span>'+does+'</span></div>';
 function controlsPicture(){
  if(touchMode)return '<div class="pads"><div><i class="pad"></i><span>Spaken styr</span></div><div><i class="round">DYK</i><span>Störtdyk</span></div><div><i class="round">BAJSA</i><span>Bajsa</span></div></div>';

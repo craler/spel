@@ -3,6 +3,16 @@
 // What the surfaces, the ground and the sky look like is worked out by the shaders in shaders.js.
 const glCanvas=$('world'), gl=glCanvas.getContext('webgl2',{antialias:smoothEdges,alpha:false,powerPreference:'high-performance'});
 if(!gl)$('brief').textContent='Din webbläsare saknar WebGL 2, som spelet behöver.';
+// Ultra draws into a picture with sixteen bits a colour and smoothed edges. Whether the card can do that is only asked when someone wants it.
+let ultraFits=null;
+function canUltra(){
+ if(ultraFits===null){
+  ultraFits=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))&&(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)||[0])[0]>=4&&
+   (gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES)||[0])[0]>=4;
+ }
+ return ultraFits;
+}
+if(ultra&&!canUltra()){ultra=false;if(quality==='ultra'){quality='high';save.put('quality',quality);}} // (saved, so that the next visit gets its edges smoothed)
 const colorCache=new Map();
 // '#rrggbb' or 'hsl(h s% l%)' to linear RGB.
 function rgb(str){
@@ -13,9 +23,17 @@ function rgb(str){
  colorCache.set(str,c);return c;
 }
 // A shader program for one graphics level. The card compiles it on its own time: nothing here waits for it. The first use asks for the result.
+// Level 0 has two builds: in the one for Ultra, tone() lets the light through as it is, and what a solid surface leaves in alpha is `direct` (see the
+// LIGHT block in shaders.js). p and u always belong to the build in use, so whoever makes a program need not know about it.
 function program(vs,fs,level=gfx){
+ const made=[],two=level===0&&(vs+fs).includes('tone(');
+ const build=(high=ultra)=>made[+(high&&two)]||(made[+(high&&two)]=compile(vs,high&&two&&fs.includes('float direct')?fs.replace('void main(){','void main1(){')+'\nvoid main(){main1();if(o.a==1.)o.a=direct;}':fs,
+  '#define LEVEL '+level+(high&&two?'\n#define ULTRA':'')+(heliEnabled?'\n#define SPOT':'')));
+ build();return {build,get p(){return build().p;},get u(){return build().u;}};
+}
+function compile(vs,fs,defines){
  const p=gl.createProgram(),shaders=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([type,src])=>{
-  const s=gl.createShader(type);gl.shaderSource(s,src.replace('#version 300 es','#version 300 es\n#define LEVEL '+level+(heliEnabled?'\n#define SPOT':'')));gl.compileShader(s);gl.attachShader(p,s);return s;});
+  const s=gl.createShader(type);gl.shaderSource(s,src.replace('#version 300 es','#version 300 es\n'+defines));gl.compileShader(s);gl.attachShader(p,s);return s;});
  gl.linkProgram(p);let u=null;
  return {p,get u(){
   if(u)return u;
@@ -300,7 +318,7 @@ function drawFrame(casters,scene,decals){
   gl.useProgram(progDepth.p);gl.uniformMatrix4fv(progDepth.u.uVP,false,lightM);
   for(const m of casters)m.draw();
  }
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glCanvas.width,glCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,ultra?post.open():null);gl.viewport(0,0,glCanvas.width,glCanvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); // (Ultra draws into a picture of its own first)
  for(const [n,t] of [(fastest?staticMap:shadowMap).tex,cityTex,openTex,farMap.tex,noiseTex].entries()){gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);}
  gl.activeTexture(gl.TEXTURE0);
  // Solid things first, nearest first where it matters, so that the ground and the sky behind them are never
@@ -331,4 +349,5 @@ function drawFrame(casters,scene,decals){
  gl.disable(gl.POLYGON_OFFSET_FILL);
  if(glow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);glow.draw();gl.disable(gl.BLEND);}
  gl.depthMask(true);gl.bindVertexArray(null);
+ if(ultra)post.develop();
 }
