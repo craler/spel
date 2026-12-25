@@ -7,10 +7,10 @@ const WALL={plaster:0,brick:1,smooth:2,panel:3,glass:4,gable:5,brickGable:6,chim
 // Both go to the shader in one number together with a random share of a house's own, in steps of 1/1024: that is exact, so the shader counts out the same bays as we do.
 const houseSeed=(wall,roof,share)=>wall+16*roof+Math.floor(share*1024)/1024;
 const wallTone=[ // the colours each kind comes in: painted plaster is never as strong as one remembers it
- ['#c9c5bc','#bcb097','#b5a198','#9ba197','#aea99e','#c2b598','#a59d8f','#b0978a'],
- ['#5b443d','#51403a','#66493f','#8b816b','#7d7564'],
- ['#cbc8c0','#b3b4b1','#c6bda8','#b6bcb4','#bdb3a5'],
- ['#989690','#8c8c8a','#a39c8e','#a59f98'],
+ ['#d2cec5','#cabd9f','#c8b0a6','#aab1a6','#c2bcb0','#d3c5a5','#bbb2a3','#c4a99b'],
+ ['#684d44','#5e4a42','#735347','#9a8f76','#8d8470'],
+ ['#d6d3cb','#c2c3c0','#d0c6b0','#c1c7be','#cabfb0'],
+ ['#a5a39c','#999a98','#aea698','#b3ada5'],
  ['#9fadb2','#9cafa8','#a3a4a4','#8e9ba6']].map(l=>l.map(rgb));
 const roofTone={metal:rgb('#aeb2b5'),pale:rgb('#c2c3c0'),dark:rgb('#3c3f43'),lead:rgb('#80858a'),wood:rgb('#8a7862'),deck:rgb('#a08b70'),chalk:rgb('#c9c4b6'),clay:rgb('#6b483d'),awn:['#3d5a4a','#7a2f30','#34466a','#cfc4a4','#a8842f','#8f3a2c'].map(rgb),front:['#c9cac6','#7f8a86','#a89c80','#7f4c40','#5b6b72'].map(rgb)};
 // Which kind house number n of a block is. A few blocks together make up a district, older or newer, and next-door neighbours never look the same.
@@ -67,10 +67,11 @@ function dressBlock(b,put){
 }
 // How far off, in blocks, each level shows a house with its edges (further away it is a plain box, and looks the same), the few things on a roof,
 // the rest of them, and what hangs on the walls.
-const houseReach=[{edges:99,roofs:6.6,more:4.1,near:3.1},{edges:2.6,roofs:2.6,more:0,near:0},{edges:1.6,roofs:1.6,more:0,near:0}];
-function dressed(g){ // called for every block in the picture, nearest first (fillStatics in render.js)
+const houseReach=[{edges:99,roofs:6.6,more:4.1,near:3.1},{edges:2.1,roofs:2.6,more:0,near:0},{edges:1.6,roofs:1.6,more:0,near:0}];
+function dressed(g,shadows){ // called for every block in the picture, nearest first, and again for the shadow map (fillStatics in render.js)
  const reach=houseReach[gfx],d=g.d;
- appendInst(d<reach.edges?M.house:M.cube,g.house);appendInst(M.cube,g.plain);appendInst(M.gable,g.gable);appendInst(M.cube,g.cube);
+ appendInst(d<reach.edges&&!(shadows&&gfx)?M.house:M.cube,g.house); // the coarser shadow maps would make teeth of the low walls: there roof() draws their shade
+ appendInst(M.cube,g.plain);appendInst(M.gable,g.gable);appendInst(M.cube,g.cube);
  if(d<reach.roofs)appendInst(M.cube,g.roofs);
  if(d<reach.more){appendInst(M.cube,g.more);appendInst(M.vent,g.vent);appendInst(M.mast,g.mast);appendInst(M.cafe,g.cafe);}
  if(d<reach.near){appendInst(M.cube,g.near);appendInst(M.balcony,g.balcony);}
