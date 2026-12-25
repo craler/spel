@@ -64,95 +64,133 @@ svg,symbol{overflow:visible}
 
 /* ============================== 2. WHAT IS SEEN WHILE FLYING ============================== */
 
-/* ---- HUD: numbers sit straight on the picture with a soft shadow, no boxes ---- */
-.hud{position:fixed;pointer-events:none;transition:opacity .3s;text-shadow:0 2px 0 #0009,0 0 16px #000b;font-variant-numeric:tabular-nums}
-.hud small{display:block;font-size:11px;font-weight:800;letter-spacing:.18em;opacity:.85}
-.hud b{display:block;font-size:46px;font-weight:900;line-height:1;letter-spacing:-.02em}
-#score{left:20px;top:14px}
-#chip{display:inline-block;margin-top:9px;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:900;letter-spacing:.1em;text-shadow:none}
-#chip:empty{display:none}#chip.warn{background:var(--red);color:#fff}
-/* The missions: the one that is closest as a number, and for the first seconds of a flight all three in words. */
-#goal{right:20px;top:14px;text-align:right}#goal>b{font-size:34px;line-height:46px;white-space:nowrap}#goal>small{text-transform:uppercase}
-#goal>*{transition:opacity .35s,transform .35s,color .2s}#goal.won>b,#goal.won>small{color:var(--gold)}#goal.won>b{animation:slam .3s cubic-bezier(.2,1.6,.4,1)}
-#goal ul{position:absolute;right:0;top:0;width:max-content;margin:0;padding:9px 16px;border-radius:14px;background:var(--glass);list-style:none;font-size:15px;font-weight:700;line-height:1.75;text-shadow:none;opacity:0;transform:translateX(16px)}
-#goal.intro ul{opacity:1;transform:none}#goal.intro>b,#goal.intro>small{opacity:0}#goal ul b{display:inline;margin-left:10px;color:var(--gold);font-size:inherit;letter-spacing:0}
-#top{left:50%;top:12px;width:min(44vw,480px);transform:translateX(-50%);text-align:center}
-#stars{font-size:22px;line-height:1;letter-spacing:.22em;color:var(--gold)}
-#meter{height:8px;margin:7px 0 5px;border-radius:99px;background:#0009;box-shadow:0 0 0 1px #fff3;overflow:hidden}
-#meter-fill{width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#f4a644,#ffe363);transition:width .18s ease-out}
-#status{left:20px;bottom:18px}
-#feathers{display:flex;gap:6px;margin:4px 0 12px}
-#feathers svg{width:24px;height:44px;fill:#fff;stroke:none;filter:drop-shadow(0 2px 3px #000a);transform:rotate(14deg);transition:opacity .3s,transform .3s}
-#feathers .q{fill:none;stroke:#7d8798;stroke-width:1.3;stroke-linecap:round}
-#feathers svg.lost{opacity:.22;transform:rotate(14deg) scale(.8)}
-#reserve{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:900;letter-spacing:.14em}
-#tank{width:min(260px,34vw);height:20px;border-radius:99px;background:#0009;box-shadow:0 0 0 1px #fff3;overflow:hidden}
-#tank i{display:block;width:100%;height:100%;border-radius:99px;background:#f4f1e6}
-#reserve.low{animation:pulse .6s infinite alternate}#reserve.low #tank i{background:var(--gold)}
-#reserve.hot{color:#ff9a3a}#reserve.hot #tank i{background:linear-gradient(90deg,#ff5d2a,#ffb020)}
-@keyframes pulse{to{opacity:.45}}
-.tools{position:fixed;right:18px;bottom:18px;display:flex;gap:2px;padding:4px;border-radius:12px;background:var(--glass);backdrop-filter:blur(6px)}
-.tools button{padding:6px 10px;border:0;border-radius:8px;background:transparent;font-size:13px}.tools button:hover{background:#fff2}
+/* A few flat signs round the edges; the middle belongs to the bird and the ring.
+   --m: how far they keep from the edge. --st --sr --sb --sl: the same, clear of the notch and the home bar (--t --r --b --l, see Touch below). --kn: the two buttons on a phone. */
+body{--m:calc(24*var(--u));--kn:max(46px,calc(44*var(--u)));--st:max(var(--t,0px),var(--m));--sr:max(var(--r,0px),var(--m));--sb:max(var(--b,0px),var(--m));--sl:max(var(--l,0px),var(--m))}
+.wide body{--m:calc(12*var(--u));--sl:max(var(--l,0px),calc(20*var(--u)));--sr:max(var(--r,0px),calc(20*var(--u)))}
+.tall body{--m:calc(14*var(--u))}
+.hud{position:fixed;margin:0;padding:0;line-height:1;white-space:nowrap;pointer-events:none;transition:opacity .15s}
+.hud[hidden],.hud [hidden]{display:none}
+body.menu .hud,body.crashed .hud,body.replay .hud{visibility:hidden}
 
-/* ---- Big moments: one line that slams in, with a quieter explanation under it ---- */
-#feedback{position:fixed;left:0;right:0;top:20%;padding:0 4vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
-#feedback.on{opacity:1}
-#feedback strong{display:block;font-size:clamp(26px,4.8vw,58px);font-weight:900;font-style:italic;line-height:1;text-transform:uppercase;text-shadow:0 3px 0 #000a,0 0 28px #000c}
-#feedback.on strong{animation:slam .28s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes slam{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
-#feedback span{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:999px;background:var(--glass);font-size:14px;font-weight:700}
-#feedback.alert strong{color:var(--gold)}#feedback.hurt strong{color:var(--red)}#feedback.hot strong{color:#ff7a1a}
-#tip{position:fixed;left:50%;bottom:22px;max-width:min(92vw,520px);padding:9px 18px;border-radius:999px;background:var(--glass);font-size:14.5px;text-align:center;transform:translateX(-50%);opacity:0;transition:opacity .4s;pointer-events:none}
+/* ---- Points, and the feathers: they are the lives. For every feather that is lost the sign hangs a little worse; with one left it has lost a screw. */
+#score{left:var(--sl);top:var(--st);height:calc(56*var(--u));padding:0 calc(20*var(--u));display:flex;align-items:center;gap:calc(18*var(--u));transform-origin:calc(12*var(--u)) calc(12*var(--u));transition:transform .55s cubic-bezier(.3,2.9,.5,1)}
+#points{font-size:calc(37*var(--u));font-weight:var(--ljus);letter-spacing:-.005em}
+#feathers{display:flex;gap:calc(7*var(--u))}
+#feathers svg{display:block;width:calc(15*var(--u));height:calc(34*var(--u));transition:opacity .4s,transform .5s ease-in}
+#feathers .lost{opacity:.38;transform:translateY(calc(6*var(--u))) rotate(34deg)}
+#score.kvar2{transform:rotate(1deg)}#score.kvar1{transform:rotate(2.6deg)}
+#score.kvar1::after{content:"";position:absolute;right:calc(9*var(--u));top:calc(9*var(--u));width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:#0a1326}
+/* ---- Small signs under it: combo and what the height pays, and what is on at a square nearby */
+#extras{left:var(--sl);top:calc(var(--st) + 65*var(--u));max-width:calc(100vw - var(--sl) - var(--sr));display:flex;flex-wrap:wrap;gap:calc(6*var(--u))}
+#extras .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(34*var(--u));padding:0 calc(12*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(18*var(--u));transform-origin:50% 0;animation:fall .18s ease-out backwards}
+#extras svg{display:block;width:calc(20*var(--u));height:calc(20*var(--u));margin-left:calc(-2*var(--u))}
+/* ---- Wanted: blue until the first star, then yellow, and dirtier for every star. The next star fills up as the chaos grows. */
+#meter{left:50%;top:var(--st);height:calc(56*var(--u));padding:0 calc(20*var(--u));display:flex;align-items:center;transform:translateX(-50%)}
+#stars{display:flex;gap:calc(5*var(--u))}
+#stars svg{display:block;position:relative;width:calc(26*var(--u));height:calc(26*var(--u))}
+.kladd{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+/* ---- The mission that is closest, as a bus line; for the first seconds all three of them on a board */
+#goal{right:var(--sr);top:var(--st);width:calc(262*var(--u));height:calc(56*var(--u));padding:calc(10*var(--u)) calc(20*var(--u)) 0}
+#goal p{margin:0;font-size:calc(17*var(--u))}#goal b{font-weight:inherit}
+#goal-line{margin-top:calc(8*var(--u))}#goal-line svg{display:block;width:100%;height:auto}
+#goal.won{animation:upp .26s cubic-bezier(.2,.9,.3,1)}
+#goal-list{--r:calc(10*var(--u));--o:calc(4*var(--u));right:var(--sr);top:var(--st);padding:calc(13*var(--u)) calc(20*var(--u));display:grid;gap:calc(9*var(--u));list-style:none;font-size:calc(18*var(--u));opacity:0;transform:perspective(500px) rotateX(-90deg);transform-origin:50% 0;transition:transform .22s ease-in,opacity .05s .2s}
+#goal-list.on{opacity:1;transform:none;transition:none}
+#goal-list li{display:flex;align-items:center;gap:calc(10*var(--u))}
+#goal-list i{display:grid;place-items:center;width:calc(24*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--bla);color:var(--vit);font:750 calc(16*var(--u))/1 var(--skylt)}
+#goal-list b{margin-left:auto;padding-left:calc(14*var(--u));font-weight:inherit;opacity:.72}
+/* ---- The poop: the white edge of the round sign is how much is left. On a phone that is the button BAJSA. */
+#tank{right:var(--sr);bottom:var(--sb);--d:calc(76*var(--u))}
+body.touch #tank{display:none}
+
+/* ---- Big words: they grow out of the wanted sign and stand where it stood. --n: how wide the word is, in letters' heights; a long one is written smaller. The small plate under it has the punch line. */
+#feedback,#warn{left:0;right:0;top:var(--st);display:grid;justify-items:center;opacity:0;--s:calc(92*var(--u));--room:calc(100vw - 620*var(--u))}
+#feedback>div{display:grid;justify-items:center;gap:calc(6*var(--u))}
+#feedback p,#warn p{margin:0;display:flex;align-items:center}
+#feedback.on,#warn.on{opacity:1}
+#feedback .ord{--r:.14em;--o:.055em;--b:.043em;height:1.217em;padding:0 .41em;gap:.27em;font-size:min(var(--s),calc(var(--room)/var(--n)));font-weight:820;letter-spacing:-.01em;transform-origin:50% 28%}
+#feedback .ord:not(.gul){font-weight:700;padding-left:.3em}#feedback .ord.utan{padding-left:.41em}
+#feedback .ord svg{display:block;width:.63em;height:.63em}#feedback .ord .stj{display:flex;gap:.085em}#feedback .ord .rund{--d:.92em}#feedback .ord .rund svg,#feedback .ord .tri svg{width:100%;height:100%}#feedback .ord .tri{width:.98em;height:.9em}
+#feedback .under{--r:calc(7*var(--u));height:calc(40*var(--u));padding:0 calc(20*var(--u));font-size:calc(20*var(--u));transform-origin:calc(14*var(--u)) calc(10*var(--u))}
+#feedback .ord .kladd{width:100%;height:100%}#feedback .kladd path{transform-box:fill-box}
+#feedback.on .ord{animation:vax .26s cubic-bezier(.2,1.25,.4,1) backwards}#feedback.on .under{animation:gunga .7s .2s ease-out backwards}
+#feedback.on .kladd .fl{transform-origin:50% 50%;animation:slam .12s .75s ease-in backwards}#feedback.on .kladd .ri{transform-origin:50% 0;animation:rinn 1.7s .87s cubic-bezier(.2,.6,.5,1) backwards}
+@keyframes gunga{0%{transform:rotate(38deg);opacity:0}30%{transform:rotate(-7deg);opacity:1}55%{transform:rotate(4deg)}78%{transform:rotate(-1.6deg)}100%{transform:none}}
+@keyframes rinn{from{transform:scaleY(0)}}
+/* A warning stands in the same place for as long as it lasts. */
+#warn p{--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(3*var(--u));height:calc(68*var(--u));padding:0 calc(24*var(--u)) 0 calc(18*var(--u));gap:calc(14*var(--u));font-size:calc(40*var(--u));font-weight:800;letter-spacing:-.005em}
+#warn.on p{animation:vax .16s cubic-bezier(.2,1.25,.4,1)}
+#warn svg{display:block;width:calc(52*var(--u));height:calc(48*var(--u))}#warn svg svg{width:auto;height:auto}
+#feedback.on~#meter,#warn.on~#meter{opacity:0}
+
+/* ---- Keyboard: the three keys nobody guesses, on small signs for the first seconds of the first flights and when the mouse is moved */
+.tools{right:calc(var(--sr) + 88*var(--u));bottom:var(--sb);display:flex;gap:calc(6*var(--u));opacity:0}
+.tools.on,.tools:focus-within{opacity:1}
+.tools button,.tests button{border:0;pointer-events:none}.tools.on button,.tools:focus-within button,.tests button{pointer-events:auto}
+.tools button{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(38*var(--u));padding:0 calc(13*var(--u)) 0 calc(8*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(17*var(--u))}
+.tools svg{display:none}
+.tools kbd{display:grid;place-items:center;width:calc(24*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--bla);font:800 calc(16*var(--u))/1 var(--skylt)}
+.tools button:active{background-color:var(--bla-tryck);transform:scale(.97)}
+/* What to try next: a white plate with a fact on it, at the bottom */
+#tip{--r:calc(7*var(--u));left:50%;bottom:var(--sb);max-width:92vw;padding:calc(12*var(--u)) calc(20*var(--u));font-size:calc(19*var(--u));line-height:1.2;text-align:center;transform:translateX(-50%);opacity:0;transition:opacity .4s}
 #tip.on{opacity:1}
-#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent 36%,#1a0408a6 78%,#000d 125%)}
-#flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px #e3263c}
-#flash.on{animation:hurt .6s ease-out}@keyframes hurt{from{opacity:.9}to{opacity:0}}
-/* ---- Touch ---- */
+/* The test site's own buttons */
+.tests{left:var(--sl);bottom:var(--sb);display:flex;gap:4px}.tests button{--r:4px;--o:1px;--b:1px;padding:7px 9px;font-size:11px;line-height:1}
+
+/* ---- A phone. On its side: everything smaller, the mission makes room for the two buttons. */
+.wide #score,.wide #meter,.wide #goal,.tall #score,.tall #meter,.tall #goal{--r:calc(7*var(--u));height:calc(44*var(--u))}
+.wide #score,.tall #score{padding:0 calc(14*var(--u));gap:calc(13*var(--u))}
+.wide #points,.tall #points{font-size:calc(28*var(--u))}
+.wide #feathers,.tall #feathers{gap:calc(5*var(--u))}.wide #feathers svg,.tall #feathers svg{width:calc(12.5*var(--u));height:calc(28*var(--u))}
+.wide #extras{top:calc(var(--st) + 51*var(--u));gap:calc(5*var(--u))}
+.wide #extras .skylt,.tall #extras .skylt{height:calc(29*var(--u));padding:0 calc(10*var(--u));font-size:calc(15.5*var(--u));gap:calc(6*var(--u))}
+.wide #extras svg,.tall #extras svg{width:calc(16*var(--u));height:calc(16*var(--u))}
+.wide #meter,.tall #meter{padding:0 calc(14*var(--u))}.wide #stars,.tall #stars{gap:calc(4*var(--u))}.wide #stars svg,.tall #stars svg{width:calc(21*var(--u));height:calc(21*var(--u))}
+.wide #goal,.tall #goal{padding:calc(8*var(--u)) calc(15*var(--u)) 0}.wide #goal p,.tall #goal p{font-size:calc(15*var(--u))}.wide #goal-line,.tall #goal-line{margin-top:calc(5*var(--u))}
+.wide #goal{width:min(calc(190*var(--u)),calc(50vw - 200*var(--u)))}
+.wide #goal-list,.tall #goal-list{--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(11*var(--u)) calc(16*var(--u));gap:calc(7*var(--u));font-size:calc(15.5*var(--u))}
+.wide #goal-list i,.tall #goal-list i{width:calc(20*var(--u));height:calc(20*var(--u));font-size:calc(13.5*var(--u))}
+.wide #feedback{left:calc(68*var(--u))}.wide #feedback,.wide #warn{--s:calc(54*var(--u));--room:calc(100vw - 330*var(--u))}
+.wide #feedback>div{gap:calc(4*var(--u));justify-items:end}
+.wide #feedback .under,.tall #feedback .under{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(30*var(--u));padding:0 calc(14*var(--u));font-size:calc(15.5*var(--u))}
+.wide #warn p,.tall #warn p{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(44*var(--u));padding:0 calc(16*var(--u)) 0 calc(11*var(--u));gap:calc(9*var(--u));font-size:calc(26*var(--u))}
+.wide #warn svg,.tall #warn svg{width:calc(34*var(--u));height:calc(31*var(--u))}
+.wide #feedback.on~#goal,.wide #feedback.on~#goal-list,.wide #warn.on~#goal,.tall #feedback.on~#goal,.tall #feedback.on~#goal-list,.tall #feedback.on~#extras,.tall #warn.on~#goal{opacity:0}
+/* Upright: two rows, the wanted sign and the mission in the second one. */
+.tall #meter,.tall #goal{top:calc(var(--st) + 50*var(--u))}.tall #meter{left:var(--sl);transform:none}
+.tall #goal{width:min(calc(200*var(--u)),calc(100vw - 190*var(--u)))}.tall #goal-list{top:calc(var(--st) + 100*var(--u));left:var(--sl);right:var(--sr)}
+.tall #extras{top:calc(var(--st) + 101*var(--u));gap:calc(5*var(--u))}
+.tall #feedback,.tall #warn{top:calc(var(--st) + 50*var(--u));--s:calc(46*var(--u));--room:calc(100vw - 32*var(--u))}
+.tall #feedback>div{gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em!important;justify-content:center}
+/* Two real buttons instead of keys, in the top right corner */
+body.touch .tools,.wide .tools,.tall .tools{top:var(--st);right:var(--sr);bottom:auto;opacity:1}
+body.touch .tools button,.wide .tools button,.tall .tools button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));width:var(--kn);height:var(--kn);padding:0;justify-content:center;pointer-events:auto}
+body.touch .tools svg,.wide .tools svg,.tall .tools svg{display:block;width:calc(var(--kn)*.45);height:calc(var(--kn)*.45)}
+body.touch .tools kbd,body.touch .tools span,body.touch #brake,.wide .tools kbd,.wide .tools span,.wide #brake,.tall .tools kbd,.tall .tools span,.tall #brake{display:none}
+body.touch #goal,body.touch #goal-list,.wide #goal,.wide #goal-list{right:calc(var(--sr) + 2*var(--kn) + 14*var(--u))}.tall body #goal,.tall body #goal-list{right:var(--sr)}
+body.touch .tests,.wide .tests,.tall .tests{left:auto;bottom:auto;right:var(--sr);top:calc(var(--st) + 54*var(--u));flex-direction:column;align-items:flex-end}
+.tall .tests{top:calc(var(--st) + 156*var(--u))}
+
+/* ---- Touch */
 /* The distances to the edges of the screen, clear of the notch and the home bar. #touch carries them as padding so that main.js can read them (safeEdge). */
 body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-right));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--l:max(16px,env(safe-area-inset-left))}
-#touch{position:fixed;inset:0;padding:var(--t) var(--r) var(--b) var(--l);pointer-events:none;-webkit-touch-callout:none}#touch[hidden]{display:none}
+#touch{inset:0;padding:var(--t) var(--r) var(--b) var(--l);-webkit-touch-callout:none}
 #steer-zone,#thumb-zone{position:absolute;bottom:0;pointer-events:auto;touch-action:none}
 #steer-zone{left:0;width:45%;height:65%}
 #thumb-zone{right:0;width:min(54%,calc(var(--r) + 196px));height:calc(var(--b) + 194px)}
-#stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px;border:2px solid #fff6;border-radius:50%;background:#14181f80;opacity:.6}#stick.on{opacity:1}
-#knob{position:absolute;left:40px;top:40px;width:60px;height:60px;border-radius:50%;background:#fffc}
+#stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px;opacity:.75}#stick.on{opacity:1}
+#stick>svg{display:block}
+#knob{position:absolute;left:42px;top:42px;--d:60px}
 /* The two circles just touch. A thumb on the seam holds both, see thumbHolds in main.js. */
-#thumb-zone b{position:absolute;display:grid;place-items:center;border:2px solid #fff8;border-radius:50%;background:#14181f80;font-size:15px;font-weight:900}
-#t-fire{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 6px);width:104px;height:104px}
-#t-dive{right:calc(var(--r) + 86px);bottom:calc(var(--b) + 84px);width:84px;height:84px}
-#thumb-zone b.held{border-color:#fff;background:#ffd24acc;color:var(--ink)}
-/* Numbers at the top, words at the bottom between the thumbs. Measured: on a phone on its side the bird and the ring keep between 19 and 83 % of the height.
-   Left: points, feathers and tank, the bonus chip, events (drawn in hudOf). Right: view and pause, then the score feed (drawn in touchFeed). */
-body.touch .hud b{font-size:32px}body.touch .hud small{font-size:10px;letter-spacing:.1em}
-body.touch #score{left:var(--l);top:var(--t)}
-body.touch #chip{position:absolute;left:0;top:84px;margin:0;padding:2px 8px;font-size:11px;letter-spacing:.06em;white-space:nowrap}
-body.touch #top{top:var(--t);width:min(33vw,320px)}body.touch #stars{font-size:17px}
-body.touch #top #meter-label{font-size:12px;opacity:1}
-body.touch #goal{top:var(--t);right:calc(var(--r) + 108px)}body.touch #goal>b{font-size:25px;line-height:32px}body.touch #goal ul{top:52px;right:-108px;padding:6px 12px;font-size:13px}body.touch #goal ul b{font-size:inherit}
-body.touch #status{left:var(--l);top:calc(var(--t) + 50px);bottom:auto;display:flex;align-items:center;gap:10px}
-body.touch #status>small{display:none}body.touch #feathers{gap:3px;margin:0}body.touch #feathers svg{width:15px;height:28px}
-body.touch #reserve{display:block;font-size:10px;letter-spacing:.1em;line-height:1.2}body.touch #tank{width:92px;height:10px;margin-top:2px}
-body.touch .tools{top:var(--t);right:var(--r);bottom:auto;gap:6px;padding:0;background:none;backdrop-filter:none}
-body.touch .tools button:not([hidden]){display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:14px;background:#14181f80;font-size:0}
-body.touch #audio{display:none} /* on a phone the sound is under Paus, Inställningar */
-body.touch #pause::before{content:"";width:6px;height:18px;border:solid #fff;border-width:0 5px}
-body.touch #camera::before{content:"";width:26px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M3 7h4l2-3h6l2 3h4v12H3z'/%3E%3Ccircle cx='12' cy='13' r='3.6'/%3E%3C/svg%3E")}
-.tests{position:fixed;display:flex;gap:4px;top:var(--t);right:calc(50vw + min(16.5vw,160px) + 8px);flex-direction:column} /* test site only */
-.tests button{padding:3px 6px;border:0;border-radius:6px;background:var(--glass);font-size:9.5px;white-space:nowrap}
-body.touch #feedback{top:auto;bottom:calc(var(--b) - 6px);transition-duration:.15s}#feedback.on~#tip{opacity:0;transition:none}body.touch #feedback strong{font-size:22px}body.touch #feedback span{margin-top:4px;padding:3px 12px;font-size:12px}
-body.touch #tip{bottom:calc(var(--b) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:7px 14px;border-radius:18px;font-size:13.5px}
-body.touch.menu .tools,body.touch.menu .tests,body.touch.menu #touch,body.crashed .tests{visibility:hidden}
-@media(orientation:portrait){
- /* Upright there is height to spare but no width: the meter gets a line of its own, and words go above the buttons, under the ring. */
- body.touch #top{width:calc(100vw - 32px)}body.touch #stars{height:43px;line-height:32px}
- body.touch #goal{right:var(--r)}body.touch #goal ul{top:138px;right:0}body.touch #status{top:calc(var(--t) + 86px)}body.touch #chip{top:120px}body.touch .tools{top:calc(var(--t) + 82px)}
- .tests{top:calc(var(--t) + 182px);right:auto;left:var(--l);align-items:flex-start}
- body.touch #feedback{bottom:calc(var(--b) + 178px)}body.touch #feedback strong{font-size:26px}
- body.touch #tip{bottom:calc(var(--b) + 180px);max-width:92vw}
-}
-body.touch .keys{display:none}
-@media(max-width:760px),(max-height:460px){.hud b{font-size:32px}#top{width:min(40vw,320px)}#stars{font-size:17px}}
-body.menu .hud,body.menu #tip{opacity:0}
+#thumb-zone .rund{position:absolute;transition:transform .08s}
+#t-fire{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 6px);--d:104px}
+#t-dive{right:calc(var(--r) + 86px);bottom:calc(var(--b) + 84px);--d:84px}
+#thumb-zone .held{transform:scale(.93)}#thumb-zone .held circle:first-of-type{fill:var(--bla-tryck)}
+/* Words to read stay between the thumbs, or above them on a phone held upright. */
+body.touch #tip{bottom:calc(var(--b) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:8px 14px;font-size:14px;white-space:normal}
+.tall body.touch #tip{bottom:calc(var(--b) + 186px);max-width:92vw}
+.pc body.touch #tip{font-size:calc(19*var(--u))}
 
 /* ============================== 3. THE MENUS, THE PAUSE AND THE END OF A FLIGHT ============================== */
 

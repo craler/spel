@@ -32,4 +32,6 @@ function starSign(k,ink='#14171b'){
   (k>0?'<clipPath id="'+id+'"><rect width="'+100*k+'" height="96"/></clipPath><use href="#i-stj" width="100" height="96" color="'+ink+'" clip-path="url(#'+id+')"/>':''))+'</svg>';
 }
 // A clock that runs out: p (1..0) of the time is left.
-function clockSign(p){const c=tau*44;return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#f7f7f2" stroke-opacity=".32" stroke-width="11"/><circle cx="50" cy="50" r="44" fill="none" stroke="#f7f7f2" stroke-width="11" stroke-dasharray="'+c*p+' '+c+'" transform="rotate(-90 50 50)"/></svg>';}
+function clockSign(p){const c=tau*44;return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#f7f7f2" stroke-opacity=".32" stroke-width="11"/><circle cx="50" cy="50" r="44" fill="none" stroke="#f7f7f2" stroke-width="11" stroke-dasharray="'+c*p+' '+c+'" transform="rotate(-90 50 50)"/><path d="M50 50V25" stroke="#f7f7f2" stroke-width="11" stroke-linecap="round" transform="rotate('+360*p+' 50 50)"/></svg>';}
+// The warning triangle: yellow with a red edge, and in black what to look out for.
+const triSign=(id,size=46)=>'<svg viewBox="0 0 100 92"><path d="M50 7 95 85H5Z" fill="#ffce1f" stroke="#c9202b" stroke-width="10" stroke-linejoin="round"/><svg x="'+(50-size/2)+'" y="'+(58-size/2)+'" width="'+size+'" height="'+size+'" viewBox="0 0 100 100" color="#14171b"><use href="#i-'+id+'"/></svg></svg>';

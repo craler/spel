@@ -201,7 +201,7 @@ const feats=[
  ['alarm','Billarmet','Sätt igång tre billarm på en flygning',()=>run.alarms>=3],
  ['statue','Kulturfiende','Pricka statyn på torget',()=>run.statue>=1],
  ['wedding','Objuden gäst','Pricka både bruden och brudgummen',()=>run.wedding>=2],
- ['stars','Stjärnjägaren','Pricka fem stjärnmål på en flygning',()=>run.stars>=5],
+ ['stars','Skyltjägaren','Träffa fem skyltade mål på en flygning',()=>run.stars>=5],
  ['hawk','Hökdansen','Få höken att missa',()=>run.dodges>=1],
  ['max','Maxkaos','Nå fem stjärnor',()=>wanted>=5],
  ['tank','Pansarknäckare','Slå ut en stridsvagn',()=>run.tanks>=1],
@@ -220,16 +220,14 @@ function featList(open){
  return '<details class="feats"'+(open?' open':'')+'><summary>Bedrifter '+done.size+' / '+feats.length+'</summary><ul>'+
   feats.map(([id,name,text])=>'<li class="'+(done.has(id)?'done':'')+'"><b>'+name+'</b> '+text+'</li>').join('')+'</ul></details>';
 }
-// ---- Feedback: banner for big moments, a score feed by the sight, numbers and speech bubbles in the world.
+// ---- Feedback: a big sign for big moments, a list of what was hit under the points, numbers and speech bubbles in the world.
 let popups=[],feed=[],bubbles=[],splash=[],marker=-9,markerGold=false,bannerUntil=0,lastDrop=-9,lastBubble=-9;
-const wantedNote=['','De kastar frukt','Fler kastar, och snabbare','Höken, paraplyer och nät','Höken blir argare','Stridsvagnar'];
+const wantedNote=['','Allmänheten får kasta frukt','Fler kastar. Även skor','Hök utsänd. Nät är tillåtet','Höken jobbar övertid','Stridsvagnar. Kommunen beklagar'];
 const shouts=['USCH!','ÄSCH!','MEN VA?!','MIN FRISYR!','FY BUBBLAN!','NEEEJ!','MITT I NYLLET!','BLÄ!','DUVJÄKEL!','INTE IGEN!'];
-function banner(title,sub='',kind='',time=2.2){
- const el=$('feedback'),big=document.createElement('strong');el.className=kind;el.textContent='';big.textContent=title;el.append(big);
- if(sub){const line=document.createElement('span');line.textContent=sub;el.append(line);}
- void el.offsetWidth;el.classList.add('on');bannerUntil=elapsed+time;
-}
-function feedLine(label,amount=0,tags=''){feed.unshift({label:label.replace(/!+$/,''),amount,tags,t:elapsed});if(feed.length>5)feed.length=5;}
+// A big word is a sign that grows out of the wanted sign, with a small plate under it (bigSign in render.js). kind: 'alert' and 'hurt' are yellow with a red edge, all else is blue.
+function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,kind==='alert'||kind==='hurt',icon);bannerUntil=elapsed+time;}
+const plain=label=>label===label.toUpperCase()?label[0]+label.slice(1).toLowerCase():label; // KULTURSKYMF is written Kulturskymf on a sign
+function feedLine(label,amount=0){feed.unshift({label:plain(label.replace(/!+$/,'')),amount,t:elapsed});if(feed.length>5)feed.length=5;}
 function bubble(x,y,z,text){if(elapsed-lastBubble<.2)return;lastBubble=elapsed;bubbles.push({x,y,z,text,t:elapsed});if(bubbles.length>8)bubbles.shift();}
 // ---- Chili: a rare red chili floats over some roofs. Eating it sets the stomach on fire: for ten seconds the bird
 // sprays without pause and without running dry, hotter and wider than usual, its rump bent down and shaking.
@@ -241,7 +239,7 @@ function chiliGrown(b){return b.chili?clamp(Math.min(elapsed-chiliBack,elapsed-(
 function chiliAt(b){return chiliGrown(b)>0?b.chili:null;}
 function eatChili(b){
  chiliEaten.set(b.key,elapsed);chiliUntil=elapsed+chiliTime;chiliBack=chiliUntil+30;run.chilis++;stats.chilis=(stats.chilis||0)+1;saveStats();tank=1;emptyTank=false;refillWait=0;
- banner('CHILI!','Magen brinner – obegränsat bajs i '+chiliTime+' sekunder','hot',2.8);feedLine('CHILI');
+ banner('CHILI','Magen har företräde i '+chiliTime+' sekunder','',2.8,'chili');feedLine('CHILI');
  chiliBite();shake=Math.max(shake,.5);checkFeats();
 }
 // The rump as the chili bends and shakes it: a point of the bird's own shape (see birdPoint) behind the wings is swung
@@ -275,17 +273,17 @@ function wallAt(x,y,z){
 // Every point goes through here so the wanted level always follows the score.
 function addPoints(n){
  points+=n;let level=0;while(level<maxWanted&&points>=thresholds[level])level++;
- if(level>wanted){wanted=level;throwWait=1.1;banner('EFTERLYST '+'★'.repeat(level),wantedNote[level],'alert',2.8);tone(430,700,.22);}
+ if(level>wanted){wanted=level;throwWait=1.1;banner('EFTERLYST',wantedNote[level],'alert',2.8,'stars');tone(430,700,.22);}
 }
 function award(base,label,p,targetY=0,pos){
  // Risk pays: releasing low or in a dive doubles the hit, quick successive hits build a combo.
- let mult=1;const tags=[];
+ let mult=1;
  // From high up the spray covers a wide area, so those hits are only worth half.
- if(p){if(p.dive){mult*=2;tags.push('STÖRTDYK ×2');}if(p.alt-targetY<14){mult*=2;tags.push('LÅGFLYG ×2');}else if(p.alt-targetY>38){mult*=.5;tags.push('HÖG HÖJD ×½');}
+ if(p){if(p.dive)mult*=2;if(p.alt-targetY<14)mult*=2;else if(p.alt-targetY>38)mult*=.5;
   run.dives+=+!!p.dive;run.low+=+(p.alt-targetY<14);run.four+=+(mult===4);}
  combo=comboTime>0?combo+1:1;comboTime=2.6;bestCombo=Math.max(bestCombo,combo);
  const amount=Math.max(1,Math.round(base*mult*(1+.25*Math.min(8,combo-1))));
- hits++;feedLine(label,amount,tags.join(' · '));
+ hits++;feedLine(label,amount);
  if(p&&pos&&amount>killBest){killBest=amount;killPending={at:elapsed,amount,label,pos,dir:[Math.sin(bird.angle),Math.cos(bird.angle)]};}
  if(pos)popups.push({x:pos[0],y:pos[1],z:pos[2],text:'+'+amount,t:elapsed,gold:mult>1});
  marker=elapsed;markerGold=mult>1;hitTick(base>=25||mult>1,1+.035*Math.min(10,combo-1));
@@ -321,7 +319,7 @@ function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveS
  reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','ovanifrån','duvans ögon'];
-function view(){if(state==='crash')return;camView=[2,0,1][camView];rig=null;save.put('view',camView);$('camera').textContent='Vy: '+viewNames[camView];}
+function view(){if(state==='crash')return;camView=[2,0,1][camView];rig=null;save.put('view',camView);}
 // A point on the bird, in the same body frame the renderer uses (x right, y up, z towards the beak).
 function birdPoint([x,y,z]){
  const b=bird,bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -361,7 +359,7 @@ function drop(){
  }
  p.big=big;p.r=(big?.19:.055+.05*hash(n,2,6))*(hot?1.3:1);p.dark=n%4===0;p.hot=hot;
  p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
- if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS','Det fylls på av sig självt','hurt',1.6);}
+ if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8});}
 }
@@ -412,7 +410,7 @@ function simulate(dt){
  }
  b.squirm=mix(b.squirm||0,+hot,1-Math.exp(-dt*(hot?8:3)));
  if(hot){tank=1;emptyTank=false;shake=Math.max(shake,.1);if(elapsed>growlAt){growlAt=elapsed+.35+.5*Math.random();gutGrowl();}}
- else if(b.wasHot){banner('PUH!','Magen har lugnat sig','',1.8);tone(520,170,.45,'sine',.05);}
+ else if(b.wasHot){banner('PUH','Magen åter i normal drift','',1.8);tone(520,170,.45,'sine',.05);}
  b.wasHot=hot;
  if(spraying)drop();
  crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length){updatePlume(dt);plume=plume.filter(f=>f.age<5);}updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
@@ -421,7 +419,7 @@ function simulate(dt){
   const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;
   const [x0,y0,z0]=at(p,prev),[x1,y1,z1]=at(p,Math.min(end,p.age));
   for(const q of floating)if(Math.hypot(x1-q.x,y1-q.y-7,z1-q.z)<5.7){
-   if(!scored.has(q.id)){scored.add(q.id);award(80,'LUFTBALLONGEN',p,q.y+12,[q.x,q.y+14,q.z]);bubble(q.x,q.y+1.6,q.z,'VI SJUNKER!');splat(x1,y1,z1,true);}
+   if(!scored.has(q.id)){scored.add(q.id);award(80,'LUFTFARTSHINDER',p,q.y+12,[q.x,q.y+14,q.z]);bubble(q.x,q.y+1.6,q.z,'VI SJUNKER!');splat(x1,y1,z1,true);}
    return false;
   }
   if(y1<y0){
@@ -458,7 +456,7 @@ function simulate(dt){
       if(vehicle.show){award(60,'BILSALONGEN',p,0,[vehicle.x,2.5,vehicle.z]);bubble(vehicle.x,2.3,vehicle.z,'NYPOLERAD!');eventHit(vehicle.id);}
       else award(5,'BILLARM',p,0,[vehicle.x,2.5,vehicle.z]);}
     }else if(!wrecks.has(vehicle.id)){
-     crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'BUSSEN':vehicle.cab?'CABBEN':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
+     crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'KOLLEKTIVTRAFIK':vehicle.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
      bubble(vehicle.x,vehicle.bus?3.8:2.3,vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
     }
     splashAt(vehicle.x,1.5,vehicle.z,4);splat(x,1.5,z);return false;

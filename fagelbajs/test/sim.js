@@ -27,7 +27,7 @@ function load({root=path.join(__dirname,'..'),seed=1,host='spel.live',store={}}=
  const have=n=>new RegExp('(?:function|const|let|var) +'+n+'\\b|[,;] *'+n+'=').test(src+need+tries);
  const stub={shadowDirty:'false',pausedDrawn:'false',looksLive:'false',flights:'0',skies:'[]',sky:'{dir:[.4,.7,.4]}',fogBoost:'1',lastTune:'0'};
  let pre='';for(const [k,v] of Object.entries(stub))if(!new RegExp('(?:const|let|var) +'+k+'\\b|let [^;\\n]*[ ,]'+k+'=').test(src))pre+='var '+k+'='+v+';\n';
- for(const f of ['setSky','openView','lookNews','updateCape','applyLook','previewLooks','homeMenu'])if(!have(f))pre+='function '+f+'(){return "";}\n';
+ for(const f of ['setSky','openView','lookNews','updateCape','applyLook','previewLooks','homeMenu','bigSign'])if(!have(f))pre+='function '+f+'(){return "";}\n';
  if(!have('countFlight'))pre+='var stats={total:0,maxStars:0,events:0};function countFlight(){}function saveStats(){}\n';
  const names=Object.keys(sb).filter(n=>n!=='window'&&n!=='globalThis');
  // One plain function instead of a vm context: the same code, but lookups of Math and friends do not go through the sandbox (about 10x faster).
