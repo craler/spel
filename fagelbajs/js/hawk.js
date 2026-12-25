@@ -13,7 +13,7 @@ function updateHawk(dt){
  const L=sky.dir,b=bird,fierce=wanted>=4;
  if(!hawk){
   hawk={x:b.x+L[0]*120,y:b.y+80,z:b.z+L[2]*120,vx:0,vy:0,vz:1,mode:'circle',t:fierce?5:7,orbit:0,flap:0,miss:99,tuck:0,dread:0,beat:0,size:2.3,bank:0,yaw:0,
-   strike:0,grab:0,near:0,out:9,ox:0,oy:0,oz:0,time:1,s0:0,u0:0,jx:0,jy:0,sx:0,sy:0,sz:0,stroke:0,fling:0,clutch:0,power:0};
+   strike:0,grab:0,near:0,out:9,ox:0,oy:0,oz:0,time:1,s0:0,u0:0,jx:0,jy:0,sx:0,sy:0,sz:0,stroke:0,fling:0,clutch:0,power:0,lean:0,skill:1};
   banner('HÖKEN','Sväng när skuggan når siktet','alert',3.6);screech();
  }
  const h=hawk,ox=h.x,oy=h.y,oz=h.z,ease=rate=>1-Math.exp(-dt*rate);
@@ -37,20 +37,20 @@ function updateHawk(dt){
   if(!lock&&h.t<=0&&b.y>15){h.mode='lock';h.t=1.6-.5*clamp((b.y-45)/30,0,1);screech(true);} // high up there is less warning
   else if(lock&&b.y<13){h.mode='circle';h.t=3;}
   else if(lock&&h.t<=0){
-   // It lets itself fall. As far off as it was in the sun, but from behind: q is the way to it, seen from the bird: over the camera, a little to the right.
+   // It lets itself fall. As far off as it was in the sun, but from behind: q is the way to it, seen from the bird: over the camera, a little to one side.
    const speed=(fierce?50:44)+8*clamp((b.y-45)/30,0,1),T=Math.hypot(b.x-h.x,b.y-h.y,b.z-h.z)/speed,v=forwardSpeed(),s=Math.sin(b.angle),c=Math.cos(b.angle);
-   const qx=-.79*s+.22*c,qy=.57,qz=-.79*c-.22*s,Vx=s*v,Vy=b.vy*.5,Vz=c*v,along=qx*Vx+qy*Vy+qz*Vz;
+   const side=Math.random()<.5?-.22:.22,qx=-.79*s+side*c,qy=.57,qz=-.79*c-side*s,Vx=s*v,Vy=b.vy*.5,Vz=c*v,along=qx*Vx+qy*Vy+qz*Vz;
    const W=Math.max(16,along+Math.sqrt(Math.max(0,along*along+speed*speed-Vx*Vx-Vy*Vy-Vz*Vz))); // how fast it closes in
    h.ox=h.x-b.x-qx*W*T;h.oy=h.y-b.y-qy*W*T;h.oz=h.z-b.z-qz*W*T;h.x-=h.ox;h.y-=h.oy;h.z-=h.oz;h.time=T;cast=1;
-   h.vx=Vx-qx*W;h.vy=Vy-qy*W;h.vz=Vz-qz*W;h.mode='stoop';h.t=4.5;h.miss=99;h.near=h.jx=h.jy=0;whoosh();
+   h.vx=Vx-qx*W;h.vy=Vy-qy*W;h.vz=Vz-qz*W;h.mode='stoop';h.t=4.5;h.skill=1+hawkSkill[3]*(2*Math.random()-1);h.miss=99;h.near=h.jx=h.jy=0;whoosh();
   }
  }else if(h.mode==='stoop'){
-  const v=forwardSpeed(),Vx=Math.sin(b.angle)*v,Vy=b.vy*.5,Vz=Math.cos(b.angle)*v,rx=b.x-h.x,ry=b.y-h.y,rz=b.z-h.z,d=Math.hypot(rx,ry,rz);
+  const v=forwardSpeed(),Vx=Math.sin(b.angle)*v,Vy=b.vy*(b.vy>0?hawkSkill[2]:.5),Vz=Math.cos(b.angle)*v,rx=b.x-h.x,ry=b.y-h.y,rz=b.z-h.z,d=Math.hypot(rx,ry,rz);
   // T: how long until it is closest, near: how close that will be if nothing changes.
   const wx=Vx-h.vx,wy=Vy-h.vy,wz=Vz-h.vz,T=Math.max(0,-(rx*wx+ry*wy+rz*wz)/(wx*wx+wy*wy+wz*wz)),near=Math.hypot(rx+wx*T,ry+wy*T,rz+wz*T);
   const tx=rx+Vx*T,ty=ry+Vy*T,tz=rz+Vz*T,l=Math.hypot(tx,ty,tz)||1;
   // In the last half second it is committed: a bird that is turning hard when it arrives slips past.
-  const cos=steer(tx/l,ty/l,tz/l,T<(fierce?hawkCommit[1]:hawkCommit[0])?0:(fierce?.3:.22)+.14*clamp((b.y-45)/30,0,1));
+  const cos=steer(tx/l,ty/l,tz/l,T<(fierce?hawkCommit[1]:hawkCommit[0])?0:(fierce?hawkSkill[1]:hawkSkill[0])*h.skill+.14*clamp((b.y-45)/30,0,1));
   h.x+=h.vx*dt;h.y+=h.vy*dt;h.z+=h.vz*dt;h.dread=1;h.size=mix(h.size,2.6,ease(3));h.miss=Math.min(h.miss,d);cast=clamp(T/h.time,0,1);
   if(T<.26&&near<5){const k=clamp((.25-T)/.19,0,1);h.strike=Math.max(h.strike,k*k*(3-2*k));} // the wings are flung open and the legs shoot forward
   h.tuck=mix(h.tuck,h.strike>0?0:1,ease(h.strike>0?16:6));
@@ -63,7 +63,7 @@ function updateHawk(dt){
    leave();
   }
  }else if(h.mode==='grip'){
-  b.grip=Math.max(0,h.t);h.strike=1;h.grab=1;h.tuck=0;h.dread=1;clutch(h,b);
+  b.grip=Math.max(0,h.t);h.strike=1;h.grab=1;h.tuck=0;h.dread=1;h.lean+=(b.rolled*.95-h.lean)*ease(9);clutch(h,b);
   if(h.t<=0||b.daze<=0)tearLoose(h,b);
  }else{ // away, low and heavy at first if it has something in its claws, so that it is seen, and then up to start circling again
   h.out+=dt;const flat=Math.hypot(h.vx,h.vz)||1,up=h.grab>.5?mix(.1,.69,ramp(h.out,.45,1.5)):.69,on=Math.sqrt(1-up*up);steer(h.vx/flat*on,up,h.vz/flat*on,2.6);
@@ -74,12 +74,14 @@ function updateHawk(dt){
  }
  h.sx=h.x+h.ox*cast;h.sy=h.y+h.oy*cast;h.sz=h.z+h.oz*cast;
  const yaw=Math.atan2(h.vx,h.vz),turn=wrap(yaw-h.yaw+Math.PI,tau)-Math.PI;
- h.bank=mix(h.bank,h.mode==='grip'?0:clamp(turn/dt*.5,-1,1),ease(4));h.yaw=yaw;
+ if(h.mode!=='grip')h.bank=mix(h.bank,clamp(turn/dt*.5,-1,1),ease(4));h.yaw=yaw;
  if(h.grab>.5)carryFeather(h);
  moveHawk(h,dt);wingSound(h);
  h.beat-=dt;if(h.dread>.3&&h.beat<=0){heartbeat(h.dread);h.beat=mix(1,.36,h.dread);}
 }
-const hawkCommit=[.55,.4]; // it can not bend its way any more in the last so many seconds: at three stars, and from four
+// It can not bend its way any more in the last so many seconds: at three stars, and from four. And how hard it turns before that, at three and at four; how much
+// of a climb it sees coming; and how much better or worse one attack is than another. Measured so that it hits as often as before it came from behind.
+const hawkCommit=[.5,.45],hawkSkill=[.24,.275,.22,.15];
 // The last moment, in slow motion. A key or a thumb that goes another way than before throws the bird aside (or down, or up): begun early enough it is away.
 function lastChance(h,b,dt,T){
  if(T>.04)slowDown(calmer.matches?.5:.27,.33);else{slowmo=Math.min(slowmo,.03);if(T<=0)h.near=0;} // (it lets go just before the blow, which lands at full speed)
@@ -91,16 +93,17 @@ function lastChance(h,b,dt,T){
 }
 // It hits. n: which way it was going, seen from the bird.
 function strike(h,b,n){
- h.mode='grip';h.t=b.grip=gripTime;h.near=h.jx=h.jy=0;h.strike=h.grab=h.fling=h.clutch=1;h.tuck=0;b.daze=gripTime+dazeTime;b.rolled=n[0]*Math.cos(b.angle)-n[2]*Math.sin(b.angle)<0?-1:1;
+ h.mode='grip';h.t=b.grip=gripTime;h.near=h.jx=h.jy=0;h.strike=h.grab=h.fling=h.clutch=1;h.tuck=0;b.daze=gripTime+dazeTime;b.rolled=n[0]*Math.cos(b.angle)-n[2]*Math.sin(b.angle)<0?-1:1;h.lean=b.rolled*.3;
  hawkStrike();clutch(h,b);h.sx=h.x;h.sy=h.y;h.sz=h.z;
  hurt('HÖKEN SLOG TILL',{n,depth:0,hawk:true,cause:'Höken tog dig.'});
 }
-// It sits on the bird's back and goes where the bird goes, and its wings beat all the while.
+// It sits on the bird's back and goes where the bird goes, and its wings beat all the while. h.lean: the bird is rolled, and its back with the hawk on it
+// points to one side, so that the two are seen side by side from the camera.
 function clutch(h,b){
  const v=crash?Math.hypot(crash.velocity[0],crash.velocity[2]):forwardSpeed();
  h.vx=Math.sin(b.angle)*v;h.vz=Math.cos(b.angle)*v;h.vy=(crash?crash.velocity[1]:b.vy)*.5;
- const s=Math.sin(b.angle),c=Math.cos(b.angle),lift=.07*Math.sin(h.flap),tug=.06*Math.sin(h.flap*.5+1),x=tug-hawkFeet[0],y=.13+lift-hawkFeet[1],z=-.02-hawkFeet[2];
- h.x=b.x+c*x+s*z;h.y=b.y+y;h.z=b.z-s*x+c*z;
+ const s=Math.sin(b.angle),c=Math.cos(b.angle),lift=.07*Math.sin(h.flap),tug=.06*Math.sin(h.flap*.5+1),a=h.lean,up=.13+lift-hawkFeet[1],x=tug-hawkFeet[0]+Math.sin(a)*up,y=Math.cos(a)*up,z=-.02-hawkFeet[2];
+ h.x=b.x+c*x+s*z;h.y=b.y+y;h.z=b.z-s*x+c*z;h.bank=a*.75;
 }
 // Every heavy stroke is heard while it has something in its claws.
 function wingSound(h){

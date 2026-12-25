@@ -48,18 +48,19 @@ function blow(n,power){
 
 // ---- Loose feathers. kind: 0 down, 1 a body feather, 2 a big wing feather. At most plumeMost in the air at once: the oldest down gives way.
 let plume=[];
-const plumeMost=90,plumeDrag=[5.2,3.6,2.3];
+const plumeMost=90,plumeDrag=[7,5.2,2.8];
 function loose(kind,x,y,z,vx,vy,vz){
  if(plume.length>=plumeMost){const k=plume.findIndex(f=>!f.kind);plume.splice(Math.max(0,k),1);}
- const R=Math.random,dark=R(),f={x,y,z,vx,vy,vz,age:0,kind,len:kind===2?.52+.14*R():kind?.22+.2*R():.17+.3*R()*R()+.06*R(),life:kind===2?6:kind?3.6+2*R():2.2+2*R(),
+ const R=Math.random,dark=R(),f={x,y,z,vx,vy,vz,age:0,kind,len:kind===2?.6+.2*R():kind?.26+.24*R():.21+.36*R()*R(),life:kind===2?6:kind?3.6+2*R():2.2+2*R(),
   shade:kind===2?.45+.4*dark:kind?dark*dark*.85:.1*dark,curl:.5*R()-.2,heading:R()*tau,turnRate:(R()-.5)*(kind===2?6:1.4),
   sway:R()*tau,swayRate:2.4+1.9*R(),fall:kind===2?1.1+.4*R():kind?.7+.45*R():.12+.25*R(),tumble:[R()*tau,R()*tau],tumbleRate:[(R()-.5)*26,(R()-.5)*32],seed:R(),held:null};
  plume.push(f);return f;
 }
 // Thrown out from the bird in every direction, more of it the way the blow goes (n, along). share: how much of the bird's own speed goes with it.
-function fling(kind,most,n,along,share){
- const b=bird,v=forwardSpeed()*share,R=Math.random,a=R()*tau,u=R()*2-1,q=Math.sqrt(1-u*u),s=most*(.3+.7*R());
- const dx=Math.cos(a)*q+n[0]*along,dy=u+n[1]*along+.3,dz=Math.sin(a)*q+n[2]*along,out=.22+.075*s; // (it is already on its way in the picture that stands still)
+// towards: how much more of it comes at the camera, so that it is seen in front of what is happening and not behind it.
+function fling(kind,most,n,along,share,towards=0){
+ const b=bird,v=forwardSpeed()*share,R=Math.random,a=R()*tau,u=R()*2-1,q=Math.sqrt(1-u*u),s=most*(.25+.75*R()),cx=(camera.x??b.x)-b.x,cy=(camera.y??b.y)-b.y,cz=(camera.z??b.z)-b.z,l=towards/(Math.hypot(cx,cy,cz)||1);
+ const dx=Math.cos(a)*q+n[0]*along+cx*l,dy=u+n[1]*along+.3+cy*l,dz=Math.sin(a)*q+n[2]*along+cz*l,out=.2+.06*s; // (it is already on its way in the picture that stands still)
  return loose(kind,b.x+dx*out,b.y+.08+dy*out,b.z+dz*out,Math.sin(b.angle)*v+dx*s,b.vy*share*.5+dy*s,Math.cos(b.angle)*v+dz*s);
 }
 const noWay=[0,0,0];
@@ -67,9 +68,9 @@ function shed(count,bigOnes,n=noWay){for(let k=0;k<count;k++){const kind=k<bigOn
 // The hawk's: a white cloud of down that comes along for a while, body feathers, wing feathers that spin, and some that the camera flies straight into.
 function blast(n){
  const R=Math.random,b=bird,v=forwardSpeed();
- for(let k=0;k<34;k++)fling(0,k<12?4:11,n,.3,.4+.6*R());
- for(let k=0;k<22;k++)fling(1,16,n,.35,.35+.55*R());
- for(let k=0;k<4;k++)fling(2,11,n,.2,.65+.3*R());
+ for(let k=0;k<44;k++)fling(0,k<20?8:21,n,.1,.5+.5*R(),k%3?.6:.1);
+ for(let k=0;k<25;k++)fling(1,30,n,.1,.4+.5*R(),k%2?.6:0);
+ for(let k=0;k<4;k++)fling(2,18,n,.1,.65+.3*R(),.5);
  if(camera.x===undefined)return;
  for(let k=0;k<7;k++){ // where the camera will be in a moment, and the throw that takes a feather there
   const t=.12+.115*k+.08*R(),c=camera,ahead=.75+.8*R()+v*.86*t,side=(R()-.5)*1.7,kind=k%3===1?0:k===3?2:1,drag=plumeDrag[kind],go=drag/(1-Math.exp(-drag*t)),up=3/(1-Math.exp(-3*t));

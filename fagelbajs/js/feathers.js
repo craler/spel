@@ -26,18 +26,18 @@ precision highp float;
 in vec2 vP;in vec4 vC;flat in vec4 vK;out vec4 o;
 ${LIGHT}
 void main(){
- float x=vP.x,y=vP.y,seed=vK.z,blur=vK.w,a;vec3 c=mix(vec3(.74,.75,.78),vec3(.075,.09,.125),vK.y);
- if(vK.x<.5){ // a tuft: a soft heart, uneven, with threads round the edge
-  vec2 q=vec2(x,y*2.-1.);float r=length(q);vec2 d=q/max(r,.001);
-  float n=noiseAt(d*1.5+q*1.2+seed*57.),m=noiseAt(q*6.+seed*31.),edge=.42+.62*n,thread=abs(sin(atan(q.y,q.x)*8.+7.*n+r*5.*(seed-.5)));
-  a=1.-smoothstep(.06,edge,r);a=a*(.72+.5*m)+.5*pow(thread,5.)*(1.-smoothstep(.25,.98,r))*smoothstep(.1,.3,r)*(1.-blur);a=min(a,1.)*(.93-.5*blur);c*=.84+.22*m;
+ float x=vP.x,y=vP.y,seed=vK.z,blur=vK.w,a;vec3 c=mix(vec3(.93,.94,.97),vec3(.085,.10,.14),vK.y);
+ if(vK.x<.5){ // a tuft: a soft heart, crooked and uneven, that frays towards the edge
+  vec2 q=vec2(x*1.2,y*2.-1.);q.x+=(seed-.5)*1.1*q.y*q.y;float r=length(q);vec2 d=q/max(r,.001);
+  float n=noiseAt(d*1.4+q*1.6+seed*57.),m=noiseAt(q*8.+seed*31.),edge=.3+.85*n*n+.2*m,barb=.5+.5*sin(atan(q.y,q.x)*12.+11.*n+7.*m+r*9.*(seed-.5));
+  a=smoothstep(edge+blur*.3,edge*.12,r)*mix(1.,.35+.75*barb,smoothstep(.12,.55,r)*(1.-blur))*(.9-.45*blur);c*=.86+.2*m;
  }else{
   float big=step(1.5,vK.x),side=x<0.?mix(.86,.5,big):1.,q=abs(x)/side; // a wing feather is narrow in front of its shaft
   float w=mix(pow(max(sin(3.1416*pow(y,.72)),0.),.7)*.94,smoothstep(.1,.3,y)*sqrt(max(1.-pow(max(y-.72,0.)/.28,2.),0.))*(.78+.2*y),big);
   float fw=max(fwidth(q)+fwidth(y)*1.5,.02)+blur,barb=y*mix(15.,26.,big)-q*mix(5.,7.,big),n=noiseAt(vec2(barb*1.7,seed*60.+sign(x)*9.));
   w-=.22*smoothstep(.66,.8,n)*smoothstep(.2,.7,q);                                    // the vane has split here and there
   a=clamp((w-q)/fw+.5,0.,1.)*(1.-.45*blur);
-  float soft=(1.-smoothstep(.16,.44,y))*(1.-big);a*=mix(1.,.35+.65*n,soft);c=mix(c,vec3(.66,.67,.7),soft*.85); // the lower part is down
+  float soft=(1.-smoothstep(.16,.44,y))*(1.-big);a*=mix(1.,.35+.65*n,soft);c=mix(c,vec3(.84,.85,.88),soft*.85); // the lower part is down
   c*=.86+.2*n;c*=mix(1.,mix(.42,1.,smoothstep(.0,.12,abs(y-.7)-.07)),big*.8);c=mix(c,c*1.35,smoothstep(w-.24,w,q)*.6*(1.-big)); // a dark band on the big ones, a pale rim on the small
   float shaft=1.-smoothstep(.02,.05+fw,abs(x)/(1.3-y));c=mix(c,vec3(.6,.57,.5),shaft*.75);a=max(a,shaft*step(y,.95)*(1.-blur));
  }
