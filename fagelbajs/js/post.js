@@ -5,12 +5,14 @@
 // Nothing here is made or run unless Ultra is on: see drawFrame() in gl.js, which calls post.open() before the scene and post.develop() after it.
 const darkroom={ // all the numbers that decide how it looks; the lengths are metres
  corner:1.9,cornerDark:1.5,    // how far a corner reaches, and how dark it gets (1 is by the book)
+ fill:1.16,                    // the light of the sky, made up for what the corners take from it on the whole
  bounce:14,bounceGlow:2.4,     // the sun that lit surfaces throw into the shade near them: how far, and how much (1 is by the book)
  touch:.75,touchDark:.85,      // short shadows towards the sun, where the shadow map is too coarse: how far, and how dark
- beamFar:150,beamThick:.0085,beamTop:22, // light in the air: how far off it is worked out, how thick the air is at street level, and how high up it is a third of that
- beamGlow:1.45,beamMean:.68,    // how bright the beams are, and the share of lit air that leaves the picture as it is
- glow:.055,glowWide:.68,       // how much of the light is spread by the lens, and how much of that goes far
+ beamFar:150,beamThick:.0078,beamTop:22, // light in the air: how far off it is worked out, how thick the air is at street level, and how high up it is a third of that
+ beamGlow:1.45,beamMean:.7,     // how bright the beams are, and the share of lit air that leaves the picture as it is
+ glow:.05,glowWide:.66,        // how much of the light is spread by the lens (more at dusk, less at noon), and how much of that goes far
  key:.17,help:.35,least:.8,most:1.28,adapt:1.6, // exposure: the brightness it aims for, how much of the way it goes, how far it may go at most, and in how many seconds
+ deep:.1,crisp:.45,            // contrast between things and what surrounds them, and sharpness
  rim:.2,                       // darker corners of the picture
  soft:.011,sharp:.75,          // the lens in the menu, the wardrobe, the replay and after a crash: the widest blur as a share of the height, and how far in front of and behind the bird it is sharp
  rush:.03,                     // how much the edges are drawn out in the fastest dive
@@ -139,9 +141,12 @@ void main(){
 layout(location=0) in vec2 aPos;uniform sampler2D uExposure;out vec2 uv;flat out float gain;
 void main(){uv=aPos*.5+.5;gain=exp2(texelFetch(uExposure,ivec2(0),0).r);gl_Position=vec4(aPos,0.,1.);}`;
  // ---- What the half pictures say, laid over the big one: darker corners, contact, and sun in the air. Gives back light, not colours for the screen.
- const LAY=HEAD+LIGHT+VIEW+LOOSEN+`uniform sampler2D uPic,uAir,uThrown;uniform vec3 uR,uU,uF,uBeam;uniform vec4 uMixes;uniform vec3 uRush;
+ const LAY=HEAD+LIGHT+VIEW+LOOSEN+`uniform sampler2D uPic,uAir,uThrown;uniform vec3 uR,uU,uF,uBeam;uniform vec4 uMixes;uniform vec3 uRush;uniform vec2 uSharp;
 vec3 laid(out float z){
- ivec2 p=ivec2(gl_FragCoord.xy);vec4 t=texelFetch(uPic,p,0);float d=texelFetch(uDepth,p,0).r;z=min(metres(d),3000.);vec3 c=loosen(t.rgb);
+ ivec2 p=ivec2(gl_FragCoord.xy);vec4 t=texelFetch(uPic,p,0);float d=texelFetch(uDepth,p,0).r;z=min(metres(d),3000.);
+ // A little sharper than it was drawn, but never brighter or darker than the pixels next to it, so that edges get no rims.
+ ivec2 last=textureSize(uPic,0)-1;vec3 n1=texelFetch(uPic,max(p-ivec2(1,0),ivec2(0)),0).rgb,n2=texelFetch(uPic,min(p+ivec2(1,0),last),0).rgb,n3=texelFetch(uPic,max(p-ivec2(0,1),ivec2(0)),0).rgb,n4=texelFetch(uPic,min(p+ivec2(0,1),last),0).rgb;
+ vec3 c=loosen(clamp(t.rgb+(t.rgb-(n1+n2+n3+n4)*.25)*uSharp.x,min(t.rgb,min(min(n1,n2),min(n3,n4))),max(t.rgb,max(max(n1,n2),max(n3,n4)))));
  if(uRush.z>0.){ // a fast dive: the edges of the picture are drawn out a little, away from where the bird is heading. The middle is always sharp.
   vec2 e=uv-uRush.xy;float r=length(e*vec2(uK.x/uK.y,1.)),k=uRush.z*smoothstep(.3,.8,r);
   if(k>0.)for(int i=1;i<6;i++)c+=(loosen(texture(uPic,uv-e*k*float(i)*.2).rgb)-c)/float(i+1);
@@ -156,12 +161,12 @@ vec3 laid(out float z){
   vec3 w=ray*z;float k=min((dot(w.xz,w.xz)+.12*w.y*w.y)*uHaze.x,1.);k=1.-k*(uHaze.y+(1.-uHaze.y)*k*k*k); // what the haze has left of the thing itself
   float direct=min(t.a,1.),a=pow(half1.r,uMixes.x);murk=1.-k;
   vec3 alb=clamp(c*1.8,0.,.8),ao=max(vec3(a),((a*(2.0404*alb-.3324)-4.7951*alb+.6417)*a+2.7552*alb+.6903)*a); // light that has bounced in a corner has taken colour from it
-  c*=mix(vec3(1.),mix(ao*(1.+thrown),vec3(1.-uMixes.y*(1.-half1.g)),direct),k);
+  c*=mix(vec3(1.),mix(ao*(1.+thrown)*uSharp.y,vec3(1.-uMixes.y*(1.-half1.g)),direct),k);
  }
  // Sun in the air. The haze in the scene knows nothing of shade, so here the lit air on the way is held against all the air there is: where more of it than usual
  // lies in the sun it glows, where less does the haze is thinner and darker. That gives beams, and no veil over everything.
  vec3 way=ray*min(z,uBeam.x);float y0=exp(-max(uEye.y,0.)*uBeam.z),y1=exp(-max(uEye.y+way.y,0.)*uBeam.z),all=length(way)*uBeam.y*(abs(way.y)<.5?y0:(y0-y1)/(way.y*uBeam.z));
- float s=dot(normalize(ray),uSun);return max(c+uSunCol*((half1.b-uMixes.w*all)*uMixes.z*(.035+.3*pow(max(.5+.5*s,0.),4.))),c*(1.-.7*murk));
+ float s=dot(normalize(ray),uSun);return max(c+uSunCol*((half1.b-uMixes.w*all)*uMixes.z*(.02+.4*pow(max(.5+.5*s,0.),7.))),c*(1.-.7*murk));
 }
 `;
  // ---- The lens, for the menu, the wardrobe, the replay and the still after a crash: what is nearer or further off than the bird turns into soft round discs.
@@ -179,12 +184,13 @@ void main(){
  o=vec4(s/n,min(near/n*2.5,1.));
 }`;
  // ---- The print: glow, exposure, the colours of the hour, and tone(), the same film curve as in Snygg.
- const PRINT=`uniform sampler2D uGlowed;flat in float gain;uniform vec3 uLow,uHigh;uniform vec4 uPrint;
+ const PRINT=`uniform sampler2D uGlowed;flat in float gain;uniform vec3 uLow,uHigh;uniform vec4 uPrint;uniform float uDeep;
 vec3 printed(vec3 c){
- c=mix(c,texture(uGlowed,uv).rgb,uPrint.w)*gain;
+ vec3 g=texture(uGlowed,uv).rgb;const vec3 Y=vec3(.2126,.7152,.0722);
+ c=mix(c,g,uPrint.w)*gain*clamp(pow((dot(c,Y)+.03)/(dot(g,Y)+.03),uDeep),.75,1.3); // what is darker than its surroundings a little darker still, and the other way round
  vec2 e=(uv-.5)*vec2(1.,.9);c*=1.-uPrint.z*smoothstep(.12,.62,dot(e,e)*1.6);
  c=tone(c);
- float l=dot(c,vec3(.2126,.7152,.0722)),k=mix(1.,l*(3.-2.*l),uPrint.x);c=mix(vec3(l),c,uPrint.y)*k*mix(uLow,uHigh,smoothstep(.1,.75,l)); // (contrast on the brightness only: done colour by colour it makes everything gaudy)
+ float l=dot(c,Y),k=mix(1.,l*(3.-2.*l),uPrint.x);c=mix(vec3(l),c,uPrint.y)*k*mix(uLow,uHigh,smoothstep(.1,.75,l)); // (contrast on the brightness only: done colour by colour it makes everything gaudy)
  return c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+vec3(0.,.33,.67)))-.5)/255.; // a grain of noise, so that an even sky has no steps
 }
 `;
@@ -264,8 +270,8 @@ void main(){vec4 c=texelFetch(uPic,ivec2(gl_FragCoord.xy),0),s=texture(uSoft,uv)
   flip^=1;u=pass(p.meter,T.meter[flip]);look(5,T.down[Math.min(4,T.down.length-1)]);look(6,T.meter[flip^1]);gl.uniform1i(u.uFrom,5);gl.uniform1i(u.uLast,6);
   gl.uniform4f(u.uAim,N.key,N.help,N.least,N.most);gl.uniform1f(u.uStep,fresh?1:1-Math.exp(-Math.min(dt,.25)/N.adapt));fresh=false;run();
   // The print, straight away in flight and by way of the lens in a show
-  const g=prints[sky.name]||prints.middag,lay=()=>{gl.uniform1i(u.uDepth,5);gl.uniform1i(u.uPic,6);gl.uniform1i(u.uAir,7);gl.uniform1i(u.uThrown,10);gl.uniform3f(u.uBeam,N.beamFar,N.beamThick,1/N.beamTop);gl.uniform4f(u.uMixes,N.cornerDark,N.touchDark,N.beamGlow,N.beamMean);viewUniforms(u);},
-   print=()=>{gl.uniform1i(u.uGlowed,8);gl.uniform1i(u.uExposure,9);look(8,T.up[0]);look(9,T.meter[flip]);gl.uniform4f(u.uPrint,g.bite,g.rich,N.rim,N.glow);gl.uniform3fv(u.uLow,g.low);gl.uniform3fv(u.uHigh,g.high);run();};
+  const g=prints[sky.name]||prints.middag,lay=()=>{gl.uniform1i(u.uDepth,5);gl.uniform1i(u.uPic,6);gl.uniform1i(u.uAir,7);gl.uniform1i(u.uThrown,10);gl.uniform3f(u.uBeam,N.beamFar,N.beamThick,1/N.beamTop);gl.uniform2f(u.uSharp,N.crisp,N.fill);gl.uniform4f(u.uMixes,N.cornerDark,N.touchDark,N.beamGlow,N.beamMean);viewUniforms(u);},
+   print=()=>{gl.uniform1i(u.uGlowed,8);gl.uniform1i(u.uExposure,9);look(8,T.up[0]);look(9,T.meter[flip]);gl.uniform1f(u.uDeep,N.deep);gl.uniform4f(u.uPrint,g.bite,g.rich,N.rim,N.glow*(.8+.6*(sky.glow||0)));gl.uniform3fv(u.uLow,g.low);gl.uniform3fv(u.uHigh,g.high);run();};
   look(5,T.depth);look(6,T.pic);look(7,T.air);look(10,T.thrown);
   const [soft,at]=focus();
   if(soft>0){
