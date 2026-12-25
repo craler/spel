@@ -412,11 +412,12 @@ const PATCH_FS=`#version 300 es
 precision mediump float;
 in vec2 vP;in vec4 vC;out vec4 o;
 void main(){o=vec4(vC.rgb,vC.a*clamp((1.-length(vP))*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
-// ---- The pigeon and the hawk. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
+// ---- The pigeon. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
 // uB, row by row: 0-2 where the bird is and how it is turned · 3 the head: turn, nod, tilt, and 1 if it is dead · 4 the rump in a cramp, and how far the legs hang · 5 the tail: how wide, how low,
-// how tilted · 6 time, wind, feathers lost, size · 7 how far it is moved aside in its own eyes' view, and where the shoulders are.
+// how tilted · 6 time, wind, feathers lost · 7 the head's size and how far up and from where it is made so (pigeonHead), and where along the body the shoulders are.
 // Then thirteen rows for each wing: 8 elbow and wrist · 9 knuckle, the feathers' own bend, the step between the points · 10 which way the feathers point at the shoulder, the wrist and the knuckle
-// · 11-20 ten points along the wing: how far out, how high, how it slopes and how it is twisted there.
+// · 11-20 ten points along the wing: how far out, how high, how it slopes and how it is twisted there. Last 34-43, set once in birdMesh(): the body cut across every .1 m, for girth().
+// The fourth number of 34-37 is new for every picture, left and right: how far the primaries are opened like a blind (34, 35) and how close the folded wing lies to the body (36, 37).
 const BIRD_VS=`#version 300 es
 layout(location=0) in vec4 aAt;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aTag;layout(location=3) in vec4 aLook;
 uniform mat4 uVP;uniform vec4 uB[44];out vec3 vW,vN;out vec4 vL,vF;flat out vec4 vT;
