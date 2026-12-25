@@ -272,7 +272,7 @@ function frame(now){
   halfStep=false;if(state==='play')record();
  }
  else if(state==='crash'||state==='end'&&crash&&!killClip&&!previewLooks())advanceCrash(dt);
- else if(state==='menu'||previewLooks())wingPhase+=dt*3;
+ else if(state==='menu'||previewLooks())idlePigeon(dt);
  clothDt=state==='play'||state==='crash'?dt:real;
  if(looksLive&&state!=='pause'&&!previewLooks())updateCape(clothDt); // (in the wardrobe the bird on show has its own cloth, see drawWardrobe)
  if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();keysUsed();

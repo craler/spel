@@ -575,7 +575,7 @@ function lookNext(q){
 }
 // ---- The bird on show. It is not the bird of the game (which may be lying dead in a street) but one of its own, gliding
 // high above the same spot. While it is drawn it stands in for the real one, so that everything that draws a bird just works.
-const stageBird={...restFlight(),x:0,y:0,z:0,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:.22,brake:0,snare:0,lookYaw:0,lookPitch:-.04,squirm:0,vb:0,vp:.03};
+const stageBird={...restFlight(),...restMoves(),x:0,y:0,z:0,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:.22,brake:0,snare:0,lookYaw:0,lookPitch:-.04,squirm:0,vb:0,vp:.03};
 function onStage(draw,pooping){
  const real={bird,crash,drops,thrown,hawk,splash,mist,plume};
  stageBird.x=bird.x;stageBird.z=bird.z;stageBird.y=76;
