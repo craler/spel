@@ -60,8 +60,9 @@ function splatSign(n,drip=50,x=''){
 // The signs get dirtier for every level: none at first, then one place more each time. Where: the sign, how far across and down it, how large in the units of the drawing, how far it drips. Beside the letters, never on them.
 const soiled={pc:[['.gata',.925,.3,50,64],['.nr',.15,.94,38,0],['#nav',.95,.2,42,66],['.gata',.6,.02,38,12],['.info',.5,.25,30,12],['.gata',.985,.93,46,0],['#nav',.49,.98,44,0],['.nr',.95,.06,36,24],['.gata',.02,.99,44,0]],
  wide:[['.gata',.965,.1,30,34],['.nr',.12,.95,26,0],['#nav',.95,.16,30,60],['.gata',.55,.01,24,0],['.info',.5,.2,20,0],['.gata',.02,.99,26,0],['#nav',.49,.98,32,0]],tall:[['.gata',.955,.1,36,30],['.nr',.12,.95,32,0],['#nav',.95,.16,32,60],['.gata',.6,.02,30,8],['.info',.5,.2,24,0],['.gata',.02,.99,34,0],['#nav',.49,.98,36,0]]};
-function soil(level){
+function soilSigns(level){
  for(const q of document.querySelectorAll('.kladd .gammal'))q.remove();
  for(const [i,[sign,x,y,d,drip]] of (soiled[document.documentElement.className]||soiled.pc).slice(0,level).entries())document.querySelector(sign+' .kladd')?.insertAdjacentHTML?.('beforeend',splatSign(i+3,drip,'class="gammal" style="left:'+100*x+'%;top:'+100*y+'%;--d:calc('+d+'*var(--u))"'));
  document.querySelector('.nr').classList.toggle('los',level>1);
+ if(state!=='menu')for(const q of document.querySelectorAll('.gata .ny'))q.remove(); // what was thrown at the sign before the flight has been washed off: in the pause it is read
 }

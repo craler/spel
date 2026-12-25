@@ -154,7 +154,7 @@ function resultTable(q){
   row('Längsta',r=>komma(r.max))+row('JavaScript',r=>komma(r.js))+row('Över 20 ms',r=>Math.round(r.slow)+' %')+'</table>';
 }
 const minutes=n=>{const s=Math.ceil((1+n*(lap.to-lap.from))/5)*5;return Math.floor(s/60)+' min '+(s%60?s%60+' s':'');};
-views.meter=()=>['Prestanda','Fartkontroll av datorn',(probeNote?'<p class="meternote">'+esc(probeNote)+'</p>':'')+
+views.meter=()=>['Prestanda','Provflygning, en duva i taget',(probeNote?'<p class="meternote">'+esc(probeNote)+'</p>':'')+
  (probeResult?resultTable(probeResult)+'<p class="cause">Skärmen visar cirka '+probeResult.hz+' bilder i sekunden. Kopiera raden och skicka den:</p><code id="meterline">'+esc(probeResult.line)+'</code><button class="back" data-measure="copy">Kopiera</button>':
   '<p class="cause">Duvan flyger samma runda på Snygg, Snabb och Snabbast medan spelet tar tid på varje bild. Rör ingenting så länge. Inget sparas och inget skickas.</p>')+
  '<button class="back" data-measure="three">'+(probeResult?'Mät igen':'Mät')+' · '+minutes(3)+'</button><button class="back" data-measure="more">Mät mer · '+minutes(gfx<2?5:4)+'</button>'+
