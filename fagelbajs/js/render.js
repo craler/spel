@@ -127,46 +127,50 @@ function cameraPoint([x,y,z]){
 function screen(p){return [width/2+p[0]*scale/p[2],height*.43-p[1]*scale/p[2]];}
 function point(p){const v=cameraPoint(p);return v[2]>.6?screen(v):null;}
 // ---- The pigeon ---------------------------------------------------------------
-// Connected cross-sections from rump to forehead. Units are local bird metres.
+// Connected cross-sections from the root of the tail to the forehead: how far forwards, how high the middle is, half the width, half the height. Units are local bird metres.
 const pigeonSections=[
- [-.49,.018,.045,.046],[-.38,.024,.133,.092],[-.21,.046,.175,.144],
- [0,.073,.187,.174],[.14,.115,.162,.172],[.208,.197,.127,.142],
- [.25,.27,.126,.126],[.335,.292,.129,.12],[.412,.285,.084,.083],[.444,.278,.032,.043]
+ [-.56,.041,.046,.012],[-.5,.027,.066,.035],[-.43,.013,.088,.063],[-.33,.0145,.118,.0925],[-.21,.034,.150,.132],
+ [-.07,.059,.178,.165],[.05,.079,.186,.176],[.14,.110,.168,.176],[.208,.176,.132,.16],
+ [.25,.262,.114,.134],[.335,.292,.129,.12],[.412,.285,.084,.083],[.444,.278,.032,.043]
 ];
 // The body is a smooth skin: the cross-sections are interpolated along the bird (Catmull-Rom).
 const bodyRings=(()=>{
  const S=pigeonSections,out=[],cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);
- for(let i=0;i<S.length-1;i++)for(let k=0;k<(i>=4&&i<=7?4:3);k++){
-  const t=k/(i>=4&&i<=7?4:3),q=n=>S[clamp(n,0,S.length-1)];
+ for(let i=0;i<S.length-1;i++)for(let k=0,m=i>=6&&i<=10?4:i<2?2:3;k<m;k++){
+  const t=k/m,q=n=>S[clamp(n,0,S.length-1)];
   out.push([0,1,2,3].map(c=>cr(q(i-1)[c],q(i)[c],q(i+1)[c],q(i+2)[c],t)));
  }
  out.push(S.at(-1));return out;
 })();
+// A pigeon's head is small. What is worn is measured on the rings above, so the head is built by them and then made smaller, wardrobe and all,
+// by into() and BIRD_VS: this much of its size, and so much lower and further forwards.
+const pigeonHead={size:.78,up:-.007,on:.035};
 // The bird is a mesh that lies ready on the graphics card. Each corner says where on the bird it belongs: on the body in the bird's own metres, on a wing how far
 // out along the bones and how far back along the feathers. Once a picture renderBird() works out how the joints are held, some thirty rows of numbers, and
 // BIRD_VS in shaders.js bends the mesh by them. Nothing else is sent, so the bird can be a fine one. n: 0 Snygg, 1 Snabb, 2 Snabbast, 3 only what throws the shadow.
+// The parts: 0 body, 1 eye, 2 beak, 3 foot, 4 tail feather, 5 and 6 the wing's skin above and below, 7 secondary, 8 primary, 9 covert, 10 shoulder feathers, 11 alula.
 function birdMesh(n){
  const V=[],I=[],of=(...a)=>a[Math.min(n,a.length-1)];let count=0;
- const put=(at,nor,tag,look)=>{const l=Math.hypot(...nor)||1;V.push(at[0],at[1],at[2],at[3]||0,nor[0]/l,nor[1]/l,nor[2]/l,tag[0],tag[1],tag[2]??-9,tag[3]||0,look[0]||0,look[1]||0,look[2]||0,look[3]||0);return count++;};
+ const put=(at,nor,tag,look)=>{const l=Math.hypot(...nor)||1;V.push(at[0],at[1],at[2],at[3]||0,nor[0]/l,nor[1]/l,nor[2]/l,tag[0],tag[1],tag[2]??9,tag[3]||0,look[0]||0,look[1]||0,look[2]||0,look[3]||0);return count++;};
  // Rows of corners joined into a sheet (round: the last column meets the first), and a point that closes a row.
  const sheet=(rows,cols,at,round)=>{const o=count;for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)put(...at(j,i));
   for(let j=1;j<rows;j++)for(let i=round?0:1;i<cols;i++){const k=round?(i+1)%cols:i-1,a=o+(j-1)*cols,b=o+j*cols;I.push(a+i,a+k,b+k,a+i,b+k,b+i);}return o;};
  const close=(row,cols,at,round)=>{const p=put(...at);for(let i=round?0:1;i<cols;i++)I.push(row+i,row+(round?(i+1)%cols:i-1),p);};
+ const ring=ringAt;for(let i=0;i<10;i++)pigeon.rows.set(ring(-.6+.1*i).slice(1),(34+i)*4); // (the same cross-sections go along to the shader, so that folded wings lie close to the body)
  { // the body and head
   const R=n===0?bodyRings:bodyRings.filter((_,k)=>k%of(1,2,3,4)===0||k===bodyRings.length-1),N=of(24,14,9,6);
   const at=(j,i)=>{const [z,y,w,h]=R[clamp(j,0,R.length-1)],a=i*tau/N+Math.PI/2;return [w*Math.cos(a),y+h*Math.sin(a),z,a];};
   const o=sheet(R.length,N,(j,i)=>{const p=at(j,i),a=at(j,i+1),b=at(j,i-1),c=at(j+1,i),d=at(j-1,i),u=[0,1,2].map(k=>a[k]-b[k]),v=[0,1,2].map(k=>c[k]-d[k]);
    return [p.slice(0,3),[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],[0,0],[Math.sin(p[3]),Math.cos(p[3])]];},true);
-  close(o,N,[[0,R[0][1],R[0][0]-.02],[0,0,-1],[0,0],[.3,0]],true);close(o+(R.length-1)*N,N,[[0,R.at(-1)[1],R.at(-1)[0]+.012],[0,0,1],[0,0],[.3,0]],true);
+  close(o,N,[[0,R[0][1],R[0][0]-.01],[0,.3,-1],[0,0],[1,0]],true);close(o+(R.length-1)*N,N,[[0,R.at(-1)[1],R.at(-1)[0]+.012],[0,0,1],[0,0],[.3,0]],true);
  }
- const ring=z=>{let k=1;const R=bodyRings;while(k<R.length-1&&R[k][0]<z)k++;const a=R[k-1],b=R[k],t=(z-a[0])/(b[0]-a[0]);return [0,1,2,3].map(c=>mix(a[c],b[c],t));};
  if(n<3)for(const s of [-1,1]){
   // An eye lies on the curve of the head; what it looks like is worked out pixel by pixel.
   const N=of(14,8,6),r=.027,on=(a,b,out)=>{const [,y,w,h]=ring(.348+a),u=(.308+b-y)/h;return [s*(w*Math.sqrt(1-u*u)+out),.308+b,.348+a];};
   const o=sheet(1,N,(_,i)=>{const a=i/N*tau,x=Math.cos(a),y=Math.sin(a);return [on(r*x,r*y,.0015),[s,.8*y,.8*x],[1,s],[x,y]];},true);close(o,N,[on(0,0,.008),[s,0,0],[1,s],[0,0]],true);
   // A foot, tucked in under the tail: a leg and three toes, each a thin three-sided rod.
   const rod=(P,r,t0,t1)=>{const o=sheet(P.length,3,(j,i)=>{const a=i/3*tau+.5,k=j/(P.length-1),q=r*(1-.45*k);return [[P[j][0]+q*Math.cos(a),P[j][1]+q*Math.sin(a),P[j][2]],[Math.cos(a),Math.sin(a),0],[3,s],[mix(t0,t1,k)]];},true);return o;};
-  const hip=[s*.05,-.075,-.15],heel=[s*.052,-.112,-.27];
+  const hip=[s*.05,-.075,-.15],heel=[s*.05,-.1,-.29];
   if(n<2)rod([hip,heel],.012,0,.3);
   for(const [dx,dy,dz] of n<2?[[-.022,-.004,-.10],[.004,.0,-.125],[.03,-.004,-.10]]:[[.004,0,-.125]])rod(n?[heel,[heel[0]+dx,heel[1]+dy,heel[2]+dz]]:[heel,[heel[0]+dx*.6,heel[1]+dy-.004,heel[2]+dz*.55],[heel[0]+dx,heel[1]+dy+.012,heel[2]+dz]],n<2?.0085:.014,.3,1);
  }
@@ -178,28 +182,41 @@ function birdMesh(n){
    const o=sheet(m,k,(j,i)=>{const q=P((j+1)/(m+1)*Math.PI,i/k*tau);return [q.map((v,x)=>c[x]+v*r[x]),q.map((v,x)=>v/r[x]),[2,s],[.5,1]];},true);
    for(const [row,z] of [[o,-1],[o+(m-1)*k,1]])close(row,k,[[c[0],c[1],c[2]+z*r[2]],[0,0,z],[2,s],[.5,1]],true);}
  }
- // One feather: length L from the bones, first shown at v0, half as wide as W; back: how far its end is swept towards the tail. The edges are x from -1 to 1.
- const across=of([-1,0,1],[-1,1]),along=of([0,.22,.45,.65,.8,.9,.965,1],[0,.5,.86,1],[0,.55,.88,1],[0,.8,1]);
- const shape=t=>(.62+.38*Math.sin(Math.min(1,t/.6)*Math.PI/2))*Math.sqrt(1-clamp((t-.72)/.28,0,1)**2.4);
- const feather=(place,L,v0,W,tag,look,back=0,dome=.004)=>{const m=along.length,c=across.length;
-  const o=sheet(m-1,c,(j,i)=>{const t=along[j],x=across[i],v=mix(v0,L,t);return [place(v,x*W*shape(t)-back*t*t,dome*(1-x*x)*2+.006*x),[-.45*x,1,.08],tag,[v/L,x,v,look||0]];});
-  close(o+(m-2)*c,c,[place(L,-back,.004),[0,1,.1],tag,[1,0,L,look||0]]);};
+ // One feather: length L from the bones, first shown at v0, half as wide as W; slim: how much narrower its outer half is; back: how far its end is swept towards the tail.
+ // The edges are x from -1 to 1, and from above the one at 1 lies over its neighbour.
+ const across=of([-1,0,1],[-1,1]),whole=of([0,.22,.45,.65,.8,.9,.965,1],[0,.5,.86,1],[0,.55,.88,1],[0,.8,1]),short=[0,.55,.85,1];
+ const shape=(t,slim)=>(.62+.38*Math.sin(Math.min(1,t/.6)*Math.PI/2))*Math.sqrt(1-clamp((t-.72)/.28,0,1)**2.4)*(1-slim*ease01((t-.35)/.4));
+ const feather=(place,L,v0,W,tag,look,back=0,slim=0,along=whole)=>{const m=along.length,c=across.length;
+  const o=sheet(m-1,c,(j,i)=>{const t=along[j],x=across[i],v=mix(v0,L,t);return [place(v,x*W*shape(t,slim)-back*t*t,.008*(1-x*x)+.005*x),[.3*x-.1,1,.06],tag,[v/L,x,v,look||0]];});
+  close(o+(m-2)*c,c,[place(L,-back,.003),[-.1,1,.1],tag,[1,0,L,look||0]]);};
  { // the tail
-  const N=of(12,7,7,3);for(let k=0;k<N;k++){const t=N>1?k/(N-1)*2-1:0,order=Math.abs(t);feather((v,w,h)=>[v,w,h+.004*(1-order)],.415-.03*t*t,.0,of(.034,.045,.045,.07),[4,t,hash(k,5,31)/.25],0);}
+  const N=of(12,7,7,3);for(let k=0;k<N;k++){const t=N>1?k/(N-1)*2-1:0,order=Math.abs(t);feather((v,w,h)=>[v,w,h+.006*(1-order)],.465-.03*t*t,.05,of(.041,.052,.052,.08),[4,t,hash(k,5,31)/.25],0);}
  }
  for(const s of [-1,1]){
+  // How long a secondary is, q of the way out to the wrist: the rear edge of the wing runs straight however the bones bend. And how far back over it the small feathers reach.
+  const second=q=>.365+.012*q-.2*q*(1-q),reach=q=>q<1?second(q)-.17:mix(.207,.15,q-1),thick=q=>q<1?mix(.05,.032,q):mix(.032,.01,q-1);
   // The smooth part of a wing: over the bones from the front edge and back over the roots of the flight feathers, a skin above and one below.
-  const cols=of(16,8,6,4),reach=q=>q<1?.185-.02*q:mix(.165,.15,q-1),thick=q=>q<1?mix(.05,.03,q):mix(.03,.008,q-1);
-  const S=Array.from({length:cols+1},(_,i)=>{const q=i/cols*2;return q<1?q:1+(q-1);}),rows=[of([0,.06,.2,.4,.62,.82,1],[0,.12,.5,1],[0,.4,1],[0,1]),of([0,.12,.45,1],[0,.35,1],[0,1])];
-  const front=.3; // this share of the chord lies ahead of the bones
-  const prof=(q,f,k)=>thick(q)*(k?-.42:1)*Math.sin(Math.PI*Math.min(1,(f*.96+.04)**.62))**.8+(k?-.003:.004);
-  for(const k of n<3?[0,1]:[0])sheet(S.length,rows[k].length,(j,i)=>{const q=S[j],f=rows[k][i],v=f<front?f/front-1:(f-front)/(1-front)*reach(q),e=.02,sl=(prof(q,Math.min(1,f+e),k)-prof(q,Math.max(0,f-e),k))/(2*e*.4);
-   return [[q,v,0,prof(q,f,k)],k?[0,-1,-sl]:[0,1,sl].map((v,x)=>x===2&&f<.05?v+1.5:v),[5+k,s],[f,0,f*.27,0]];});
+  const cols=of(20,10,6,4),front=.3; // this share of it lies ahead of the bones
+  const rows=[of([0,.025,.09,.2,.38,.6,.8,1],[0,.08,.4,1],[0,.35,1],[0,1]),of([0,.05,.25,.6,1],[0,.35,1],[0,1])];
+  const prof=(q,f,k)=>thick(q)*(k?-.4:1)*Math.sin(Math.PI*clamp(f,0,1)**.55)+(k?-.003:.004)*Math.min(1,f*30);
+  const skin=(q,v)=>prof(q,front+(1-front)*clamp(v/reach(q),0,1),0); // how high the upper skin is, so far behind the bones
+  for(const k of n<3?[0,1]:[0])sheet(cols+1,rows[k].length,(j,i)=>{const q=j/cols*2,f=rows[k][i],v=f<front?f/front-1:(f-front)/(1-front)*reach(q),e=.02,sl=clamp((prof(q,Math.min(1,f+e),k)-prof(q,Math.max(0,f-e),k))/((f<e?e+f:2*e)*.36),-2.5,2.5);
+   return [[q,v,0,prof(q,f,k)],[0,k?-1:1,k?sl:-sl],[5+k,s],[f,q<1?q*.44:.44+(q-1)*.17,(f-front)/(1-front)*reach(q),second(Math.min(q,1))-Math.max(v,0)]];});
   // Secondaries: from the elbow to the wrist, they carry the second bar and make the straight rear edge of the wing.
-  const M=of(12,7,6,3);for(let i=0;i<M;i++){const q=(i+.45)/M,L=.365+.012*q-.2*q*(1-q);feather((v,w,h)=>[q,v,w,h-.004],L,.05,of(.034,.044,.05,.09),[7,s,hash(i,s+2,31)/.3,i],q);}
+  const M=of(12,7,6,3);for(let i=0;i<M;i++){const q=(i+.45)/M,L=second(q);feather((v,w,h)=>[q,v,w,h-.006],L,.06,of(.033,.044,.05,.09),[7,s,hash(i,s+2,31)/.3,i],q);}
   // Primaries: ten of them fan out from the hand and make the tip.
   const P=of(10,8,6,4),long=[.375,.39,.41,.435,.47,.515,.565,.61,.635,.615];
-  for(let i=0;i<P;i++){const q=i/(P-1),x=q*9,k=Math.min(8,Math.floor(x)),L=mix(long[k],long[k+1],x-k);feather((v,w,h)=>[1+q,v,w,h-.002],L,.05,of(.036,.044,.056,.08)*(1-.12*q),[8,s,hash(i,s+5,37)/.3,12+i],q,.035*q);}
+  for(let i=0;i<P;i++){const q=i/(P-1),x=q*9,k=Math.min(8,Math.floor(x)),L=mix(long[k],long[k+1],x-k);feather((v,w,h)=>[1+q,v,w,h-.004],L,.05,of(.036,.044,.056,.08)*(1-.08*q),[8,s,hash(i,s+5,37)/.3,12+i],q,.03*q,.34*ease01((q-.3)/.5));}
+  if(n>2)continue;
+  // The feathers that lie over the roots of the others, two rows of them. The end of the last one on the arm is the first bar.
+  if(n<1)for(const [N,q0,q1,from,to,W,id] of [[10,0,1,q=>-.02,q=>reach(q)*.52,.029,30],[13,.02,1,q=>reach(q)*.3,q=>reach(q)+.006,.024,50],[9,1.03,1.95,q=>.01,q=>reach(q)+.03,.019,70]])
+   for(let i=0;i<N;i++){const q=mix(q0,q1,(i+.5)/N);feather((v,w,h)=>[q,v,w,skin(q,Math.max(v,0))+h*.7+.002+(id>40?0:.003)],to(q),from(q),W,[9,s,9,id+i],q,0,0,short);}
+  // The shoulder feathers: a sheet from the back, over the joint, out on the wing, so that the one grows out of the other. Its inner edge is a place on the body, its outer one a place on the wing.
+  {const A=of([[-1,.2,1],[-.85,.185,.62],[-.55,.15,.34],[-.25,.11,.2],[-.05,.07,.18],[.01,.03,.18],[.03,-.01,.18],[.045,-.05,.2],[.055,-.085,.24]],[[-1,.2,1],[-.5,.14,.3],[-.05,.07,.18],[.03,-.01,.18],[.055,-.085,.24]],[[-1,.19,.8],[-.05,.05,.18],[.055,-.085,.24]]),m=of(8,5,4),q=.42;
+   sheet(A.length,m,(j,i)=>{const [v,z,a]=A[j],t=i/(m-1),[,y,w,h]=ring(z),e=.01,r0=ring(z-e),r1=ring(z+e),x=Math.sin(a),k=Math.cos(a),rise=((r1[1]+r1[3]*k)-(r0[1]+r0[3]*k))/(2*e);
+    return [[(w+.004)*x,y+(h+.004)*k,z,t],[x/w*h,k,-rise*k],[10,s,j/(A.length-1),0],[q,v,(v<0?prof(q,(v+1)*front,0):skin(q,v))+.009,0]];});}
+  // The alula, a small tuft at the wrist that lifts when the wing works hard at low speed.
+  for(let i=0;i<of(3,1,0);i++)feather((v,w,h)=>[v,w,h,i],.125-.02*i,0,.016,[11,s,9,90+i],i,0,0,short);
  }
  const m={n:I.length,vao:gl.createVertexArray()};gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
  attribs([[0,4,0],[1,3,4],[2,4,7],[3,4,11]],15,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);gl.bindVertexArray(null);return m;
@@ -207,18 +224,18 @@ function birdMesh(n){
 // How far up or down the beak points: the flight (flight.js) keeps it along the path, leading a little into every bend.
 function flightPitch(){return bird.vp??Math.atan2(bird.vy,Math.max(.01,forwardSpeed()));}
 // The bird as drawFrame() meets it: in the picture, and (coarser) in the shadow map.
-const pigeon={on:false,rows:new Float32Array(34*4),mesh:[],draw(){if(this.on)this.put(progBird,this.mesh[gfx]||=birdMesh(gfx),viewM,progMesh);},
+const pigeon={on:false,rows:new Float32Array(44*4),mesh:[],draw(){if(this.on)this.put(progBird,this.mesh[gfx]||=birdMesh(gfx),viewM,progMesh);},
  put(prog,m,M,back){if(back===progMesh)lightUniforms(prog);else{gl.useProgram(prog.p);gl.uniformMatrix4fv(prog.u.uVP,false,M);}
   gl.uniform4fv(prog.u['uB[0]'],this.rows);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0);gl.useProgram(back.p);}};
 const pigeonShade={draw(){if(pigeon.on)pigeon.put(progBirdShade,pigeon.mesh[3]||=birdMesh(3),lightM,progDepth);}};
 const ease01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-// One wing, written into the thirteen rows from o on. flex: how folded the joints are, from stretched out to folded away; hug: how close it lies to the body; arm, hand, tip: how steeply
-// the parts slope upwards; fore: swung forwards; twist, twistTip: front edge down, at the shoulder and at the tip; bend: the feathers' own, upwards; y: how high up the shoulder sits.
-function holdWing(P,o,flex,hug,arm,hand,tip,fore,twist,twistTip,bend,y){
+// One wing, written into the thirteen rows from o on. flex: how folded the joints are, from stretched out to folded away; arm, hand, tip: how steeply the parts slope
+// upwards; fore: swung forwards; twist, twistTip: front edge down, at the shoulder and at the tip; bend: the feathers' own, upwards; alula: how far that one is lifted.
+function holdWing(P,o,flex,arm,hand,tip,fore,twist,twistTip,bend,alula){
  const far=1-(1-flex)**1.6,h=mix(-.49,-1.26,flex)+fore,r=mix(.62,1.2,flex)+fore,m=mix(-.14,-1.65,far)+fore,last=mix(-.37,-1.66,far)+fore;
  const ex=.21*Math.cos(h),ez=.21*Math.sin(h),wx=ex+.3*Math.cos(r),wz=ez+.3*Math.sin(r),mx=wx+.17*Math.cos(m),mz=wz+.17*Math.sin(m),wide=Math.max(wx,mx,mx+.62*Math.cos(last))+.05,step=wide/9;
- let k=o*4;P[k++]=ex;P[k++]=ez;P[k++]=wx;P[k++]=wz;P[k++]=mx;P[k++]=mz;P[k++]=bend;P[k++]=step;P[k++]=mix(-1.6,-1.54,flex)+fore*.2;P[k++]=mix(-1.4,-1.57,flex)+fore*.6;P[k++]=last;P[k++]=0;
- let x=.089,at=0;const slope=q=>mix(arm+(hand-arm)*ease01((q-wx+.17)/.32)+(tip-hand)*ease01((q-wx-.05)/.55),-.3-1.2*ease01(q/.17),hug);
+ let k=o*4;P[k++]=ex;P[k++]=ez;P[k++]=wx;P[k++]=wz;P[k++]=mx;P[k++]=mz;P[k++]=bend;P[k++]=step;P[k++]=mix(-1.6,-1.54,flex)+fore*.2;P[k++]=mix(-1.4,-1.57,flex)+fore*.6;P[k++]=last;P[k++]=alula;
+ let x=.07,y=.185,at=0;const slope=q=>arm+(hand-arm)*ease01((q-wx+.17)/.32)+(tip-hand)*ease01((q-wx-.05)/.55);
  for(let i=0;i<10;i++){
   P[k++]=x;P[k++]=y;P[k++]=slope(at);P[k++]=mix(twist,twistTip,at/wide);
   for(let n=0;n<3;n++){const a=slope(at+step/6);x+=step/3*Math.cos(a);y+=step/3*Math.sin(a);at+=step/3;}
@@ -232,22 +249,22 @@ function renderBird(){
  const beat=wingPhase/tau-Math.floor(wingPhase/tau),power=clamp((b.effort-.08)/.92,0,1),hard=clamp(Math.max(b.climb||0,br),0,1),down=.57-.05*hard;
  const wave=q=>{q-=Math.floor(q);return q<down?Math.cos(Math.PI*q/down):-Math.cos(Math.PI*(q-down)/(1-down));},rise=q=>{q-=Math.floor(q);return q<down?0:Math.sin(Math.PI*(q-down)/(1-down));};
  const bob=(crash?0:-.03*Math.cos(tau*(beat-.1))*b.effort)+squirm*.012*Math.sin(elapsed*43);
- // In its own eyes' view the camera sits close beside the cheek: there the bird is drawn a little further away, so that it does not fill the picture.
- const own=camView===2&&!crash&&!previewLooks(),mx=0,my=0,mz=0;
  function world([x,y,z]){
-  x+=mx;y+=bob+my;z+=mz;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
+  y+=bob;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
   return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
  }
- // The head turns on the neck: into a turn, down at the target while spraying, and in small glances of its own. It keeps more level than the body does.
- const hy=crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):b.lookYaw,hp=crash?-.5:b.lookPitch,hr=crash?0:clamp((b.vb??b.bank)*.5,-.6,.6); // in a crash the head lolls
+ // The head turns on the neck: into a turn, down at the target while spraying, and in small glances of its own. It keeps more level than the body does, and does not ride up and down with it.
+ const hy=crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):b.lookYaw,hp=crash?-.5:b.lookPitch,hr=crash?0:clamp((b.vb??b.bank)*.6,-.65,.65); // in a crash the head lolls
+ const {size,on}=pigeonHead,up=pigeonHead.up-.8*bob;
  function into(x,y,z,out,k,still){ // a point of the body to where it is in the world, the same way as BIRD_VS does it. still: it does not follow the head (the scarf)
   const w=still?0:clamp((z-.2)/.07,0,1);
   if(w){
+   const f=1-(1-size)*w;x*=f;y=.235+(y-.235)*f+up*w;z=.2+(z-.2)*f+on*w;
    const cr=Math.cos(hr*w),sr=Math.sin(hr*w),ca=Math.cos(hy*w),sa=Math.sin(hy*w),ce=Math.cos(hp*w),se=Math.sin(hp*w);
    const x0=x*cr-(y-.25)*sr,py=x*sr+(y-.25)*cr+.05,pz=z-.2,x1=x0*ca+pz*sa,z1=-x0*sa+pz*ca;x=x1;y=py*ce+z1*se+.2;z=z1*ce-py*se+.2;
   }
   if(squirm&&z<-.06){const q=rumpBend([x,y,z]);x=q[0];y=q[1];z=q[2];}
-  x+=mx;y+=bob+my;z+=mz;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
+  y+=bob;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
   out[k]=b.x+bx*cy+bz*sy;out[k+1]=b.y+by*cp+z*sp;out[k+2]=b.z-bx*sy+bz*cy;
  }
  const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;};
@@ -257,16 +274,17 @@ function renderBird(){
  // The wings show the work: raised in a V on a gentle way down, bent upwards when they have to pull (see pose in flight.js).
  const vee=crash?0:b.vee||0,strain=crash?0:clamp((b.pull??1)-1,-.6,4),live=crash?Math.exp(-crash.age*9):1,lean=crash?0:b.vb??b.bank;
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*fl),t=elapsed; // every flight feather flutters by itself in the airstream, harder the faster the bird goes
- const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),crash?1.5*(1-live):1.1*br);
- const hug=ease01((fl-.4)/.55);
- row(5,Math.min(1.05,.10+.05*(1-power)*(1-fl)+.5*Math.abs(lean)*(1-fl)+.8*br+.12*(b.climb||0)*power+.12*clamp(strain/2,0,1)+.3*squirm),.4*br+.1*vee,.35*lean,hug);
- row(6,t%600,wind,3-feathers,1);row(7,mx,my,mz,.095);
+ // A glide is never quite still: the bird trims it with small slow movements of its wings and tail. (Counted in beats, which go on in the menus too, and which the replay remembers.)
+ const calm=crash?0:(1-power)*(1-fl)*(1-br),trim=calm*(.6*Math.sin(wingPhase*.53)+.4*Math.sin(wingPhase*1.17+1)),trim2=calm*Math.sin(wingPhase*.71+2);
+ const q=squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0;row(4,q,squirm*.016*Math.sin(t*47),squirm*.01*Math.sin(t*41+1),crash?1.5*(1-live):1.15*ease01(br*1.3));
+ row(5,Math.min(1.05,.07+.12*(1-fl)+.04*trim2+.5*Math.abs(lean)*(1-fl)+.8*br+.12*(b.climb||0)*power+.12*clamp(strain/2,0,1)+.3*squirm),.42*br+.1*vee+.03*trim2,.35*lean+.09*trim,ease01((fl-.35)/.55));
+ row(6,t%600,wind,3-feathers,1);row(7,size,up,on,.095);
  // The stroke: deep, with the front edge down on the way down; on the way up the wrist leads, the hand folds and trails, and is flung open again at the top. The tip lags behind the arm all the way.
- const deep=(.05+1.13*power*(1.7-.7*power))*(1-fl),mid=.12+.4*vee,go=Math.min(1,power*2.2),press=Math.sqrt(Math.max(0,1-Math.abs(wave(beat-.02))))*(beat<down?1:0);
- const arm=(mid+deep*wave(beat))*(1-fl)+.05*strain,hand=(mid-.05+.05*vee+deep*1.04*wave(beat-.075))*(1-fl)+.12*strain,tip=(mid-.02+.1*vee+deep*1.06*wave(beat-.14))*(1-fl)+.2*strain;
+ const deep=(.05+1.13*power*(1.7-.7*power))*(1-fl),mid=.15+.36*vee,go=Math.min(1,power*2.2),press=Math.sqrt(Math.max(0,1-Math.abs(wave(beat-.02))))*(beat<down?1:0);
+ const arm=(mid+deep*wave(beat))*(1-fl)+.05*strain,hand=(mid-.07+.05*vee+deep*1.04*wave(beat-.075))*(1-fl)+.12*strain,tip=(mid-.02+.1*vee+deep*1.06*wave(beat-.14))*(1-fl)+.2*strain;
  const fold=(.30+.22*hard)*go*rise(beat+.05)**1.2,fore=-(.08+.13*hard)*deep*wave(beat)+.28*br;
- for(let k=0;k<2;k++){const side=k?1:-1,j=crash?.wings[k],flex=1-(1-fl)*(1-fold)*(1-.05-.16*Math.max(0,lean*side)*(1-br)),m=(a,b)=>j?mix(a,b,live):b;
-  holdWing(P,8+k*13,m(.1+.9*fl,flex),hug,m(j?.arm,arm),m(j?.wrist,hand),m(j?.tip,tip),m(0,fore),m(0,(.12*press-.10*rise(beat))*deep),m(0,(.45*press-.5*rise(beat))*deep),m(0,.16*press*deep-.1*rise(beat)*deep+.05*strain),mix(m(.101,.15),.2,hug));}
+ for(let k=0;k<2;k++){const side=k?1:-1,j=crash?.wings[k],flex=1-(1-fl)*(1-fold)*(1-.05-.03*trim2-.16*Math.max(0,lean*side)*(1-br)),m=(a,b)=>j?mix(a,b,live):b,own=side*trim;
+  holdWing(P,8+k*13,m(.1+.9*fl,flex),m(j?.arm,arm+.045*own),m(j?.wrist,hand+.06*own),m(j?.tip,tip+.07*own),m(0,fore),m(0,(.12*press-.10*rise(beat))*deep),m(0,(.45*press-.5*rise(beat))*deep-.05*own),m(0,.16*press*deep-.1*rise(beat)*deep+.05*strain+.05*calm),m(0,Math.min(1,1.1*br+.35*(b.climb||0)*power)));}
  pigeon.on=true;
  if(looksLive)drawLook(into,p=>{const o=[0,0,0];into(p[0],p[1],p[2],o,0);return o;},world);
 }
