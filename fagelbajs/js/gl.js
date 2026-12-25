@@ -386,7 +386,7 @@ function drawFrame(casters,scene,decals){
  for(const m of decals)m.draw();
  // See-through things (smoke, and the soft shadow patches of the fastest graphics) share the decals' pull towards the camera:
  // the ground is one huge quad, and what lies a few centimetres above it would otherwise flicker or vanish.
- if(patches.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);patches.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}
+ if(patches.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ZERO,gl.SRC_COLOR);patches.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}
  if(veil.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);veil.draw();gl.disable(gl.BLEND);}
  gl.disable(gl.POLYGON_OFFSET_FILL);
  quills.draw(); // loose feathers, see feathers.js

@@ -995,19 +995,22 @@ void main(){
  o=vec4(tone(c),1.);
 }`;
 // ---- Soft dark patches on the ground, the shadows of the fastest graphics (see blob() in render.js). The round shape and its soft rim are made in
-// the fragment shader, which does nothing else; the colour is near black in the light and haze of the sky in use, the same as lit() and fogged() give.
+// the fragment shader, which does nothing else. A patch darkens what lies there already: by as much as the light and haze of the sky in use says that the shade
+// is darker than the sun, and a little more, so that it never looks like a pale stain where a house has put the street in the shade.
 const PATCH_VS=`#version 300 es
 layout(location=0) in vec2 aPos;layout(location=4) in vec4 iPos;layout(location=5) in vec3 iSize;uniform mat4 uVP;out vec2 vP;out vec4 vC;
 ${LIGHT}
 void main(){
  vec2 q=aPos*iSize.xy;float s=sin(iPos.w),c=cos(iPos.w);vec3 p=iPos.xyz+vec3(q.x*c+q.y*s,0.,q.y*c-q.x*s);
- vP=aPos;vC=vec4(iSize.z<0.?vec3(0.):tone(fogged(vec3(.012,.014,.02)*(uSkyCol+uSunCol*uSun.y),p)),iSize.z);gl_Position=uVP*vec4(p,1.);
+ vec3 shade=uSkyCol*.08,sun=shade+uSunCol*uSun.y*.1;
+ vP=aPos;vC=vec4(iSize.z<0.?vec3(0.):.8*tone(fogged(shade,p))/tone(fogged(sun,p)),iSize.z);gl_Position=uVP*vec4(p,1.);
 }`;
 const PATCH_FS=`#version 300 es
 precision mediump float;
 in vec2 vP;in vec4 vC;out vec4 o;
 void main(){vec2 q=vP*vP;float r=length(vP);
- o=vec4(vC.rgb,vC.a<-.7?-vC.a*smoothstep(1.,.72,sqrt(length(q))):vC.a<0.?-vC.a*smoothstep(1.,.1,r):vC.a*clamp((1.-r)*3.57,0.,1.));}`; // solid out to 72 % of the way, then fading to nothing
+ float a=vC.a<-.7?-vC.a*smoothstep(1.,.72,sqrt(length(q))):vC.a<0.?-vC.a*smoothstep(1.,.1,r):min(1.,vC.a*1.25)*smoothstep(1.,.6,r);
+ o=vec4(mix(vec3(1.),vC.rgb,a),1.);}`; // (multiplied with what lies there, see drawFrame)
 // (less than nothing of it is the dark right under things: black, so that it darkens what lies there already, in sun or shade. Under a car it has square corners.)
 // ---- The pigeon. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
 // uB, row by row: 0-2 where the bird is and how it is turned · 3 the head: turn, nod, tilt, and 1 if it is dead · 4 the rump in a cramp, and how far the legs hang · 5 the tail: how wide, how low,
