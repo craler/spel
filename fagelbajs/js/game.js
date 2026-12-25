@@ -125,7 +125,7 @@ function resetChase(){
 const armSpeed=17, missiles=['tomato','banana','egg','cabbage','shoe'];
 function snare(time){
  if(shield>0||state!=='play')return;
- bird.snare=time;shield=time+.9;shake=.7;combo=0;comboTime=0;
+ bird.snare=time;shield=time+.9;combo=0;comboTime=0;blow([.4*Math.sign(bird.bank||1),-.9,-.2],.4);
  banner('INSNÄRJD','Håll upp nosen','hurt',time);burst({from:1400,to:200,gain:.4,dur:.25});
 }
 function updateThreats(dt){
@@ -306,7 +306,7 @@ function reset(){
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
- bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null};slowmo=shake=0;elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
+ bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null,grip:0,daze:0,moult:0,nextDown:0,rolled:1,askTurn:0,askUp:0};slowmo=shake=0;resetBlow();elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
 }
 // body is HTML built from the game's own strings and numbers.
 // It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), and not until there
@@ -383,13 +383,16 @@ function simulate(dt){
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
  // Caught in a net: barely any steering, no climbing, and the weight of it pulls the bird down. Holding the nose up shortens it.
  const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.snare-=dt*(net<1?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
+ b.askTurn=steer;b.askUp=dive?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
+ const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
- const hurting=b.stumble>stumbleTime*.5;if(hurting)steer*=.4;
- const orders={steer,pitch,dive:dive&&!net&&!hurting,net,lost:3-feathers,time:elapsed};
+ const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;
+ const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed};
  if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
- if(b.stumble>0)stumble(b,dt);
+ if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
+ if(b.moult>0)moult(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*3));
  trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
  if(solid(b.x,b.y,b.z,.28)&&touch(contact(.28)||{n:[0,1,0]}))return;
@@ -419,7 +422,7 @@ function simulate(dt){
  else if(b.wasHot){banner('PUH!','Magen har lugnat sig','',1.8);tone(520,170,.45,'sine',.05);}
  b.wasHot=hot;
  if(spraying)drop();
- crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length){updatePlume(dt);plume=plume.filter(f=>f.age<5);}updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
+ crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length)updatePlume(dt);updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
  const floating=balloons();
  drops=drops.filter(p=>{
   const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;
@@ -536,7 +539,7 @@ function touch(surface,soft=1){ // true: it is over
  if(flat>.5&&Math.hypot(V[0],V[2])<6){V[0]+=6*side*n[2]/flat;V[2]-=6*side*n[0]/flat;} // nearly head on: off to the side it was turning
  if(n[1]>.3)b.vy=Math.max(V[1],0)+out*n[1];
  b.speed=clamp(Math.hypot(...V)*.85,9,60);b.stumble=stumbleTime;b.off={n,out,to:Math.atan2(V[0]+.18*b.speed*n[0],V[2]+.18*b.speed*n[2])}; // on along the wall, ten degrees off it
- b.skim=0;b.lastSkim=elapsed;slowmo=Math.max(slowmo,.12);bump();
+ b.skim=0;b.daze=0;b.lastSkim=elapsed;slowmo=Math.max(slowmo,.12);bump();
  if(shield<=0)hurt('AJ!',surface,true);
  return false;
 }
@@ -562,18 +565,8 @@ function startCrash(surface=contact(.28)){
   pitch:0,roll:0,wings:[-1,1].map(dir=>({arm,wrist,tip:wrist,vt:dir*side*force*.31,va:dir*side*force*.21,vw:-dir*side*force*.25}))};
  if(!rig||camView===2){rig=null;setCamera(1/60);}
  slowmo=.7;shake=1.2; // a beat of slow motion on impact, and a cloud of feathers
- shed(30,8);
- bounce(surface,true);state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
-}
-// A cloud of feathers from the bird: so many, and how many of them are big ones.
-function shed(count,bigOnes){
- const b=bird,speed=forwardSpeed();
- for(let n=0;n<count;n++){const a=Math.random()*tau,u=Math.random()*2-1,q=Math.sqrt(1-u*u),v=2+7*Math.random(),big=n<bigOnes;
-  plume.push({x:b.x,y:b.y,z:b.z,vx:Math.cos(a)*q*v+Math.sin(b.angle)*speed*.3,vy:u*v+2.5,vz:Math.sin(a)*q*v+Math.cos(b.angle)*speed*.3,age:0,
-   len:big?.26+.1*Math.random():.11+.09*Math.random(),wide:big?.3:.42,curl:.4*Math.random()-.2,heading:Math.random()*tau,turnRate:(Math.random()-.5)*1.2,
-   sway:Math.random()*tau,swayRate:2.6+1.8*Math.random(),fall:.75+.5*Math.random(),
-   tumble:[Math.random()*tau,Math.random()*tau],tumbleRate:[(Math.random()-.5)*24,(Math.random()-.5)*30],
-   shade:big?(n%2?2:1):Math.floor(Math.random()*4),seed:Math.random()*tau});}
+ if(surface.hawk){blow(surface.n,1);slowDown(.3,.7);crash.haul={t:0,y:b.y,v:speed,turn:-.22*b.rolled,next:0,cried:false};crash.spin=crash.rollSpeed=0;}else{shed(34,4);bounce(surface,true);}
+ state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
 }
 // A wingtip hitting pavement or a facade kicks the wrist and the shoulder
 // separately. Latch each contact until the feathers clear the surface.
@@ -591,21 +584,6 @@ function tipContact(w,side,c){
  }
  w.touching=atSurface;
 }
-let plume=[];
-// Loose feathers: thrown out fast and tumbling, the air stops them within a moment, and then they
-// come down like leaves, swinging from side to side and tipping into each swing, slowly turning as they go.
-function updatePlume(dt){
- for(const f of plume){
-  f.age+=dt;
-  if(f.y<=.04){f.y=.03;continue;} // resting on the ground
-  const calm=1-Math.exp(-f.age*1.6),drag=Math.exp(-dt*4);
-  f.vx*=drag;f.vz*=drag;f.vy=mix(f.vy,-f.fall*(.55+.45*Math.abs(Math.sin(f.sway))),1-Math.exp(-dt*3));
-  f.sway+=dt*f.swayRate*calm;f.heading+=dt*f.turnRate;
-  for(let k=0;k<2;k++){f.tumble[k]+=f.tumbleRate[k]*dt;f.tumbleRate[k]*=Math.exp(-dt*1.8);}
-  const swing=.9*Math.cos(f.sway)*calm,side=f.heading+Math.PI/2;
-  f.x+=(f.vx+swing*Math.cos(side)+.25*Math.sin(f.age*.7+f.seed))*dt;f.z+=(f.vz+swing*Math.sin(side))*dt;f.y=Math.max(.03,f.y+f.vy*dt);
- }
-}
 // Down in the street a low view would soon have a car in the way: the camera rises, looks down on what is left of the bird, and drifts slowly round it.
 function crashView(c,dt){
  const place=(yaw,pitch,far)=>[c.follow[0]-Math.sin(yaw)*Math.cos(pitch)*far,c.follow[1]+Math.sin(pitch)*far,c.follow[2]-Math.cos(yaw)*Math.cos(pitch)*far];
@@ -620,13 +598,15 @@ function advanceCrash(dt){
  const c=crash;
  c.age+=dt;
  // Wall clock controls the titles; gravity and the loose joints use slowed time.
- const step=dt*.30/3;
+ const step=dt*.30/3;if(c.haul)haul(c,dt);
  for(let sub=0;sub<3;sub++){
   const v=c.velocity;
+  if(!c.haul){
   v[1]-=gravity*step;
   bird.x+=v[0]*step;bird.y+=v[1]*step;bird.z+=v[2]*step;
   const surface=contact(.19) || (bird.y<1.7&&cars.map(c=>carContact(c,bird.x,bird.y,bird.z,.19)).find(Boolean));
   if(surface)bounce(surface,false);
+  }
   c.pitch+=c.spin*step;c.roll+=c.rollSpeed*step;
   c.spin*=Math.exp(-.5*step);c.rollSpeed*=Math.exp(-.55*step);
   for(let i=0;i<2;i++){
@@ -640,18 +620,18 @@ function advanceCrash(dt){
  // Once it has hit the ground and slowed down, it settles: on its back, wings spread flat, resting on the
  // surface below (street, roof or car roof) instead of hovering or poking through it.
  const sp=Math.hypot(...c.velocity);
- if(!c.rest&&c.age>.9&&Math.abs(c.velocity[1])<2.5){const y=supportAt(bird.x,bird.z);if(bird.y-y<.6)c.rest={y};}
+ if(!c.rest&&!c.haul&&c.age>.9&&Math.abs(c.velocity[1])<2.5){const y=supportAt(bird.x,bird.z);if(bird.y-y<.6)c.rest={y};}
  if(c.rest){
   const k=1-Math.exp(-dt*5),near=(v,t)=>t+Math.round((v-t)/tau)*tau,bank=(bird.vb??bird.bank)*1.02,fp=flightPitch();
   c.roll=mix(c.roll,near(c.roll,Math.PI-bank),k);c.pitch=mix(c.pitch,near(c.pitch,-fp),k);
   c.spin=c.rollSpeed=0;c.velocity=[0,0,0];bird.y=mix(bird.y,c.rest.y+.25,k);
   for(const w of c.wings){w.arm=mix(w.arm,.3,k);w.wrist=mix(w.wrist,.12,k);w.tip=mix(w.tip,.02,k);w.va=w.vw=w.vt=0;}
  }
- const pos=[bird.x,bird.y,bird.z],blend=1-Math.exp(-dt*9);
+ const pos=[bird.x,bird.y,bird.z],blend=1-Math.exp(-dt*(c.haul?mix(9,.55,ramp(c.haul.t,.12,.9)):9));
  for(const [i,axis] of ['x','y','z'].entries()){
   const move=(pos[i]-c.follow[i])*blend;c.follow[i]+=move;camera[axis]+=move;
  }
- if(c.ground)crashView(c,dt);
+ if(c.haul)haulView(c,dt);else if(c.ground)crashView(c,dt);
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
  if(c.age>.5)$('crash-banner').hidden=false;
