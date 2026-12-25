@@ -14,10 +14,10 @@ function gameTime(real){
  return real*rate;
 }
 function slowDown(rate,seconds){slowRate=rate;slowmo=Math.max(slowmo,seconds);}
-function resetBlow(){halt=0;slowRate=.35;jolt.on=false;jolt.cam=null;}
+function resetBlow(){halt=0;slowRate=.35;jolt.on=false;jolt.cam=null;jolt.close=0;}
 
 // ---- The camera. A blow throws it the way the blow goes and tilts it; a spring takes it back within about 0.6 s, by the real clock.
-const jolt={on:false,cam:null,x:0,y:0,z:0,r:0,vx:0,vy:0,vz:0,vr:0,ax:0,ay:0,az:0,cr:1,sr:0};
+const jolt={on:false,cam:null,x:0,y:0,z:0,r:0,vx:0,vy:0,vz:0,vr:0,ax:0,ay:0,az:0,cr:1,sr:0,close:0};
 function joltCamera(n,power){
  const j=jolt,c=camera.c??1,s=camera.s??0,k=power*(calmer.matches?.3:1),side=n[0]*c-n[2]*s,ahead=n[0]*s+n[2]*c,lean=(Math.abs(side)>.06?Math.sign(side):Math.random()<.5?-1:1)*(calmer.matches?0:power);
  if(!j.on)j.x=j.y=j.z=j.r=j.vx=j.vy=j.vz=j.vr=0;
@@ -25,7 +25,7 @@ function joltCamera(n,power){
 }
 // Called for every picture, after setCamera(). In a crash the camera is not made anew each time, so what was added for the last picture is first taken away.
 function knockCamera(){
- const j=jolt;if(!j.on&&!j.cam)return;
+ const j=jolt;closeUp(j);if(!j.on&&!j.cam)return;
  if(j.cam===camera){camera.x-=j.ax;camera.y-=j.ay;camera.z-=j.az;camera.cr=j.cr;camera.sr=j.sr;}
  j.cam=null;if(!j.on)return;
  if(halt<=0)for(let n=0,h=Math.min(realStep,.1)/4,w=14.5,d=2*.44*w;n<4;n++)for(const [p,v] of joltAxes){j[v]+=(-w*w*j[p]-d*j[v])*h;j[p]+=j[v]*h;}
@@ -33,6 +33,15 @@ function knockCamera(){
  const {s,c}=camera,t=halt>0?.035*Math.sin(halt*900):0,x=j.x+t; // while everything stands still, the picture trembles
  j.ax=c*x+s*j.z;j.ay=Math.max(j.y-t,.6-camera.y);j.az=c*j.z-s*x;j.cr=camera.cr??1;j.sr=camera.sr??0;j.cam=camera;
  const r=Math.atan2(j.sr,j.cr)+j.r;camera.x+=j.ax;camera.y+=j.ay;camera.z+=j.az;camera.cr=Math.cos(r);camera.sr=Math.sin(r);
+}
+// While the hawk holds on the camera is pulled in close and swings round to the side where the pigeon can be seen under it; the bird stays where it was in the picture.
+function closeUp(j){
+ const b=bird,on=state==='play'&&b.grip>0;if(!on&&j.close<.004){j.close=0;return;}
+ if(halt<=0)j.close+=(on-j.close)*(1-Math.exp(-Math.min(realStep,.1)*(on?7:4.5)));
+ const c=camera,k=j.close,x=c.x-b.x,y=c.y-b.y,z=c.z-b.z,flat=Math.hypot(x,z);if(state!=='play'||flat<.5)return;
+ const far=Math.hypot(flat,y)*(1-(calmer.matches?.12:.33)*k),up=Math.atan2(y,flat),down=calmer.matches?0:.24*k*Math.max(0,up),turn=calmer.matches?0:-.5*b.rolled*k,ct=Math.cos(turn),st=Math.sin(turn),r=far*Math.cos(up-down)/flat;
+ c.x=b.x+(x*ct+z*st)*r;c.z=b.z+(z*ct-x*st)*r;c.y=b.y+far*Math.sin(up-down);
+ const yaw=Math.atan2(c.s,c.c)+turn,pitch=Math.atan2(c.sp??0,c.cp??1)-down;c.s=Math.sin(yaw);c.c=Math.cos(yaw);c.sp=Math.sin(pitch);c.cp=Math.cos(pitch);
 }
 const joltAxes=[['x','vx'],['y','vy'],['z','vz'],['r','vr']];
 
