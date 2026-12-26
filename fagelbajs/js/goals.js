@@ -24,7 +24,7 @@ const goalKinds={
  cab:[()=>'Pricka en bil utan tak','cabben',()=>run.cabs],
  slip:[()=>'Få en bil att halka i bajset','halkan',()=>run.carSlips],
  near:[()=>'Flyg riktigt nära en vägg','nära ögat',()=>run.near],
- four:[()=>'Träffa i ett lågt störtdyk (×4)','×4-träffen',()=>run.four],
+ four:[()=>'Träffa lågt i full fart (×4)','×4-träffen',()=>run.four],
  hawk:[()=>'Få höken att missa','höken',()=>run.dodges],
  pile:[()=>'Orsaka en kedjekrock','kedjekrocken',()=>+(run.chain>1)],
  chili:[()=>'Ät en röd chili','chilin',()=>run.chilis],

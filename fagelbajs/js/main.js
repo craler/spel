@@ -16,8 +16,8 @@ const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:
 // The controls as the signs they are: round and blue says do this.
 const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
 function controlsPicture(){
- if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('ner',58,'Dyk')+controlSign('duva',62,'Bajsa')+'</ul>';
- return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('ner',58,'Störtdyk','Shift')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
+ if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Fart')+controlSign('duva',62,'Bajsa')+'</ul>';
+ return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Full fart','Shift')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
   '<ul class="styr">'+[['Q','Broms'],['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
 }
 // X swaps which of W and S climbs, in the air or in the menus, and remembers the choice.
@@ -46,11 +46,11 @@ const views={
  settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
-  rule(ruleSign('duva'),'<b>Släpp när ringen blir blå.</b> Folk och bilar ger poäng. Bajset fylls på när du slutar spruta.')+
-  rule(ruleSign('ner',58),'<b>Lågt och i störtdyk ger dubbelt.</b> Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
+  rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den sitter på den du träffar. Mätaren under duvan visar hur mycket bajs som är kvar.')+
+  rule(ruleSign('fart',58),'<b>'+(touchMode?'FART':'Shift')+' är full fart och ger dubbelt.</b> Lågflyg också. Nosen ner i full fart är störtdyk. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan FART och BAJSA håller in båda.':''))+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
-  rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Rakt in i väggen eller ner i marken är det slut.')+
+  rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
   rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>Nät drar ner dig.</b> Håll upp nosen.')+
   rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> svävar över vissa tak. Ät den: tio sekunder utan botten.')+'</ul>'],
@@ -166,7 +166,7 @@ function showTouch(){
  touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');readEdges();
 }
 // What stands on the buttons. The white edge of BAJSA is the gauge, see poopGauge in render.js.
-knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('ner',{size:46,y:-11.5,text:'DYK'});
+knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('fart',{size:46,y:-11.5,text:'FART'});
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
@@ -220,10 +220,10 @@ function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.cle
 // ---- First flights: one short tip at a time, picked by what the player has done so far and not by the clock.
 let flights=save.num('flights');
 const tipTexts={
- fire:['Håll mellanslag när ringen är blå','Håll BAJSA när ringen är blå'],
+ fire:['Håll mellanslag när ringen är grön','Håll BAJSA när ringen är grön'],
  goal:['Uppe till höger står ditt uppdrag',()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag'],
  steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra'],
- dive:['Shift: störtdyk. Ger dubbla poäng','DYK: störtdyk. Ger dubbla poäng'],
+ dive:['Shift: full fart. Ger dubbla poäng','FART: full fart. Ger dubbla poäng'],
  ground:['Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig']
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
