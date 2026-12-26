@@ -26,6 +26,7 @@
 html,body{height:100%;margin:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 body{background:#10131a;color:var(--vit);font:var(--ljus) 16px/1.3 var(--skylt);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;display:block;width:100vw;height:100dvh}
+.bygger{background:linear-gradient(#6f8fbd,#c9c6c8 62%,#8f8a86)}.bygger canvas{visibility:hidden}
 #overlay2d{pointer-events:none}
 button{cursor:pointer;font:inherit;color:inherit}
 button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}

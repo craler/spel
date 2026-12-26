@@ -32,10 +32,13 @@ function program(vs,fs,level=gfx){
   '#define LEVEL '+level+(high&&two?'\n#define ULTRA':'')+(heliEnabled?'\n#define SPOT':'')));
  if(two)twins.push(build);build();return {get p(){return build().p;},get u(){return build().u;}};
 }
+// The browser makes the first programs on the side if it can. Until they are ready there is no picture, but the menu is there and answers (see frame in main.js).
+const onTheSide=gl.getExtension('KHR_parallel_shader_compile');let building=[];
+function programsReady(){if(building&&(!onTheSide||performance.now()>8000||building.every(p=>gl.getProgramParameter(p,onTheSide.COMPLETION_STATUS_KHR))))building=null;return !building;}
 function compile(vs,fs,defines){
  const p=gl.createProgram(),shaders=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([type,src])=>{
   const s=gl.createShader(type);gl.shaderSource(s,src.replace('#version 300 es','#version 300 es\n'+defines));gl.compileShader(s);gl.attachShader(p,s);return s;});
- gl.linkProgram(p);let u=null;
+ gl.linkProgram(p);building?.push(p);let u=null;
  return {p,get u(){
   if(u)return u;
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)){for(const s of shaders)if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));console.error(gl.getProgramInfoLog(p));}

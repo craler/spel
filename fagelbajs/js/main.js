@@ -328,6 +328,7 @@ function frame(now){
  requestAnimationFrame(frame);
  if(state!=='play')letGo();
  const since=(now-prev)/1000,real=stepTime(since),dt=gameTime(real);prev=now; // (stops and slow motion: blow.js)
+ if(building){if(!programsReady())return;document.body.classList.remove('bygger');}
  // While paused the picture stands still, so it is drawn once and then left alone.
  if(state==='pause'&&pausedDrawn&&!previewLooks())return;
  if(state==='pause')pausedDrawn=true;
