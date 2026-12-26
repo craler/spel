@@ -129,9 +129,9 @@ function point(p){const v=cameraPoint(p);return v[2]>.6?screen(v):null;}
 // ---- The pigeon ---------------------------------------------------------------
 // Connected cross-sections from the root of the tail to the forehead: how far forwards, how high the middle is, half the width, half the height. Units are local bird metres.
 const pigeonSections=[
- [-.56,.041,.046,.012],[-.5,.027,.066,.035],[-.43,.013,.088,.063],[-.33,.0145,.118,.0925],[-.21,.034,.144,.132],
- [-.07,.059,.169,.165],[.05,.079,.178,.176],[.14,.110,.163,.176],[.208,.176,.130,.16],
- [.25,.262,.114,.134],[.335,.292,.129,.12],[.412,.285,.084,.083],[.444,.278,.032,.043]
+ [-.56,.038,.052,.010],[-.5,.034,.086,.024],[-.43,.028,.110,.048],[-.33,.027,.128,.082],[-.21,.041,.143,.111],
+ [-.07,.066,.151,.133],[.05,.085,.150,.136],[.14,.122,.137,.121],[.208,.190,.106,.119],
+ [.262,.250,.093,.118],[.335,.289,.103,.119],[.405,.291,.080,.095],[.444,.281,.034,.047]
 ];
 // The body is a smooth skin: the cross-sections are interpolated along the bird (Catmull-Rom).
 const bodyRings=(()=>{
@@ -144,7 +144,7 @@ const bodyRings=(()=>{
 })();
 // A pigeon's head is small. What is worn is measured on the rings above, so the head is built by them and then made smaller, wardrobe and all,
 // by into() and BIRD_VS: this much of its size, and so much lower and further forwards.
-const pigeonHead={size:.78,up:-.007,on:.035};
+const pigeonHead={size:.68,up:-.010,on:.045};
 // The bird is a mesh that lies ready on the graphics card. Each corner says where on the bird it belongs: on the body in the bird's own metres, on a wing how far
 // out along the bones and how far back along the feathers. Once a picture renderBird() works out how the joints are held, some thirty rows of numbers, and
 // BIRD_VS in shaders.js bends the mesh by them. Nothing else is sent, so the bird can be a fine one. n: 0 Snygg, 1 Snabb, 2 Snabbast, 3 only what throws the shadow.
@@ -166,21 +166,21 @@ function birdMesh(n){
  }
  if(n<3)for(const s of [-1,1]){
   // An eye lies on the curve of the head; what it looks like is worked out pixel by pixel.
-  const N=of(14,8,6),r=.027,on=(a,b,out)=>{const [,y,w,h]=ring(.348+a),u=(.308+b-y)/h;return [s*(w*Math.sqrt(1-u*u)+out),.308+b,.348+a];};
+  const N=of(16,8,6),r=.042,on=(a,b,out)=>{const [,y,w,h]=ring(.334+a),u=(.306+b-y)/h;return [s*(w*Math.sqrt(1-u*u)+out),.306+b,.334+a];};
   const o=sheet(1,N,(_,i)=>{const a=i/N*tau,x=Math.cos(a),y=Math.sin(a);return [on(r*x,r*y,.0015),[s,.8*y,.8*x],[1,s],[x,y]];},true);close(o,N,[on(0,0,.008),[s,0,0],[1,s],[0,0]],true);
   // A foot, tucked in under the tail: a leg and three toes, each a thin three-sided rod.
   const rod=(P,r,t0,t1)=>{sheet(P.length,3,(j,i)=>{const a=i/3*tau+.5,k=j/(P.length-1),q=r*(1-.45*k);return [[P[j][0]+q*Math.cos(a),P[j][1]+q*Math.sin(a),P[j][2]],[Math.cos(a),Math.sin(a),0],[3,s],[mix(t0,t1,k),t0>0?1:0]];},true);};
-  const hip=[s*.045,-.07,-.15],heel=[s*.04,-.082,-.31];
+  const hip=[s*.042,-.05,-.15],heel=[s*.034,-.05,-.31];
   if(n<2)rod([hip,heel],.011,0,.3);
   for(const [dx,dy,dz] of n<2?[[-.018,.004,-.085],[.004,.008,-.105],[.024,.004,-.085]]:[[.004,0,-.125]])rod(n?[heel,[heel[0]+dx,heel[1]+dy,heel[2]+dz]]:[heel,[heel[0]+dx*.6,heel[1]+dy-.004,heel[2]+dz*.55],[heel[0]+dx,heel[1]+dy+.012,heel[2]+dz]],n<2?.0075:.013,.3,1);
  }
  if(n<3){ // the beak: two slim halves, the upper one hooked, and the white swelling over its root
   const N=of(8,4,4),half=(P)=>{const o=sheet(P.length-1,N,(j,i)=>{const [z,y,w,h]=P[j],a=i/N*tau+Math.PI/2;return [[w*Math.cos(a),y+h*Math.sin(a),z],[Math.cos(a)/w,Math.sin(a)/h,15],[2,0],[j/P.length,0]];},true);const e=P.at(-1);close(o+(P.length-2)*N,N,[[0,e[1],e[0]],[0,-.3,1],[2,0],[1,0]],true);};
-  const upper=[[.425,.279,.034,.026],[.462,.272,.021,.018],[.51,.267,.014,.013],[.545,.261,.010,.010],[.566,.246]],lower=[[.42,.262,.03,.02],[.47,.256,.017,.009],[.52,.253,.010,.006],[.548,.251]];
-  half(n<1?upper:upper.filter((_,k)=>k!==1));if(n<2)half(n<1?lower:lower.filter((_,k)=>k!==1));
-  const m=of(4,2,1),k=of(7,5,4);for(const s of n<1?[-1,1]:[0]){const c=[s*.011,.294,.452],r=n<1?[.0155,.013,.024]:[.026,.012,.022],P=(b,a)=>[Math.sin(b)*Math.cos(a),Math.sin(b)*Math.sin(a),-Math.cos(b)];
-   const o=sheet(m,k,(j,i)=>{const q=P((j+1)/(m+1)*Math.PI,i/k*tau);return [q.map((v,x)=>c[x]+v*r[x]),q.map((v,x)=>v/r[x]),[2,s],[.5,1]];},true);
-   for(const [row,z] of [[o,-1],[o+(m-1)*k,1]])close(row,k,[[c[0],c[1],c[2]+z*r[2]],[0,0,z],[2,s],[.5,1]],true);}
+  const upper=[[.415,.286,.042,.036],[.455,.281,.027,.027],[.50,.272,.0165,.0165],[.54,.262,.0125,.013],[.560,.250,.0085,.009],[.568,.238]],lower=[[.415,.262,.034,.022],[.47,.257,.020,.010],[.52,.252,.012,.007],[.55,.249]];
+  half(n<1?upper:upper.filter((_,k)=>k!==1&&k!==4));if(n<2)half(n<1?lower:lower.filter((_,k)=>k!==1));
+  const m=of(4,2,1),k=of(7,5,4);for(const s of n<1?[-1,1]:[0]){const c=[s*.0115,.299,.466],r=n<1?[.016,.0145,.034]:[.026,.0135,.031],P=(b,a)=>[Math.sin(b)*Math.cos(a),Math.sin(b)*Math.sin(a),-Math.cos(b)];
+   const o=sheet(m,k,(j,i)=>{const q=P((j+1)/(m+1)*Math.PI,i/k*tau);return [q.map((v,x)=>c[x]+v*r[x]-(x===1?.45*q[2]*r[2]:0)),q.map((v,x)=>v/r[x]),[2,s],[.5,1]];},true);
+   for(const [row,z] of [[o,-1],[o+(m-1)*k,1]])close(row,k,[[c[0],c[1]-.45*z*r[2],c[2]+z*r[2]],[0,0,z],[2,s],[.5,1]],true);}
  }
  // One feather: length L from the bones, first shown at v0, half as wide as W; slim: how much narrower its outer half is; back: how far its end is swept towards the tail.
  // The edges are x from -1 to 1, and from above the one at 1 lies over its neighbour.
@@ -190,7 +190,7 @@ function birdMesh(n){
   const o=sheet(m-1,c,(j,i)=>{const t=along[j],x=across[i],v=mix(v0,L,t);return [place(v,x*W*shape(t,slim)-back*t*t,.008*(1-x*x)+.005*x),[.3*x-.1,1,.06],tag,[v/L,x,v,look||0]];});
   close(o+(m-2)*c,c,[place(L,-back,.003),[-.1,1,.1],tag,[1,0,L,look||0]]);};
  { // the tail
-  const N=of(12,7,7,3);for(let k=0;k<N;k++){const t=N>1?k/(N-1)*2-1:0,order=Math.abs(t);feather((v,w,h)=>[v,w,h+.006*(1-order)],.465-.03*t*t,.05,of(.041,.052,.052,.08),[4,t,hash(k,5,31)/.25],0);}
+  const N=of(12,7,7,3);for(let k=0;k<N;k++){const t=N>1?k/(N-1)*2-1:0,order=Math.abs(t);feather((v,w,h)=>[v,w,h+.006*(1-order)],.465-.03*t*t,.05,of(.054,.064,.064,.09),[4,t,hash(k,5,31)/.25],0);}
  }
  for(const s of [-1,1]){
   // How long a secondary is, q of the way out to the wrist: the rear edge of the wing runs straight however the bones bend. And how far back over it the small feathers reach.
