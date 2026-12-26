@@ -1015,7 +1015,7 @@ void main(){vec2 q=vP*vP;float r=length(vP);
 // (less than nothing of it is the dark right under things: black, so that it darkens what lies there already, in sun or shade. Under a car it has square corners.)
 // ---- The pigeon. The mesh lies still on the card (birdMesh() in render.js); this puts every corner in its place in the pose that renderBird() has worked out.
 // uB, row by row: 0-2 where the bird is and how it is turned · 3 the head: turn, nod, tilt, and 1 if it is dead · 4 the rump in a cramp, and how far the legs hang · 5 the tail: how wide, how low,
-// how tilted · 6 time, wind, feathers lost · 7 the head's size and how far up and from where it is made so (pigeonHead), and where along the body the shoulders are.
+// how tilted, and how far the third eyelid is drawn · 6 time, wind, feathers lost · 7 the head's size and how far up and from where it is made so (pigeonHead), and where along the body the shoulders are.
 // The head turns round one axis (row 3 is as long as the turn is large); half a 1 in the last number of row 3 is a closed eye.
 // Then thirteen rows for each wing: 8 elbow and wrist · 9 knuckle, the feathers' own bend, the step between the points · 10 which way the feathers point at the shoulder, the wrist and the knuckle
 // · 11-20 ten points along the wing: how far out, how high, how it slopes and how it is twisted there. 34-43, set once in birdMesh(): the body cut across every .1 m, for girth().
@@ -1050,18 +1050,21 @@ void hold(int o,vec2 at,float up,float lift,inout vec3 n,out vec3 p,out vec3 T){
  vec3 c=girth(p.z);vec2 m0=vec2(0.,c.x),r=(p.xy-m0)/(c.yz+lift);float l=dot(r,r);if(l<1.)p.xy=m0+(p.xy-m0)/sqrt(max(l,.05));
 }
 vec3 spin(vec3 p,vec3 r){float a=length(r);if(a<1e-4)return p;r/=a;float c=cos(a);return p*c+cross(r,p)*sin(a)+r*dot(r,p)*(1.-c);}
+// The neck bends over all its length, from nothing at the shoulders to everything at the skull (w), and turns more under the skull than at the shoulders: the same steps as into() in renderBird()
+float neckAt(vec3 p){return smoothstep(.17,.36,p.z+.35*p.y);}
+void neck(inout vec3 p,inout vec3 n,float w){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.2);p=c+(p-c)*(1.-(1.-uB[7].x)*w)+vec3(0.,uB[7].yz)*w;c=vec3(0.,.2+.05*w,.19+.07*w);p=c+spin(p-c,a)+NECK.xyz*w;n=spin(n,a);}
 void main(){
  vec3 p=aAt.xyz,n=aNor;float part=aTag.x,side=aTag.y;
  if(part<3.5){ // body, eyes, beak and feet
-  if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;vec2 hip=vec2(-.07,-.15);
-   if(aLook.x>.299&&aLook.y>.5){vec3 q=vec3(side*.04,-.082,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,a*.65);p=q+d;n.yz=turn(n.yz,a*.65);} // the toes, from the heel on
+  if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;if(a<0.)a*=.55;vec2 hip=vec2(-.05,-.15);
+   if(aLook.x>.299&&aLook.y>.5){vec3 q=vec3(side*.034,-.05,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,a*.65);p=q+d;n.yz=turn(n.yz,a*.65);} // the toes, from the heel on
    p.yz=hip+turn(p.yz-hip,a);n.yz=turn(n.yz,a);}
-  float w=smoothstep(.17,.36,p.z+.35*p.y),r=max(-.37-p.z,0.); // the neck bends over all its length, from nothing at the shoulders to everything at the skull: the same steps as into() in renderBird()
+  float w=neckAt(p),r=max(-.37-p.z,0.);
   if(part<.5){float g=HIND.w*smoothstep(-.3,-.02,p.z)*(1.-smoothstep(.1,.24,p.z));p.x*=1.+g;p.y+=g*(p.y-.1);}
-  if(w>0.&&part<2.5){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.2);p=c+(p-c)*(1.-(1.-uB[7].x)*w)+vec3(0.,uB[7].yz)*w;c=vec3(0.,.2,.19);p=c+spin(p-c,a)+NECK.xyz*w;n=spin(n,a);}
+  if(w>0.&&part<2.5)neck(p,n,w);
   if(r>0.&&part<.5){p.x*=1.+r*uB[5].x*2.;p.y-=r*sin(uB[5].y);vec2 c=vec2(0.,.03);p.xy=c+turn(p.xy-c,-uB[5].z*min(r*7.,1.));} // the feathers over the root of the tail go with it
  }else if(part<4.5){ // the tail, a fan: how far back, across and up on the feather, and side is which feather, from -1 to 1
-  float a=side*uB[5].x*(1.+side*HIND.y)+HIND.x,s=sin(a),c=cos(a),r=aTag.z<uB[6].z?0.:p.x;vec2 q=r*vec2(s,-c)+p.y*vec2(c,s);
+  float a=side*uB[5].x*(1.+side*HIND.y)+HIND.x,s=sin(a),c=cos(a),r=aTag.z<uB[6].z?0.:p.x;vec2 q=r*vec2(s,-c)+p.y*vec2(c,s)+vec2(side*.03,0.); // (they do not all grow from one point)
   p=vec3(q.x,p.z-side*side*r*(.03+.3*r*uB[5].x)+uB[6].y*.05*r*r*sin(uB[6].x*(23.+3.*side)+side*5.),q.y);n=vec3(n.x*c+n.z*s,n.y,n.x*s-n.z*c);
   p.yz=turn(p.yz,uB[5].y);n.yz=turn(n.yz,uB[5].y);p.xy=turn(p.xy,-uB[5].z);n.xy=turn(n.xy,-uB[5].z);p+=vec3(0.,.03,-.33);
  }else{
@@ -1075,8 +1078,9 @@ void main(){
    vec2 at=table(o,aAt.x,v,x,n);hold(o,at,up,mix(part>6.5?.004+.2*max(up,0.):-.012,.01+up,smoothstep(.05,.45,aAt.x)),n,p,T);
   }else if(part<10.5){ // the shoulder feathers, from their place on the back to their place on the wing, and never inside the body
    vec3 H=aAt.xyz,N=aNor,W,m=vec3(0.,1.,-2.5*smoothstep(-.6,-1.,aLook.y));vec2 at=table(o,aLook.x,aLook.y,0.,m);hold(o,at,aLook.z,.01+aLook.z,m,W,T);
+   H.x*=side;N.x*=side;float s=neckAt(H);if(s>0.)neck(H,N,s);H.x*=side;N.x*=side; // (the foremost of them grow on the root of the neck and go along when it turns)
    float t=aAt.w,u=1.-t,l=.38*distance(H,W);p=u*u*u*H+3.*u*t*(u*(H+l*normalize(vec3(N.y,-N.x,0.)))+t*(W-l*T))+t*t*t*W;n=normalize(mix(N,m,t*t*(3.-2.*t)));
-   vec3 c=girth(p.z);vec2 q=vec2(p.x,p.y-c.x)/(c.yz+.008);float e=dot(q,q);if(e<1.)p.xy=vec2(0.,c.x)+(p.xy-vec2(0.,c.x))/sqrt(max(e,.04));
+   vec3 c=girth(p.z);c.yz*=1.-(1.-uB[7].x)*s*u;vec2 q=vec2(p.x,p.y-c.x)/(c.yz+.008);float e=dot(q,q);if(e<1.)p.xy=vec2(0.,c.x)+(p.xy-vec2(0.,c.x))/sqrt(max(e,.04));
   }else{ // the alula, along the front edge of the hand
    vec4 J=uB[o],A=uB[o+2];vec2 d=normalize(uB[o+1].xy-J.zw),y;float l=A.w,r=aAt.x;d=turn(d,.12+.05*aAt.w-l*(.2+.08*aAt.w));y=vec2(-d.y,d.x);
    n=vec3(y*n.x+d*n.z,n.y).xzy;hold(o,J.zw+vec2(-.012,.046-.01*aAt.w)+d*r+y*aAt.y,aAt.z+.024-.003*aAt.w-.04*r+l*r*.28,.01,n,p,T);
@@ -1094,13 +1098,20 @@ in vec3 vW,vN;in vec4 vL,vF;flat in vec4 vT;out vec4 o;uniform vec4 uB[46];
 ${LIGHT}
 #if LEVEL==0
 // A coat of small feathers laid like roof tiles, their round ends towards the tail. p: across and along, one step for every feather and every row.
-// Gives how the coat leans across and along, and how light it is: a pale hem on each, a soft shade where the next one comes out from under it.
+// Gives how the coat leans across and along, and how light it is: a soft shade where one comes out from under the next, and the barbs in fine streaks. No hems: a pigeon's coat is nearly seamless.
 vec3 coat(vec2 p){
- float j=floor(p.y),k=p.x+.5*j,x=fract(k)-.5,y=p.y-j,r=h21(vec2(floor(k),j)),d=.62+.34*sqrt(max(1.-3.6*x*x,0.))-.22*r-y,dark=1.; // no two reach equally far
- if(d<0.){dark-=.1*exp(d*8.);j+=1.;k=p.x+.5*j;x=fract(k)-.5;r=h21(vec2(floor(k),j));d=1.62+.34*sqrt(max(1.-3.6*x*x,0.))-.22*r-y;}
- return vec3(x*.5,.36*smoothstep(.35,0.,d)-.06,dark*(.95+.1*r)*(1.+.07*smoothstep(.25,.0,d)-.05*smoothstep(.07,.0,abs(x))));
+ float j=floor(p.y),k=p.x+.5*j,x=fract(k)-.5,y=p.y-j,r=h21(vec2(floor(k),j)),d=.62+.34*sqrt(max(1.-3.6*x*x,0.))-.56*r-y,s=1.; // no two reach equally far
+ if(d<0.){s-=.13*exp(d*6.);j+=1.;k=p.x+.5*j;x=fract(k)-.5;r=h21(vec2(floor(k),j));}
+ float q=vnoise(vec2(p.x*5.+r*2.,p.y*.8));
+ return vec3(x*.26+(q-.5)*.9,.16*smoothstep(.35,0.,d)-.03,s*(.90+.08*r+.20*q));
 }
 #endif
+// The face: a head in lighter blue-grey than the neck, dark between eye and beak, a pale streak over the cheek, and the line of the mouth. p: how high and how far forwards; t: 1 the crown, -1 the chin.
+vec3 face0(vec3 c,vec2 p,float t){
+ c=mix(c,vec3(.064,.083,.112),smoothstep(.255,.31,p.y+.022*t));
+ vec2 a=(p-vec2(.300,.408))/vec2(.020,.026),b=(p-vec2(.262,.352))/vec2(.016,.042),d=(p-vec2(.243,.345))/vec2(.010,.036);
+ return c*(1.-.5*exp(-dot(a,a))+.28*exp(-dot(b,b))-.3*exp(-dot(d,d)));
+}
 float second(float q){return .365+.012*q-.2*q*(1.-q);} // how long a secondary is, as in birdMesh()
 void main(){
  vec3 v=normalize(uEye-vW),n=normalize(vN);float part=vT.x,face=dot(n,v);bool below=false;
@@ -1112,27 +1123,43 @@ void main(){
  vec2 lay=vec2(0.);float fine=0.; // the relief of the coat, along the axes of lay
  bool sheet=part>9.5&&part<10.5;
  if(part<.5||sheet&&!below){ // the skin, from the belly to the back, and the shoulder feathers, which begin as the skin they come out of and end as the wing
-  float z=vL.z,a=sheet?vF.w*vT.y:atan(e,t),k=sheet?smoothstep(.05,.7,vL.w):0.;if(sheet)t=cos(vF.w);
+  float z=vL.z,a=sheet?vF.w*vT.y:atan(e,t),k=sheet?smoothstep(.12,.8,vL.w):0.;if(sheet)t=cos(vF.w);
   c=mix(vec3(.18,.2,.225),grey*.92,smoothstep(-.5,.45,t));
-  c=mix(c,vec3(.60,.62,.65),smoothstep(-.1,.5,t)*smoothstep(-.415,-.375,z)*(1.-smoothstep(-.27,-.21,z)));  // the white lower back
+  float torn=0.;
+#if LEVEL==0
+  torn=.10*(vnoise(vec2(a*14.,z*40.))-.5);
+#endif
+  c=mix(c,vec3(.56,.58,.61),smoothstep(.40,.78,t+torn)*smoothstep(-.365,-.33,z-.03*t*t+.03)*(1.-smoothstep(-.21,-.14,z)));  // the white lower back: on top only, no wider than the gap between the wings
+  c=mix(c,vec3(.095,.122,.165),smoothstep(-.33,-.375,z)*smoothstep(-.1,.4,t)); // behind it the tail's own coverts, in the colour of the tail
   c=mix(c,slate,smoothstep(.09-.05*t,.23,z));ao=mix(1.,.5,(1.-k)*smoothstep(-.32,-.2,z)*smoothstep(.2,.08,z)*smoothstep(-.35,.45,t)*smoothstep(.95,.7,t));
   // The neck is dark, but its feathers throw back green or violet light, by where on it one looks and from where.
-  float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.27,.325,z)),hue=smoothstep(-.42,.42,(z-.222)*9.+1.5*(max(face,0.)-.62)+.22*t);
-  vec3 iri=mix(vec3(.21,.075,.20),vec3(.045,.19,.125),hue)*neck*(1.-k)*(.55+.45*smoothstep(-.8,.2,t));f0=f0*(1.-.7*neck)+iri*.5;c+=iri*.16;rough=mix(rough,.5,neck);c=mix(c,grey,k);
+  float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.255,.315,z+.022*t))*(sheet?1.-smoothstep(.05,.5,vL.w):1.),side=1.-.6*smoothstep(.35,.95,t),g=smoothstep(.155,.255,z+.03*t); // g: 0 violet below, 1 green above
 #if LEVEL==0
-  float y=-(z+2.6*max(z-.05,0.)*max(z-.05,0.))/.03;lay=vec2(a*(40./6.2831853)+(sheet?vL.w*vT.y*7.:0.),y);fine=(1.-smoothstep(.22,.55,max(fwidth(y),fl.z/.024)))*mix(.35,1.,smoothstep(.01,.06,fwidth(y)))*(1.-.7*smoothstep(.25,.32,z)); // (softer again right by the cheek, where each feather is large)
+  // A thin clear layer over dark barbules, thicker where the neck is green: the colour slides with the angle, and strand by strand.
+  float opd=mix(1690.,1970.,g),bend=mix(.14,.25,g);opd*=1.+.08*(vnoise(vec2(a*95.,z*46.))-.5);
+  float nq=max(dot(n,normalize(v+uSun)),0.);vec3 i1=sin(3.14159*opd*sqrt(1.-(1.-nq*nq)*bend)/vec3(610.,540.,455.)),i2=sin(3.14159*opd*sqrt(1.-(1.-face*face)*bend)/vec3(610.,540.,455.));
+  i1=mix(vec3(.38),i1*i1,.82);i2=mix(vec3(.38),i2*i2,.82);
+#else
+  vec3 i1=mix(vec3(.75,.12,.80),vec3(.16,.75,.42),g),i2=i1;
+#endif
+  f0+=mix(i1,i2,.6)*vec3(.13,.14,.10)*neck*(1.-k)*side;c=mix(c,slate*.85+i2*vec3(.020,.026,.020)*side,neck*(1.-k));rough=mix(rough,.42,neck);c=mix(c,grey,k);
+  if(!sheet)c=face0(c,vL.yz,t);
+#if LEVEL==0
+  float y=-(z+1.6*max(z-.05,0.)*max(z-.05,0.))/.022;lay=vec2(a*(56./6.2831853)+(sheet?vL.w*vT.y*9.:0.),y);fine=(1.-smoothstep(.22,.55,max(fwidth(y),fl.z/.018)))*mix(.5,1.,smoothstep(.01,.06,fwidth(y)))*(.55+.45*smoothstep(.05,.16,z))*(1.-.35*smoothstep(.27,.34,z)); // (small and dense on the head, on the body hardly to be seen)
 #endif
  }else if(part<1.5){ // an eye: pupil, orange iris, a thin pale rim, and a glint
   float r=length(vF.xy),w=max(ff.x,ff.y);rough=.12;
-  c=mix(vec3(.55,.10,.012),vec3(.78,.27,.03),smoothstep(.78,.5,r));c=mix(c,vec3(.006),1.-smoothstep(.45-w,.45+w,r));c=mix(c,vec3(.24,.26,.29),smoothstep(.84-w,.84+w,r));
-  em=vec3(1.2)*(1.-smoothstep(.12-w,.12+w,length(vF.xy-vec2(.2,.3))));
+  c=mix(vec3(.72,.23,.03),vec3(.55,.085,.012),smoothstep(.36,.58,r));c=mix(c,vec3(.004),1.-smoothstep(.26-w,.26+w,r));c*=1.-.5*smoothstep(-.05,.5,vF.y);c=mix(c,vec3(.01),smoothstep(.56-w,.58+w,r)); // (the lid shades the top of it)
+  c=mix(c,vec3(.27,.26,.265),smoothstep(.62-w,.66+w,r));c=mix(c,face0(slate,vL.yz,t),smoothstep(.78,.98,r+.05*sin(atan(vF.y,vF.x)*5.)));rough=mix(.1,.6,smoothstep(.6,.68,r)); // bare pale skin round it, then feathers
+  em=vec3(1.4)*(1.-smoothstep(.07-w,.07+w,length(vF.xy-vec2(.13,.2))));
+  if(uB[5].w>0.){float k=smoothstep(-w,w,vF.x-1.+1.7*uB[5].w+.3*vF.y*vF.y)*(1.-smoothstep(.58,.64,r));c=mix(c,vec3(.30,.33,.35),.82*k);} // the third eyelid, a milky film that is drawn over it from the front corner and back
   if(uB[3].w<.51){float l=uB[3].w*2.,k=smoothstep(-w,w,max(vF.y-1.+.9*l,-vF.y-1.+1.25*l))*step(.01,l);c=mix(c,vec3(.2,.17,.17),k);em*=1.-k;rough=mix(rough,.6,k);} // the lids, the lower one does most of the work
   else{vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.62,.59,.54),black,(1.-smoothstep(.19-w,.19+w,abs(q.x-q.y)))*(1.-smoothstep(.84,.92,r)));}
- }else if(part<2.5){if(e>.5){c=vec3(.62,.60,.57);rough=.7;}else{c=vec3(.045,.043,.046);rough=.35;} // the beak, and the white swelling at its root
+ }else if(part<2.5){if(e>.5){c=vec3(.45,.43,.42)*(.62+.38*smoothstep(0.,.009,abs(vL.x)));rough=.85;}else{c=vec3(.050,.046,.046);rough=.38;} // the beak, and the white swelling at its root
  }else if(part<3.5){c=mix(vec3(.46,.075,.07),vec3(.03),smoothstep(.88,.94,t));rough=.45; // pink feet
  }else if(part<4.5){ // the tail, with a broad black band near its end and white along its outer edges
-  float r=vF.z,side=vT.y;c=below?vec3(.15,.175,.215):vec3(.095,.122,.165);c=mix(c,black,cover(t,.70+.03*side*side,.93,ff.x));thin=.35;
-  c=mix(c,vec3(.6),smoothstep(.9,.95,abs(side))*cover(e*sign(side),.3,2.,ff.y)*(1.-cover(t,.70,2.,ff.x)));ao=smoothstep(.12,.30,r)*.5+.5;
+  float r=vF.z,side=vT.y;c=below?vec3(.15,.175,.215):vec3(.095,.122,.165);c=mix(c,black,cover(t,.68+.03*side*side,2.,ff.x));thin=.3;
+  c=mix(c,vec3(.6),smoothstep(.9,.95,abs(side))*cover(e*sign(side),.7,2.,ff.y)*(1.-cover(t,.70,2.,ff.x)));ao=smoothstep(.12,.30,r)*.5+.5;
   float k=1.-smoothstep(.25,.8,ff.y);c*=1.-k*.3*smoothstep(.25,1.,e*-sign(side));c*=1.-.3*k*cover(e,-.04,.04,ff.y);
  }else if(part<6.5||sheet){ // the wing's smooth part: skin and small feathers over the bones
   float s=sheet?0.:vL.x;
@@ -1166,7 +1193,7 @@ vec3 even=n; // (the shadows are looked up with the even skin: with the lean of 
  {vec3 a=dFdx(vW),b=dFdy(vW),k,r1=cross(b,n),r2=cross(n,a);vec2 g=dFdx(lay),h=dFdy(lay);
  if(fine>0.){ // lean the light the way the feathers lean
   k=coat(lay);vec3 X=r1*g.x+r2*h.x,Y=r1*g.y+r2*h.y;
-  float d=sign(dot(a,r1));n=normalize(n+fine*d*(k.x*.55*X/max(length(X),1e-9)+k.y*.6*Y/max(length(Y),1e-9)));c*=mix(1.,k.z,fine);if(dot(n,v)<.02)n=normalize(n+v*(.02-dot(n,v)));
+  float d=sign(dot(a,r1));n=normalize(n+fine*d*(k.x*.3*X/max(length(X),1e-9)+k.y*.35*Y/max(length(Y),1e-9)));c*=mix(1.,k.z,fine);if(dot(n,v)<.02)n=normalize(n+v*(.02-dot(n,v)));
  }}
 #endif
  // The light is that of surf(), softer where it turns away, and besides the sun shines through what is thin.

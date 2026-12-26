@@ -53,11 +53,11 @@ function drift(t,k){const n=Math.floor(t);t-=n;return mix(hash(n,k,29),hash(n+1,
 // ---- The whole pose, worked out anew for every picture. The table is used again each time: nothing is thrown away while flying.
 // beat, power (0 gliding, 1 all it has), hard (0..1, climbing or braking, evened out), down (how much of a beat is the way down), fl (0 wings out, 1 folded away), br (brake), squirm (cramps)
 // bob, surge: metres up and forwards; nod, roll: how much the body noses up and leans. All of it only in the picture, on top of what the flight says.
-// head: turn, nod and tilt against the body; spin: the same as one turn round one axis, the axis as long as the turn is large; reach: how far the head is moved; lid: 1 is a closed eye.
+// head: turn, nod and tilt against the body; spin: the same as one turn round one axis, the axis as long as the turn is large; reach: how far the head is moved; lid: 1 is a closed eye; film: 1 the third eyelid drawn over it.
 // legs: how far they hang; toes: how open they are; stride: how much further forwards the right one is. squat: how far the rump is down; girth: how much the breast swells.
 // tail: how wide, how low, how tilted, how far to the side, and how much wider on the right side than on the left.
 // wings, left and right: elbow, wrist, arm, hand, tip, fore, twist, twistTip, bend, alula, fan, blind, hug (see holdWing)
-const joints={beat:0,power:0,hard:0,down:.5,fl:0,br:0,squirm:0,bob:0,surge:0,nod:0,roll:0,head:[0,0,0],spin:[0,0,0],reach:[0,0,0],lid:0,legs:0,toes:0,stride:0,squat:0,girth:0,tail:[0,0,0,0,0],wings:[new Float32Array(13),new Float32Array(13)]};
+const joints={beat:0,power:0,hard:0,down:.5,fl:0,br:0,squirm:0,bob:0,surge:0,nod:0,roll:0,head:[0,0,0],spin:[0,0,0],reach:[0,0,0],lid:0,film:0,legs:0,toes:0,stride:0,squat:0,girth:0,tail:[0,0,0,0,0],wings:[new Float32Array(13),new Float32Array(13)]};
 function birdMoves(b){
  const br=joints.br=crash?0:b.brake||0,fl=joints.fl=Math.max(b.fold*(crash?Math.exp(-crash.age*2):1),crash?0:.96*b.pinned);
  joints.squirm=crash?0:b.squirm||0; // chili cramps: the rump bends down and shakes (rumpBend in game.js), and the whole bird trembles
@@ -72,7 +72,7 @@ const ease01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 // idle: 1 in the menu, half of that in the wardrobe, where it does not throw its head about so much that you cannot see what it has on.
 const restBody=()=>({age:0,idle:0,heave:0,sag:0,sagV:0, // heave: how far the beat lifts the body; sag: how far it is pressed down in a pull-out, or sinks in a glide in the menu
  lookYaw:0,lookPitch:-.08,lookRoll:0,fromYaw:0,fromPitch:-.08,fromRoll:0,toYaw:0,toPitch:-.08,toRoll:0,jump:1,jumpTime:.1,seen:0,looks:0,hold:1,aside:0,cheers:0,wary:0, // see lookAround
- lid:1,nextBlink:1.5,flow:0,dry:9,squat:0,wag:0, // lid: how far through a blink; flow, dry: how long it has pooped, and how long ago it stopped
+ lid:1,film:1,nextBlink:1.5,flow:0,dry:9,squat:0,wag:0, // lid, film: how far through a blink with the lids, or with the third eyelid, as most of them are; flow, dry: how long it has pooped, and how long ago it stopped
  tailWide:.1,tailWideV:0,tailLow:0,tailLowV:0,tailTilt:0,tailTiltV:0,legs:-.46,legsV:0});
 // A soft spring: b[x] goes towards `to`, and a little past it if z is below 1. w: how quickly, in radians a second; b[v]: how fast it is going.
 function follow(b,x,v,to,w,z,dt){for(let n=Math.ceil(dt*119),h=dt/n;n-->0;){b[v]+=((to-b[x])*w*w-2*z*w*b[v])*h;b[x]+=b[v]*h;}}
@@ -100,7 +100,7 @@ function moveBody(b,dt,flow,idle){
 function jumpTo(b,yaw,pitch,roll,hold,aside=0){
  const far=Math.hypot(yaw-b.lookYaw,pitch-b.lookPitch,.6*(roll-b.lookRoll));b.hold=hold;b.aside=aside;if(far<.04)return;
  b.fromYaw=b.lookYaw;b.fromPitch=b.lookPitch;b.fromRoll=b.lookRoll;b.toYaw=yaw;b.toPitch=pitch;b.toRoll=roll;b.jump=0;b.jumpTime=.055+.065*far;b.looks++;
- if(far>.6&&chance(b,3)<.6&&b.lid>=1)b.lid=0; // birds like to blink while the picture moves anyway
+ if(far>.25&&b.nextBlink<1.4&&b.film>=1){b.film=0;b.nextBlink=1.8+3.2*chance(b,3);} // birds like to blink while the picture moves anyway
 }
 // Turned towards something in the world. An eye sits on the side of the head, so what is not straight ahead is looked at with one of them.
 function lookAt(b,x,y,z,hold,aside,roll=0){
@@ -110,17 +110,18 @@ function lookAt(b,x,y,z,hold,aside,roll=0){
 const chance=(b,n)=>hash(b.looks,n,Math.floor(b.age*60)); // never Math.random in what is drawn
 function lookAround(b,dt,flow,idle){
  const spun=wrap(b.angle-b.seen+Math.PI,tau)-Math.PI;b.seen=b.angle;b.lookYaw-=spun;b.fromYaw-=spun;b.toYaw-=spun;
- if((b.nextBlink-=dt)<0){b.nextBlink=1.6+4.5*chance(b,7);if(b.lid>=1)b.lid=0;}
- b.lid=Math.min(1,b.lid+dt/.17);b.hold-=dt;
+ if((b.nextBlink-=dt)<0){b.nextBlink=1.4+3.6*chance(b,7);if(chance(b,8)<.8)b.film=0;else if(b.lid>=1)b.lid=0;}
+ b.lid=Math.min(1,b.lid+dt/.2);b.film=Math.min(1,b.film+dt/.13);b.hold-=dt;
  if(b.jump<1){b.jump=Math.min(1,b.jump+dt/b.jumpTime);const k=ease01(b.jump);b.lookYaw=mix(b.fromYaw,b.toYaw,k);b.lookPitch=mix(b.fromPitch,b.toPitch,k);b.lookRoll=mix(b.fromRoll,b.toRoll,k);return;}
  const beat=beatAt(),ripe=b.flap<.3||beat>.38&&beat<.68; // a flying pigeon jumps with its head as the wings turn from down to up
  const path=b.path||0,turn=b.turn||0,ahead=clamp(turn*.3,-.75,.75),level=path>0?.3*path-.07:path*mix(.4,.95,ramp(-path,.3,1))-.07;
  if(idle){ // it has all the time in the world: looks ahead, at you, at something to the side, at the street
   if(b.hold>0)return;const q=chance(b,1),s=chance(b,2)<.5?-1:1,k=b.idle;
+  if(b.aside===1&&q<.45){jumpTo(b,b.lookYaw+s*(.12+.2*chance(b,3)),b.lookPitch+.24*(chance(b,4)-.5),b.lookRoll*(q<.2?-.6:1),.3+1.1*chance(b,5),4);return;} // often a second, smaller turn right after the first: to see it better
   if(b.aside===1||q<.2)jumpTo(b,.12*s*chance(b,3),-.08+.1*chance(b,4),0,.5+1.6*chance(b,5),2);
-  else if(q<.5)lookAt(b,camera.x,camera.y,camera.z,.8+1.8*chance(b,5),1,chance(b,3)<.4?.4:0);
-  else if(q<.85)jumpTo(b,k*s*(.35+.7*chance(b,3)),-.2+.3*chance(b,4),chance(b,6)<.3?.3*s:0,.4+1.2*chance(b,5),1);
-  else jumpTo(b,k*s*(.2+.5*chance(b,3)),-.2-k*(.35+.3*chance(b,4)),.25*s,.4+.8*chance(b,5),1);
+  else if(q<.5)lookAt(b,camera.x,camera.y,camera.z,.8+1.8*chance(b,5),1,chance(b,3)<.65?k*(.3+.35*chance(b,6)):0);
+  else if(q<.85)jumpTo(b,k*s*(.35+.7*chance(b,3)),-.2+.3*chance(b,4),chance(b,6)<.45?.35*k*s:0,.4+1.2*chance(b,5),1);
+  else jumpTo(b,k*s*(.2+.5*chance(b,3)),-.2-k*(.35+.3*chance(b,4)),k*s*(.3+.25*chance(b,6)),.4+.8*chance(b,5),1);
   return;
  }
  const chased=hawk&&hawk.mode!=='circle'&&Math.hypot(hawk.x-b.x,hawk.y-b.y,hawk.z-b.z)<26,proud=run.stars>b.cheers;b.cheers=run.stars;
@@ -133,13 +134,15 @@ function lookAround(b,dt,flow,idle){
  }
  if(!chased)b.wary=0;else if(ripe&&(!b.wary||b.hold<=0&&!b.aside)){b.wary=1;lookAt(b,hawk.x,hawk.y,hawk.z,.22+.2*chance(b,1),1);return;} // over the shoulder: at once when the hawk comes close, then again and again
  const off=ahead-b.lookYaw,up=level-b.lookPitch;
- if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9)jumpTo(b,ahead*(1+.2*chance(b,1)),level,0,chased?.7+.8*chance(b,2):.5+2.2*chance(b,2)**1.5);return;}
+ if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9||up>.75&&!chased)jumpTo(b,ahead*(1+.2*chance(b,1)),level,0,chased?.7+.8*chance(b,2):.7+2.4*chance(b,2)**1.4);return;}
  if((Math.abs(off)>(.34+.14*chance(b,9))||Math.abs(up)>.2)&&(ripe||Math.abs(off)>.62||Math.abs(up)>.35)){jumpTo(b,ahead*(1.05+.25*chance(b,1)),level,0,Math.max(b.hold,.3));return;}
- if(b.hold>0||!ripe||Math.abs(turn)>.5||b.brake>.3)return;
+ if(b.hold>0||!ripe||Math.abs(turn)>.5||b.brake>.3||b.tuck>.4||Math.abs(path)>.45)return; // (with the wings shut, at full speed, or on a steep way up or down it looks only where it is going)
  const q=chance(b,3),s=chance(b,4)<.5?-1:1; // a glance: to a side, down at the street with the head on one side, or only a little to check
- if(q<.45)jumpTo(b,s*(.45+.7*chance(b,5)),level-.25*chance(b,6),0,.22+.5*chance(b,7),1);
- else if(q<.8)jumpTo(b,s*(.25+.6*chance(b,5)),level-.4-.4*chance(b,6),s*(.15+.35*chance(b,8)),.28+.6*chance(b,7),1);
- else jumpTo(b,s*(.1+.15*chance(b,5)),level-.1*chance(b,6),0,.4+chance(b,7));
+ // Its eyes sit on the sides of its head, so it need not turn far: 10 to 30 degrees, and only now and then a long look to the side.
+ if(q<.45)jumpTo(b,s*(.2+.34*chance(b,5)),level-.12*chance(b,6),0,.3+.6*chance(b,7),1);
+ else if(q<.72)jumpTo(b,s*(.14+.3*chance(b,5)),level-.28-.3*chance(b,6),s*(.12+.26*chance(b,8)),.35+.6*chance(b,7),1);
+ else if(q<.82)jumpTo(b,s*(.75+.35*chance(b,5)),level-.2*chance(b,6),0,.35+.4*chance(b,7),1);
+ else jumpTo(b,s*(.1+.15*chance(b,5)),level-.1*chance(b,6),0,.5+chance(b,7));
 }
 // ---- And how all that is held right now
 function bodyMoves(b){
@@ -161,11 +164,12 @@ function bodyMoves(b){
   m00=cl*b00-sl*b10;m01=cl*b01-sl*b11;m02=cl*b02-sl*b12;m10=sl*b00+cl*b10;m11=sl*b01+cl*b11;m12=sl*b02+cl*b12;m20=sp*a10+cp*a20;m21=sp*a11+cp*a21;m22=sp*a12+cp*a22;}
  const H=J.head;H[0]=Math.asin(clamp(m02,-1,1));H[1]=Math.atan2(m12,m22);H[2]=-Math.atan2(m01,m00);
  const S=J.spin,sx=m21-m12,sy=m02-m20,sz=m10-m01,n=Math.hypot(sx,sy,sz),all=Math.min(2.3,Math.atan2(n,m00+m11+m22-1)),k=n>1e-5?all/n:.5;S[0]=sx*k;S[1]=sy*k;S[2]=sz*k;
- // It stays where it is while the body rides up and down and nods; in a dive it is stretched forwards, and pressed down into the shoulders when the wings carry a lot.
+ // It stays where it is while the body rides up and down and nods. In a dive and at full speed it is drawn in between the shoulders, so that head, neck and back make one line; on the brake the neck
+ // is stretched up and forwards towards where it is going to land; and it is pressed down when the wings carry a lot.
  // To look to the side or back the neck is held higher: it turns more under the skull than at the shoulders.
- const R=J.reach,cb=Math.cos(bank),sb=Math.sin(bank),z=.3*J.nod,far=on*(1-m22);
- R[0]=.93*z*sb-.03*on*m02;R[1]=-.93*(z*cb+J.bob+on*b.sag)-.045*drop-.012*strain+.035*far;R[2]=.93*(.27*cb*J.nod-J.surge)+.05*drop-.01*strain+.06*far;
- const lid=clamp(b.lid??1,0,1);J.lid=crash?0:Math.max(lid<.3?lid/.3:lid<.45?1:(1-lid)/.55,.3*b.squat*ramp(b.flow,.4,.8));
+ const R=J.reach,cb=Math.cos(bank),sb=Math.sin(bank),z=.26*J.nod,far=on*(1-m22);
+ R[0]=.93*z*sb-.03*on*m02;R[1]=-.93*(z*cb+J.bob+on*b.sag)-.042*drop-.012*strain+.03*far+.015*br;R[2]=.93*(.25*cb*J.nod-J.surge)-.03*drop-.01*strain+.035*far+.055*br;
+ const lid=clamp(b.lid??1,0,1),film=clamp(b.film??1,0,1);J.film=crash?0:Math.min(1,film/.35,(1-film)/.5);J.lid=crash?0:Math.max(lid<.3?lid/.3:lid<.45?1:(1-lid)/.55,.3*b.squat*ramp(b.flow,.4,.8));
  J.legs=crash?mix(1.5+.4*Math.sin(crash.age*5),b.legs,live):b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3));
  // The tail makes small corrections all the time in a glide, trembles in fast air, and is lifted out of the way of the poop.
  const T=J.tail,trim=calm*wander(t*1.9,1),trim2=calm*wander(t*1.3,2),wag=on*.17*b.wag*Math.sin(t*66);
@@ -214,7 +218,7 @@ function holdWing(P,o,W){
  const h=mix(-.49,-1.26,elbow)+fore,r=mix(.62,1.2,elbow)+fore,m=mix(-.14,-1.65,wrist)+fore,last=mix(-.37,-1.66,wrist)+fore+fan;
  const ex=.21*Math.cos(h),ez=.21*Math.sin(h),wx=ex+.3*Math.cos(r),wz=ez+.3*Math.sin(r),mx=wx+.17*Math.cos(m),mz=wz+.17*Math.sin(m),wide=Math.max(wx,mx,mx+.62*Math.cos(last))+.05,step=wide/9;
  let k=o*4;P[k++]=ex;P[k++]=ez;P[k++]=wx;P[k++]=wz;P[k++]=mx;P[k++]=mz;P[k++]=W[8];P[k++]=step;P[k++]=mix(-1.6,-1.54,elbow)+fore*.2;P[k++]=mix(-1.4,-1.57,wrist)+fore*.6+fan*.3;P[k++]=last;P[k++]=W[9];
- let x=.07,y=.185,at=0;const slope=q=>arm+(hand-arm)*ease01((q-wx+.17)/.32)+(tip-hand)*ease01((q-wx-.05)/.55);
+ let x=.07,y=.165,at=0;const slope=q=>arm+(hand-arm)*ease01((q-wx+.17)/.32)+(tip-hand)*ease01((q-wx-.05)/.55);
  for(let i=0;i<10;i++){
   P[k++]=x;P[k++]=y;P[k++]=slope(at);P[k++]=mix(twist,twistTip,at/wide);
   for(let n=0;n<3;n++){const a=slope(at+step/6);x+=step/3*Math.cos(a);y+=step/3*Math.sin(a);at+=step/3;}
