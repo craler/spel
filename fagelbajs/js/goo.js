@@ -259,7 +259,7 @@ const gooStains={clear(){},upload(){
 // ---- The coats.
 const coats=[],statueAt=new Float32Array([0,0,0,.6,1,1,1,1,1,1,0,0,0,0,0]); // (statues are not added anew for each picture)
 function newCoat(m){
- const c={inst:new Float32Array(19*8),n:0,vao:gl.createVertexArray(),buf:gl.createBuffer(),count:m.count};
+ const c={inst:new Float32Array(19*8),n:0,vao:gl.createVertexArray(),buf:gl.createBuffer(),count:m.coated||m.count}; // a tank's wheels and tracks come last in its mesh and take no goo
  gl.bindVertexArray(c.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.vbo);attribs([[0,3,0],[1,3,3],[2,4,6],[3,2,10]],STRIDE,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);attribs([[4,4,0],[5,3,4],[6,4,7],[7,4,11],[8,4,15]],19,1);gl.bindVertexArray(null);coats.push(c);return c;
 }

@@ -259,9 +259,10 @@ function forgeTanks(){
 const tankTint=[0,0,0],tankSmoke=[rgb('#d9d6cf'),rgb('#4b4a4c'),rgb('#0e0d0d'),rgb('#d6cab2'),rgb('#a19d98')],flashCol=[[9,6.4,2.6],[3.2,1.1,.16],[0,0,0]];
 // A soft cloud, lit from above and from where the sun is. (puff() in render.js is denser and has a rim: that is for the pillars of smoke.)
 function cloud(x,y,z,r,alpha,col){
- if(alpha<.012)return;const c=camera,ux=c.sp*c.s,uy=c.cp,uz=c.sp*c.c,L=sky.dir,nx=L[0]*.6-c.cp*c.s*.3,ny=L[1]*.6+.45,nz=L[2]*.6-c.cp*c.c*.3,l=Math.hypot(nx,ny,nz),N=fast?6:9,turn=x*3+z*5;
+ if(alpha<.012)return;const c=camera;y=Math.max(y,c.cp*r*.96); // clear of the ground, or the road cuts it off in a straight line
+ const ux=c.sp*c.s,uy=c.cp,uz=c.sp*c.c,L=sky.dir,nx=L[0]*.6-c.cp*c.s*.3,ny=L[1]*.6+.45,nz=L[2]*.6-c.cp*c.c*.3,l=Math.hypot(nx,ny,nz),h=alpha*.78,N=fast?6:8,turn=x*3+z*5;
  const v=(a,k,al)=>{const p=Math.cos(a)*r*k,q=Math.sin(a)*r*k;veil.vert(x+c.c*p+ux*q,y+uy*q,z-c.s*p+uz*q,nx/l,ny/l,nz/l,col[0],col[1],col[2],al);};
- for(let i=0;i<N;i++){const a=turn+i/N*tau,b=turn+(i+1)/N*tau;v(0,0,alpha);v(a,.42,alpha*.72);v(b,.42,alpha*.72);v(a,.42,alpha*.72);v(a,1,.001);v(b,1,.001);v(a,.42,alpha*.72);v(b,1,.001);v(b,.42,alpha*.72);}
+ for(let i=0;i<N;i++){const a=turn+i/N*tau,b=turn+(i+1)/N*tau;v(0,0,alpha);v(a,.55,h);v(b,.55,h);v(a,.55,h);v(a,1,.001);v(b,1,.001);v(a,.55,h);v(b,1,.001);v(b,.55,h);}
 }
 function drawTank(t){
  const alive=t.hp>0,away=(t.x-camera.x)**2+(t.z-camera.z)**2+(camera.y-2)**2,since=elapsed-t.fired,seen=inView(t.x,2,t.z,8);if(!seen&&!inView(t.x,5,t.z,24))return;
@@ -290,12 +291,12 @@ function drawTank(t){
   if(!fast&&since<1.8)for(let i=0;i<10;i++){const g=(i+hash(i,t.fired,3))/10*tau,out=1.2+3.2*f;cloud(t.x+Math.sin(yaw)*3.4+Math.cos(g)*out,.4+.6*f,t.z+Math.cos(yaw)*3.4+Math.sin(g)*out,.5+1*f,.3*(1-since/1.8)*Math.min(1,since*14),tankSmoke[3]);}
  }
  if(alive){
-  const at=(x,z)=>[t.x+x*cy+z*sy,t.z-x*sy+z*cy],heavy=t.exhaust||0,N=fastest?2:fast?3:6;
+  const at=(x,z)=>[t.x+x*cy+z*sy,t.z-x*sy+z*cy],heavy=t.exhaust||0,N=fastest?2:fast?3:5;
   // Diesel smoke out of both sides at the back: hardly to be seen when it rolls along, black when it pulls away. It stays behind where it came out.
   if(away<100**2)for(const s of [-1,1])for(let i=0;i<N;i++){const f=(elapsed*.6+i/N+(s>0?.09:0))%1,[x,z]=at(s*(1.28+.15*f),-3.55-f*(go*.95+.8));cloud(x+.4*f*Math.sin(i*2.4),1.42+f*(1.1+1.6*heavy),z+.4*f*Math.cos(i*2.4),.2+(.6+.8*heavy)*f,(.12+.78*heavy)*(1-f)**1.1*Math.min(1,f*12),mixColor(tankSmoke[2],tankSmoke[1],f*(1.2-heavy)));}
   // Dust behind the tracks. Each puff belongs to a place on the street, and gets there as the tank passes it.
   const pivot=Math.abs((t.vl||0)-(t.vr||0))>.6;
-  if(go>1&&away<80**2)for(const s of [-1,1]){const step=fast?1.5:.85,d=(left+right)*.5+s*.3,k0=Math.floor(d/step),M1=fastest?2:fast?3:7;
+  if(go>1&&away<80**2)for(const s of [-1,1]){const step=fast?1.5:.85,d=(left+right)*.5+s*.3,k0=Math.floor(d/step),M1=fastest?2:fast?3:6;
    for(let i=0;i<M1;i++){const back=d-(k0-i)*step,f=back/(step*M1),h=hash(k0-i,s,5),[x,z]=at(s*(1.53+.35*f*(h-.2)),-3.05-back);const r=.32+.95*f*(.6+.8*h);cloud(x,.62*r+.35*f*h,z,r,.62*Math.min(1,go/6)*(1-f)**1.3*Math.min(1,back*3)*(.5+h),tankSmoke[3]);}}
   else if(pivot&&away<80**2)for(const s of [-1,1])for(const e of [-1,1])for(let i=0;i<(fast?1:3);i++){const f=(elapsed*1.1+i/3+.17*(s+e))%1,[x,z]=at(s*(1.6+.7*f),e*(2.1+.5*f));cloud(x,.2+.6*f,z,.28+.7*f,.42*(1-f)*Math.min(1,f*6),tankSmoke[3]);}
  }else{ // black smoke out of the hatches and the engine, and for a while flames
