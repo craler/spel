@@ -265,9 +265,24 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  }
  p.y+=sink+run*.05*abs(cos(iAnim.x));p.x-=.02*cos(iAnim.x)*min(A*2.4,1.);
 }
+// A tank (material -3): iScale holds how much the hull leans, how burnt it is and how far the aerials bend, iAnim how many links each track has gone or how high the gun points and how far it has
+// slid back, then the pitch and how open the hatches are. What the parts are is told in tank.js, and so is what the corners carry. The wheels stay on the ground when the hull rocks. (The axles are GUN and HATCH there.)
+void gear(inout vec3 p,inout vec3 n,out vec3 s,out vec3 c){
+ int part=int(aAux.x+.5);float d=aPos.x<0.?iAnim.x:iAnim.y,a=0.;vec2 at=vec2(0.);s=vec3(aAux.y,aCol.xy);c=vec3(aCol.b,iScale.y,part>6?aPos.x<0.?iCol.r:iCol.g:0.);
+ if(part==1)p.z-=iAnim.y;
+ if(part==1||part==2){a=-iAnim.x;at=vec2(2.1,1.15);}
+ else if(part>2&&part<6){a=-1.9*iAnim.w;at=part==3?vec2(2.58,-.75):part==4?vec2(2.58,-.63):vec2(1.64,1.5);}
+ else if(part==6){float k=p.y-2.6;p.z-=iScale.z*k*k;}
+ else if(part==7){s.y-=d;s.z=3.;}
+ else if(part==8){p.yz+=aCol.yz*fract(d);s.y=aCol.r-floor(d);s.z=aCol.a;c.r=.8;}
+ else if(part==9){a=d/aCol.a;s.yz=vec2(aCol.r*cos(a)+aCol.g*sin(a),aCol.g*cos(a)-aCol.r*sin(a));a=0.;}
+ if(a!=0.){p.yz-=at;p=rotX(p,a);n=rotX(n,a);p.yz+=at;}
+ if(part<7){float x=sin(iScale.x),y=cos(iScale.x);p.xy=vec2(p.x*y-p.y*x,p.x*x+p.y*y);n.xy=vec2(n.x*y-n.y*x,n.x*x+n.y*y);p=rotX(p,iAnim.z);n=rotX(n,iAnim.z);}
+}
 void main(){
- vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5;
+ vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5,tank=iCol.a<-2.5;
  if(one){p=aPos;folk(p,n,c0,what);p*=iScale;}
+ else if(tank){p=aPos;gear(p,n,what,c0);part=0.;}
  else if(car){if(aAux.y==7.&&iAnim.w<.5)p=vec3(0.,.5,0.);} // only taxis have a sign on the roof
  else if(part<0.){ // the edges of a house (houseMesh() in houses.js): iAnim.y is how high the wall round the roof is, iAnim.w how far the cornice sticks out
   p.xz+=(1.-2.*aPos.xz)*(part>-2.5?.3:part>-4.5?-iAnim.w:0.);p.y+=part<-3.5?-.35:part<-1.5&&part>-2.5?0.:iAnim.y;
@@ -279,13 +294,14 @@ void main(){
   if(part>2.5)a=a*.8-2.7*iAnim.w;
   p.y-=aAux.y;p=rotX(p,a);n=rotX(n,a);p.y+=aAux.y;
  }
- if(iAnim.z!=0.){p=rotX(p,iAnim.z);n=rotX(n,iAnim.z);}
+ if(iAnim.z!=0.&&!tank){p=rotX(p,iAnim.z);n=rotX(n,iAnim.z);}
  float s=sin(iPos.w),c=cos(iPos.w);
  vW=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+iPos.xyz;
  vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);
  vS=iScale;vHit=iHit;vHow=vec4(iCol.rgb,iPos.w);vSeed=iAnim.x;vA=part<.5&&aAux.y>0.?aAux.y:1.; // see-through amount, only used by the veil batch
  vC=vec4(aCol.a>.5?iCol.rgb*aCol.rgb:aCol.rgb,iCol.a);
  if(one){vL=aPos;vS=what;vC=vec4(c0,8.);vSeed=iCol.a-8.;vA=1.;} // for person(): the garment, what it is made of and its shade
+ if(tank){vL=aPos;vS=what;vC=vec4(c0,iCol.a);vA=1.;}
  if(car){vS=vec3(aAux.y,aCol.xy);vA=1.;if(aCol.a>.5)vC.rgb=iCol.rgb*aCol.b;if(aAux.y==4.){float t=sin(iAnim.y),q=cos(iAnim.y);vS.yz=vec2(aCol.x*q-aCol.y*t,aCol.x*t+aCol.y*q);}} // for bodywork(): the finish and two measures, or how far a wheel has turned
  gl_Position=uVP*vec4(vW,1.);
 }`;
@@ -748,11 +764,77 @@ vec3 person(vec3 c,vec3 n,vec3 v,float open){
 #endif
  return litBy(c*ao,n,vW,spec,shine,open*(.45+.55*ao));
 }
+// ---- -3: a tank. vS: the finish and its two measures (the list is in tank.js); vC: how much light gets there, how burnt it is, and how fast that track goes round.
+const vec3 FLAT[10]=vec3[10](vec3(.42,.012,.01),vec3(.95,.2,.015),vec3(.72,.46,.02),vec3(.012),vec3(.2,.01,.008),vec3(.2,.125,.06),vec3(.62),vec3(.02,.06,.32),vec3(.045,.055,.027),vec3(.12,.1,.06));
+vec3 shard(float k){return k<.36?vec3(.02,.034,.019):k<.62?vec3(.055,.077,.029):k<.8?vec3(.16,.175,.095):vec3(.011,.013,.014);}
+// The splinter pattern: cells round scattered points, whose straight edges are broken by zigzags. px: metres to a pixel.
+vec3 splinter(vec2 p,float px){
+ p=mat2(.82,.5,-.62,.9)*p*1.02+3.7;p+=.42*abs(fract(p.yx*vec2(.83,.61)+vec2(.2,.6))*2.-1.);
+ vec2 c=floor(p),f=p-c,A=vec2(9.),B=A;float a=99.,b=99.,k=0.,l=0.;
+#if LEVEL==2
+ for(int i=0;i<4;i++){vec2 q=c+floor(f+.5)-vec2(i&1,i>>1),r=q-c+.2+.6*vec2(h21(q),h21(q+17.3))-f;
+#else
+ for(int i=0;i<9;i++){vec2 q=c+vec2(i%3,i/3)-1.,r=q-c+vec2(h21(q),h21(q+17.3))-f;
+#endif
+  float d=dot(r,r),h=h21(q+5.1);if(d<a){b=a;B=A;l=k;a=d;A=r;k=h;}else if(d<b){b=d;B=r;l=h;}}
+ return mix(shard(l),shard(k),clamp(.5+dot(A+B,normalize(B-A+1e-5))*.5/(px*1.3),0.,1.));
+}
+vec3 armour(vec3 n,vec3 v,float open){
+ vec3 q=vL,fw=fwidth(q)+1e-4,c,em=vec3(0.);vec2 st=vS.yz,fs=fwidth(st)+1e-5;float slot=vS.x,px=max(fw.x,max(fw.y,fw.z)),ao=vC.r,burnt=vC.g,rough=.6,metal=0.,mud=0.,big=vnoise(q.xz*1.3+q.y*2.1),up=max(n.y,0.);
+ if(slot<1.5||slot>6.5&&slot<7.5){ // paint
+  c=splinter(q.xz*(1.+.4*max(2.6-q.y,0.)),px)*(.82+.36*big);
+  float e=slot<.5?min((1.-abs(st.x))/fs.x,(1.-abs(st.y))/fs.y)*px:1.; // metres from the nearest edge of the plate
+#if LEVEL==0
+  float fine=vnoise(q.xz*21.+q.y*13.),rub=smoothstep(.35,.8,.55*fine+.45*vnoise(q.zx*3.1+q.y*5.));
+  c*=.9+.2*fine;c=mix(c,vec3(.2,.2,.18),.75*rub*(1.-smoothstep(.004,.022+px,e))*min(1.,.03/px));                      // worn down to the primer along the edges
+  c*=1.-.65*(1.-smoothstep(.0,.004+px,e))*min(1.,.012/px);                                                               // and dark in the gap to the next plate
+  c=mix(c,c*1.5+.012,.5*(1.-up)*smoothstep(.55,.9,vnoise(vec2(q.z*7.+q.x*7.,q.y*.9)))*step(q.y,2.4));                    // run marks
+#endif
+  if(slot>6.5){float k=band(st.y*4.5,.55,fs.y*4.5);c*=mix(1.,.12,k);ao*=.9;}
+ }else if(slot<2.5){ // a track: worn steel, rubber pads and dried mud between. When it goes fast there is nothing but a blur of it.
+  float id=floor(st.x+.5),pad=st.y;
+  if(st.y>2.5){float k=fract(st.x);pad=slab(k,.18,.82,fs.x)*(1.-slab(abs(q.x),1.5,1.56,fw.x));id=floor(st.x);c=mix(vec3(.012),vec3(.05,.045,.04),slab(k,.06,.94,fs.x));}else c=mix(vec3(.075,.065,.055),vec3(.17,.16,.15),step(1.5,pad)*.7);
+  c=mix(c,vec3(.028,.027,.026),st.y>2.5?pad:step(.5,pad)*step(pad,1.5));c*=.75+.5*h21(vec2(id,sign(q.x)));mud=.12+.45*h21(vec2(id,7.));
+  c=mix(c,vec3(.04,.037,.033),.85*vC.b);mud=mix(mud,.42,vC.b);rough=.7;ao*=.55+.45*smoothstep(1.,.4,abs(q.y-.4)+.35*step(abs(q.z),2.2));
+ }else if(slot<3.5){ // a wheel: a rubber tyre, a painted dish with a ring of bolts, and a hub
+  float r=length(st),w=max(fs.x,fs.y),a=atan(st.x,st.y);c=mix(vec3(.05,.068,.03),vec3(.02),smoothstep(.76-w,.76+w,r));
+#if LEVEL==0
+  float bolt=(1.-smoothstep(.045,.045+w,length(vec2((fract(a*1.5915)-.5)*.628*.46,r-.46))))+(1.-smoothstep(.03,.03+w,length(vec2((fract(a*.9549)-.5)*1.047*.19,r-.19))));
+  c=mix(c,vec3(.16),.7*min(bolt,1.)*min(1.,.06/w));c*=1.-.6*slab(r,.7,.77,w)-.4*slab(r,.3,.35,w);
+#endif
+  mud=.12+.4*big;ao*=.75;rough=.7;
+ }else if(slot<4.5){c=vec3(.022);rough=.75;mud=.25;}
+ else if(slot<5.5){c=vec3(.085,.08,.075);metal=.6;rough=.5;}
+ else if(slot<6.5){c=vec3(.012,.018,.02);rough=.06;
+#if LEVEL==0
+  em=mirror(reflect(-v,n))*vec3(.13,.16,.2)*open*(1.-burnt);
+#endif
+ }else if(slot<8.5){ // a fan under its grating: rings and spokes, and the blades below turn as long as the engine runs
+  float r=length(st),w=max(fs.x,fs.y),a=atan(st.x,st.y),t=a*1.1141+uTime*(burnt>.01?0.:9.),blade=smoothstep(.3,.7,abs(fract(t)-.5)*2.);
+  float grate=max(band(r*9.,.3,w*9.),slab(abs(fract(a*1.2732)-.5)*.785*r,-1.,.018,w));c=mix(vec3(.006)+vec3(.02,.02,.018)*blade*smoothstep(.95,.3,r),vec3(.07,.085,.045),max(grate,smoothstep(.93-w,.93+w,r)));ao*=mix(.8,1.,grate);
+ }else if(slot<9.5){c=mix(vec3(.05,.052,.026),vec3(.17,.15,.095),st.x)*(.7+.6*vnoise(vec2(q.x*8.+q.z*5.,q.y*17.+q.z*9.)));rough=.95;}
+ else if(slot<10.5){c=vec3(.5,.5,.46);c=mix(c,vec3(.06,.08,.035),.8*smoothstep(.5,.7,vnoise(q.xz*31.+q.y*27.)));}
+ else if(slot<11.5){c=FLAT[int(st.x+.5)];rough=st.x>5.5&&st.x<6.5?.12:.5;if(st.x<.5||st.x>.5&&st.x<1.5)em=c*.05;}
+ else{c=vec3(.006);rough=.9;ao*=.5;}
+ // Dust on what lies flat, dried mud further down, and soot round the exhausts.
+ float low=1.-smoothstep(.3,1.35,q.y);mud=max(mud,low*(.22+.7*smoothstep(.35,.8,vnoise(q.zy*vec2(2.7,4.)+q.x)))*(slot<4.6?1.:.5));
+#if LEVEL==0
+ mud=max(mud,up*(.05+.2*smoothstep(.45,.85,vnoise(q.xz*2.3+4.))));
+#else
+ mud=max(mud,up*.1);
+#endif
+ c=mix(c,vec3(.135,.112,.08)*(.8+.4*big),mud*.8);vec2 pipe=vec2(abs(q.x)-1.28,q.y-1.5);c*=1.-.8*step(q.z,-3.)*smoothstep(-2.9,-3.45,q.z)*exp(-dot(pipe,pipe)*7.);
+ if(burnt>.001){ // burnt out: soot, bare steel that has gone brown, and white ash where it was hottest
+  float k=smoothstep(0.,.35,burnt*1.45-.45*vnoise(q.xz*1.9+q.y*1.7)-.12*(1.-smoothstep(.5,1.4,q.y))),f=vnoise(q.xz*6.+q.y*7.);
+  c=mix(c,mix(mix(vec3(.011,.0105,.01),vec3(.085,.036,.016),smoothstep(.5,.78,f)*.8),vec3(.2,.195,.185),up*smoothstep(.6,.85,big)*.55),k*.96);em*=1.-k;rough=mix(rough,.9,k);metal*=1.-k;}
+ return surf(c,n,vW,v,rough,metal,open*ao)*mix(1.,ao,.35)+em;
+}
 void main(){
  vec3 v=uEye-vW,dl=fwidth(vL)+1e-4;float far=length(v);v/=far;
  vec3 g=normalize(vN),n=dot(g,v)<0.?-g:g,alb=vC.rgb,em=vec3(0.);float spec=0.,open=skyShare(vW,n),m=vC.a;
  if(m>.5&&m<1.5){o=vec4(tone(fogged(n.y>.4?roof(alb,n,v,far,dl):wall(alb,n,v,far,dl,open),vW)),vA);return;} // a house
  else if(m>3.5){o=vec4(tone(fogged(m<4.5?leaves(alb,n,v,open):m<5.5?plumage(alb,n,v,open):m<6.5?bodywork(alb,n,v,open):m<7.5?wet(alb,n,v,open):person(alb,n,v,open),vW)),vA);return;}
+ else if(m<-2.5){o=vec4(tone(fogged(armour(n,v,open),vW)),vA);return;} // a tank
  else if(m>2.5){alb*=1.+.85*pow(1.-max(dot(n,v),0.),2.5);} // cloth: felt, knit and velvet catch the light along their edges
  else if(m>1.5){em=alb*1.6;alb=vec3(0.);} // shines by itself
  else if(m<-1.5){ // polished metal: it mirrors the sky above and the ground below, with a hard highlight
