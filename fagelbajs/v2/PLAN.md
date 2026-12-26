@@ -44,11 +44,11 @@ När den godkänns tas den gamla flygningen bort. Höken och näten träffar oft
    bara över 15 meter, men den får ändå dubbla poäng. Den som dyker mycket dör däremot av höken efter ungefär två minuter.
 6. Kvar: belöningar för nivåerna, till exempel en fjärde fjäder. Prova ett bo att flyga hem till, så att en flygning kan sluta med vinst.
 
-## Steg 4. Det man ser hela tiden (finns på test, version 2a8)
+## Steg 4. Det man ser hela tiden (finns på test, version 2a9)
 
 Klart: ljus, moln och dis, Ultra-läget (`js/post.js`), husen (`js/houses.js`), träd, gator och torg (`js/props.js`), folk och bilar (`js/folk.js`),
 bajset (`js/goo.js`), tamduvan med egna rörelser (`js/pigeon.js`), höken och dess träff (`js/hawk.js`, `js/blow.js`) och alla menyer som vägskyltar (`js/signs.js`).
-Marken dödar, och nätet fångar bara den som det faktiskt träffar.
+Marken dödar. Nätet fångar bara den som det faktiskt träffar, och då faller duvan fritt tills nosen hålls upp (`netAngle`, `netRate`, `netHold` i `js/flight.js`).
 
 Kvar:
 

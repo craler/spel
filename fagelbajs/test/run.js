@@ -59,10 +59,11 @@ test('the ground: held down it is over at every height and speed, let go or pull
 test('speed mode: twice as fast within a second, hardly lower, and back to normal in a few seconds',()=>{const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y=30;bird.speed=14');
  for(let i=0;i<60;i++){G.step({keys:['ShiftLeft'],dt:1/60});if(i===29&&G.eval('bird.speed')<22)return 'only '+G.eval('bird.speed').toFixed(1)+' m/s after half a second';}const [v,y]=G.eval('[bird.speed,bird.y]');if(v<26||y<27)return v.toFixed(1)+' m/s at '+y.toFixed(1)+' m';
  for(let i=0;i<240;i++)G.step({keys:[],dt:1/60});return G.eval('bird.speed')<20?'':'still '+G.eval('bird.speed').toFixed(1)+' m/s four seconds later';});
-test('a net pulls the bird down but does not kill by itself: nose up or hands off it lives at every height, held down it is over',()=>{
- for(const secs of [1.4,2.3])for(const y of [2.5,4,9,14])for(const [keys,over] of [[[],false],[['ArrowDown'],false],[['ArrowUp'],true]]){
-  const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';snare('+secs+')');for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys,dt:1/60});
-  if((G.eval('state')!=='play')!==over)return secs+' s at '+y+' m, '+(keys[0]||'hands off')+': '+G.eval('state');}});
+test('in a net the bird falls fast: nose up at once it lives at every height, too late only from up high, and hands off it is over',()=>{
+ for(const secs of [1.4,2.3])for(const y of [4,6,9,14])for(const [late,over] of [[0,false],[.7,y<9],[99,true]]){if(late===.7&&y===9)continue; // (right on the edge)
+  const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';snare('+secs+')');for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys:i>=late*60?['ArrowDown']:[],dt:1/60});
+  if((G.eval('state')!=='play')!==over)return secs+' s at '+y+' m, nose up after '+late+' s: '+G.eval('state');if(over&&G.eval('crash.cause')!=='Nätet vann.')return 'the cause is '+G.eval('crash.cause');}
+ const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y=60;snare(1.4)');for(let i=0;i<60;i++)G.step({keys:[],dt:1/60});return G.eval('bird.vy')<-12&&G.eval('bird.y')<54?'':'after a second it falls only '+(-G.eval('bird.vy')).toFixed(1)+' m/s';});
 // ---- the hawk (js/hawk.js, js/blow.js)
 const hawked=(seed,y,more='')=>{const G=load({root,seed});G.start();G.eval(open.replace('updateHawk=()=>{};','')+'traffic=()=>{cars.length=0;};updateThreats=()=>{};updateTanks=()=>{};updateEvent=()=>{};wanted=3;bird.y='+y+';bird.angle='+seed+';'+more);for(let i=0;i<20;i++)G.step({keys:[],dt:1/60});return G;};
 test('the hawk: a blow costs one feather and does not kill by itself: hands off the bird lives at every height, and steers again when it lets go',()=>{

@@ -82,7 +82,7 @@ function finish(heading,cause,action,now){
 }
 const crashCause=c=>c.cause?c.cause:c.thrown?'Träffad av frukt.':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.';
 // What is said about it while the head of the ticket is large. On the ticket there is only room for the cause.
-const crashNote={'Marken vann.':'Den låg där hela tiden.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.',
+const crashNote={'Marken vann.':'Den låg där hela tiden.','Nätet vann.':'Kommunen vill ha tillbaka det.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.',
  'Statyn vann.':'Äntligen hämnd.','Lyktstolpen vann.':'Den lyser av skadeglädje.','Parasollet vann.':'Det skyddar mot allt från ovan.','Fikabordet vann.':'Bullen klarade sig.','Torgståndet vann.':'Tomaterna är på extrapris.','Bänken vann.':'Den satt kvar.',
  'Papperskorgen vann.':'Du räknas som matavfall.','Pollaren vann.':'Den stoppar bilar också.','Cyklarna vann.':'Ingen av dem hade lyse.','Elskåpet vann.':'Det var en stöt.','Brevlådan vann.':'Du töms vardagar klockan 18.','P-automaten vann.':'Tiden har gått ut.',
  'Blomlådan vann.':'Blommor brukar man få efteråt.','Häcken vann.':'Den var nyklippt.','Skorstenen vann.':'Det osar.','Fläkten vann.':'Du blev blåst.','Antennen vann.':'Nu är det myrornas krig i tv:n.','Takterrassen vann.':'Du stod inte på listan.',
@@ -443,8 +443,8 @@ function simulate(dt){
  b.brake=mix(b.brake||0,+braking,1-Math.exp(-dt*(braking?5:2.5)));
  let steer=+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft'), pitch=(+held('KeyS','ArrowDown')-+held('KeyW','ArrowUp'))*(reversePitch?-1:1);
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
- // Caught in a net: barely any steering, no climbing, and the weight of it pulls the bird down. Holding the nose up shortens it.
- const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.snare-=dt*(net<1?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
+ // Caught in a net: barely any steering, no climbing, and it falls (see flight.js). Holding the nose up catches the fall and shortens it.
+ const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
  b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
@@ -627,7 +627,7 @@ function startCrash(surface=contact(.28)){
  const amplitude=.15+.93*b.effort;
  const arm=(.24+amplitude*Math.sin(wingPhase))*(1-b.fold);
  const wrist=(-.16+amplitude*.92*Math.sin(wingPhase-.65))*(1-b.fold);
- crash={age:0,ground:surface.ground,thrown:surface.thrown,cause:surface.cause,vehicle:surface.car,origin:[b.x,b.y,b.z],follow:[b.x,b.y,b.z],
+ crash={age:0,ground:surface.ground,thrown:surface.thrown,cause:surface.cause||(surface.ground&&elapsed-b.netAt<.9?'Nätet vann.':undefined),vehicle:surface.car,origin:[b.x,b.y,b.z],follow:[b.x,b.y,b.z],
   velocity:[Math.sin(b.angle)*speed,b.vy,Math.cos(b.angle)*speed],
   spin:clamp(force*.20,2,11)*(surface.n[1]?1:-1),rollSpeed:side*clamp(force*.14,1.2,7),
   pitch:0,roll:0,wings:[-1,1].map(dir=>({arm,wrist,tip:wrist,vt:dir*side*force*.31,va:dir*side*force*.21,vw:-dir*side*force*.25}))};

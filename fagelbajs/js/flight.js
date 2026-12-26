@@ -53,7 +53,9 @@ const FLIGHT={
  // -- Brake (Q)
  brakeBase:15,brakeGrip:1.1,brakeMost:42, // slows it by base + grip for every m/s it flies, at most so much
  // -- Net
- netSink:5.2,netSpeed:9,
+ netAngle:66,netRate:80, // hands off it drops like a stone: this steep, and tipping over this fast (deg/s), which is close to a free fall
+ netHold:4.2,      // with the nose held up it sinks no faster than this (m/s), and not into the ground
+ netSpeed:9,       // it is braked down to this, but a fall is faster
  // -- Picture
  tuckIn:9,tuckOut:16,sweep:.4,sweepFrom:17,sweepTo:34, // wings half folded at speed (stays under .5, which is what counts as a dive for the score)
  noseLead:.075,    // the nose points this many seconds ahead along the bend: it shows a turn of the path before the path has turned
@@ -134,12 +136,13 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  b.turn=clamp(g*Math.tan(clamp(b.bank*1.02,-1.4,1.4))/Math.max(v,3),-3.2,3.2);
  // -- Up and down: the stick asks for an angle, the path bends there. How sharply it can bend depends on the speed.
  let to=(dive?(pitch<0?mix(-F.rushAngle,-F.tuckAngle,-pitch):mix(-F.rushAngle,F.rushClimb,pitch)):pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
- const pull=pitch>0?F.pullHard:F.pullSoft,rate=(pitch>0?F.climbRate:F.pullRate)*DEG;
+ const up=pitch>0||net&&net<1,pull=up?F.pullHard:F.pullSoft,rate=(up?F.climbRate:F.pullRate)*DEG;
  let upMost=Math.min(rate,pull/v),least=-9,snap=F.snap;const pushed=pitch<-.15; // pushed: down because the player wants it down
  b.late=0;
- if(net){ // the weight of the net pulls it down, more and more slowly, and it never gets all the way by itself. With the nose held up it stays higher.
-  const up=b.y-(b.land=groundUnder(b,4)),left=Math.max(0,up-F.floor),sink=net<1?Math.min(F.netSink*net,left):Math.min(F.netSink,.6*Math.max(0,up-1));
-  to=-Math.asin(clamp(sink/Math.max(v,6),0,.9));if(net===1)b.late=clamp(1.6-left/Math.max(sink,.1),0,1);
+ if(net){ // the wings are pinned and it falls, all the way to the ground if nobody does anything. Holding the nose up catches the fall.
+  const room=b.y-(b.land=groundUnder(b,4)),falls=Math.max(0,-v*Math.sin(b.path)),t=b.snare;
+  if(net<1)to=-Math.asin(clamp(Math.min(F.netHold,1.4*Math.max(0,room-F.floor))/Math.max(v,6),0,.9));
+  else{to=-F.netAngle*DEG;b.late=clamp((falls*t+.4*g*t*t+2-room)/3,0,1);} // the ring is red when it will not get out of the net in time
  }else{
   // The ground below, felt a little softly so that a roof edge does not jerk the bird.
   const reach=v*v/Math.min(F.skimPull,v*2.2),down=Math.sin(Math.max(0,-b.path));
@@ -162,7 +165,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
   if(to>0)to=Math.min(to,Math.acos(clamp(1-Math.max(0,F.ceiling-b.y)*46/(v*v),0,1)));
   to+=lost*.05*Math.sin(time*6.1);
  }
- const downMost=Math.min((dive?F.tuckRate:F.pushRate)*DEG,F.push/v+.4),asked=Math.max(least,clamp((to-b.path)*F.settle,-downMost,upMost));
+ const downMost=Math.min((net?F.netRate:dive?F.tuckRate:F.pushRate)*DEG,F.push/v+.4),asked=Math.max(least,clamp((to-b.path)*F.settle,-downMost,upMost));
  b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(snap,dt); // folded wings cannot pull
  const was=b.path;b.path=clamp(b.path+b.pathRate*dt,-1.45,1.45);
  // -- The energy budget.
