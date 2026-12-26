@@ -766,10 +766,10 @@ vec3 person(vec3 c,vec3 n,vec3 v,float open){
 }
 // ---- -3: a tank. vS: the finish and its two measures (the list is in tank.js); vC: how much light gets there, how burnt it is, and how fast that track goes round.
 const vec3 FLAT[10]=vec3[10](vec3(.42,.012,.01),vec3(.95,.2,.015),vec3(.72,.46,.02),vec3(.012),vec3(.2,.01,.008),vec3(.2,.125,.06),vec3(.62),vec3(.02,.06,.32),vec3(.045,.055,.027),vec3(.12,.1,.06));
-vec3 shard(float k){return k<.36?vec3(.02,.034,.019):k<.62?vec3(.055,.077,.029):k<.8?vec3(.16,.175,.095):vec3(.011,.013,.014);}
+vec3 shard(float k){return k<.34?vec3(.018,.033,.018):k<.6?vec3(.052,.076,.027):k<.79?vec3(.165,.18,.095):vec3(.009,.011,.012);}
 // The splinter pattern: cells round scattered points, whose straight edges are broken by zigzags. px: metres to a pixel.
 vec3 splinter(vec2 p,float px){
- p=mat2(.82,.5,-.62,.9)*p*1.02+3.7;p+=.42*abs(fract(p.yx*vec2(.83,.61)+vec2(.2,.6))*2.-1.);
+ p=mat2(.82,.5,-.62,.9)*p*1.38+3.7;p+=.42*abs(fract(p.yx*vec2(.83,.61)+vec2(.2,.6))*2.-1.);
  vec2 c=floor(p),f=p-c,A=vec2(9.),B=A;float a=99.,b=99.,k=0.,l=0.;
 #if LEVEL==2
  for(int i=0;i<4;i++){vec2 q=c+floor(f+.5)-vec2(i&1,i>>1),r=q-c+.2+.6*vec2(h21(q),h21(q+17.3))-f;
@@ -780,7 +780,7 @@ vec3 splinter(vec2 p,float px){
  return mix(shard(l),shard(k),clamp(.5+dot(A+B,normalize(B-A+1e-5))*.5/(px*1.3),0.,1.));
 }
 vec3 armour(vec3 n,vec3 v,float open){
- vec3 q=vL,fw=fwidth(q)+1e-4,c,em=vec3(0.);vec2 st=vS.yz,fs=fwidth(st)+1e-5;float slot=vS.x,px=max(fw.x,max(fw.y,fw.z)),ao=vC.r,burnt=vC.g,rough=.6,metal=0.,mud=0.,big=vnoise(q.xz*1.3+q.y*2.1),up=max(n.y,0.);
+ vec3 q=vL,fw=fwidth(q)+1e-4,c,em=vec3(0.);vec2 st=vS.yz,fs=fwidth(st)+1e-5;float slot=vS.x,px=max(fw.x,max(fw.y,fw.z)),ao=vC.r,burnt=vC.g,rough=.74,metal=0.,mud=0.,shine=1.,big=vnoise(q.xz*1.3+q.y*2.1),up=max(n.y,0.);
  if(slot<1.5||slot>6.5&&slot<7.5){ // paint
   c=splinter(q.xz*(1.+.4*max(2.6-q.y,0.)),px)*(.82+.36*big);
   float e=slot<.5?min((1.-abs(st.x))/fs.x,(1.-abs(st.y))/fs.y)*px:1.; // metres from the nearest edge of the plate
@@ -790,7 +790,7 @@ vec3 armour(vec3 n,vec3 v,float open){
   c*=1.-.65*(1.-smoothstep(.0,.004+px,e))*min(1.,.012/px);                                                               // and dark in the gap to the next plate
   c=mix(c,c*1.5+.012,.5*(1.-up)*smoothstep(.55,.9,vnoise(vec2(q.z*7.+q.x*7.,q.y*.9)))*step(q.y,2.4));                    // run marks
 #endif
-  if(slot>6.5){float k=band(st.y*4.5,.55,fs.y*4.5);c*=mix(1.,.12,k);ao*=.9;}
+  if(slot>6.5){float k=band(st.y*4.5,.6,fs.y*4.5);c*=mix(1.,.07,k);ao*=.8;}
  }else if(slot<2.5){ // a track: worn steel, rubber pads and dried mud between. When it goes fast there is nothing but a blur of it.
   float id=floor(st.x+.5),pad=st.y;
   if(st.y>2.5){float k=fract(st.x);pad=slab(k,.18,.82,fs.x)*(1.-slab(abs(q.x),1.5,1.56,fw.x));id=floor(st.x);c=mix(vec3(.012),vec3(.05,.045,.04),slab(k,.06,.94,fs.x));}else c=mix(vec3(.075,.065,.055),vec3(.17,.16,.15),step(1.5,pad)*.7);
@@ -803,31 +803,31 @@ vec3 armour(vec3 n,vec3 v,float open){
   c=mix(c,vec3(.16),.7*min(bolt,1.)*min(1.,.06/w));c*=1.-.6*slab(r,.7,.77,w)-.4*slab(r,.3,.35,w);
 #endif
   mud=.12+.4*big;ao*=.75;rough=.7;
- }else if(slot<4.5){c=vec3(.022);rough=.75;mud=.25;}
- else if(slot<5.5){c=vec3(.085,.08,.075);metal=.6;rough=.5;}
+ }else if(slot<4.5){c=vec3(.02);rough=.75;mud=.1;}
+ else if(slot<5.5){c=vec3(.075,.07,.065);metal=.3;rough=.6;}
  else if(slot<6.5){c=vec3(.012,.018,.02);rough=.06;
 #if LEVEL==0
   em=mirror(reflect(-v,n))*vec3(.13,.16,.2)*open*(1.-burnt);
 #endif
  }else if(slot<8.5){ // a fan under its grating: rings and spokes, and the blades below turn as long as the engine runs
   float r=length(st),w=max(fs.x,fs.y),a=atan(st.x,st.y),t=a*1.1141+uTime*(burnt>.01?0.:9.),blade=smoothstep(.3,.7,abs(fract(t)-.5)*2.);
-  float grate=max(band(r*9.,.3,w*9.),slab(abs(fract(a*1.2732)-.5)*.785*r,-1.,.018,w));c=mix(vec3(.006)+vec3(.02,.02,.018)*blade*smoothstep(.95,.3,r),vec3(.07,.085,.045),max(grate,smoothstep(.93-w,.93+w,r)));ao*=mix(.8,1.,grate);
+  float grate=max(band(r*9.,.2,w*9.),slab(abs(fract(a*1.2732)-.5)*.785*r,-1.,.016,w));c=mix(vec3(.004)+vec3(.016,.016,.014)*blade*smoothstep(.95,.3,r),vec3(.045,.055,.03),max(grate,smoothstep(.95-w,.95+w,r)));ao*=mix(.6,1.,grate);
  }else if(slot<9.5){c=mix(vec3(.05,.052,.026),vec3(.17,.15,.095),st.x)*(.7+.6*vnoise(vec2(q.x*8.+q.z*5.,q.y*17.+q.z*9.)));rough=.95;}
  else if(slot<10.5){c=vec3(.5,.5,.46);c=mix(c,vec3(.06,.08,.035),.8*smoothstep(.5,.7,vnoise(q.xz*31.+q.y*27.)));}
  else if(slot<11.5){c=FLAT[int(st.x+.5)];rough=st.x>5.5&&st.x<6.5?.12:.5;if(st.x<.5||st.x>.5&&st.x<1.5)em=c*.05;}
  else{c=vec3(.006);rough=.9;ao*=.5;}
  // Dust on what lies flat, dried mud further down, and soot round the exhausts.
- float low=1.-smoothstep(.3,1.35,q.y);mud=max(mud,low*(.22+.7*smoothstep(.35,.8,vnoise(q.zy*vec2(2.7,4.)+q.x)))*(slot<4.6?1.:.5));
+ float low=1.-smoothstep(.3,1.35,q.y);mud=max(mud,low*(.22+.7*smoothstep(.35,.8,vnoise(q.zy*vec2(2.7,4.)+q.x)))*(slot<3.6?1.:.4));
 #if LEVEL==0
- mud=max(mud,up*(.05+.2*smoothstep(.45,.85,vnoise(q.xz*2.3+4.))));
+ mud=max(mud,up*(.03+.2*smoothstep(.45,.85,vnoise(q.xz*2.3+4.))));
 #else
- mud=max(mud,up*.1);
+ mud=max(mud,up*.05);
 #endif
  c=mix(c,vec3(.135,.112,.08)*(.8+.4*big),mud*.8);vec2 pipe=vec2(abs(q.x)-1.28,q.y-1.5);c*=1.-.8*step(q.z,-3.)*smoothstep(-2.9,-3.45,q.z)*exp(-dot(pipe,pipe)*7.);
  if(burnt>.001){ // burnt out: soot, bare steel that has gone brown, and white ash where it was hottest
-  float k=smoothstep(0.,.35,burnt*1.45-.45*vnoise(q.xz*1.9+q.y*1.7)-.12*(1.-smoothstep(.5,1.4,q.y))),f=vnoise(q.xz*6.+q.y*7.);
-  c=mix(c,mix(mix(vec3(.011,.0105,.01),vec3(.085,.036,.016),smoothstep(.5,.78,f)*.8),vec3(.2,.195,.185),up*smoothstep(.6,.85,big)*.55),k*.96);em*=1.-k;rough=mix(rough,.9,k);metal*=1.-k;}
- return surf(c,n,vW,v,rough,metal,open*ao)*mix(1.,ao,.35)+em;
+  float k=smoothstep(0.,.35,burnt*1.45-.45*vnoise(q.xz*1.9+q.y*1.7)-.12*(1.-smoothstep(.5,1.4,q.y))),f=vnoise(q.xz*5.+q.y*7.),g=vnoise(q.xz*1.1+q.y*2.3+9.);
+  vec3 b=mix(vec3(.0085,.008,.0078),vec3(.034,.017,.0095),smoothstep(.45,.8,g)*(.3+.7*f));b=mix(b,vec3(.13,.126,.12),up*smoothstep(.5,.85,big)*(.25+.4*f));c=mix(c,b*(.7+.6*f)+c*.015,k*.985);em*=1.-k;rough=mix(rough,.95,k);metal*=1.-k;shine-=.4*k;}
+ return surf(c,n,vW,v,rough,metal,open*ao)*mix(1.,ao,.35)*shine+em;
 }
 void main(){
  vec3 v=uEye-vW,dl=fwidth(vL)+1e-4;float far=length(v);v/=far;

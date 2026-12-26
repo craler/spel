@@ -64,16 +64,17 @@ const trackWay=(()=>{
 })(),PITCH=trackWay.all/trackWay.links;
 // ---- The hull. Each yield is a good place to stop until the next picture.
 function* forgeHull(m,far){
- const near=!far,up=(x0,x1,z0,y0,z1,y1,ao=1,fin=0)=>m.plate([x0,y0,z0],[x1,y0,z0],[x1,y1,z1],[x0,y1,z1],[(x0+x1)/2,-9,(z0+z1)/2],fin,0,ao),D=1.66,R=1.6;
+ const near=!far,up=(x0,x1,z0,y0,z1,y1,ao=1,fin=0)=>m.plate([x0,y0,z0],[x1,y0,z0],[x1,y1,z1],[x0,y1,z1],[(x0+x1)/2,-9,(z0+z1)/2],fin,0,ao),D=1.66,R=1.6,nose=1.06,G=z=>mix(R,nose,(z-2.12)/1.28); // how high the deck, the roof and the nose are, and the slope between those two
  // The deck over the engine: two round fans, louvres in front of them, and lids round about. This is what the bird sees most of.
  if(near)for(const [a,b] of [[-3.36,-2.32],[-2.32,-1.28]])up(-.22,.22,a,D,b,D);else up(-1.8,1.8,-3.36,D,-1.28,D);
  for(const s of [-1,1]){
   if(near){up(s*.22,s*1.24,-3.36,D,-2.16,D);up(s*.22,s*1.24,-2.16,D,-1.28,D);for(const [a,b] of [[-3.36,-2.7],[-2.7,-1.9],[-1.9,-1.28]])up(s*1.24,s*1.8,a,D,b,D);}
-  const n=far?10:26,x=s*.73,z=-2.74,r=.43,top=D+.05,O=m.ring(x,D,z,r+.05,n),Q=m.ring(x,top,z,r+.03,n),I=m.ring(x,top,z,r,n);
+  const n=far?12:26,x=s*.73,z=-2.74,r=.43,top=D+.05,O=m.ring(x,D,z,r+.05,n),Q=m.ring(x,top,z,r+.03,n),I=m.ring(x,top,z,r,n);
   if(near)for(let i=0;i<n;i++){const j=(i+1)%n;m.plate(O[i],O[j],Q[j],Q[i],[x,D,z],1);m.plate(Q[i],Q[j],I[j],I[i],[x,0,z],1);}
-  m.poly(m.ring(x,far?D+.012:D+.03,z,r,n),[x,0,z],8,0,1,1);
+  m.poly(m.ring(x,far?top:D+.03,z,r,n),[x,0,z],8,0,1,1);
   if(near)for(let i=0;i<8;i++){const a=(i+.5)/8*tau;m.brick(x+Math.cos(a)*.475-.018,D,z+Math.sin(a)*.475-.018,x+Math.cos(a)*.475+.018,D+.03,z+Math.sin(a)*.475+.018,5,0,1,.8,'01234');}
-  if(far)up(s*.28,s*1.18,-2.08,D+.01,-1.4,D+.01,1,7);
+  if(far){up(s*.28,s*1.18,-2.08,D+.01,-1.4,D+.01,1,7);const a=Math.min(s*1.36,s*1.46);m.brick(a,D,-3.1,a+.1,D+.05,-1.3,5,0,1,1,'0134');m.brick(s*1.68-.03,D,-2.3,s*1.68+.03,D+.06,-1.3,11,0,5,1,'0134');
+   m.brick(s*.98-.15,G(2.96),2.86,s*.98+.15,G(2.96)+.17,3.02,1,0,1,.95,'0134');for(let i=0;i<n;i++){const j=(i+1)%n;m.plate(O[i],O[j],Q[j],Q[i],[x,D,z],1);}}
   else{
    m.plate([s*.28,D+.006,-2.08],[s*1.18,D+.006,-2.08],[s*1.18,D+.006,-1.38],[s*.28,D+.006,-1.38],[s*.7,0,-1.7],12);
    for(let i=0;i<10;i++){const q=-2.06+i*.068;m.plate([s*.3,D+.012,q],[s*1.16,D+.012,q],[s*1.16,D+.062,q+.046],[s*.3,D+.062,q+.046],[s*.7,0,q],0,0,[.5,.5,1,1]);}
@@ -93,12 +94,11 @@ function* forgeHull(m,far){
  // The roof under the turret, and the slope down to the nose.
  if(near){up(-1.8,0,-1.28,R,1.2,R,.6);up(0,1.8,-1.28,R,1.2,R,.6);up(-1.8,0,1.2,R,2.12,R,[.6,.6,1,1]);up(0,1.8,1.2,R,2.12,R,[.6,.6,1,1]);}else up(-1.8,1.8,-1.28,R,2.12,R,.75);
  up(-1.8,1.8,-1.28,R,-1.28,D,.7);
- const nose=1.06,G=z=>mix(R,nose,(z-2.12)/1.28);
- if(near){up(-1.19,0,2.12,R,3.4,nose);up(0,1.19,2.12,R,3.4,nose);}else up(-1.19,1.19,2.12,R,3.4,nose);
+  if(near){up(-1.19,0,2.12,R,3.4,nose);up(0,1.19,2.12,R,3.4,nose);}else up(-1.19,1.19,2.12,R,3.4,nose);
  m.plate([-1.19,nose,3.4],[1.19,nose,3.4],[1.19,.52,2.66],[-1.19,.52,2.66],[0,1.1,2],0,0,[.8,.8,.35,.35]);
  for(const s of [-1,1]){ // the guards over the tracks, their rubber flaps, and the sides over the skirts
   m.plate([s*1.19,R,2.12],[s*1.86,R-.04,2.12],[s*1.86,1.13,3.42],[s*1.19,1.13,3.42],[s*1.5,0,2.6],0);m.plate([s*1.86,1.56,2.12],[s*1.86,1.13,3.42],[s*1.86,1.02,3.42],[s*1.86,1.3,2.12],[0,1.3,2.6],0,0,.9);
-  m.plate([s*1.19,1.13,3.42],[s*1.86,1.13,3.42],[s*1.86,.84,3.49],[s*1.19,.84,3.49],[s*1.5,1,2],4);
+  m.plate([s*1.19,1.13,3.42],[s*1.86,1.13,3.42],[s*1.86,.9,3.48],[s*1.19,.9,3.48],[s*1.5,1,2],4);
   m.plate([s*1.8,D,-3.36],[s*1.8,D,-1.28],[s*1.8,1.36,-1.28],[s*1.8,1.36,-3.36],[0,1.5,-2],0,0,[1,1,.6,.6]);m.plate([s*1.8,R,-1.28],[s*1.8,R,2.12],[s*1.8,1.36,2.12],[s*1.8,1.36,-1.28],[0,1.5,0],0,0,[1,1,.6,.6]);
   // The skirts: three heavy blocks in front with a cut corner, thinner ones behind with a gap between each, and the last lifted over the sprocket.
   const thick=[[3.24,2.44,1.9],[2.42,1.62,1.9],[1.6,.82,1.9]],thin=[[.8,.05],[.03,-.72],[-.74,-1.49],[-1.51,-2.26],[-2.28,-3.2]];
@@ -194,10 +194,10 @@ function* forgeTurret(m,far){
  {const n=far?8:20,a=m.ring(0,1.58,0,1.16,n),b=m.ring(0,1.74,0,1.16,n);for(let i=0;i<n;i++)m.plate(a[i],a[(i+1)%n],b[(i+1)%n],b[i],[0,1.6,0],12);}
  yield;
  // The gun: a shield that tips with it, a barrel in a sleeve against the sun, the thick piece that clears it of fumes, and at the end a small mirror to check that it is straight.
- m.brick(-.5,1.75,.6,.5,2.48,.95,12,0,1,1,'0123');
- m.block([[-.46,1.8,.9],[.46,1.8,.9],[.44,1.84,1.62],[-.44,1.84,1.62]],[[-.46,2.44,.9],[.46,2.44,.9],[.44,2.32,1.56],[-.44,2.32,1.56]],0,2,1,'01234');
+ m.brick(-.5,1.75,.5,.5,2.48,.74,12,0,1,1,'0123');
+ m.block([[-.485,1.76,.72],[.485,1.76,.72],[.45,1.82,1.6],[-.45,1.82,1.6]],[[-.485,2.47,.72],[.485,2.47,.72],[.45,2.33,1.52],[-.45,2.33,1.52]],0,2,1,'01234');if(near){m.brick(-.3,1.9,1.5,.3,2.26,1.68,0,2,1,.9,'01234');for(const s of [-1,1])m.bar([s*.36,2.4,.9],[s*.36,2.4,1.3],.02,5,5,2);}
  {const n=far?7:14,y=GUN[0],b=(a,c,r,q=r,fin=1,cap)=>m.bar([0,y,a],[0,y,c],r,n,fin,1,1,cap,q);
-  b(1.5,1.92,.17);b(1.92,3.36,.115);b(3.36,3.46,.115,.17);b(3.46,4,.17);b(4,4.12,.17,.105);b(4.12,5.04,.105);b(5.04,MUZZLE,.122,.122,5,true);
+  b(1.5,1.92,.17);b(1.92,3.36,.115);b(3.36,3.46,.115,.17);b(3.46,4,.17);b(4,4.12,.17,.105);b(4.12,5.04,.105);b(5.04,MUZZLE,.122,.122,4,true);
   if(near){for(const z of [1.93,2.42,2.9,3.32,4.72])b(z,z+.035,.124,.124,5);b(1.9,1.921,.172,.13,1);b(5.02,5.041,.105,.122,5);for(const z of [4.24,4.34,4.44])b(z,z+.045,.1075,.1075,10); // (three rings for three birds)
    b(MUZZLE,MUZZLE+.004,.062,.062,12,true);m.brick(-.03,y+.1,5.08,.03,y+.19,5.2,1,1);m.bar([.3,2.12,1.55],[.3,2.12,1.72],.03,7,5,2,1,true);}}
  yield;
@@ -227,7 +227,13 @@ function* forgeTurret(m,far){
  }
  yield;
  // The basket at the back, and what four people need for a week.
- if(far){m.brick(-1.2,2,-2.95,1.2,2.24,-2.42,9,0,.3,1,'0134');return;}
+ if(far){ // (the plain one has the same things in it, as boxes)
+  m.brick(-1.24,2,-2.97,1.24,2.4,-2.42,7,0,.6,1,'013');m.plate([-1.24,2.05,-2.97],[1.24,2.05,-2.97],[1.24,2.05,-2.42],[-1.24,2.05,-2.42],[0,0,-2.7],12);for(const [a,b] of [[-1.24,-2.985],[-1.24,-2.955]])m.plate([a,2.36,b],[1.24,2.36,b],[1.24,2.41,b],[a,2.41,b],[0,2.4,b>-2.97?-3:0],5);
+  m.bar([-1.1,2.2,-2.72],[-.12,2.2,-2.72],.16,6,9,0,1,true,.15,.2);m.brick(.02,2.05,-2.92,.4,2.3,-2.5,11,0,9,.98,'01234');for(const q of [.5,.72])m.brick(q,2.05,-2.66,q+.17,2.44,-2.48,11,0,8,.95,'01234');m.ball(.72,2.16,-2.82,.24,.17,.12,[.5,0,1],0,0,9,6,3).ball(1.06,2.18,-2.7,.15,.2,.2,[.9,0,1],0,0,9,6,3);
+  for(const s of [-1,1]){for(let j=0;j<2;j++)m.block([[s*1.3,2.04+j*.17,-1.28],[s*1.3,2.04+j*.17,-.72],[s*1.3,2.14+j*.17,-.72],[s*1.3,2.14+j*.17,-1.28]],[[s*1.45,2.13+j*.17,-1.22],[s*1.5,2.13+j*.17,-.62],[s*1.5,2.23+j*.17,-.62],[s*1.45,2.23+j*.17,-1.22]],1,0,.9,'01234');
+   m.bar([s*1.12,T,-2.28],[s*1.12,T+.13,-2.28],.05,5,4,0,1,true);m.bar([s*1.12,T+.13,-2.28],[s*1.12,T+1.95,-2.28],.013,3,5,6,1,false,.007);m.brick(s*.63-.53,T-.02,-2.3,s*.63+.53,T+.025,-1.62,0,0,1,.985,'01234');}
+  const [x,z]=HATCH[1];m.brick(x-.045,T+.12,z+.2,x+.045,T+.36,z+.72,5,0,1,.9,'01234');m.bar([x,T+.31,z+.72],[x,T+.31,z+1.24],.024,4,5);m.bar([-.1,T,-1.06],[-.1,T+.08,-1.06],.16,7,1,0,1,true);
+  m.text('122',[-1.02,T+.029,-2.2],[1,0,0],[0,0,1],.42,10,0,.12);for(const s of [-1,1])m.text('122',[s*1.526,2.05,s>0?-2.12:-1.66],[0,0,s],[0,1,0],.2,10,0,.14);return;}
  {const z0=-2.44,z1=-2.97,x=1.24;for(const y of [2,2.2,2.4]){m.bar([-x,y,z1],[x,y,z1],.013,4,5);for(const s of [-1,1])m.bar([s*x,y,z0],[s*x,y,z1],.013,4,5);}
   for(let i=0;i<=8;i++){const q=-x+i*x/4;m.bar([q,2,z1],[q,2.4,z1],.01,4,5);m.bar([q,2,z0],[q,2,z1],.01,3,5);}for(const s of [-1,1])for(const z of [z1/3+z0*2/3,z1*2/3+z0/3])m.bar([s*x,2,z],[s*x,2.4,z],.01,4,5);
   m.bar([-1.1,2.16,-2.72],[-.12,2.16,-2.72],.15,10,9,0,1,true,.14,.2);m.bar([-.12,2.16,-2.72],[-1.1,2.16,-2.72],.14,10,9,0,1,true,.15,.2);for(const q of [-.9,-.6,-.3])m.bar([q-.02,2.16,-2.72],[q+.02,2.16,-2.72],.156,10,4);
@@ -250,7 +256,13 @@ function forgeTanks(){
  tankForge??=forgeAll();const t0=performance.now();while(tankReady<2&&(tanks.length&&!tankReady||performance.now()-t0<3))tankForge.next();
 }
 // ---- Drawing one. Where it is and what it does is in t; the rest is worked out from the time, so that the replay shows the same.
-const tankTint=[0,0,0],tankSmoke=[rgb('#8d8b86'),rgb('#5b5a5c'),rgb('#2b2a2b'),rgb('#a59a86')],flashCol=[[9,6.4,2.6],[3.2,1.1,.16],[0,0,0]];
+const tankTint=[0,0,0],tankSmoke=[rgb('#d9d6cf'),rgb('#4b4a4c'),rgb('#0e0d0d'),rgb('#d6cab2'),rgb('#a19d98')],flashCol=[[9,6.4,2.6],[3.2,1.1,.16],[0,0,0]];
+// A soft cloud, lit from above and from where the sun is. (puff() in render.js is denser and has a rim: that is for the pillars of smoke.)
+function cloud(x,y,z,r,alpha,col){
+ if(alpha<.012)return;const c=camera,ux=c.sp*c.s,uy=c.cp,uz=c.sp*c.c,L=sky.dir,nx=L[0]*.6-c.cp*c.s*.3,ny=L[1]*.6+.45,nz=L[2]*.6-c.cp*c.c*.3,l=Math.hypot(nx,ny,nz),N=fast?6:9,turn=x*3+z*5;
+ const v=(a,k,al)=>{const p=Math.cos(a)*r*k,q=Math.sin(a)*r*k;veil.vert(x+c.c*p+ux*q,y+uy*q,z-c.s*p+uz*q,nx/l,ny/l,nz/l,col[0],col[1],col[2],al);};
+ for(let i=0;i<N;i++){const a=turn+i/N*tau,b=turn+(i+1)/N*tau;v(0,0,alpha);v(a,.42,alpha*.72);v(b,.42,alpha*.72);v(a,.42,alpha*.72);v(a,1,.001);v(b,1,.001);v(a,.42,alpha*.72);v(b,1,.001);v(b,.42,alpha*.72);}
+}
 function drawTank(t){
  const alive=t.hp>0,away=(t.x-camera.x)**2+(t.z-camera.z)**2+(camera.y-2)**2,since=elapsed-t.fired,seen=inView(t.x,2,t.z,8);if(!seen&&!inView(t.x,5,t.z,24))return;
  const sy=Math.sin(t.yaw),cy=Math.cos(t.yaw),dead=alive?0:t.dead,yaw=t.turret+(alive?0:.3*(1-Math.exp(-dead*2))),rel=yaw-t.yaw,cr=Math.cos(rel),sr=Math.sin(rel),lift=t.lift||0,go=t.speed||0,left=t.left||0,right=t.right||0;
@@ -271,21 +283,21 @@ function drawTank(t){
  // The shot: a flash that lasts three pictures, a cloud that shoots out of the barrel and stays hanging, and dust thrown up from the street.
  if(t.muzzle&&since>=0&&since<3){
   const [mx,my,mz]=t.muzzle,dx=t.aimed?t.aimed[0]:sy,dy=t.aimed?t.aimed[1]:.2,dz=t.aimed?t.aimed[2]:cy;
-  if(since<.11){const k=1-since/.11;flare(mx,my,mz,dx,dy,dz,1.5+1.2*k,3.6*k+1,k,t.id);}
-  const N=fastest?4:fast?6:11,f=1-Math.exp(-since*3.4);
-  for(let i=0;i<N;i++){const h=hash(i,t.fired,1),g=hash(i,t.fired,2)*tau,out=f*(.6+5.2*(i/N)*(.7+.6*h)),w=f*(.35+.6*h),r=.28+(.5+1.1*h)*f+.35*since,a=.62*(1-since/3)**1.6*(1-.35*i/N);
-   puff(mx+dx*out+Math.cos(g)*w+since*since*.25,my+dy*out+Math.sin(g)*w+since*.35,mz+dz*out+Math.sin(g*1.7)*w,r,a,mixColor(tankSmoke[1],tankSmoke[0],Math.min(1,.35+since)));}
-  if(!fast&&since<1.8)for(let i=0;i<10;i++){const g=(i+hash(i,t.fired,3))/10*tau,out=1.2+3.2*f;puff(t.x+Math.sin(yaw)*3.4+Math.cos(g)*out,.25+.5*f,t.z+Math.cos(yaw)*3.4+Math.sin(g)*out,.5+1.1*f,.26*(1-since/1.8)*Math.min(1,since*14),tankSmoke[3]);}
+  if(since<.13)flare(mx,my,mz,dx,dy,dz,1-since/.13,t.id+Math.floor(since*40));
+  const N=fastest?4:fast?7:14,f=1-Math.exp(-since*3.4);
+  for(let i=0;i<N;i++){const h=hash(i,t.fired,1),g=hash(i,t.fired,2)*tau,out=f*(.6+5.2*(i/N)*(.7+.6*h)),w=f*(.35+.6*h),r=.35+(.75+1.2*h)*f+.4*since,a=.72*(1-since/3)**1.5*(1-.4*i/N);
+   cloud(mx+dx*out+Math.cos(g)*w+since*since*.25,my+dy*out+Math.sin(g)*w+since*.35,mz+dz*out+Math.sin(g*1.7)*w,r,a,mixColor(tankSmoke[4],tankSmoke[0],Math.min(1,.4*h+since)));}
+  if(!fast&&since<1.8)for(let i=0;i<10;i++){const g=(i+hash(i,t.fired,3))/10*tau,out=1.2+3.2*f;cloud(t.x+Math.sin(yaw)*3.4+Math.cos(g)*out,.4+.6*f,t.z+Math.cos(yaw)*3.4+Math.sin(g)*out,.5+1*f,.3*(1-since/1.8)*Math.min(1,since*14),tankSmoke[3]);}
  }
  if(alive){
   const at=(x,z)=>[t.x+x*cy+z*sy,t.z-x*sy+z*cy],heavy=t.exhaust||0,N=fastest?2:fast?3:6;
   // Diesel smoke out of both sides at the back: hardly to be seen when it rolls along, black when it pulls away. It stays behind where it came out.
-  if(away<100**2)for(const s of [-1,1])for(let i=0;i<N;i++){const f=(elapsed*.85+i/N+(s>0?.09:0))%1,[x,z]=at(s*(1.28+.15*f),-3.55-f*(go*.8+.7));puff(x+.3*Math.sin(f*5+i),1.42+f*f*1.7,z+.3*Math.cos(f*6+i),.13+(.45+.45*heavy)*f,(.1+.55*heavy)*(1-f)**1.3*Math.min(1,f*9),mixColor(tankSmoke[2],tankSmoke[1],f*(1.2-heavy)));}
+  if(away<100**2)for(const s of [-1,1])for(let i=0;i<N;i++){const f=(elapsed*.6+i/N+(s>0?.09:0))%1,[x,z]=at(s*(1.28+.15*f),-3.55-f*(go*.95+.8));cloud(x+.4*f*Math.sin(i*2.4),1.42+f*(1.1+1.6*heavy),z+.4*f*Math.cos(i*2.4),.2+(.6+.8*heavy)*f,(.12+.78*heavy)*(1-f)**1.1*Math.min(1,f*12),mixColor(tankSmoke[2],tankSmoke[1],f*(1.2-heavy)));}
   // Dust behind the tracks. Each puff belongs to a place on the street, and gets there as the tank passes it.
   const pivot=Math.abs((t.vl||0)-(t.vr||0))>.6;
   if(go>1&&away<80**2)for(const s of [-1,1]){const step=fast?1.5:.85,d=(left+right)*.5+s*.3,k0=Math.floor(d/step),M1=fastest?2:fast?3:7;
-   for(let i=0;i<M1;i++){const back=d-(k0-i)*step,f=back/(step*M1),h=hash(k0-i,s,5),[x,z]=at(s*(1.53+.35*f*(h-.2)),-3.05-back);puff(x,.18+.5*f*(.6+h),z,.26+.75*f*(.6+.8*h),.34*Math.min(1,go/7)*(1-f)**1.4*Math.min(1,back*3)*(.5+h),tankSmoke[3]);}}
-  else if(pivot&&away<80**2)for(const s of [-1,1])for(const e of [-1,1])for(let i=0;i<(fast?1:3);i++){const f=(elapsed*1.1+i/3+.17*(s+e))%1,[x,z]=at(s*(1.6+.7*f),e*(2.1+.5*f));puff(x,.15+.6*f,z,.25+.7*f,.3*(1-f)*Math.min(1,f*6),tankSmoke[3]);}
+   for(let i=0;i<M1;i++){const back=d-(k0-i)*step,f=back/(step*M1),h=hash(k0-i,s,5),[x,z]=at(s*(1.53+.35*f*(h-.2)),-3.05-back);const r=.32+.95*f*(.6+.8*h);cloud(x,.62*r+.35*f*h,z,r,.62*Math.min(1,go/6)*(1-f)**1.3*Math.min(1,back*3)*(.5+h),tankSmoke[3]);}}
+  else if(pivot&&away<80**2)for(const s of [-1,1])for(const e of [-1,1])for(let i=0;i<(fast?1:3);i++){const f=(elapsed*1.1+i/3+.17*(s+e))%1,[x,z]=at(s*(1.6+.7*f),e*(2.1+.5*f));cloud(x,.2+.6*f,z,.28+.7*f,.42*(1-f)*Math.min(1,f*6),tankSmoke[3]);}
  }else{ // black smoke out of the hatches and the engine, and for a while flames
   const at=(x,z,a)=>[t.x+x*Math.cos(a)+z*Math.sin(a),t.z-x*Math.sin(a)+z*Math.cos(a)],[ax,az]=at(-.6,-.3,yaw),[bx,bz]=at(.73,-2.7,t.yaw),grow=Math.min(1,.25+dead*.6);
   smokeColumn(ax,2.6,az,dead+7,t.id,1.9*grow);smokeColumn(bx,1.7,bz,dead+7,t.id+3,1.15*grow);
@@ -299,8 +311,15 @@ function tongue(x,y,z,dx,dy,dz,wide,k,hot=0){ // a drop of light from x,y,z alon
  const c=flashCol[hot].map(v=>v*k),e=flashCol[1].map(v=>v*k*.45),o=flashCol[2],P=(f,w)=>[x+dx*f+ux*w,y+dy*f+uy*w,z+dz*f+uz*w],A=P(.24,0),ring=[P(-.05,0),P(.05,.7),P(.26,1),P(.6,.55),P(1,0),P(.6,-.55),P(.26,-1),P(.05,-.7)],inner=[P(.02,0),P(.1,.32),P(.26,.45),P(.45,.25),P(.62,0),P(.45,-.25),P(.26,-.45),P(.1,-.32)];
  for(let i=0;i<8;i++){const j=(i+1)%8;glow.smooth([A,inner[i],inner[j]],upNor,[c,e,e]);glow.smooth([inner[i],ring[i],ring[j]],upNor,[e,o,o]);glow.smooth([inner[i],ring[j],inner[j]],upNor,[e,o,e]);}
 }
-function flare(x,y,z,dx,dy,dz,wide,long,k,seed){
- tongue(x,y,z,dx*long,dy*long,dz*long,wide*.55,k);tongue(x,y,z,dx*long*.5,dy*long*.5,dz*long*.5,wide,k*.5);
- for(let i=0;i<5;i++){const a=i/5*tau+seed*7,l=wide*(.7+.6*hash(i,seed,3)),u=Math.cos(a)*l,v=Math.sin(a)*l;tongue(x,y,z,dz*u+dx*.4,v+dy*.4,-dx*u+dz*.4,wide*.16,k*.8);}
+function halo(x,y,z,r,k){ // a round soft light
+ const c=camera,ux=c.sp*c.s,uy=c.cp,uz=c.sp*c.c,P=(a,q)=>{const u=Math.cos(a)*q,v=Math.sin(a)*q;return [x+c.c*u+ux*v,y+uy*v,z-c.s*u+uz*v];},m=[x,y,z],c0=flashCol[0].map(v=>v*k),c1=flashCol[1].map(v=>v*k*.4),c2=flashCol[1].map(v=>v*k*.055),o=flashCol[2];
+ for(let i=0;i<14;i++){const a=i/14*tau,b=(i+1)/14*tau,p=P(a,r*.25),q=P(b,r*.25),s=P(a,r*.55),t=P(b,r*.55),u=P(a,r),v=P(b,r);glow.smooth([m,p,q],upNor,[c0,c1,c1]);glow.smooth([p,s,t],upNor,[c1,c2,c2]);glow.smooth([p,t,q],upNor,[c1,c2,c1]);glow.smooth([s,u,v],upNor,[c2,o,o]);glow.smooth([s,v,t],upNor,[c2,o,c2]);}
 }
-function blaze(x,y,z,r,h,seed){for(let i=0;i<3;i++){const f=.7+.3*Math.sin(elapsed*(13+i*3)+seed*9+i*2)*Math.sin(elapsed*7.3+i),a=i*2.1+seed;tongue(x+Math.cos(a)*r*.5,y-.1,z+Math.sin(a)*r*.5,.16*h*Math.sin(elapsed*5+i),h*f*(1-.16*i),.12*h*Math.cos(elapsed*4+i),r*(.75-.1*i),.34,1);}}
+function flare(x,y,z,dx,dy,dz,k,seed){ // k: 1 at the bang, 0 when it is over
+ const long=1.6+3.2*k;halo(x+dx*.5,y+dy*.5,z+dz*.5,1+1.7*k,.55*k+.1);tongue(x,y,z,dx*long,dy*long,dz*long,.5+.45*k,.5*k+.2);tongue(x,y,z,dx*long*.55,dy*long*.55,dz*long*.55,.8+.5*k,.3*k,1);
+ for(let i=0;i<7;i++){const a=(i+.8*hash(i,seed,4))/7*tau,l=(.6+1.1*hash(i,seed,3))*(.5+k),u=Math.cos(a)*l,v=Math.sin(a)*l,on=.5+.9*hash(i,seed,2);tongue(x,y,z,dz*u+dx*on,v+dy*on,-dx*u+dz*on,.16+.2*hash(i,seed,1),.3*k,1);}
+}
+function blaze(x,y,z,r,h,seed){ // tongues that come and go, each on its own time
+ for(let i=0;i<7;i++){const f=(elapsed*(1.5+.5*hash(i,seed,5))+hash(i,seed,6))%1,a=hash(i,seed,7)*tau,o=r*.75*hash(i,seed,8),l=h*(.35+.65*hash(i,seed,9))*(.45+.75*Math.sin(f*Math.PI));
+  tongue(x+Math.cos(a)*o,y-.15+f*h*.35,z+Math.sin(a)*o,.3*l*Math.sin(elapsed*6+i*2),l,.24*l*Math.cos(elapsed*5+i),r*(.34+.25*(1-f)),.16*Math.sin(f*Math.PI),1);}
+}
