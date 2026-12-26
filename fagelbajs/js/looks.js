@@ -229,16 +229,16 @@ const headbandKnot=()=>rimPt(.346,Math.PI,.02);
 // Solglasögon: gold-rimmed aviators. Two teardrop lenses of dark glass that wrap round to cover the eyes, each in a thin
 // metal rim, joined by a double bridge over the beak, with arms that run back along the head.
 function buildShades(S){
- const frame=rgb('#dcae3a'),dark=rgb('#0b0e12'),warm=rgb('#2b1d14'),glint=rgb('#7f93a8'),y=.326,at=(phi,dy,o)=>{const p=rimPt(y,phi,o,.33);return [p[0],y+dy,p[2]];};
+ const frame=rgb('#dcae3a'),dark=rgb('#0b0e12'),warm=rgb('#2b1d14'),glint=rgb('#7f93a8'),y=.314,at=(phi,dy,o)=>{const p=rimPt(y,phi,o,.33);return [p[0],y+dy,p[2]];};
  for(const s of [-1,1]){
   // the outline of a lens: q goes round it, 0 at the outer end; flat-ish on top, hanging lower towards the outside
-  const out=q=>{const cq=Math.cos(q),sq=Math.sin(q);return [s*(.9-.7*cq*(1-.08*sq)),.006+(sq>0?.031*sq:.045*sq*(1+.22*cq))];};
-  const lr=S.seg(5),li=S.seg(24),lens=[];for(let r=0;r<=lr;r++){const k=r/lr,row=[];for(let i=0;i<li;i++){const [phi,dy]=out(i/li*tau);row.push(at(s*.9+(phi-s*.9)*k,.006+(dy-.006)*k,.0135+.006*(1-k*k)));}lens.push(row);}
+  const out=q=>{const cq=Math.cos(q),sq=Math.sin(q);return [s*(1.08-.82*cq*(1-.08*sq)),.006+(sq>0?.031*sq:.045*sq*(1+.22*cq))];};
+  const lr=S.seg(5),li=S.seg(24),lens=[];for(let r=0;r<=lr;r++){const k=r/lr,row=[];for(let i=0;i<li;i++){const [phi,dy]=out(i/li*tau);row.push(at(s*1.08+(phi-s*1.08)*k,.006+(dy-.006)*k,.0135+.006*(1-k*k)));}lens.push(row);}
   S.surface(lens,true,(j,i)=>blend(warm,dark,clamp((lens[j][i][1]-y+.045)/.06,0,1)),gloss);
   S.tube(Array.from({length:li+1},(_,i)=>{const [phi,dy]=out(i/li*tau);return at(phi,dy,.0135);}),.0042,frame,metal,6);
-  if(S.q===1)for(const [p0,w] of [[.52,.05],[.64,.022]]){ // two strokes of light across the glass
+  if(S.q===1)for(const [p0,w] of [[.62,.06],[.76,.026]]){ // two strokes of light across the glass
    const g=[];for(let k=0;k<=4;k++){const t=k/4;g.push([at(s*(p0+.2*t),.03-.045*t,.0205),at(s*(p0+w+.2*t),.03-.045*t,.0205)]);}S.surface(g,false,glint,gloss);}
-  const arm=[];for(let k=0;k<=9;k++){const t=k/9;arm.push(at(s*mix(1.58,2.3,t),.03-.004*t-.03*Math.max(0,t-.75)**2*16,.011-.003*t));}S.tube(arm,.0033,frame,metal,5);
+  const arm=[];for(let k=0;k<=9;k++){const t=k/9;arm.push(at(s*mix(1.88,2.5,t),.03-.004*t-.03*Math.max(0,t-.75)**2*16,.011-.003*t));}S.tube(arm,.0033,frame,metal,5);
  }
  S.tube([at(-.2,.012,.016),at(0,.02,.02),at(.2,.012,.016)],.0036,frame,metal,5);S.tube([at(-.24,.034,.015),at(0,.04,.018),at(.24,.034,.015)],.003,frame,metal,5);
 }
@@ -335,25 +335,25 @@ function buildHalo(S){
  S.tube(loop,.0115,gold,aglow,8);S.tube(loop,.026,[.003,.002,.0004],glow,6);S.map=null;
 }
 // The right eye, for what is worn over only one: the head's outline at its height, and the direction it lies in.
-const eyeAt=(phi,dy,o)=>{const p=rimPt(.308+dy,phi,o,.33);return [p[0],.308+dy,p[2]];},eyePhi=1.425;
+const eyeAt=(phi,dy,o)=>{const p=rimPt(.306+dy,phi,o,.33);return [p[0],.306+dy,p[2]];},eyePhi=1.53;
 // Ögonlapp: a black leather patch over the right eye, on a strap that runs slanting round the head.
 function buildPatch(S){
  const black=rgb('#16171b'),edge=rgb('#30333b'),m=S.seg(20),R=S.seg(4),P=[];
- for(let r=R;r>=0;r--){const k=r/R,row=[];for(let i=0;i<m;i++){const q=i/m*tau;row.push(eyeAt(eyePhi+.34*k*Math.cos(q),.043*k*Math.sin(q)*(Math.sin(q)<0?1.2:1),.007+.005*(1-k*k)));}P.push(row);}
+ for(let r=R;r>=0;r--){const k=r/R,row=[];for(let i=0;i<m;i++){const q=i/m*tau;row.push(eyeAt(eyePhi+.43*k*Math.cos(q),.043*k*Math.sin(q)*(Math.sin(q)<0?1.2:1),.007+.005*(1-k*k)));}P.push(row);}
  S.surface(P,true,(j)=>j===0?edge:black,gloss);
  const n=S.seg(40),strap=d=>Array.from({length:n},(_,i)=>{const phi=i/n*tau,y=.345-.037*Math.cos(phi-eyePhi)+d,p=rimPt(y,phi,d?.003:.0075,.33);return [p[0],y,p[2]];});
  S.surface([strap(-.0065),strap(0),strap(.0065)],true,edge,cloth);
 }
 // 3D-glasögon: the paper kind from the cinema. A white card frame that wraps round the head, one red lens and one cyan.
 function buildMovieGlasses(S){
- const paper=rgb('#f4f1ea'),red=rgb('#e3262e'),cyan=rgb('#17bfd3'),at=brow(.326,.33),m=S.seg(28);
- const band=(p0,p1,d0,d1,o,col,batch)=>S.surface([d0,d1].map(d=>Array.from({length:m+1},(_,i)=>at(mix(p0,p1,i/m),o,.326+d))),false,col,batch);
- band(-1.62,1.62,-.03,.036,.011,paper,cloth);band(.2,1.5,-.021,.027,.0135,cyan,gloss);band(-1.5,-.2,-.021,.027,.0135,red,gloss);
- band(1.62,2.45,.008,.036,.008,paper,cloth);band(-2.45,-1.62,.008,.036,.008,paper,cloth);
+ const paper=rgb('#f4f1ea'),red=rgb('#e3262e'),cyan=rgb('#17bfd3'),at=brow(.313,.33),m=S.seg(28);
+ const band=(p0,p1,d0,d1,o,col,batch)=>S.surface([d0,d1].map(d=>Array.from({length:m+1},(_,i)=>at(mix(p0,p1,i/m),o,.313+d))),false,col,batch);
+ band(-1.96,1.96,-.036,.036,.011,paper,cloth);band(.22,1.84,-.027,.027,.0135,cyan,gloss);band(-1.84,-.22,-.027,.027,.0135,red,gloss);
+ band(1.96,2.6,.008,.036,.008,paper,cloth);band(-2.6,-1.96,.008,.036,.008,paper,cloth);
 }
 // Monokel: a gold-rimmed eyeglass held in the right eye, with a fine cord that hangs loose from it (see ribbonEnd).
 function buildMonocle(S){
- const gold=rgb('#e6b83e'),glint=rgb('#d6e6f2'),m=S.seg(24),ring=(q,o)=>eyeAt(eyePhi+.3*Math.cos(q),.039*Math.sin(q),o);
+ const gold=rgb('#e6b83e'),glint=rgb('#d6e6f2'),m=S.seg(24),ring=(q,o)=>eyeAt(eyePhi+.37*Math.cos(q),.039*Math.sin(q),o);
  S.tube(Array.from({length:m+1},(_,i)=>ring(i/m*tau,.012)),.0058,gold,metal,6);
  if(S.q===1)for(const [p0,w] of [[-.14,.05],[-.02,.02]]){const g=[];for(let k=3;k>=0;k--){const t=k/3;g.push([eyeAt(eyePhi+p0+.12*t,.022-.04*t,.0125),eyeAt(eyePhi+p0+w+.12*t,.022-.04*t,.0125)]);}S.surface(g,false,glint,gloss);}
  S.ball(monoclePin(),.0085,gold,metal,6);
@@ -474,16 +474,16 @@ try{W.told=new Set(JSON.parse(localStorage.getItem('fagelbajs.lookTold')||'[]'))
 function saveNews(){try{localStorage.setItem('fagelbajs.lookTold',JSON.stringify([...W.told]));localStorage.setItem('fagelbajs.lookNew',JSON.stringify([...W.fresh]));}catch{}markNav();}
 // How the bird is looked at for each part of the body: from which side, how steeply, and how many metres fit across the picture.
 const stageView={
- head:{yaw:.95,tilt:.07,dist:1.3,span:1,aim:[0,.37,.28]},eyes:{yaw:.62,tilt:.03,dist:1.2,span:.72,aim:[0,.31,.33]},neck:{yaw:1,tilt:.06,dist:1.5,span:1.05,aim:[0,.2,.2]},
+ head:{yaw:.95,tilt:.07,dist:1.3,span:.88,aim:[0,.35,.28]},eyes:{yaw:.62,tilt:.03,dist:1.2,span:.63,aim:[0,.297,.323]},neck:{yaw:1,tilt:.06,dist:1.5,span:1.05,aim:[0,.2,.2]},
  back:{yaw:2.5,tilt:.4,dist:3,span:2.5,aim:[0,.05,-.5]},poop:{yaw:1.7,tilt:-.04,dist:3.4,span:2.7,aim:[0,-.3,-.34]}};
 // The same for the small pictures on the tiles, thing by thing.
-const thumbView={keps:{yaw:.9,tilt:.22,dist:1.1,span:.5,aim:[0,.36,.34]},pannband:{yaw:2.05,tilt:.25,dist:1.2,span:.62,aim:[0,.31,.2]},hatt:{yaw:.9,tilt:.12,dist:1.2,span:.56,aim:[0,.43,.32]},
- krona:{yaw:.9,tilt:.16,dist:1.2,span:.5,aim:[0,.44,.32]},brillor:{yaw:.55,tilt:.08,dist:1,span:.42,aim:[0,.32,.36]},halsduk:{yaw:1,tilt:.12,dist:1.3,span:.7,aim:[0,.18,.22]},
+const thumbView={keps:{yaw:.9,tilt:.22,dist:1.1,span:.44,aim:[0,.341,.332]},pannband:{yaw:2.05,tilt:.25,dist:1.2,span:.55,aim:[0,.297,.21]},hatt:{yaw:.9,tilt:.12,dist:1.2,span:.49,aim:[0,.402,.315]},
+ krona:{yaw:.9,tilt:.16,dist:1.2,span:.44,aim:[0,.411,.315]},brillor:{yaw:.55,tilt:.08,dist:1,span:.37,aim:[0,.306,.349]},halsduk:{yaw:1,tilt:.12,dist:1.3,span:.7,aim:[0,.18,.22]},
  mantel:{yaw:2.55,tilt:.5,dist:2.8,span:1.9,aim:[0,.05,-.55]},regnbage:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},guld:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},
  gift:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},blabar:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},
- mossa:{yaw:.9,tilt:.2,dist:1.1,span:.52,aim:[0,.39,.32]},party:{yaw:.9,tilt:.1,dist:1.2,span:.62,aim:[0,.45,.32]},kock:{yaw:.9,tilt:.1,dist:1.2,span:.66,aim:[0,.45,.32]},
- viking:{yaw:.7,tilt:.12,dist:1.2,span:.72,aim:[0,.42,.32]},cowboy:{yaw:.9,tilt:.16,dist:1.2,span:.7,aim:[0,.41,.32]},gloria:{yaw:.9,tilt:.2,dist:1.2,span:.62,aim:[0,.43,.32]},
- bio:{yaw:.55,tilt:.08,dist:1,span:.42,aim:[0,.32,.36]},lapp:{yaw:1.05,tilt:.08,dist:1,span:.44,aim:[.04,.32,.34]},monokel:{yaw:1.05,tilt:.04,dist:1,span:.44,aim:[.04,.3,.34]},
+ mossa:{yaw:.9,tilt:.2,dist:1.1,span:.46,aim:[0,.367,.315]},party:{yaw:.9,tilt:.1,dist:1.2,span:.55,aim:[0,.419,.315]},kock:{yaw:.9,tilt:.1,dist:1.2,span:.58,aim:[0,.419,.315]},
+ viking:{yaw:.7,tilt:.12,dist:1.2,span:.63,aim:[0,.393,.315]},cowboy:{yaw:.9,tilt:.16,dist:1.2,span:.62,aim:[0,.385,.315]},gloria:{yaw:.9,tilt:.2,dist:1.2,span:.55,aim:[0,.402,.315]},
+ bio:{yaw:.55,tilt:.08,dist:1,span:.37,aim:[0,.306,.349]},lapp:{yaw:1.05,tilt:.08,dist:1,span:.39,aim:[.04,.306,.332]},monokel:{yaw:1.05,tilt:.04,dist:1,span:.39,aim:[.04,.289,.332]},
  fluga:{yaw:.6,tilt:-.2,dist:1.2,span:.56,aim:[0,.13,.25]},slips:{yaw:.75,tilt:-.12,dist:1.3,span:.74,aim:[0,.06,.18]},kedja:{yaw:.65,tilt:-.18,dist:1.2,span:.6,aim:[0,.1,.23]},
  ryggsack:{yaw:2.35,tilt:.5,dist:1.6,span:.9,aim:[0,.27,0]},jetpack:{yaw:2.45,tilt:.42,dist:1.7,span:1.05,aim:[0,.27,-.06]}};
 // Some things are too small for the view of their part of the body, or sit where it does not look: these get their own.

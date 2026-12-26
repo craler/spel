@@ -166,8 +166,8 @@ function birdMesh(n){
  }
  if(n<3)for(const s of [-1,1]){
   // An eye lies on the curve of the head; what it looks like is worked out pixel by pixel.
-  const N=of(16,8,6),r=.042,on=(a,b,out)=>{const [,y,w,h]=ring(.334+a),u=(.306+b-y)/h;return [s*(w*Math.sqrt(1-u*u)+out),.306+b,.334+a];};
-  const o=sheet(1,N,(_,i)=>{const a=i/N*tau,x=Math.cos(a),y=Math.sin(a);return [on(r*x,r*y,.0015),[s,.8*y,.8*x],[1,s],[x,y]];},true);close(o,N,[on(0,0,.008),[s,0,0],[1,s],[0,0]],true);
+  const N=of(16,8,6),r=.042,on=(a,b,out)=>{const [,y,w,h]=ring(.338+a),u=(.306+b-y)/h;return [s*(w*Math.sqrt(1-u*u)+out),.306+b,.338+a];};
+  const o=sheet(1,N,(_,i)=>{const a=i/N*tau,x=Math.cos(a),y=Math.sin(a);return [on(r*x,r*y,.002),[s,.8*y,.8*x],[1,s],[x,y]];},true);close(o,N,[on(0,0,.014),[s,0,0],[1,s],[0,0]],true);
   // A foot, tucked in under the tail: a leg and three toes, each a thin three-sided rod.
   const rod=(P,r,t0,t1)=>{sheet(P.length,3,(j,i)=>{const a=i/3*tau+.5,k=j/(P.length-1),q=r*(1-.45*k);return [[P[j][0]+q*Math.cos(a),P[j][1]+q*Math.sin(a),P[j][2]],[Math.cos(a),Math.sin(a),0],[3,s],[mix(t0,t1,k),t0>0?1:0]];},true);};
   const hip=[s*.042,-.05,-.15],heel=[s*.034,-.05,-.31];
@@ -178,7 +178,7 @@ function birdMesh(n){
   const N=of(8,4,4),half=(P)=>{const o=sheet(P.length-1,N,(j,i)=>{const [z,y,w,h]=P[j],a=i/N*tau+Math.PI/2;return [[w*Math.cos(a),y+h*Math.sin(a),z],[Math.cos(a)/w,Math.sin(a)/h,15],[2,0],[j/P.length,0]];},true);const e=P.at(-1);close(o+(P.length-2)*N,N,[[0,e[1],e[0]],[0,-.3,1],[2,0],[1,0]],true);};
   const upper=[[.415,.286,.042,.036],[.455,.281,.027,.027],[.50,.272,.0165,.0165],[.54,.262,.0125,.013],[.560,.250,.0085,.009],[.568,.238]],lower=[[.415,.262,.034,.022],[.47,.257,.020,.010],[.52,.252,.012,.007],[.55,.249]];
   half(n<1?upper:upper.filter((_,k)=>k!==1&&k!==4));if(n<2)half(n<1?lower:lower.filter((_,k)=>k!==1));
-  const m=of(4,2,1),k=of(7,5,4);for(const s of n<1?[-1,1]:[0]){const c=[s*.0115,.299,.466],r=n<1?[.016,.0145,.034]:[.026,.0135,.031],P=(b,a)=>[Math.sin(b)*Math.cos(a),Math.sin(b)*Math.sin(a),-Math.cos(b)];
+  const m=of(4,2,1),k=of(7,5,4);for(const s of n<1?[-1,1]:[0]){const c=[s*.0085,.299,.466],r=n<1?[.0145,.0145,.034]:[.026,.0135,.031],P=(b,a)=>[Math.sin(b)*Math.cos(a),Math.sin(b)*Math.sin(a),-Math.cos(b)];
    const o=sheet(m,k,(j,i)=>{const q=P((j+1)/(m+1)*Math.PI,i/k*tau);return [q.map((v,x)=>c[x]+v*r[x]-(x===1?.45*q[2]*r[2]:0)),q.map((v,x)=>v/r[x]),[2,s],[.5,1]];},true);
    for(const [row,z] of [[o,-1],[o+(m-1)*k,1]])close(row,k,[[c[0],c[1]-.45*z*r[2],c[2]+z*r[2]],[0,0,z],[2,s],[.5,1]],true);}
  }

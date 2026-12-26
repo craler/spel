@@ -1149,7 +1149,7 @@ void main(){
   em=vec3(1.4)*(1.-smoothstep(.07-w,.07+w,length(vF.xy-vec2(.13,.2))));
   if(uB[3].w<.51){float l=uB[3].w*2.,k=smoothstep(-w,w,max(vF.y-1.+.9*l,-vF.y-1.+1.25*l))*step(.01,l);c=mix(c,vec3(.2,.17,.17),k);em*=1.-k;rough=mix(rough,.6,k);} // the lids, the lower one does most of the work
   else{vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.62,.59,.54),black,(1.-smoothstep(.19-w,.19+w,abs(q.x-q.y)))*(1.-smoothstep(.84,.92,r)));}
- }else if(part<2.5){if(e>.5){c=vec3(.52,.50,.49);rough=.8;}else{c=vec3(.050,.046,.046);rough=.38;} // the beak, and the white swelling at its root
+ }else if(part<2.5){if(e>.5){c=vec3(.47,.455,.45);rough=.8;}else{c=vec3(.050,.046,.046);rough=.38;} // the beak, and the white swelling at its root
  }else if(part<3.5){c=mix(vec3(.46,.075,.07),vec3(.03),smoothstep(.88,.94,t));rough=.45; // pink feet
  }else if(part<4.5){ // the tail, with a broad black band near its end and white along its outer edges
   float r=vF.z,side=vT.y;c=below?vec3(.15,.175,.215):vec3(.095,.122,.165);c=mix(c,black,cover(t,.68+.03*side*side,2.,ff.x));thin=.3;
