@@ -1055,7 +1055,7 @@ void neck(inout vec3 p,inout vec3 n,float w){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.
 void main(){
  vec3 p=aAt.xyz,n=aNor;float part=aTag.x,side=aTag.y;
  if(part<3.5){ // body, eyes, beak and feet
-  if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;vec2 hip=vec2(-.05,-.15);
+  if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;if(a<0.)a*=.55;vec2 hip=vec2(-.05,-.15);
    if(aLook.x>.299&&aLook.y>.5){vec3 q=vec3(side*.034,-.05,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,a*.65);p=q+d;n.yz=turn(n.yz,a*.65);} // the toes, from the heel on
    p.yz=hip+turn(p.yz-hip,a);n.yz=turn(n.yz,a);}
   float w=neckAt(p),r=max(-.37-p.z,0.);
@@ -1099,7 +1099,7 @@ ${LIGHT}
 // A coat of small feathers laid like roof tiles, their round ends towards the tail. p: across and along, one step for every feather and every row.
 // Gives how the coat leans across and along, and how light it is: a soft shade where one comes out from under the next, and the barbs in fine streaks. No hems: a pigeon's coat is nearly seamless.
 vec3 coat(vec2 p){
- float j=floor(p.y),k=p.x+.5*j,x=fract(k)-.5,y=p.y-j,r=h21(vec2(floor(k),j)),d=.62+.34*sqrt(max(1.-3.6*x*x,0.))-.42*r-y,s=1.; // no two reach equally far
+ float j=floor(p.y),k=p.x+.5*j,x=fract(k)-.5,y=p.y-j,r=h21(vec2(floor(k),j)),d=.62+.34*sqrt(max(1.-3.6*x*x,0.))-.56*r-y,s=1.; // no two reach equally far
  if(d<0.){s-=.13*exp(d*6.);j+=1.;k=p.x+.5*j;x=fract(k)-.5;r=h21(vec2(floor(k),j));}
  float q=vnoise(vec2(p.x*5.+r*2.,p.y*.8));
  return vec3(x*.26+(q-.5)*.9,.16*smoothstep(.35,0.,d)-.03,s*(.90+.08*r+.20*q));
@@ -1122,7 +1122,7 @@ void main(){
  vec2 lay=vec2(0.);float fine=0.; // the relief of the coat, along the axes of lay
  bool sheet=part>9.5&&part<10.5;
  if(part<.5||sheet&&!below){ // the skin, from the belly to the back, and the shoulder feathers, which begin as the skin they come out of and end as the wing
-  float z=vL.z,a=sheet?vF.w*vT.y:atan(e,t),k=sheet?smoothstep(.05,.7,vL.w):0.;if(sheet)t=cos(vF.w);
+  float z=vL.z,a=sheet?vF.w*vT.y:atan(e,t),k=sheet?smoothstep(.12,.8,vL.w):0.;if(sheet)t=cos(vF.w);
   c=mix(vec3(.18,.2,.225),grey*.92,smoothstep(-.5,.45,t));
   float torn=0.;
 #if LEVEL==0
@@ -1132,7 +1132,7 @@ void main(){
   c=mix(c,vec3(.095,.122,.165),smoothstep(-.33,-.375,z)*smoothstep(-.1,.4,t)); // behind it the tail's own coverts, in the colour of the tail
   c=mix(c,slate,smoothstep(.09-.05*t,.23,z));ao=mix(1.,.5,(1.-k)*smoothstep(-.32,-.2,z)*smoothstep(.2,.08,z)*smoothstep(-.35,.45,t)*smoothstep(.95,.7,t));
   // The neck is dark, but its feathers throw back green or violet light, by where on it one looks and from where.
-  float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.255,.315,z+.022*t))*(sheet?1.-smoothstep(0.,.2,vL.w):1.),side=1.-.6*smoothstep(.35,.95,t),g=smoothstep(.155,.255,z+.03*t); // g: 0 violet below, 1 green above
+  float neck=smoothstep(.09,.17,z)*(1.-smoothstep(.255,.315,z+.022*t))*(sheet?1.-smoothstep(.05,.5,vL.w):1.),side=1.-.6*smoothstep(.35,.95,t),g=smoothstep(.155,.255,z+.03*t); // g: 0 violet below, 1 green above
 #if LEVEL==0
   // A thin clear layer over dark barbules, thicker where the neck is green: the colour slides with the angle, and strand by strand.
   float opd=mix(1690.,1970.,g),bend=mix(.14,.25,g);opd*=1.+.08*(vnoise(vec2(a*95.,z*46.))-.5);
@@ -1154,7 +1154,7 @@ void main(){
   if(uB[5].w>0.){float k=smoothstep(-w,w,vF.x-1.+1.7*uB[5].w+.3*vF.y*vF.y)*(1.-smoothstep(.58,.64,r));c=mix(c,vec3(.30,.33,.35),.82*k);} // the third eyelid, a milky film that is drawn over it from the front corner and back
   if(uB[3].w<.51){float l=uB[3].w*2.,k=smoothstep(-w,w,max(vF.y-1.+.9*l,-vF.y-1.+1.25*l))*step(.01,l);c=mix(c,vec3(.2,.17,.17),k);em*=1.-k;rough=mix(rough,.6,k);} // the lids, the lower one does most of the work
   else{vec2 q=abs(vF.xy);em=vec3(0.);c=mix(vec3(.62,.59,.54),black,(1.-smoothstep(.19-w,.19+w,abs(q.x-q.y)))*(1.-smoothstep(.84,.92,r)));}
- }else if(part<2.5){if(e>.5){c=vec3(.47,.455,.45);rough=.8;}else{c=vec3(.050,.046,.046);rough=.38;} // the beak, and the white swelling at its root
+ }else if(part<2.5){if(e>.5){c=vec3(.45,.43,.42)*(.62+.38*smoothstep(0.,.009,abs(vL.x)));rough=.85;}else{c=vec3(.050,.046,.046);rough=.38;} // the beak, and the white swelling at its root
  }else if(part<3.5){c=mix(vec3(.46,.075,.07),vec3(.03),smoothstep(.88,.94,t));rough=.45; // pink feet
  }else if(part<4.5){ // the tail, with a broad black band near its end and white along its outer edges
   float r=vF.z,side=vT.y;c=below?vec3(.15,.175,.215):vec3(.095,.122,.165);c=mix(c,black,cover(t,.68+.03*side*side,2.,ff.x));thin=.3;
