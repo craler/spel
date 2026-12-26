@@ -91,7 +91,7 @@ function flyCamera(dt,T){
  if(fresh)rig={fly:true,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0};
  rig.yaw+=(wrap(b.angle-rig.yaw+Math.PI,tau)-Math.PI)*ease(T.lag,dt);
  const s=Math.sin(rig.yaw),c=Math.cos(rig.yaw),y=Math.max(1,b.y),high=ramp(y,T.lowTo,T.highFrom),H=Math.max(99,height),full=Math.max(1,Math.min(width*.88,H*.97));
- const over0=mix(T.over,T.overHigh,high),up0=T.back*Math.tan(over0*DEG),t=(Math.sqrt(36+2*gravity*y)-6)/gravity;
+ const over0=mix(T.over,T.overHigh,high),up0=T.back*Math.tan(over0*DEG),t=(Math.sqrt(dropPush*dropPush+2*gravity*y)-dropPush)/gravity;
  // How far down the landing spot is in level flight at a speed, and how wide the view must be to hold both it and the skyline at cruising speed.
  const down=v=>Math.atan2(up0+y,T.back+v*t),A=Math.max(.1,Math.min(T.ring,1-T.clear/H)-.43),B=.43-T.sky,W=Math.tan(down(FLIGHT.cruise)-Math.atan((up0+y)/230));
  const fit=Math.max(T.widest*full,H*(A+B+Math.sqrt((A+B)**2+4*W*W*A*B))/(2*W)),room=(full+fit-Math.hypot(full-fit,.06*H))/2; // the smaller of the two, with a soft corner
@@ -656,7 +656,8 @@ function buildMoving(){
   else if(away<carFar2){const k=mix(.78,1,Math.min(1,(carFar2-away)/(carFar2*.3)));blob(c.x,.04,c.z,(c.bus?1.52:1.17)*k,(c.bus?5.6:2.36)*k,c.yaw,-.82);} // the dark under a car, a little wider than itself (far off it creeps in under it)
   if(!fastest&&away<(fast?carFar2:12100))look.shade.add(c.x,0,c.z,c.yaw,1,look.tall,1);
   const body=away<carFar2?M.cars[look.shape][away<carNear2*(c.bus?2:1)&&M.cars[look.shape][0].count?0:1]:M.cars[look.far][fastest||carKinds[look.far]?2:1];
-  body.add(c.x,0,c.z,c.yaw,1,look.shape==='suv'&&away>=carFar2?1.05:1,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
+  const struck=elapsed-(wrecks.has(c.id)?c.hitTime:alarms.get(c.id)??-9),dip=struck<.8&&struck>=0?1-(c.bus?.05:.11)*Math.exp(-struck*5.5)*Math.cos(struck*26):1; // it sags on its springs when it is hit
+  body.add(c.x,0,c.z,c.yaw,1,(look.shape==='suv'&&away>=carFar2?1.05:1)*dip,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
   const alarm=alarms.get(c.id);
   if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?2.1:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
   if(alarm!==undefined){ // hit while parked: flashing indicators for a while
@@ -1060,17 +1061,7 @@ function render(dt=1/60){
    const b=block(i,j);if(b.statue&&!scored.has('st'+b.key))post(40,b.statue[0],6,b.statue[1]);
   }
   const R=hitRadius(bird.y-aim[1])*(bird.spread||1);
-  const target=people.find(h=>{
-   if(scored.has(h.id))return false;
-   const t=flightTime(p,h.y+1.8);if(t<0||t>tt)return false;
-   const [hx,,hz]=at(p,t);
-   if(wanted||h.fixed||h.event)return Math.hypot(h.x-hx,h.z-hz)<R;
-   const [px,pz]=pavement(h.i,h.j,h.route+h.walk*t);
-   return Math.hypot(px-hx,pz-hz)<R;
-  })||(()=>{
-   const t=flightTime(p,1.48);if(t<0||t>tt)return null;
-   const [x,,z]=at(p,t);return cars.find(c=>!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*t,1.47,z-Math.cos(c.yaw)*c.speed*t,R-1.65));
-  })();
+  const target=willHit(p,tt,R);
   const centre=drawAim(p,tt,aim,R,target);if(centre)drawHitmarker(centre);
   drawWorldText();drawFeed();drawEventHud();
   for(const g of visBlocks){ // a chili in sight gets a sign too, so that it can be found from far away: round and blue, eat it

@@ -16,12 +16,13 @@ const volDefault={master:.95,bajs:.95,traff:.2,hitmarker:1,nedslag:.5,stad:1.05,
 const vol={...volDefault};
 try{Object.assign(vol,JSON.parse(localStorage.getItem('fagelbajs.vol')||'{}'));}catch{}
 function saveVol(){try{localStorage.setItem('fagelbajs.vol',JSON.stringify(vol));}catch{}if(master)master.gain.setTargetAtTime(muted?0:.85*vol.master,sound.currentTime,.03);}
+const skipTo={poop1:.14,poop2:.03,poop4:.05,hitsplat1:.04,hitsplat3:.014,landsplat1:.11}; // some of the recordings begin with a moment of silence: a hit must be heard when it is seen
 const volOf=name=>/^poop/.test(name)?vol.bajs:/^hitsplat/.test(name)?vol.traff:name==='hit1'?vol.hitmarker:/^landsplat/.test(name)?vol.nedslag:/^hawk/.test(name)?vol.hok:/^tank/.test(name)?vol.kanon:name==='city'?vol.stad:vol.ovrigt;
 function play(name,volume=1,rate=1,loop=false){
  volume*=volOf(name);
  if(!sfx[name]||!master||muted)return null;
  const src=sound.createBufferSource(),gain=sound.createGain();
- src.buffer=sfx[name];src.playbackRate.value=rate;src.loop=loop;gain.gain.value=volume;src.connect(gain);gain.connect(master);src.start();
+ src.buffer=sfx[name];src.playbackRate.value=rate;src.loop=loop;gain.gain.value=volume;src.connect(gain);gain.connect(master);src.start(0,skipTo[name]||0);
  return {src,gain};
 }
 // Per-frame sound levels only reach the audio engine when they actually change. Scheduling a new

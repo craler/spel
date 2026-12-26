@@ -183,7 +183,7 @@ function traffic(){
  cars=cars.filter(c=>!wrecks.has(c.id));
  for(const c of wrecks.values()){
   const t=clamp((elapsed-c.hitTime)/.65,0,1),travel=c.speed*.33*(1-(1-t)**2);
-  c.yaw=c.startYaw+c.spin*t*(c.chain>1?.35:1);
+  c.yaw=c.startYaw+c.spin*t*(2-t)*(c.chain>1?.35:1);
   c.x=c.startX+travel*Math.sin(c.startYaw)+.85*t*c.spin*Math.cos(c.startYaw);
   c.z=c.startZ+travel*Math.cos(c.startYaw)-.85*t*c.spin*Math.sin(c.startYaw);
   if(Math.abs(c.x-bird.x)<110&&Math.abs(c.z-bird.z)<110)cars.push(c);

@@ -361,9 +361,10 @@ function birdPoint([x,y,z]){
 }
 // It leaves from the vent under the tail. A hard turn slings it outwards: it keeps the sideways
 // swing of the bird's rump, so the sight swings out of the turn too.
+const dropPush=10; // how fast it is pressed out, m/s downwards: this and not the fall is what makes a hit come soon after the key
 function payload(){
  const [x,y,z]=ventPoint(),v=forwardSpeed(),sling=clamp(-(bird.turn||0)*v*.21,-6,6);
- return {x,y,z,vx:Math.sin(bird.angle)*v+Math.cos(bird.angle)*sling,vz:Math.cos(bird.angle)*v-Math.sin(bird.angle)*sling,vy:bird.vy-6};
+ return {x,y,z,vx:Math.sin(bird.angle)*v+Math.cos(bird.angle)*sling,vz:Math.cos(bird.angle)*v-Math.sin(bird.angle)*sling,vy:bird.vy-dropPush};
 }
 // Climbing scatters the spray, diving packs it tight: the hit area follows the bird's vertical speed.
 function spreadNow(){return clamp(1+bird.vy*.011,.74,1.26);}
@@ -383,6 +384,38 @@ function landingTime(p){
  }
  return end;
 }
+// What a drop that is let go now is going to hit, where that will be by then: a person who walks on, or a vehicle that drives on. R: how wide it hits.
+function willHit(p,tt,R){
+ return people.find(h=>{
+  if(scored.has(h.id))return false;
+  const t=flightTime(p,h.y+1.8);if(t<0||t>tt)return false;
+  const [hx,,hz]=at(p,t);
+  if(wanted||h.fixed||h.event)return Math.hypot(h.x-hx,h.z-hz)<R;
+  const [px,pz]=pavement(h.i,h.j,h.route+h.walk*t);
+  return Math.hypot(px-hx,pz-hz)<R;
+ })||carUnder(p,tt,R)||null;
+}
+const carTops=[3,1.48],roofOf=c=>c.bus?3:1.48; // how high up a bus and a car are hit
+const carEdge=R=>.6*R; // a vehicle is hit when this much of the ring's radius reaches over its edge: what is seen inside the ring is hit
+function carUnder(p,tt,R){
+ for(const top of carTops){
+  const t=flightTime(p,top);if(t<0||t>tt)continue;const [x,,z]=at(p,t);
+  const hit=cars.find(c=>(top<2||c.bus)&&!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*!c.stopped*t,top-.01,z-Math.cos(c.yaw)*c.speed*!c.stopped*t,carEdge(R)));
+  if(hit)return hit;
+ }
+}
+// The point on a car's roof that is nearest to x,z.
+function onRoof(c,x,z){
+ const s=Math.sin(c.yaw),k=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z,side=clamp(dx*k-dz*s,c.bus?-1.1:-.7,c.bus?1.1:.7),along=clamp(dx*s+dz*k,c.bus?-4.9:-1.6,c.bus?4.9:1.6);
+ return [c.x+side*k+along*s,c.z-side*s+along*k];
+}
+// A drop that was let go when the ring said hit is on its way to that car. Should the car brake meanwhile, the drop bends after it, a little.
+function follow(p,dt){
+ const c=cars.find(c=>c.id===p.lock);if(!c||wrecks.has(c.id)){p.lock=null;return;}
+ const t=flightTime(p,roofOf(c)),left=t-p.age;if(left<.04)return;
+ const go=c.stopped?0:c.speed*left,[x,,z]=at(p,t),X=x-Math.sin(c.yaw)*go,Z=z-Math.cos(c.yaw)*go,[rx,rz]=onRoof(c,X,Z),ex=rx-X,ez=rz-Z,e=Math.hypot(ex,ez);if(e<.3)return;
+ const v=Math.min(e/left,dt*14,2.6-p.bent);if(v<=0)return;p.bent+=v;p.vx+=ex/e*v;p.x-=ex/e*v*p.age;p.vz+=ez/e*v;p.z-=ez/e*v*p.age;
+}
 function drop(){
  if(cooldown>0||emptyTank||tank+1e-8<1/60)return;
  const p=payload(),n=++sprayCount,big=elapsed-lastDrop>.3,hot=chiliOn();lastDrop=elapsed;
@@ -391,7 +424,7 @@ function drop(){
   p.vx+=Math.cos(bird.angle)*lateral+Math.cos(fan)*wide;p.vz+=-Math.sin(bird.angle)*lateral+Math.sin(fan)*wide;p.vy+=.32*Math.sin(n*1.4);
  }
  p.big=big;p.r=(big?.19:.055+.05*hash(n,2,6))*(hot?1.3:1);p.dark=n%4===0;p.hot=hot;
- p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
+ p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
  if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
@@ -449,7 +482,7 @@ function simulate(dt){
  crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length)updatePlume(dt);updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
  const floating=balloons();
  drops=drops.filter(p=>{
-  const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;
+  const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;if(p.lock)follow(p,dt);
   const [x0,y0,z0]=at(p,prev),[x1,y1,z1]=at(p,Math.min(end,p.age));
   for(const q of floating)if(Math.hypot(x1-q.x,y1-q.y-7,z1-q.z)<5.7){
    if(!scored.has(q.id)){scored.add(q.id);award(80,'LUFTFARTSHINDER',p,q.y+12,[q.x,q.y+14,q.z]);bubble(q.x,q.y+1.6,q.z,'VI SJUNKER!');splat(x1,y1,z1,true);}
@@ -471,7 +504,7 @@ function simulate(dt){
     splashAt(victim.x,victim.y+1.8,victim.z,6,p);splat(victim.x,victim.y,victim.z,true);return false;
    }
   }
-  const extra=hitRadius(p.alt-1.5)*p.spread-1.65,carTime=flightTime(p,1.48),tankTime=flightTime(p,2.4);
+  const wide=hitRadius(p.alt-1.5)*p.spread,extra=wide-1.65,tankTime=flightTime(p,2.4);
   if(tankTime>=0&&tankTime<=end&&prev<=tankTime&&p.age>=tankTime){
    const [x,,z]=at(p,tankTime),tank=tanks.find(t=>t.hp>0&&tankContact(t,x,2.3,z,extra));
    if(tank){ // armour shrugs off a few drops; it takes a proper soaking
@@ -482,8 +515,9 @@ function simulate(dt){
     return false;
    }
   }
-  if(carTime>=0&&carTime<=end&&prev<=carTime&&p.age>=carTime){
-   const [x,,z]=at(p,carTime),vehicle=cars.find(c=>carContact(c,x,1.47,z,extra));
+  for(const top of carTops){ // the roof of a bus first
+   const t=flightTime(p,top);if(t<0||t>end||prev>t||p.age<t)continue;
+   const [x,,z]=at(p,t),vehicle=cars.find(c=>(top<2||c.bus)&&carContact(c,x,top-.01,z,carEdge(wide)));
    if(vehicle){
     if(!alarms.has(vehicle.id)&&!wrecks.has(vehicle.id))vehicle.mess=[];
     if(vehicle.mess?.length<3)soil(vehicle,vehicle.mess,x,z,p,vehicle.bus?.9:.5,vehicle.bus?4.5:1.5);
@@ -495,7 +529,7 @@ function simulate(dt){
      crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'KOLLEKTIVTRAFIK':vehicle.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
      bubble(vehicle.x,vehicle.bus?3.8:2.3,vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
     }
-    splashAt(vehicle.x,1.5,vehicle.z,4,p);splat(x,1.5,z);return false;
+    const [rx,rz]=onRoof(vehicle,x,z);splashAt(rx,roofOf(vehicle),rz,p.big?9:4,p);splat(x,1.5,z);return false;
    }
   }
   if(p.age>=end){
