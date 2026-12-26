@@ -392,7 +392,7 @@ function buildChain(S){
  S.ball([0,.011,0],.015,ruby,gloss,8,.7);S.map=null;
 }
 // What is carried on the back lies along its slope, between the wings, held by two straps over the shoulders.
-const onBack=tip([0,.25,.02],0,-.27);
+const onBack=(put=>p=>put([p[0],p[1]-.022,p[2]]))(tip([0,.25,.02],0,-.27)); // (down on the back, flames and all)
 function packStraps(S,col){for(const s of [-1,1]){const st=[];for(let k=0;k<=8;k++){const t=k/8;st.push(headPt(.125-.05*t,Math.PI/2-s*mix(.42,1.95,t),.011));}S.tube(st,.0105,col,cloth,5);}}
 // Ryggsäck: a small red school bag with a front pocket, side pockets, zips and a carrying handle.
 function buildBackpack(S){
