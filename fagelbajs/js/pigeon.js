@@ -134,7 +134,7 @@ function lookAround(b,dt,flow,idle){
  }
  if(!chased)b.wary=0;else if(ripe&&(!b.wary||b.hold<=0&&!b.aside)){b.wary=1;lookAt(b,hawk.x,hawk.y,hawk.z,.22+.2*chance(b,1),1);return;} // over the shoulder: at once when the hawk comes close, then again and again
  const off=ahead-b.lookYaw,up=level-b.lookPitch;
- if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9||up>.75&&!chased)jumpTo(b,ahead*(1+.2*chance(b,1)),level,0,chased?.7+.8*chance(b,2):.7+2.4*chance(b,2)**1.4);return;}
+ if(b.aside){if(b.hold<=0&&ripe||Math.abs(off)>1.9||(up>.75||up<-.35)&&!chased)jumpTo(b,ahead*(1+.2*chance(b,1)),level,0,chased?.7+.8*chance(b,2):.7+2.4*chance(b,2)**1.4);return;}
  if((Math.abs(off)>(.34+.14*chance(b,9))||Math.abs(up)>.2)&&(ripe||Math.abs(off)>.62||Math.abs(up)>.35)){jumpTo(b,ahead*(1.05+.25*chance(b,1)),level,0,Math.max(b.hold,.3));return;}
  if(b.hold>0||!ripe||Math.abs(turn)>.5||b.brake>.3||b.tuck>.4||Math.abs(path)>.45)return; // (with the wings shut, at full speed, or on a steep way up or down it looks only where it is going)
  const q=chance(b,3),s=chance(b,4)<.5?-1:1; // a glance: to a side, down at the street with the head on one side, or only a little to check
