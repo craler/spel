@@ -336,8 +336,8 @@ function triangle(id){
  return sprite(key,48,45,g=>{g.shadowColor='rgba(10,19,38,.6)';g.shadowBlur=3*ink;g.beginPath();g.moveTo(24,7);g.lineTo(41,37);g.lineTo(7,37);g.closePath();g.lineWidth=5;g.strokeStyle=signCol.rod;g.stroke();g.shadowColor='transparent';g.fillStyle=signCol.gul;g.fill();printIcon(g,id,14.5,17.5,19,signCol.svart);});
 }
 // ---- The aim: drops on their way down to where they would land, and a ring there the size of what they hit (it grows with the height). White: nothing under it yet.
-// When something will be hit, the ring jumps to that very person or car and turns green: let go now. (It is the target that is marked and not the place, for a car has
-// some way to go until the drop is down; a small dot shows where they meet.) Yellow with a red edge: look out, pull up. Broken: nothing left to drop.
+// Green: let go now, and you hit what the thin ring sits on (a car has some way to go until the drop is down, so it is often behind the place where they meet).
+// Yellow with a red edge: look out, pull up. Broken: nothing left to drop.
 const upArrow=new Path2D('M-9 42V-2L-28 17V-7L0-40 28-7V17L9-2V42Z'),ringX=new Float32Array(33),ringY=new Float32Array(33),goCol='#12934a';
 let aimId=null,aimSince=0;const ringBox=[0,0]; // what the ring sits on, since when, and its half width and height in the picture
 // Puts the ring round x,y,z: w to the sides and l along the way yaw points. Gives its middle in the picture.
@@ -363,7 +363,7 @@ let ringMid=null;
 function aimDot(c,r){ctx.beginPath();ctx.arc(c[0],c[1],r+1.6,0,tau);ctx.fillStyle=signCol.natt;ctx.fill();ctx.beginPath();ctx.arc(c[0],c[1],r,0,tau);ctx.fillStyle='#fff';ctx.fill();}
 function drawAim(p,tt,aim,R,target){
  const c=point(aim),look=bird.late>0?'upp':emptyTank?'tom':target?'mal':'vila',lock=look==='mal';
- ringMid=layRing(aim[0],aim[1],aim[2],0,R,R);const k=clamp(ringBox[0]/57,.72,1.5),n=10,phase=elapsed*2.6%1,rx=lock?0:ringBox[0],ry=lock?0:ringBox[1];
+ ringMid=layRing(aim[0],aim[1],aim[2],0,R,R);const k=clamp(ringBox[0]/57,.72,1.5),n=10,phase=elapsed*2.6%1,rx=ringBox[0],ry=ringBox[1];
  // The drops run down the arc, larger the nearer they come, and stop at the ring.
  let last=point(at(p,0));
  for(let i=1;i<=n;i++){
@@ -380,18 +380,20 @@ function drawAim(p,tt,aim,R,target){
   if(c){ctx.save();ctx.translate(c[0],c[1]-3*k);ctx.scale(.62*k,.62*k);ctx.lineWidth=8;ctx.strokeStyle=signCol.gul;ctx.stroke(upArrow);ctx.fillStyle=signCol.svart;ctx.fill(upArrow);ctx.restore();}
  }else if(lock){
   if(target.id!==aimId){aimId=target.id;aimSince=elapsed;}
-  if(c)aimDot(c,4*k);
-  const car=!!cars.find(q=>q===target),snap=1+.45*(1-clamp((elapsed-aimSince)/.13,0,1))**2,y=car?.05:target.y;
-  const w=(car?target.bus?2.2:1.55:1)*snap,l=(car?target.bus?6.1:2.8:1)*snap;
-  ringMid=layRing(target.x,y,target.z,car?target.yaw:0,w,l);if(!ringMid)return c;
-  const least=17*ui.u/Math.max(1,ringBox[0]);if(least>1)ringMid=layRing(target.x,y,target.z,0,w*least,l*least); // far down a person is a few pixels: the ring is not
-  const j=clamp(ringBox[0]/46,.62,1.25);strokeRing(0,'rgba(18,147,74,.24)',0);strokeRing(0,signCol.natt,11*j);strokeRing(0,'#fff',8.4*j);strokeRing(0,goCol,5*j);
-  if(flights<6&&hits<8){const top=point([target.x,y+(car?target.bus?4.2:2.6:2.7),target.z]);if(top)goPlate(top[0],top[1]);}
+  const fresh=1-clamp((elapsed-aimSince)/.13,0,1),tank=tanks.includes(target),car=tank||cars.includes(target),snap=1+.45*fresh**2,y=car?.05:target.y;
+  // What will be hit: a thin ring round it, that closes on it.
+  const w=(tank?2.4:car?target.bus?2.2:1.55:.9)*snap,l=(tank?4.6:car?target.bus?6.1:2.8:.9)*snap,least=13*ui.u;
+  ringMid=layRing(target.x,y,target.z,car?target.yaw:0,w,l);const q=least/Math.max(1,ringBox[0]);
+  if(ringMid){if(q>1)ringMid=layRing(target.x,y,target.z,0,w*q,l*q);const j=clamp(ringBox[0]/46,.6,1.1);strokeRing(0,signCol.natt,6.4*j);strokeRing(0,'#fff',4.6*j);strokeRing(0,goCol,2.6*j);} // (far down a person is a few pixels: the ring is not)
+  // Where the drops land, a little larger just as it turns green.
+  ringMid=layRing(aim[0],aim[1],aim[2],0,R*(1+.16*fresh),R*(1+.16*fresh));
+  strokeRing(0,'rgba(18,147,74,.3)',0);strokeRing(0,signCol.natt,10*k);strokeRing(0,'#fff',7.6*k);strokeRing(0,goCol,4.6*k);if(c)aimDot(c,4*k);
+  if(c&&flights<6&&hits<8)goPlate(c[0],c[1]-ringBox[1]-3*k);
  }else{
   aimId=null;strokeRing(0,'rgba(255,255,255,.14)',0);if(look==='tom')ctx.setLineDash([9*k,7*k]);
   strokeRing(0,signCol.natt,5.6*k);strokeRing(0,'#fff',3.2*k);ctx.setLineDash([]);if(c)aimDot(c,3.4*k);
  }
- return lock?ringMid:c;
+ return c;
 }
 // For whoever is new: a green sign that says it in words.
 function goPlate(x,y){

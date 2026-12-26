@@ -46,7 +46,7 @@ const views={
  settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
-  rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den sitter på den du träffar. Mätaren under duvan visar hur mycket bajs som är kvar.')+
+  rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
   rule(ruleSign('fart',58),'<b>'+(touchMode?'FART':'Shift')+' är full fart och ger dubbelt.</b> Lågflyg också. Nosen ner i full fart är störtdyk. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan FART och BAJSA håller in båda.':''))+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+

@@ -397,7 +397,7 @@ function willHit(p,tt,R){
   if(wanted||h.fixed||h.event)return Math.hypot(h.x-hx,h.z-hz)<R;
   const [px,pz]=pavement(h.i,h.j,h.route+h.walk*t);
   return Math.hypot(px-hx,pz-hz)<R;
- })||carUnder(p,tt,R)||null;
+ })||carUnder(p,tt,R)||tankUnder(p,tt,R)||null;
 }
 const carTops=[3,1.48],roofOf=c=>c.bus?3:1.48; // how high up a bus and a car are hit
 const carEdge=R=>.6*R; // a vehicle is hit when this much of the ring's radius reaches over its edge: what is seen inside the ring is hit
@@ -408,6 +408,7 @@ function carUnder(p,tt,R){
   if(hit)return hit;
  }
 }
+function tankUnder(p,tt,R){const t=flightTime(p,2.4);if(!tanks.length||t<0||t>tt)return null;const [x,,z]=at(p,t);return tanks.find(q=>q.hp>0&&tankContact(q,x,2.3,z,R-1.65));}
 // The point on a car's roof that is nearest to x,z.
 function onRoof(c,x,z){
  const s=Math.sin(c.yaw),k=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z,side=clamp(dx*k-dz*s,c.bus?-1.1:-.7,c.bus?1.1:.7),along=clamp(dx*s+dz*k,c.bus?-4.9:-1.6,c.bus?4.9:1.6);

@@ -128,7 +128,7 @@ function lookAround(b,dt,flow,idle){
  if(b.snare>0){if(b.hold<=0)jumpTo(b,1.4*(chance(b,1)-.5),-.5+.8*chance(b,2),.8*(chance(b,3)-.5),.12+.25*chance(b,4),1);return;}
  if(proud&&popups.length){const p=popups[popups.length-1];lookAt(b,p.x,p.y-2,p.z,.55+.3*chance(b,1),1,.35);return;} // and one satisfied look at what it has done
  if(flow||b.dry<.05){ // at what it aims for, then back at what comes out, and so on
-  if(b.hold>0&&b.aside)return;const aim=-Math.atan2(b.y,Math.max(4,b.speed*Math.cos(path)*(Math.sqrt(36+2*gravity*b.y)-6)/gravity)),s=chance(b,2)<.5?-1:1;
+  if(b.hold>0&&b.aside)return;const aim=-Math.atan2(b.y,Math.max(4,b.speed*Math.cos(path)*(Math.sqrt(dropPush*dropPush+2*gravity*b.y)-dropPush)/gravity)),s=chance(b,2)<.5?-1:1;
   if(b.aside===2||path<-.6)jumpTo(b,.25*s*chance(b,3),clamp(aim,-1.05,path*.95-.1),0,.7+.9*chance(b,4),path<-.6?0:3);else if(b.aside===3)jumpTo(b,s*(1.3+.5*chance(b,3)),-.65,.2*s,.3+.25*chance(b,4),2);else jumpTo(b,.25*s*chance(b,3),clamp(aim,-1.05,-.45),0,.45+.5*chance(b,4),3);
   return;
  }
