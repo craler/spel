@@ -44,7 +44,7 @@ När den godkänns tas den gamla flygningen bort. Höken och näten träffar oft
    bara över 15 meter, men den får ändå dubbla poäng. Den som dyker mycket dör däremot av höken efter ungefär två minuter.
 6. Kvar: belöningar för nivåerna, till exempel en fjärde fjäder. Prova ett bo att flyga hem till, så att en flygning kan sluta med vinst.
 
-## Steg 4. Det man ser hela tiden (finns på test, version 2a7)
+## Steg 4. Det man ser hela tiden (finns på test, version 2a8)
 
 Klart: ljus, moln och dis, Ultra-läget (`js/post.js`), husen (`js/houses.js`), träd, gator och torg (`js/props.js`), folk och bilar (`js/folk.js`),
 bajset (`js/goo.js`), tamduvan med egna rörelser (`js/pigeon.js`), höken och dess träff (`js/hawk.js`, `js/blow.js`) och alla menyer som vägskyltar (`js/signs.js`).
@@ -53,11 +53,22 @@ Marken dödar, och nätet fångar bara den som det faktiskt träffar.
 Kvar:
 
 1. Fart: inget av detta är mätt på en riktig iPhone eller Chromebook. Snygg gör 40–60 % mer arbete per bild än 2a4, Snabb och Snabbast ungefär lika mycket.
-2. Starten: 18 program byggs på grafikkortet före första bilden, mot 6 i 2a4. I mjukvarurenderaren tar starten 3 s mot 0,9 s. Höken, ytterst träden och bajset kan byggas efter menyn.
-3. Ljuden: hökens duns, rivande och skri, stämpeln och skrivaren är gjorda utan att någon har lyssnat.
-4. Balkonger och markiser går att flyga igenom.
-5. Duvan: ett förslag på rundare form (smalare hals, bredare stjärtrot) hann ritas men inte byggas. Fjädrarna ser lite fjälliga ut på mycket nära håll.
-6. Ultra ger bara måttlig skillnad mot Snygg. Skruva på `glow`, `beamGlow` och `cornerDark` i `js/post.js` efter att någon sett det på ett riktigt grafikkort.
+2. Ljuden: hökens duns, rivande och skri, stämpeln, skrivaren, rusningen på Shift, stolpklangen och studsen är gjorda utan att någon har lyssnat.
+3. Duvan: huvudet är med flit ungefär 1,2 gånger för stort, så att det syns. En liten ojämn kant där skulderfjädrarna möter halsen syns på mycket nära håll.
+4. Ultra ger bara måttlig skillnad mot Snygg. Skruva på `glow`, `beamGlow` och `cornerDark` i `js/post.js` efter att någon sett det på ett riktigt grafikkort.
+5. Stridsvagnarna: dammet syns svagt på solbelyst asfalt, och lågorna är lite spetsiga.
+
+### Tillägg i 2a8 (finns på test)
+
+- **Kameran** sitter närmare och lägre bakom duvan med horisonten i bild (`flyBase` i `js/render.js`). De andra, även den förra, byts med V på testsidan.
+- **Siktet:** ringen ligger där bajset landar och blir grön när något träffas. En tunn ring visar vem. Mätaren sitter under duvan.
+- **Träffar på bilar:** bajset faller fortare, träffar taket i stället för mitten av bilen, och ljuden börjar genast. Det som ringen lovar träffar.
+- **Shift är full fart** rakt fram och ger dubbelt. Shift och nosen ner är störtdyk.
+- **Marken och hjälpen:** släpper man för sent är det slut. Duvan väjer mycket mindre för väggar.
+- **Smågrejer går att krocka med** (`thingsIn` i `js/props.js`): samma listor som ritar dem, så att det som syns är det man slår i. En nivå som inte ritar något räknar det inte heller.
+- **Stridsvagnarna** är nya (`js/tank.js`), liksom duvans huvud, hals och stjärt.
+- **Träden** får samma dis som husen från hög höjd.
+- **Starten:** menyn visas direkt medan grafikkortets program byggs (`programsReady` i `js/gl.js`). Vinsten är inte mätt på en riktig telefon.
 
 ## Steg 5. Lansering
 
