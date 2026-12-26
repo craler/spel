@@ -118,14 +118,15 @@ vec3 cloudy(vec3 c,vec3 d,float s,float blur){
 #endif
 // Haze thickens with ground distance, not altitude: slowly on the way (uAir: how fast, for each colour, since blue is the first to be lost and to come back from the
 // air itself), and then like a wall just before the last houses that are drawn (uHaze.x: one over the square of where that is). uHaze.y: how much the mist keeps to the streets.
-vec3 fogged(vec3 c,vec3 wp){
- vec3 v=wp-uEye;float d=dot(v.xz,v.xz)+.12*v.y*v.y,k=min(d*uHaze.x,1.);k*=k;k*=k;
+vec3 hazeAt(vec3 v,float y){ // how much of it there is on the way v to something y metres up
+ float d=dot(v.xz,v.xz)+.12*v.y*v.y,k=min(d*uHaze.x,1.);k*=k;k*=k;
 #if LEVEL==2
  float h=d*uAir.y;h/=1.+h; // (all colours alike)
 #else
- vec3 h=d*uAir;h/=1.+uHaze.y*max(wp.y,0.)+h;
+ vec3 h=d*uAir;h/=1.+uHaze.y*max(y,0.)+h;
 #endif
- return mix(c,skyBase(normalize(v)),k+h*(1.-k));}
+ return vec3(k+h*(1.-k));}
+vec3 fogged(vec3 c,vec3 wp){vec3 v=wp-uEye;return mix(c,skyBase(normalize(v)),hazeAt(v,wp.y));}
 // The sun as it gets to a surface that may be turned away from it, under the shadows of the drifting clouds.
 float sunAt(vec3 wp,vec3 n){
 #if LEVEL<2
@@ -1193,7 +1194,7 @@ const TREE_VS=`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux; // (what they mean: see treeMesh)
 layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim; // iAnim: seed, kind of tree, how tall and how wide its crown is
 uniform mat4 uVP;uniform vec4 uFace;uniform vec3 uLod; // uFace: where the eye is (w 1), or the way to the sun (w 0). uLod: how far off the lots of clusters give way, and (see drawTrees)
-out vec2 vUV;flat out vec3 vWhat;out vec3 vC,vAmb,vAir;out vec4 vSun,vFog;
+out vec2 vUV;flat out vec3 vWhat;out vec3 vC,vAmb,vAir,vClear;out vec4 vSun;out vec3 vFog;
 ${LIGHT}
 #ifndef DEPTH
 float sunAt(vec3 wp){
@@ -1252,7 +1253,7 @@ void main(){
  else if(type<1.5)vC=leaf*1.25;
  else if(type<2.5)vC=leaf*.6;
  else vC=type<3.5?vec3(.15,.115,.034):vec3(.042,.032,.022);
- vec3 q=w-uEye;float k=min((dot(q.xz,q.xz)+.12*q.y*q.y)*uHaze.x,1.);vFog=vec4(.1+.75*back*back,x.y,y.y,k*(uHaze.y+(1.-uHaze.y)*k*k*k));vAir=skyBase(-v); // haze as in fogged()
+ vec3 q=hazeAt(w-uEye,w.y);vFog=vec3(.1+.75*back*back,x.y,y.y);vAir=skyBase(-v)*q;vClear=1.-q; // the haze, worked out here and laid on in the pixels: what it adds and what is left of the tree
 #endif
 }`;
 const TREE_DEPTH_FS=`#version 300 es
@@ -1261,7 +1262,7 @@ in vec2 vUV;flat in vec3 vWhat;uniform sampler2D uLeaf;
 void main(){if(vWhat.x>.5&&texture(uLeaf,vUV).g<.5)discard;}`;
 const TREE_FS=`#version 300 es
 precision highp float;
-in vec2 vUV;flat in vec3 vWhat;in vec3 vC,vAmb,vAir;in vec4 vSun,vFog;out vec4 o;uniform sampler2D uLeaf;
+in vec2 vUV;flat in vec3 vWhat;in vec3 vC,vAmb,vAir,vClear,vFog;in vec4 vSun;out vec4 o;uniform sampler2D uLeaf;
 ${LIGHT}
 void main(){
  vec3 c;float a=1.;
@@ -1285,5 +1286,5 @@ void main(){
    c+=alb*vec3(1.5,1.6,.5)*uSunCol*(vSun.w*vFog.x*(.3+.7*(1.-sun)));               // and what comes through from behind: lighter and warmer
   }
  }
- o=vec4(tone(mix(c,vAir,vFog.a)),a);
+ o=vec4(tone(c*vClear+vAir),a);
 }`;
