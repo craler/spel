@@ -1049,15 +1049,18 @@ void hold(int o,vec2 at,float up,float lift,inout vec3 n,out vec3 p,out vec3 T){
  vec3 c=girth(p.z);vec2 m0=vec2(0.,c.x),r=(p.xy-m0)/(c.yz+lift);float l=dot(r,r);if(l<1.)p.xy=m0+(p.xy-m0)/sqrt(max(l,.05));
 }
 vec3 spin(vec3 p,vec3 r){float a=length(r);if(a<1e-4)return p;r/=a;float c=cos(a);return p*c+cross(r,p)*sin(a)+r*dot(r,p)*(1.-c);}
+// The neck bends over all its length, from nothing at the shoulders to everything at the skull (w), and turns more under the skull than at the shoulders: the same steps as into() in renderBird()
+float neckAt(vec3 p){return smoothstep(.17,.36,p.z+.35*p.y);}
+void neck(inout vec3 p,inout vec3 n,float w){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.2);p=c+(p-c)*(1.-(1.-uB[7].x)*w)+vec3(0.,uB[7].yz)*w;c=vec3(0.,.2+.05*w,.19+.07*w);p=c+spin(p-c,a)+NECK.xyz*w;n=spin(n,a);}
 void main(){
  vec3 p=aAt.xyz,n=aNor;float part=aTag.x,side=aTag.y;
  if(part<3.5){ // body, eyes, beak and feet
   if(part>2.5){float a=uB[4].w+HIND.z*side,open=NECK.w;vec2 hip=vec2(-.05,-.15);
    if(aLook.x>.299&&aLook.y>.5){vec3 q=vec3(side*.034,-.05,-.31),d=p-q;d.x*=1.+1.8*open;d.yz=turn(d.yz,a*.65);p=q+d;n.yz=turn(n.yz,a*.65);} // the toes, from the heel on
    p.yz=hip+turn(p.yz-hip,a);n.yz=turn(n.yz,a);}
-  float w=smoothstep(.17,.36,p.z+.35*p.y),r=max(-.37-p.z,0.); // the neck bends over all its length, from nothing at the shoulders to everything at the skull: the same steps as into() in renderBird()
+  float w=neckAt(p),r=max(-.37-p.z,0.);
   if(part<.5){float g=HIND.w*smoothstep(-.3,-.02,p.z)*(1.-smoothstep(.1,.24,p.z));p.x*=1.+g;p.y+=g*(p.y-.1);}
-  if(w>0.&&part<2.5){vec3 a=uB[3].xyz*w,c=vec3(0.,.235,.2);p=c+(p-c)*(1.-(1.-uB[7].x)*w)+vec3(0.,uB[7].yz)*w;c=vec3(0.,.2+.05*w,.19+.07*w);p=c+spin(p-c,a)+NECK.xyz*w;n=spin(n,a);}
+  if(w>0.&&part<2.5)neck(p,n,w);
   if(r>0.&&part<.5){p.x*=1.+r*uB[5].x*2.;p.y-=r*sin(uB[5].y);vec2 c=vec2(0.,.03);p.xy=c+turn(p.xy-c,-uB[5].z*min(r*7.,1.));} // the feathers over the root of the tail go with it
  }else if(part<4.5){ // the tail, a fan: how far back, across and up on the feather, and side is which feather, from -1 to 1
   float a=side*uB[5].x*(1.+side*HIND.y)+HIND.x,s=sin(a),c=cos(a),r=aTag.z<uB[6].z?0.:p.x;vec2 q=r*vec2(s,-c)+p.y*vec2(c,s)+vec2(side*.03,0.); // (they do not all grow from one point)
@@ -1074,8 +1077,9 @@ void main(){
    vec2 at=table(o,aAt.x,v,x,n);hold(o,at,up,mix(part>6.5?.004+.2*max(up,0.):-.012,.01+up,smoothstep(.05,.45,aAt.x)),n,p,T);
   }else if(part<10.5){ // the shoulder feathers, from their place on the back to their place on the wing, and never inside the body
    vec3 H=aAt.xyz,N=aNor,W,m=vec3(0.,1.,-2.5*smoothstep(-.6,-1.,aLook.y));vec2 at=table(o,aLook.x,aLook.y,0.,m);hold(o,at,aLook.z,.01+aLook.z,m,W,T);
+   H.x*=side;N.x*=side;float s=neckAt(H);if(s>0.)neck(H,N,s);H.x*=side;N.x*=side; // (the foremost of them grow on the root of the neck and go along when it turns)
    float t=aAt.w,u=1.-t,l=.38*distance(H,W);p=u*u*u*H+3.*u*t*(u*(H+l*normalize(vec3(N.y,-N.x,0.)))+t*(W-l*T))+t*t*t*W;n=normalize(mix(N,m,t*t*(3.-2.*t)));
-   vec3 c=girth(p.z);vec2 q=vec2(p.x,p.y-c.x)/(c.yz+.008);float e=dot(q,q);if(e<1.)p.xy=vec2(0.,c.x)+(p.xy-vec2(0.,c.x))/sqrt(max(e,.04));
+   vec3 c=girth(p.z);c.yz*=1.-(1.-uB[7].x)*s*u;vec2 q=vec2(p.x,p.y-c.x)/(c.yz+.008);float e=dot(q,q);if(e<1.)p.xy=vec2(0.,c.x)+(p.xy-vec2(0.,c.x))/sqrt(max(e,.04));
   }else{ // the alula, along the front edge of the hand
    vec4 J=uB[o],A=uB[o+2];vec2 d=normalize(uB[o+1].xy-J.zw),y;float l=A.w,r=aAt.x;d=turn(d,.12+.05*aAt.w-l*(.2+.08*aAt.w));y=vec2(-d.y,d.x);
    n=vec3(y*n.x+d*n.z,n.y).xzy;hold(o,J.zw+vec2(-.012,.046-.01*aAt.w)+d*r+y*aAt.y,aAt.z+.024-.003*aAt.w-.04*r+l*r*.28,.01,n,p,T);
