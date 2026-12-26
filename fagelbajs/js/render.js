@@ -248,8 +248,8 @@ function renderBird(){
   if(share===undefined&&girth&&z>-.3&&z<.24){const g=girth*ease01((z+.3)/.28)*(1-ease01((z-.1)/.14));x*=1+g;y+=g*(y-.1);}
   if(w>0){ // the head is made smaller (pigeonHead), and turns on the neck
    const H=pigeonHead,f=1-(1-H.size)*w;x*=f;y=.235+(y-.235)*f+H.up*w;z=.2+(z-.2)*f+H.on*w;
-   const a=angle*w,s=Math.sin(a),c=Math.cos(a),y0=y-.2,z0=z-.19,q=(ux*x+uy*y0+uz*z0)*(1-c),x1=x*c+(uy*z0-uz*y0)*s+ux*q+reach[0]*w,y1=y0*c+(uz*x-ux*z0)*s+uy*q+reach[1]*w;
-   z=.19+z0*c+(ux*y0-uy*x)*s+uz*q+reach[2]*w;x=x1;y=.2+y1;
+   const a=angle*w,s=Math.sin(a),c=Math.cos(a),py=.2+.05*w,pz=.19+.07*w,y0=y-py,z0=z-pz,q=(ux*x+uy*y0+uz*z0)*(1-c),x1=x*c+(uy*z0-uz*y0)*s+ux*q+reach[0]*w,y1=y0*c+(uz*x-ux*z0)*s+uy*q+reach[1]*w;
+   z=pz+z0*c+(ux*y0-uy*x)*s+uz*q+reach[2]*w;x=x1;y=py+y1;
   }
   if(rump&&z<-.06){const w=clamp((-.06-z)/.34,0,1),a=rump*w*w,s=Math.sin(a),c=Math.cos(a),dy=y-.06,dz=z+.06;x+=w*side;y=.06+dy*c+dz*s+w*lift;z=-.06+dz*c-dy*s;}
   y+=bob;z+=surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
@@ -260,7 +260,7 @@ function renderBird(){
  row(3,spin[0],spin[1],spin[2],crash&&crash.age>.25?1:.5*joints.lid);
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl); // every flight feather flutters by itself in the airstream, harder the faster the bird goes
  const [wide,low,tilt,aside,more]=joints.tail;row(4,rump,side,lift,joints.legs);
- row(5,wide,low,tilt,0);row(6,(b.age||t)%600,wind,3-feathers,0);row(7,pigeonHead.size,pigeonHead.up,pigeonHead.on,.095);
+ row(5,wide,low,tilt,joints.film);row(6,(b.age||t)%600,wind,3-feathers,0);row(7,pigeonHead.size,pigeonHead.up,pigeonHead.on,.095);
  for(let k=0;k<2;k++){const W=joints.wings[k];holdWing(P,8+k*13,W);P[(34+k)*4+3]=W[11];P[(36+k)*4+3]=W[12];}
  row(44,reach[0],reach[1],reach[2],joints.toes);row(45,aside,more,joints.stride,girth);
  pigeon.on=true;
