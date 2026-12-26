@@ -82,7 +82,11 @@ function finish(heading,cause,action,now){
 }
 const crashCause=c=>c.cause?c.cause:c.thrown?'Träffad av frukt.':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.';
 // What is said about it while the head of the ticket is large. On the ticket there is only room for the cause.
-const crashNote={'Marken vann.':'Den låg där hela tiden.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.'};
+const crashNote={'Marken vann.':'Den låg där hela tiden.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.',
+ 'Statyn vann.':'Äntligen hämnd.','Lyktstolpen vann.':'Den lyser av skadeglädje.','Parasollet vann.':'Det skyddar mot allt från ovan.','Fikabordet vann.':'Bullen klarade sig.','Torgståndet vann.':'Tomaterna är på extrapris.','Bänken vann.':'Den satt kvar.',
+ 'Papperskorgen vann.':'Du räknas som matavfall.','Pollaren vann.':'Den stoppar bilar också.','Cyklarna vann.':'Ingen av dem hade lyse.','Elskåpet vann.':'Det var en stöt.','Brevlådan vann.':'Du töms vardagar klockan 18.','P-automaten vann.':'Tiden har gått ut.',
+ 'Blomlådan vann.':'Blommor brukar man få efteråt.','Häcken vann.':'Den var nyklippt.','Skorstenen vann.':'Det osar.','Fläkten vann.':'Du blev blåst.','Antennen vann.':'Nu är det myrornas krig i tv:n.','Takterrassen vann.':'Du stod inte på listan.',
+ 'Balkongen vann.':'Fin utsikt, i alla fall.','Burspråket vann.':'Någon spillde kaffet.','Markisen vann.':'Solen fick skulden.','Scenen vann.':'Publiken vill ha extranummer.'};
 // What the authorities have to say. Another line for every flight.
 const smallPrint=['Kan överklagas hos närmaste katt.','Betalas i brödsmulor inom åtta dagar.','Fjädrar återlämnas ej.','Du har rätt till en advokat, men inte råd.','Utdömd av P-vakt 117, nedbajsad.','Kvittot får ej användas som toapapper.','Det hjälper inte att säga kutter.','Fiskmåsar betalar dubbelt.','Blanketten tål fukt. Den har fått vänja sig.','Du har rätt att tiga. Magen har inte det.','Avgiften dras från fågelbordet.','Duvan är varnad. Duvan lyssnade inte.','Gäller även statyer.','Vittnen: elva. Alla behöver tvätta håret.'];
 const vehicles=['Duva, utan ljus','Duva, läcker','Duva, obesiktigad','Duva, överlastad','Duva, dubbdäck','Duva, tjuvåkare'],streets=['Stuprörsgatan','Splattgränd','Kuttervägen','Brödsmulegatan','Fjädergatan','Takåsvägen','Hala gatan','Paraplygatan','Statyplan'];
@@ -448,7 +452,7 @@ function simulate(dt){
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
  const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;
  const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed};
- if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
+ const from=[b.x,b.y,b.z];if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
  if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
  if(b.moult>0)moult(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*3));
@@ -459,6 +463,7 @@ function simulate(dt){
   const cy=4.3*s*(.9+.25*seed),d=Math.hypot(dx,b.y-cy,dz)||1; // the crown is roughly a ball; the trunk a post
   if(d<2.05*s+.2||(Math.hypot(dx,dz)<.3*s+.25&&b.y<2.6*s)){if(touch({n:[dx/d,(b.y-cy)/d,dz/d],depth:.1,cause:'Trädet vann.'},1.5))return;break;}
  }
+ {const small=thingAt(b.x,b.y,b.z,.3,...from);if(small&&touch(small,small.thing.soft))return;}
  if(b.y<3){const tank=tanks.find(t=>tankContact(t,b.x,b.y,b.z,.28));if(tank){startCrash({n:[0,1,0],depth:0,vehicle:true,cause:'Stridsvagnen vann.'});return;}}
  for(const q of balloons()){ // hot-air balloons are solid
   const d=Math.hypot(b.x-q.x,b.y-q.y-7,b.z-q.z);
@@ -466,7 +471,7 @@ function simulate(dt){
  }
  if(b.y<3.3){const vehicle=cars.find(c=>carContact(c,b.x,b.y,b.z,.28));if(vehicle){const surface=carContact(vehicle,b.x,b.y,b.z,.28);crashCar(vehicle);if(touch(surface))return;}}
  // Skimming a wall, a roof edge or the ground at speed without touching pays a little.
- if(solid(b.x,b.y,b.z,1.15)&&Math.hypot(forwardSpeed(),b.vy)>12)b.skim+=dt;
+ if((solid(b.x,b.y,b.z,1.15)||thingAt(b.x,b.y,b.z,1.15))&&Math.hypot(forwardSpeed(),b.vy)>12)b.skim+=dt;
  else{if(b.skim>.12&&elapsed-b.lastSkim>2){b.lastSkim=elapsed;run.near++;feedLine('NÄRA ÖGAT',10);addPoints(10);tone(900,1300,.07,'triangle',.04);}b.skim=0;}
  const wingCycle=Math.floor(wingPhase/tau);
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
@@ -558,12 +563,12 @@ function simulate(dt){
 function contact(radius){
  const b=bird;
  if(b.y<=radius)return {n:[0,1,0],depth:radius-b.y,ground:true};
- for(const [x,z,w,d,h] of buildings(Math.floor(b.x/tile),Math.floor(b.z/tile))){
+ for(const [x,z,w,d,h,paint] of buildings(Math.floor(b.x/tile),Math.floor(b.z/tile))){
   const distances=[b.x-x+radius,x+w+radius-b.x,b.z-z+radius,z+d+radius-b.z,h+radius-b.y];
   const depth=Math.min(...distances);
   if(depth<0)continue;
   const normals=[[-1,0,0],[1,0,0],[0,0,-1],[0,0,1],[0,1,0]];
-  return {n:normals[distances.indexOf(depth)],depth,ground:false};
+  return {n:normals[distances.indexOf(depth)],depth,ground:false,cause:paint<0?'Statyn vann.':undefined};
  }
  return null;
 }
@@ -599,7 +604,9 @@ function touch(surface,soft=1){ // true: it is over
  if(flat>.5&&Math.hypot(V[0],V[2])<6){V[0]+=6*side*n[2]/flat;V[2]-=6*side*n[0]/flat;} // nearly head on: off to the side it was turning
  if(n[1]>.3)b.vy=Math.max(V[1],0)+out*n[1];
  b.speed=clamp(Math.hypot(...V)*.85,9,60);b.stumble=stumbleTime;b.off={n,out,to:Math.atan2(V[0]+.18*b.speed*n[0],V[2]+.18*b.speed*n[2])}; // on along the wall, ten degrees off it
- b.skim=0;b.daze=0;b.lastSkim=elapsed;slowmo=Math.max(slowmo,.12);bump();
+ b.skim=0;b.daze=0;b.lastSkim=elapsed;
+ if(surface.thing&&surface.thing.cloth&&n[1]>.5){b.vy=Math.max(b.vy,6+.35*into);b.stumble=0;boing();feedLine('STUDS',5);addPoints(5);return false;} // cloth is a trampoline from above
+ slowmo=Math.max(slowmo,.12);if(surface.thing&&!surface.thing.cloth)clang();else bump();
  if(shield<=0)hurt('AJ!',surface,true);
  return false;
 }

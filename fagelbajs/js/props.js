@@ -249,3 +249,82 @@ function dressStreet(b,put){
   for(let n=0;n<4;n++){const a=n*tau/4+tau/8;put('bed',x+21+Math.cos(a)*8.3,0,z+21+Math.sin(a)*8.3,Math.PI/2-a,1,1,1,pick(312));}
  }
 }
+// ---- What the bird can fly into besides houses, trees and vehicles: the same lists that draw the small things (dressBlock in houses.js, dressStreet above, packBlock
+// in render.js) are gone through once for each block, and what stands in the way is written down as boxes and posts. Only what the level draws counts: what is seen is what is hit.
+// One thing: x,z its middle, s,c which way it is turned, w,d half its width and depth (d 0: it is round, w its radius), y0 to y1 how low and high it reaches,
+// sag: how much lower its top is at the edge than in the middle, soft: how hard it may be struck before it is over (see touch in game.js), cloth: it throws the bird off again.
+const thingKinds={ // [soft, what the ticket says]
+ lamp:[1.35,'Lyktstolpen vann.'],pole:[1.35,'Parasollet vann.'],parasol:[3,'Parasollet vann.',true],table:[1.35,'Fikabordet vann.'],stall:[1.35,'Torgståndet vann.'],canopy:[3,'Torgståndet vann.',true],
+ bench:[1.35,'Bänken vann.'],bin:[1.35,'Papperskorgen vann.'],bollard:[1.35,'Pollaren vann.'],bikes:[1.7,'Cyklarna vann.'],cabinet:[1.2,'Elskåpet vann.'],letters:[1.35,'Brevlådan vann.'],meter:[1.35,'P-automaten vann.'],
+ bed:[2,'Blomlådan vann.'],hedge:[2.4,'Häcken vann.'],chimney:[1.1,'Skorstenen vann.'],machine:[1.2,'Fläkten vann.'],vent:[1.4,'Fläkten vann.'],aerial:[1.8,'Antennen vann.'],rail:[1.35,'Takterrassen vann.'],
+ balcony:[1.25,'Balkongen vann.'],bay:[1.1,'Burspråket vann.'],awning:[3,'Markisen vann.',true],stage:[1.1,'Scenen vann.'],truss:[1.35,'Scenen vann.']};
+const thingCache=new WeakMap();
+function thingsIn(b){
+ let q=thingCache.get(b);if(q&&q.gfx===gfx)return q;
+ const all=[],street=[],roof=[],reach=houseReach[gfx];
+ const box=(list,kind,x,z,yaw,w,d,y0,y1,sag=0)=>{const [soft,cause,cloth]=thingKinds[kind];list.push({kind,x,z,s:Math.sin(yaw),c:Math.cos(yaw),w,d,y0,y1,sag,soft,cause,cloth:!!cloth,far:Math.hypot(w,d)});};
+ // The same, u to the side of and v in front of x,z, for something that is turned.
+ const at=(list,kind,x,z,yaw,u,v,...size)=>{const s=Math.sin(yaw),c=Math.cos(yaw);box(list,kind,x+u*c+v*s,z-u*s+v*c,yaw,...size);};
+ for(const [n,[x,z]] of b.lamps.entries()){const yaw=lampYaw[n];box(street,'lamp',x,z,0,.09,0,0,5.35);at(street,'lamp',x,z,yaw,0,.62,.1,.52,5.24,5.44);}
+ for(const [x,z] of b.tables){box(all,'pole',x,z,0,.05,0,1.1,2.1);box(all,'parasol',x,z,0,1.55,0,2.02,2.78,.5);box(all,'table',x,z,0,.58,0,.9,1.12);}
+ for(const [x,z] of b.stalls){box(all,'canopy',x,z,0,2,1.36,2.02,2.68,.44);box(all,'stall',x,z,0,1.8,.72,0,1.12);for(const u of [-1.85,1.85])for(const v of [-1.05,1.05])box(all,'stall',x+u,z+v,0,.05,0,1.1,2.1);}
+ for(const [x,z,yaw] of b.benches)bench(x,z,yaw);
+ function bench(x,z,yaw){at(street,'bench',x,z,yaw,0,-.04,.9,.28,.38,.9);at(street,'bin',x,z,yaw,1.38,0,.24,0,0,.85);}
+ if(b.statue){const [x,z]=b.statue;for(let k=0;k<7;k++)for(const [u,v] of [[-10+k*3.4,-15.58],[-10+k*3.4,15.58],[-15.58,-10+k*3.4],[15.58,-10+k*3.4]])box(street,'bollard',x+u,z+v,0,.085,0,0,.86);}
+ dressStreet(b,(list,x,y,z,yaw=0,sx=1,sy=1,sz=1)=>{
+  if(list==='bench')bench(x,z,yaw);
+  else if(list==='bikes'){if(!gfx)box(street,'bikes',x,z,yaw,1.35,.85,0,.92);}
+  else if(list==='kerb'){at(street,'cabinet',x,z,yaw,-.92,0,.6,.22,0,1.13);at(street,'letters',x,z,yaw,.35,0,.23,.19,.5,1.13);at(street,'meter',x,z,yaw,1.2,0,.1,0,0,1.16);}
+  else if(list==='bed')box(all,'bed',x,z,yaw,1.5*sx,.44*sz,0,y+.62*sy);
+  else if(list==='low')at(street,'hedge',x,z,yaw,sx/2,sz/2,sx/2,sz/2,0,y+sy);
+ });
+ dressBlock(b,(list,x,y,z,yaw,sx,sy,sz,col,mat,seed,a1,tilt)=>{
+  const wall=Math.floor(seed)%16;
+  if(list==='roofs'||list==='more'){
+   const high=y+sy+(tilt?sz*Math.abs(Math.sin(tilt)):0);if(sy+(high-y-sy)<.3||!(list==='roofs'?reach.roofs:reach.more))return;
+   at(roof,wall===WALL.chimney?'chimney':'machine',x,z,yaw,sx/2,sz/2,sx/2,sz/2,y,high);
+  }else if(list==='near'){
+   if(!reach.near||sx<.2)return; // (a drainpipe lies close to its wall)
+   if(wall===WALL.cloth)at(roof,'awning',x,z,yaw,sx/2,sz/2,sx/2,sz/2,y-.42,y+.06);else at(roof,'bay',x,z,yaw,sx/2,sz/2,sx/2,sz/2,y,y+sy);
+  }else if(list==='balcony'){if(reach.near)at(roof,'balcony',x,z,yaw,0,.4*sz,sx/2,.42*sz,y,y+1.1*sy);}
+  else if(!reach.more)return;
+  else if(list==='vent')box(roof,'vent',x,z,yaw,1*sx,.5*sz,y,y+.72*sy);
+  else if(list==='mast'){box(roof,'aerial',x,z,yaw,.05,0,y,y+3.3*sy);box(roof,'aerial',x,z,yaw,.6,.4,y+2.9*sy,y+3*sy);}
+  else if(list==='cafe'){at(roof,'rail',x,z,yaw,0,-1.9*sz,2.6*sx,.04,y,y+1);for(const k of [-1,1])at(roof,'rail',x,z,yaw,k*2.6*sx,0,.04,1.9*sz,y,y+1);at(roof,'rail',x,z,yaw,0,0,.75*sx,.42*sz,y+.4,y+.76);at(roof,'rail',x,z,yaw,1.55*sx,.9*sz,.1,0,y,y+2.15);}
+ });
+ q={gfx,all,street,roof};thingCache.set(b,q);return q;
+}
+const lampYaw=[.8,-.8,2.4,-2.4];
+// The concert's stage (propsOf in events.js): the floor, the roof, the four legs, the loudspeakers and the cloth at the back.
+function stageThings(e){
+ if(e.kind!=='konsert')return [];
+ if(!e.things){const z=e.z-13.5,out=[],box=(kind,x,z,w,d,y0,y1)=>{const [soft,cause]=thingKinds[kind];out.push({kind,x,z,s:0,c:1,w,d,y0,y1,sag:0,soft,cause,cloth:false,far:Math.hypot(w,d)});};
+  box('stage',e.x,z,5.5,2.75,0,1.2);box('stage',e.x,z,5.5,2.75,6,6.3);box('stage',e.x,z-2.7,4.5,.06,4.2,6);
+  for(const s of [-5.3,5.3]){for(const v of [-2.5,2.5])box('truss',e.x+s,z+v,.13,.13,0,6);box('stage',e.x+s*1.12,z+1.8,.6,.5,0,2.6);}e.things=out;}
+ return e.things;
+}
+// Where a ball of radius r at x,y,z touches o: which way it is pushed off and how deep it is in. null: not at all.
+function thingContact(o,x,y,z,r){
+ const dx=x-o.x,dz=z-o.z,far=o.far+r;if(y>o.y1+r||y<o.y0-r||dx>far||dx<-far||dz>far||dz<-far)return null;
+ let u,v,U,V,edge;
+ if(o.d){u=dx*o.c-dz*o.s;v=dx*o.s+dz*o.c;U=clamp(u,-o.w,o.w);V=clamp(v,-o.d,o.d);edge=o.sag?Math.min(1,Math.abs(V)/o.d):0;}
+ else{u=dx;v=dz;const l=Math.hypot(u,v),k=l>o.w?o.w/l:1;U=u*k;V=v*k;edge=o.sag?Math.min(1,l/o.w):0;}
+ const top=o.y1-o.sag*edge,Y=clamp(y,o.y0,top),e=u-U,f=y-Y,g=v-V,l=Math.hypot(e,f,g);
+ if(l>=r)return null;
+ let n;
+ if(l>1e-4)n=[e/l,f/l,g/l];
+ else{ // its middle is inside: out the shortest way
+  const up=top-y,down=y-o.y0,su=o.d?o.w-Math.abs(u):o.w-Math.hypot(u,v),sv=o.d?o.d-Math.abs(v):99,m=Math.min(up,down,su,sv),h=Math.hypot(u,v)||1;
+  n=m===up?[0,1,0]:m===down?[0,-1,0]:m===sv?[0,0,Math.sign(v)||1]:o.d?[Math.sign(u)||1,0,0]:[u/h,0,v/h];
+  return {n:o.d?[n[0]*o.c+n[2]*o.s,n[1],n[2]*o.c-n[0]*o.s]:n,depth:m+r,cause:o.cause,thing:o};
+ }
+ return {n:o.d?[n[0]*o.c+n[2]*o.s,n[1],n[2]*o.c-n[0]*o.s]:n,depth:r-l,cause:o.cause,thing:o};
+}
+// The small thing that the bird is in, on its way from its last place to x,y,z: a post is thinner than the bird flies in one step.
+function thingAt(x,y,z,r,x0=x,y0=y,z0=z){
+ const b=block(Math.floor(x/tile),Math.floor(z/tile)),q=thingsIn(b),busy=onEventSquare(b.i,b.j),steps=Math.max(1,Math.ceil(Math.hypot(x-x0,y-y0,z-z0)/.25));
+ const lists=[q.street,q.roof];if(!busy)lists.push(q.all);else for(const e of events)lists.push(stageThings(e));
+ for(let k=1;k<=steps;k++){const t=k/steps,X=x0+(x-x0)*t,Y=y0+(y-y0)*t,Z=z0+(z-z0)*t;
+  for(const list of lists)for(const o of list){const hit=thingContact(o,X,Y,Z,r);if(hit)return hit;}}
+ return null;
+}

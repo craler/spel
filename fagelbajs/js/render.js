@@ -588,7 +588,7 @@ function packBlock(i,j){
  const put=(name,x,y,z,yaw=0,sx=1,sy=1,sz=1,col=WHITE,mat=0,a0=0,a1=0,a2=0,a3=0)=>(lists[name]||(lists[name]=[])).push(x,y,z,yaw,sx,sy,sz,col[0],col[1],col[2],mat,a0,a1,a2,a3);
  let top=dressBlock(b,put);
  for(const [x,z,s,seed] of b.trees){const q=treeKind(s,seed),t=(lists.tree||(lists.tree=[]));t.push(x,treeRise(s,seed),z,seed*tau,s,s,s,...q.col,4,seed,q.kind,q.tall,q.wide);top=Math.max(top,7.5*s);}
- for(const [n,[x,z]] of b.lamps.entries())put('lamp',x,0,z,[.8,-.8,2.4,-2.4][n]);
+ for(const [n,[x,z]] of b.lamps.entries())put('lamp',x,0,z,lampYaw[n]);
  for(const [x,z,p] of b.tables)put('table',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,p] of b.stalls)put('stall',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,yaw] of b.benches)put('bench',x,0,z,yaw);

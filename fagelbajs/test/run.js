@@ -9,9 +9,10 @@ if(isMainThread){
  return;
 }
 let count=0;
-const test=(name,f)=>{const k=count++;if(Atomics.compareExchange(workerData.taken,k,0,1))return;let e='';try{e=f()||'';}catch(x){e=x.message;}parentPort.postMessage([k,(e?'FAIL ':'ok   ')+name+(e?'  -> '+e:''),e?1:0]);};
+const test=(name,f)=>{const k=count++;if(process.env.ONLY&&!name.includes(process.env.ONLY))return; // ONLY="small things" node test/run.js: just those
+ if(Atomics.compareExchange(workerData.taken,k,0,1))return;let e='';try{e=f()||'';}catch(x){e=x.message;}parentPort.postMessage([k,(e?'FAIL ':'ok   ')+name+(e?'  -> '+e:''),e?1:0]);};
 const js=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/src="\.\/(js\/[\w.-]+)(\?v=[\w.]+)?"/g)],src=f=>fs.readFileSync(path.join(root,f),'utf8');
-const open="block=(o=>(i,j)=>({...o(i,j),blds:[],trees:[],chili:null}))(block);balloons=()=>[];updateHawk=()=>{};updateEvent=()=>{};";
+const open="block=(o=>(i,j)=>({...o(i,j),blds:[],trees:[],chili:null}))(block);balloons=()=>[];updateHawk=()=>{};updateEvent=()=>{};thingAt=()=>null;";
 // ---- the files
 test('every script parses, and no name is declared twice across the files',()=>{new vm.Script(js.map(m=>src(m[1])).join('\n;\n'));});
 test('no code swallowed by a comment',()=>js.flatMap(m=>src(m[1]).split('\n').map((l,i)=>[m[1]+':'+(i+1),l.replace(/https?:\/\//g,'')]).filter(([,l])=>/\/\/.*\w\([^)]*\);\s*(\w|$)/.test(l))).map(q=>q[0]).join(' '));
@@ -146,6 +147,19 @@ test('the wings: quick strokes with glides between, at least six pictures to eac
   if(q.flap<.02){glides++;if(Math.min(q.l,q.r)<.03||Math.max(q.l,q.r)>.3)return where+'gliding with the wings at '+q.l.toFixed(2)+' and '+q.r.toFixed(2);}was=q;}
  const rate=beats/time*fps,like=tops.slice(1).some((v,i)=>v===tops[i]);if(rate<most||rate>8.6)return where+rate.toFixed(1)+' strokes a second';if(like)return where+'two strokes are the same';if(!keys.length&&(glides<fps*2||glides>fps*9))return where+'glides for '+(glides/fps).toFixed(1)+' s of 12';
  }}finally{delete global.frameTime;}});
+// ---- the small things: lamp posts, stalls, balconies and the rest
+const into=(kind,speed,o={})=>{const G=load({root,seed:3});G.start();return G.eval(`(()=>{traffic=()=>{cars.length=0;};updateThreats=updateHawk=updateEvent=()=>{};cars.length=0;elapsed=99;
+ for(let i=-6;i<6;i++)for(let j=-6;j<6;j++){const q=thingsIn(block(i,j));for(const l of [q.street,q.all,q.roof])for(const o of l){if(o.kind!=='${kind}')continue;
+  const from=${o.above?'[o.x+.3,o.y1+2.5,o.z]':'[o.x+4*o.s,Math.min(o.y1-.3,(o.y0+o.y1)/2+.4),o.z+4*o.c]'};if(solid(...from,1)||thingAt(...from,1))continue;
+  Object.assign(bird,restFlight(),{x:from[0],y:from[1],z:from[2],angle:Math.atan2(-o.s,-o.c),bank:0,speed:${speed},vy:${o.above?-5:0},stumble:0});feathers=3;shield=0;state='play';
+  for(let k=0;k<90&&state==='play'&&feathers===3;k++){${o.above?'bird.x=from[0];bird.z=from[2];bird.y-=.06;':''}simulate(1/60);if(${!!o.above}&&bird.vy>3)return 'up';}
+  if(state==='crash')return crash.cause;if(feathers<3)return 'a feather';}}return 'nothing';})()`);};
+test('small things: at normal speed a lamp post, a balcony or a stall costs a feather, in speed mode it is over; a parasol throws the bird up again',()=>{
+ for(const [k,v,want,o] of [['lamp',14,'a feather'],['lamp',27,'Lyktstolpen vann.'],['balcony',14,'a feather'],['balcony',27,'Balkongen vann.'],['stall',13,'a feather'],['cabinet',26,'Elskåpet vann.'],['parasol',1,'up',{above:true}]]){const got=into(k,v,o);if(got!==want)return k+' at '+v+' m/s: '+got;}});
+test('small things: none stands in a street, every one has something to say, and a level that does not draw it does not count it',()=>{const G=load({root});return G.eval(`(()=>{let n=[0,0];for(let i=-7;i<7;i++)for(let j=-7;j<7;j++){const b=block(i,j);
+ for(const g of [0,1]){gfx=g;const q=thingsIn(b);for(const l of [q.all,q.street,q.roof])for(const o of l){n[g]++;const x=o.x-b.x,z=o.z-b.z;if(!crashNote[o.cause])return 'no words for '+o.cause;if(!(o.y1>o.y0&&o.y0>-.4&&o.w>0&&o.far>0))return 'the size of '+o.kind;
+  if(o.kind!=='lamp'&&(x<5.3||x>36.7||z<5.3||z>36.7))return o.kind+' in the street at '+[x,z].map(v=>v.toFixed(1));}}gfx=0;}
+ return n[1]<n[0]*.7?'':'as many on Snabb: '+n;})()`);});
 // ---- the flight camera
 const seen="(()=>{const p=payload(),r=point(at(p,landingTime(p))),b=point([bird.x,bird.y,bird.z]),t=Math.atan2(camera.sp,camera.cp);return [b?b[1]/height:9,r?r[1]/height:9,.43-Math.tan(t-Math.atan2(camera.y,240))*scale/height,t*57.3];})()";
 const filmed=(w,h,y,legs,first='')=>{const G=load({root}),R=[];G.start();G.eval(open+`width=${w};height=${h};bird.y=${y};${first}`);for(const [s,k] of legs)for(let i=0;i<s*60;i++){G.step({keys:k});R.push([...G.eval(seen)]);}return R;};
@@ -168,7 +182,7 @@ test('the share of sky: more where there are no houses, never less higher up, an
 const meter=G=>G.eval('var views={},glCanvas=document.body;'+src('js/meter.js')+';({lap,bakeLap,keepWorld})');
 test('the meter: only the test site loads it, and it shares no name with the game',()=>{if(js.some(m=>/meter/.test(m[1])))return 'index.html loads it for everyone';if(!/^if\(testSite\)\{[^\n]*meter\.js/m.test(src('js/main.js')))return 'main.js does not load it for the test site';new vm.Script([...js.map(m=>m[1]),'js/meter.js'].map(src).join('\n;\n'));});
 test('the meter: its route is clear of houses, trees and balloons, at speeds the bird can fly',()=>{const G=load({root});G.start();G.set(meter(G));return G.eval(`(()=>{const L=__k.bakeLap(),from=__k.lap.from;for(const [n,[x,y,z,,,,v]] of L.entries()){const t=n/60,at=' at '+(t+from).toFixed(1)+' s';
- if(solid(x,y,z,1.2))return 'a wall'+at;if(y<4||v<8||v>45)return 'height '+y.toFixed(1)+', speed '+v.toFixed(1)+at;
+ if(solid(x,y,z,1.2))return 'a wall'+at;if(thingAt(x,y,z,.8))return 'a '+thingAt(x,y,z,.8).thing.kind+at;if(y<4||v<8||v>45)return 'height '+y.toFixed(1)+', speed '+v.toFixed(1)+at;
  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [a,b,s,q] of block(Math.floor(x/tile)+i,Math.floor(z/tile)+j).trees)if(Math.hypot(x-a,y-4.3*s*(.9+.25*q),z-b)<2.05*s+1||Math.hypot(x-a,z-b)<1&&y<3.5*s)return 'a tree'+at;
  bird.x=x;bird.z=z;for(const e of [t*.5,t*.8,t]){elapsed=e;if(balloons().some(q=>Math.hypot(x-q.x,y-q.y-7,z-q.z)<8||Math.hypot(x-q.x,z-q.z)<2&&y>q.y-4&&y<q.y+2))return 'a balloon'+at;}}})()`);});
 test('the meter: afterwards the game is exactly as it was, down to what happens next',()=>{

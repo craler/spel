@@ -193,6 +193,8 @@ function ripLoose(){
  burst({type:'highpass',from:2200,to:5200,gain:.3*k,attack:.03,dur:.5,delay:.1});tone(140,60,.16,'sine',.35*k,.13);squawk(.12,.7*k);
 }
 // The bird against a wall: a soft thud, a squawk and a flutter of wings.
+function clang(){bump();for(const [f,g] of [[410,.07],[1093,.05],[1740,.035],[2870,.02]])tone(f,f*.985,.5,'sine',g);} // into something of iron
+function boing(){tone(150,420,.16,'sine',.22);tone(420,240,.2,'sine',.12,.13);burst({from:700,to:200,gain:.3,dur:.12});} // off a parasol
 function bump(){
  burst({from:520,to:70,q:1.2,gain:.9,dur:.18});tone(140,45,.18,'sine',.4);tone(1250,700,.11,'sawtooth',.05,.03);tone(980,560,.14,'square',.03,.09);
  for(let k=0;k<4;k++)burst({type:'bandpass',from:900,to:2200,q:.8,gain:.16,attack:.01,dur:.07,delay:.06+k*.075});
