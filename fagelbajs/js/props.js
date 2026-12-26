@@ -292,6 +292,7 @@ function thingsIn(b){
   else if(list==='mast'){box(roof,'aerial',x,z,yaw,.05,0,y,y+3.3*sy);box(roof,'aerial',x,z,yaw,.6,.4,y+2.9*sy,y+3*sy);}
   else if(list==='cafe'){at(roof,'rail',x,z,yaw,0,-1.9*sz,2.6*sx,.04,y,y+1);for(const k of [-1,1])at(roof,'rail',x,z,yaw,k*2.6*sx,0,.04,1.9*sz,y,y+1);at(roof,'rail',x,z,yaw,0,0,.75*sx,.42*sz,y+.4,y+.76);at(roof,'rail',x,z,yaw,1.55*sx,.9*sz,.1,0,y,y+2.15);}
  });
+ for(const list of [all,street,roof])list.top=Math.max(-9,...list.map(o=>o.y1));
  q={gfx,all,street,roof};thingCache.set(b,q);return q;
 }
 const lampYaw=[.8,-.8,2.4,-2.4];
@@ -324,7 +325,8 @@ function thingContact(o,x,y,z,r){
 function thingAt(x,y,z,r,x0=x,y0=y,z0=z){
  const b=block(Math.floor(x/tile),Math.floor(z/tile)),q=thingsIn(b),busy=onEventSquare(b.i,b.j),steps=Math.max(1,Math.ceil(Math.hypot(x-x0,y-y0,z-z0)/.25));
  const lists=[q.street,q.roof];if(!busy)lists.push(q.all);else for(const e of events)lists.push(stageThings(e));
+ const low=Math.min(y,y0)-r;
  for(let k=1;k<=steps;k++){const t=k/steps,X=x0+(x-x0)*t,Y=y0+(y-y0)*t,Z=z0+(z-z0)*t;
-  for(const list of lists)for(const o of list){const hit=thingContact(o,X,Y,Z,r);if(hit)return hit;}}
+  for(const list of lists)if(!(list.top<low))for(const o of list){const hit=thingContact(o,X,Y,Z,r);if(hit)return hit;}}
  return null;
 }

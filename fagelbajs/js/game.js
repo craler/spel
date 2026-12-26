@@ -463,7 +463,7 @@ function simulate(dt){
   const cy=4.3*s*(.9+.25*seed),d=Math.hypot(dx,b.y-cy,dz)||1; // the crown is roughly a ball; the trunk a post
   if(d<2.05*s+.2||(Math.hypot(dx,dz)<.3*s+.25&&b.y<2.6*s)){if(touch({n:[dx/d,(b.y-cy)/d,dz/d],depth:.1,cause:'Trädet vann.'},1.5))return;break;}
  }
- {const small=thingAt(b.x,b.y,b.z,.3,...from);if(small&&touch(small,small.thing.soft))return;}
+ const beside=!!thingAt(b.x,b.y,b.z,1.15,...from);if(beside){const small=thingAt(b.x,b.y,b.z,.3,...from);if(small&&touch(small,small.thing.soft))return;}
  if(b.y<3){const tank=tanks.find(t=>tankContact(t,b.x,b.y,b.z,.28));if(tank){startCrash({n:[0,1,0],depth:0,vehicle:true,cause:'Stridsvagnen vann.'});return;}}
  for(const q of balloons()){ // hot-air balloons are solid
   const d=Math.hypot(b.x-q.x,b.y-q.y-7,b.z-q.z);
@@ -471,7 +471,7 @@ function simulate(dt){
  }
  if(b.y<3.3){const vehicle=cars.find(c=>carContact(c,b.x,b.y,b.z,.28));if(vehicle){const surface=carContact(vehicle,b.x,b.y,b.z,.28);crashCar(vehicle);if(touch(surface))return;}}
  // Skimming a wall, a roof edge or the ground at speed without touching pays a little.
- if((solid(b.x,b.y,b.z,1.15)||thingAt(b.x,b.y,b.z,1.15))&&Math.hypot(forwardSpeed(),b.vy)>12)b.skim+=dt;
+ if((beside||solid(b.x,b.y,b.z,1.15))&&Math.hypot(forwardSpeed(),b.vy)>12)b.skim+=dt;
  else{if(b.skim>.12&&elapsed-b.lastSkim>2){b.lastSkim=elapsed;run.near++;feedLine('NÄRA ÖGAT',10);addPoints(10);tone(900,1300,.07,'triangle',.04);}b.skim=0;}
  const wingCycle=Math.floor(wingPhase/tau);
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
