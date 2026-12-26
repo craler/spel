@@ -257,16 +257,16 @@ function updateTanks(dt){
  if(tankWait<=0&&tanks.filter(t=>t.hp>0).length<2){
   // Arrive at a crossing a couple of blocks ahead of the bird, so flying straight on does not shake them off.
   const tx=Math.round((bird.x+Math.sin(bird.angle)*105)/tile)*tile,tz=Math.round((bird.z+Math.cos(bird.angle)*105)/tile)*tile,sx=Math.sign(tx-bird.x)||1;
-  tanks.push({x:tx,z:tz,ax:0,dir:-sx,yaw:-sx*Math.PI/2,turret:0,hp:14,cool:3,aim:0,dead:0,splats:[],id:Math.random(),speed:0,mode:'drive',plan:null,pitch:0,roll:0,recoil:0,fired:-9,muzzle:null,exhaust:0});
+  tanks.push({x:tx,z:tz,ax:0,dir:-sx,yaw:-sx*Math.PI/2,turret:0,hp:14,cool:3,aim:0,dead:0,splats:[],id:Math.random(),speed:0,mode:'drive',plan:null,pitch:0,roll:0,recoil:0,fired:-9,muzzle:null,exhaust:0,left:0,right:0,vl:0,vr:0,lift:0});
   if(tankWait>-90)banner('STRIDSVAGNAR','Sväng när de siktar','alert',3.2);
   tankWait=9;
  }
  for(const t of tanks){
   t.recoil*=Math.exp(-dt*3.5);
-  if(t.hp<=0){t.dead+=dt;t.speed=Math.max(0,t.speed-6*dt);t.pitch=mix(t.pitch,0,1-Math.exp(-dt*3));continue;}
+  if(t.hp<=0){t.dead+=dt;t.speed=Math.max(0,t.speed-6*dt);t.vl=t.vr=0;t.pitch=mix(t.pitch,0,1-Math.exp(-dt*3));t.lift=mix(t.lift||0,-.115,1-Math.exp(-dt*2.6));continue;} // (the barrel sinks)
   // Forty tonnes do not turn on a coin: the tank brakes before a crossing where it means to turn,
   // stops, pivots on its tracks to the new street and then pulls away again. Straight on it keeps its speed.
-  const top=9,accel=3.2,brake=5.5,before=t.speed;
+  const top=9,accel=3.2,brake=5.5,before=t.speed,faced=t.yaw;
   if(t.mode==='pivot'){
    const d=wrap(t.goalYaw-t.yaw+Math.PI,tau)-Math.PI,turn=clamp(d,-1.05*dt,1.05*dt)*clamp(Math.abs(d)/.25,.35,1);
    t.yaw+=turn;t.roll=mix(t.roll,-turn/dt*.03,1-Math.exp(-dt*6));
@@ -288,12 +288,15 @@ function updateTanks(dt){
    t.yaw+=clamp(wrap((t.ax?(t.dir>0?0:Math.PI):t.dir*Math.PI/2)-t.yaw+Math.PI,tau)-Math.PI,-dt*.8,dt*.8);
    t.roll=mix(t.roll,0,1-Math.exp(-dt*4));
   }
+  { // how far each track has gone round: the outer one further in a bend, and one of them backwards when it turns on the spot
+   const turned=(wrap(t.yaw-faced+Math.PI,tau)-Math.PI)*1.53,gone=t.mode==='pivot'?0:t.speed*dt;t.left=(t.left||0)+gone+turned;t.right=(t.right||0)+gone-turned;t.vl=(gone+turned)/Math.max(dt,1e-4);t.vr=(gone-turned)/Math.max(dt,1e-4);}
   // The hull squats back when it pulls away and dips forward when it brakes; firing rocks it back.
   const a=(t.speed-before)/Math.max(dt,1e-4);t.pitch=mix(t.pitch,clamp(-a*.009,-.05,.05),1-Math.exp(-dt*5));
   t.exhaust=a>.5||t.mode==='pivot'?Math.min(1,t.exhaust+dt*3):Math.max(0,t.exhaust-dt*1.2);
   for(const c of cars)if(!c.parked&&!wrecks.has(c.id)&&tankContact(t,c.x,1,c.z,1))crashCar(c,null,false); // nothing stops a tank
   const dx=bird.x-t.x,dz=bird.z-t.z,far=Math.hypot(dx,dz);
   t.turret+=clamp(wrap(Math.atan2(dx,dz)-t.turret+Math.PI,tau)-Math.PI,-dt*2.2,dt*2.2);
+  t.lift=mix(t.lift||0,clamp(Math.atan2(bird.y-2.1,far-1),-.08,.75),1-Math.exp(-dt*5)); // the gun follows the bird up
   t.cool-=dt;
   if(t.aim>0){
    t.aim-=dt;
@@ -304,7 +307,7 @@ function updateTanks(dt){
      pz=bird.z+(Math.abs(bird.turn||0)>.05?(Math.sin(a)-Math.sin(bird.angle))/(bird.turn)*v*.85+Math.cos(bird.angle)*v*T*.15:Math.cos(bird.angle)*v*T);T=Math.hypot(px-t.x,bird.y-2.8,pz-t.z)/speed;}
     const tx=px-t.x,ty=bird.y+bird.vy*T*.8-2.8,tz=pz-t.z,l=Math.hypot(tx,ty,tz)||1;
     thrown.push({kind:'shell',x:t.x+tx/l*3.5,y:2.8+ty/l*3.5,z:t.z+tz/l*3.5,vx:tx/l*speed,vy:ty/l*speed,vz:tz/l*speed,age:0,windup:0,fuse:Math.max(.15,T-.13),spin:0});
-    cannon(far);t.recoil=1;t.fired=elapsed;t.muzzle=[t.x+tx/l*4.4,2.8+ty/l*4.4,t.z+tz/l*4.4];
+    cannon(far);t.recoil=1;t.fired=elapsed;{const s=Math.sin(t.turret),c=Math.cos(t.turret),u=Math.cos(t.lift),r=1.15+4.09*u;t.muzzle=[t.x+s*r,2.1+4.09*Math.sin(t.lift),t.z+c*r];t.aimed=[s*u,Math.sin(t.lift),c*u];} // (where the barrel ends, see tank.js)
     if(far<60)shake=Math.max(shake,.35);
    }
   }else if(t.cool<=0&&far<150&&bird.y>4){t.aim=.85;t.cool=4.2;}
