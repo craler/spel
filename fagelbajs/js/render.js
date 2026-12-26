@@ -3,16 +3,15 @@
 // The cameras behind the bird. Players get the first. On the test site V, or the button, switches between them during a flight.
 // back and rise: how far behind and above the bird; shoulder: how far to the side; zoom below 1 is a wider view;
 // roll: how much the picture leans with the bird; lag: how quickly the camera swings round behind it (higher = stiffer).
-// The flight camera (see flyCamera) keeps its distance, its side and its stiffness from the first. What is its own is how the
-// picture tips. All the numbers for that are here: angles in degrees, below the horizon is +, shares of the picture from the top.
-const camTries=[['Nuvarande',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11}],
- ['Flygkamera',{fly:true,back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11,
+// fly: the flight camera (see flyCamera), close behind the bird with the city ahead in the picture. 'Förra' looks down towards the landing spot instead.
+// All the numbers for how its picture tips are here: angles in degrees, below the horizon is +, shares of the picture from the top.
+const flyBase={fly:true,back:3.7,rise:2,shoulder:.75,zoom:1,roll:0,lag:11,
   // -- Level flight. look: how far down the picture is tipped. over: how high the camera sits above the bird, seen from the bird.
-  look:15,over:21,                 // low between the houses: as today, with the horizon in the picture
-  lookHigh:20,overHigh:29,lowTo:10,highFrom:24, // higher up: all of it from the second height (metres)
-  ring:.75,clear:128,              // the picture tips down just enough to keep the landing spot this far up from the lower edge: a share of the
+  look:10,over:14,                 // low between the houses, with the horizon in the picture
+  lookHigh:17,overHigh:24,lowTo:10,highFrom:24, // higher up: all of it from the second height (metres)
+  ring:.74,clear:128,              // the picture tips down just enough to keep the landing spot this far up from the lower edge: a share of the
                                    // height, and at least so many pixels (on a phone the thumbs and the status are there)
-  sky:.15,widest:.8,               // and it is just wide enough to get the skyline in, this far down from the upper edge, but never wider than this
+  sky:.17,widest:.64,              // and it is just wide enough to get the skyline in, this far down from the upper edge, but never wider than this
   under:3,overMost:9,              // the bird is at most so far above and below the middle of the view
   // -- Dive and climb. The flight path decides how much of each view there is: all of it at dive and climb degrees.
   dive:60,diveLook:51,diveUnder:-4, // the street comes straight at you. look must be less than dive, or the landing spot leaves the picture. under: below 0 lifts the bird clear of the ring
@@ -21,16 +20,21 @@ const camTries=[['Nuvarande',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:
   climbAim:.12,                    // the share of it that is left while pooping: then the landing spot must be in the picture
   calm:9,                          // a path less steep than this (degrees) hardly tips the picture: a bird that has lost feathers bobs all the time
   // -- Speed
-  wideFast:.12,wideTuck:.07,       // a wider view at full speed and with folded wings
+  wideFast:.19,wideTuck:.07,       // a wider view at full speed and with folded wings
+  kick:1.5,                        // speed mode: the bird shoots ahead so many metres, and the camera catches up again
   diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
                                    // makes up for by moving in, so that the bird keeps its size
   // -- How it moves: a spring without bounce. lead: it aims for where the path will be in so many seconds.
   spring:17,lead:.07,most:1500     // most: hardest turn of the picture, degrees/s2
- }]];
-let camTry=0; // the one in use: today's camera, always so in the live game
-if(testSite)camTry=save.num('chase',0,camTries.length-1);
-const chaseLabel=()=>{$('chase-swap').textContent='Kamera: '+(camTry?'ny':'gamla');};
-function swapCamera(){camTry=(camTry+1)%camTries.length;save.put('chase',camTry);chaseLabel();feedLine('KAMERA: '+(camTry?'NY':'GAMLA'));}
+ };
+const camTries=[['Nya',flyBase],
+ ['Förra',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11}],
+ ['Låg',{...flyBase,back:4.3,rise:2.1,shoulder:.95,over:8,look:7,overHigh:18,lookHigh:14,under:5,overMost:7,sky:.2,widest:.74}],
+ ['Över axeln',{...flyBase,back:4.2,shoulder:1.7,over:11,look:9,overHigh:20,lookHigh:15,sky:.18,widest:.76}]];
+let camTry=0; // the one in use: always the first in the live game
+if(testSite)camTry=save.num('kamera',0,camTries.length-1);
+const chaseLabel=()=>{$('chase-swap').textContent='Kamera: '+camTries[camTry][0].toLowerCase();};
+function swapCamera(){camTry=(camTry+1)%camTries.length;save.put('kamera',camTry);chaseLabel();feedLine('KAMERA: '+camTries[camTry][0].toUpperCase());}
 // Through the bird's eyes: true is the view from beside the cheek, with the eye and the side of the head in the picture;
 // false is the original, from in front of the face with no bird in sight. On the test site B switches between them.
 let povCheek=true;
@@ -88,7 +92,7 @@ function setCamera(dt){
 // instead of towards the landing spot. Level flight has the horizon in it, a dive looks down the dive, a climb looks up.
 function flyCamera(dt,T){
  const b=bird,v=forwardSpeed(),V=Math.max(4,Math.hypot(v,b.vy)),fresh=!rig||!rig.fly;
- if(fresh)rig={fly:true,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0};
+ if(fresh)rig={fly:true,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0,slow:b.boost||0};rig.slow+=((b.boost||0)-rig.slow)*ease(1.7,dt);
  rig.yaw+=(wrap(b.angle-rig.yaw+Math.PI,tau)-Math.PI)*ease(T.lag,dt);
  const s=Math.sin(rig.yaw),c=Math.cos(rig.yaw),y=Math.max(1,b.y),high=ramp(y,T.lowTo,T.highFrom),H=Math.max(99,height),full=Math.max(1,Math.min(width*.88,H*.97));
  const over0=mix(T.over,T.overHigh,high),up0=T.back*Math.tan(over0*DEG),t=(Math.sqrt(dropPush*dropPush+2*gravity*y)-dropPush)/gravity;
@@ -107,9 +111,9 @@ function flyCamera(dt,T){
   rig.turnP+=clamp((lookTo-rig.pitch)*w*w-2*w*rig.turnP,-most,most)*h;rig.pitch+=rig.turnP*h;
   rig.turnO+=clamp((overTo-rig.over)*w*w-2*w*rig.turnO,-most,most)*h;rig.over+=rig.turnO*h;
  }
- const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full)),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
+ const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full))+T.kick*((b.boost||0)-rig.slow),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
  camera={x:b.x-s*back+c*T.shoulder,y:Math.max(.8,b.y+rise),z:b.z-c*back-s*T.shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:1,sr:0};
- const rush=b.tuck*clamp((V-9)/40,.2,1),tremble=(.02+.1*rush*rush)*rush; // the faster the dive, the harder the picture trembles
+ const rush=Math.max(b.tuck,.55*(b.boost||0))*clamp((V-9)/40,.2,1),tremble=(.02+.1*rush*rush)*rush*.7; // the faster it goes, the harder the picture trembles
  camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
 }
@@ -331,47 +335,79 @@ function triangle(id){
  const key='tri|'+id,sp=textCache.get(key);if(sp)return sp;
  return sprite(key,48,45,g=>{g.shadowColor='rgba(10,19,38,.6)';g.shadowBlur=3*ink;g.beginPath();g.moveTo(24,7);g.lineTo(41,37);g.lineTo(7,37);g.closePath();g.lineWidth=5;g.strokeStyle=signCol.rod;g.stroke();g.shadowColor='transparent';g.fillStyle=signCol.gul;g.fill();printIcon(g,id,14.5,17.5,19,signCol.svart);});
 }
-// ---- The way down, painted like the middle of a road, and the ring on the ground it leads to. The ring has the size of what will be hit (it grows with the height
-// of the drop) and keeps to what road signs mean: white paint = here, round and blue = do it now, yellow with a red edge = look out, pull up. Broken = nothing left to drop.
-const upArrow=new Path2D('M-9 42V-2L-28 17V-7L0-40 28-7V17L9-2V42Z'),ringX=new Float32Array(33),ringY=new Float32Array(33);
-function drawAim(p,tt,aim,R,target){
- const c=point(aim),look=bird.late>0?'upp':emptyTank?'tom':target?'mal':'vila';let whole=!!c,rx=0,ry=0;
+// ---- The aim: drops on their way down to where they would land, and a ring there the size of what they hit (it grows with the height). White: nothing under it yet.
+// When something will be hit, the ring jumps to that very person or car and turns green: let go now. (It is the target that is marked and not the place, for a car has
+// some way to go until the drop is down; a small dot shows where they meet.) Yellow with a red edge: look out, pull up. Broken: nothing left to drop.
+const upArrow=new Path2D('M-9 42V-2L-28 17V-7L0-40 28-7V17L9-2V42Z'),ringX=new Float32Array(33),ringY=new Float32Array(33),goCol='#12934a';
+let aimId=null,aimSince=0;const ringBox=[0,0]; // what the ring sits on, since when, and its half width and height in the picture
+// Puts the ring round x,y,z: w to the sides and l along the way yaw points. Gives its middle in the picture.
+function layRing(x,y,z,yaw,w,l){
+ const c=point([x,y,z]),s=Math.sin(yaw),k=Math.cos(yaw);ringBox[0]=ringBox[1]=0;
  for(let i=0;i<=32;i++){
-  const a=i*tau/32,q=point([aim[0]+Math.cos(a)*R,aim[1]+.08,aim[2]+Math.sin(a)*R]);
-  if(!q){whole=false;ringX[i]=NaN;continue;}
-  ringX[i]=q[0];ringY[i]=q[1];if(c){rx=Math.max(rx,Math.abs(q[0]-c[0]));ry=Math.max(ry,Math.abs(q[1]-c[1]));}
- }
- const k=clamp(rx/57,.72,1.5),n=11,phase=elapsed*3.4%1;
- // The dashes run down the arc, longer and thicker the nearer they come, and stop at the ring.
- let last=null,mid=null;ctx.lineCap='round';
- for(let i=0;i<=n;i++){
-  const next=point(at(p,Math.min(tt,tt*(i+phase)/n)));
-  if(last&&mid&&next&&!(c&&((mid[0]-c[0])/(rx+7*k))**2+((mid[1]-c[1])/(ry+6*k))**2<1)){
-   const l=Math.hypot(next[0]-last[0],next[1]-last[1])||1,f=(1.8+i*.42)*k,dx=(next[0]-last[0])/l*f,dy=(next[1]-last[1])/l*f,w=(2+i*.12)*k;
-   ctx.beginPath();ctx.moveTo(mid[0]-dx,mid[1]-dy);ctx.lineTo(mid[0]+dx,mid[1]+dy);ctx.lineWidth=w+2.4;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=w;ctx.strokeStyle=look==='upp'?signCol.gul:'#fff';ctx.stroke();
-  }
-  last=mid;mid=next;
- }
- ctx.lineCap='butt';ctx.lineJoin='round';
- const ring=(out,col,w)=>{ // out: so many pixels outside the edge of what is hit
-  ctx.beginPath();let on=false;
-  for(let i=0;i<=32;i++){
-   if(ringX[i]!==ringX[i]){on=false;continue;}
-   let x=ringX[i],y=ringY[i];if(out&&c){const dx=x-c[0],dy=y-c[1],l=Math.hypot(dx,dy)||1;x+=dx/l*out;y+=dy/l*out;}
-   if(on)ctx.lineTo(x,y);else ctx.moveTo(x,y);on=true;
-  }
-  if(w){ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke();}else{ctx.fillStyle=col;ctx.fill();}
- };
- if(look==='upp'){
-  ring(0,'rgba(255,206,31,.5)',0);ring(5.5*k,signCol.gul,2.4*k);ring(0,signCol.rod,9*k);
-  if(c){ctx.save();ctx.translate(c[0],c[1]-3*k);ctx.scale(.62*k,.62*k);ctx.lineWidth=8;ctx.strokeStyle=signCol.gul;ctx.stroke(upArrow);ctx.fillStyle=signCol.svart;ctx.fill(upArrow);ctx.restore();}
- }else if(look==='mal'){ring(0,'rgba(21,69,140,.34)',0);ring(7*k,'#fff',1.6*k);ring(3.2*k,signCol.bla,6*k);ring(-k,'#fff',5*k);}
- else{
-  if(look==='tom')ctx.setLineDash([9*k,7*k]);
-  ring(0,signCol.natt,5.4*k);ring(0,'#fff',3*k);ctx.setLineDash([]);
-  if(c){ctx.beginPath();for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]){ctx.moveTo(c[0]+a*7*k,c[1]+b*5.5*k);ctx.lineTo(c[0]+a*16*k,c[1]+b*12.5*k);}ctx.lineWidth=5*k;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=2.8*k;ctx.strokeStyle='#fff';ctx.stroke();}
+  const a=i*tau/32,u=Math.cos(a)*w,v=Math.sin(a)*l,q=point([x+u*k+v*s,y+.08,z-u*s+v*k]);
+  if(!q){ringX[i]=NaN;continue;}
+  ringX[i]=q[0];ringY[i]=q[1];if(c){ringBox[0]=Math.max(ringBox[0],Math.abs(q[0]-c[0]));ringBox[1]=Math.max(ringBox[1],Math.abs(q[1]-c[1]));}
  }
  return c;
+}
+function strokeRing(out,col,w){ // out: so many pixels outside its edge
+ const c=ringMid;ctx.beginPath();let on=false;
+ for(let i=0;i<=32;i++){
+  if(ringX[i]!==ringX[i]){on=false;continue;}
+  let x=ringX[i],y=ringY[i];if(out&&c){const dx=x-c[0],dy=y-c[1],l=Math.hypot(dx,dy)||1;x+=dx/l*out;y+=dy/l*out;}
+  if(on)ctx.lineTo(x,y);else ctx.moveTo(x,y);on=true;
+ }
+ if(w){ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke();}else{ctx.fillStyle=col;ctx.fill();}
+}
+let ringMid=null;
+function aimDot(c,r){ctx.beginPath();ctx.arc(c[0],c[1],r+1.6,0,tau);ctx.fillStyle=signCol.natt;ctx.fill();ctx.beginPath();ctx.arc(c[0],c[1],r,0,tau);ctx.fillStyle='#fff';ctx.fill();}
+function drawAim(p,tt,aim,R,target){
+ const c=point(aim),look=bird.late>0?'upp':emptyTank?'tom':target?'mal':'vila',lock=look==='mal';
+ ringMid=layRing(aim[0],aim[1],aim[2],0,R,R);const k=clamp(ringBox[0]/57,.72,1.5),n=10,phase=elapsed*2.6%1,rx=lock?0:ringBox[0],ry=lock?0:ringBox[1];
+ // The drops run down the arc, larger the nearer they come, and stop at the ring.
+ let last=point(at(p,0));
+ for(let i=1;i<=n;i++){
+  const t=tt*Math.min(1,(i+phase)/n),next=point(at(p,t));
+  if(last&&next&&i>1&&t<tt&&!(c&&((next[0]-c[0])/(rx+8*k))**2+((next[1]-c[1])/(ry+8*k))**2<1)){
+   const r=(1.5+.23*(i+phase))*k,a=Math.atan2(next[1]-last[1],next[0]-last[0]);
+   ctx.beginPath();ctx.ellipse(next[0],next[1],r*1.75+1.5,r+1.5,a,0,tau);ctx.fillStyle=signCol.natt;ctx.fill();ctx.beginPath();ctx.ellipse(next[0],next[1],r*1.75,r,a,0,tau);ctx.fillStyle=look==='upp'?signCol.gul:'#fff';ctx.fill();
+  }
+  last=next;
+ }
+ ctx.lineJoin='round';
+ if(look==='upp'){
+  aimId=null;strokeRing(0,'rgba(255,206,31,.5)',0);strokeRing(5.5*k,signCol.gul,2.4*k);strokeRing(0,signCol.rod,9*k);
+  if(c){ctx.save();ctx.translate(c[0],c[1]-3*k);ctx.scale(.62*k,.62*k);ctx.lineWidth=8;ctx.strokeStyle=signCol.gul;ctx.stroke(upArrow);ctx.fillStyle=signCol.svart;ctx.fill(upArrow);ctx.restore();}
+ }else if(lock){
+  if(target.id!==aimId){aimId=target.id;aimSince=elapsed;}
+  if(c)aimDot(c,4*k);
+  const car=!!cars.find(q=>q===target),snap=1+.45*(1-clamp((elapsed-aimSince)/.13,0,1))**2,y=car?.05:target.y;
+  const w=(car?target.bus?2.2:1.55:1)*snap,l=(car?target.bus?6.1:2.8:1)*snap;
+  ringMid=layRing(target.x,y,target.z,car?target.yaw:0,w,l);if(!ringMid)return c;
+  const least=17*ui.u/Math.max(1,ringBox[0]);if(least>1)ringMid=layRing(target.x,y,target.z,0,w*least,l*least); // far down a person is a few pixels: the ring is not
+  const j=clamp(ringBox[0]/46,.62,1.25);strokeRing(0,'rgba(18,147,74,.24)',0);strokeRing(0,signCol.natt,11*j);strokeRing(0,'#fff',8.4*j);strokeRing(0,goCol,5*j);
+  if(flights<6&&hits<8){const top=point([target.x,y+(car?target.bus?4.2:2.6:2.7),target.z]);if(top)goPlate(top[0],top[1]);}
+ }else{
+  aimId=null;strokeRing(0,'rgba(255,255,255,.14)',0);if(look==='tom')ctx.setLineDash([9*k,7*k]);
+  strokeRing(0,signCol.natt,5.6*k);strokeRing(0,'#fff',3.2*k);ctx.setLineDash([]);if(c)aimDot(c,3.4*k);
+ }
+ return lock?ringMid:c;
+}
+// For whoever is new: a green sign that says it in words.
+function goPlate(x,y){
+ const u=ui.u,w=50*u,h=24*u;y-=h+4*u;boxPath(ctx,x-w/2,y,w,h,5*u);ctx.fillStyle='#fff';ctx.fill();boxPath(ctx,x-w/2+2*u,y+2*u,w-4*u,h-4*u,3.5*u);ctx.fillStyle=goCol;ctx.fill();
+ ctx.fillStyle='#fff';ctx.font=signFont(15*u);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('NU!',x,y+h/2+1*u);
+}
+// How much is left to drop, right under the bird where the eyes already are. It goes away when the bird is full. On chili: how long it burns.
+let barSeen=-9;
+function tankBar(){
+ const hot=chiliOn(),left=clamp(hot?(chiliUntil-elapsed)/chiliTime:tank,0,1);if(hot||emptyTank||tank<.995)barSeen=elapsed;if(barSeen>elapsed)barSeen=-9;
+ const a=1-clamp((elapsed-barSeen-.4)/.35,0,1);if(a<=0)return;
+ const m=camView===2?null:point([bird.x,bird.y,bird.z]),u=ui.u*(ui.form==='pc'?1.25:1),w=92*u,h=13*u,far=Math.hypot(camera.x-bird.x,camera.y-bird.y,camera.z-bird.z)||1;
+ const x=(m?m[0]:width/2)-w/2,y=m?Math.min(height*.8,m[1]+.5*scale/far+7*u):height*.74,low=!hot&&(emptyTank||left<.3),blink=low&&elapsed%.36<.18;
+ ctx.globalAlpha=a;boxPath(ctx,x-1.5*u,y-1.5*u,w+3*u,h+3*u,(h+3*u)/2);ctx.fillStyle=signCol.natt;ctx.fill();
+ boxPath(ctx,x,y,w,h,h/2);ctx.fillStyle='#fff';ctx.fill();boxPath(ctx,x+1.8*u,y+1.8*u,w-3.6*u,h-3.6*u,(h-3.6*u)/2);ctx.fillStyle=hot?'#7a1f12':emptyTank?signCol.rod:signCol.bla;ctx.fill();
+ const full=w-8*u,q=h-8*u;boxPath(ctx,x+4*u,y+4*u,Math.max(q,full*left),q,q/2);ctx.fillStyle=hot?(Math.sin(elapsed*20)>0?'#ff7a1a':'#ffb020'):blink?'#fff':low?signCol.gul:'#fff';ctx.fill();ctx.globalAlpha=1;
 }
 function drawHitmarker([x,y]){
  const age=elapsed-marker;if(age<0||age>.2)return;
@@ -1062,7 +1098,7 @@ function render(dt=1/60){
   }
   const R=hitRadius(bird.y-aim[1])*(bird.spread||1);
   const target=willHit(p,tt,R);
-  const centre=drawAim(p,tt,aim,R,target);if(centre)drawHitmarker(centre);
+  const centre=drawAim(p,tt,aim,R,target);tankBar();if(centre)drawHitmarker(centre);
   drawWorldText();drawFeed();drawEventHud();
   for(const g of visBlocks){ // a chili in sight gets a sign too, so that it can be found from far away: round and blue, eat it
    const c=chiliAt(g);if(!c)continue;const far=Math.hypot(c[0]-bird.x,c[2]-bird.z);if(far>260||far<14)continue;
@@ -1070,7 +1106,7 @@ function render(dt=1/60){
   }
   // Streaks at the edges of the picture sell the speed of a dive.
   // Fast level flight (speed carried out of a dive) keeps a few thinner lines going.
-  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=oldFlight?Math.max(bird.fold*clamp((airspeed-12)/36,0,1),.5*clamp((airspeed-22)/20,0,1)):rushNow()*(.6+.4*bird.tuck);
+  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=oldFlight?Math.max(bird.fold*clamp((airspeed-12)/36,0,1),.5*clamp((airspeed-22)/20,0,1)):rushNow()*(.6+.4*Math.max(bird.tuck,bird.boost||0));
   if(rush>.12){
    ctx.save();ctx.translate(...windFrom());ctx.strokeStyle='#fff';ctx.lineCap='round';const reach=Math.hypot(width,height)/2;
    for(let i=0;i<36;i++){
@@ -1086,9 +1122,9 @@ function render(dt=1/60){
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
  for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);
- const diving=bird.fold>.5||bird.vy<-14,low=bird.y<14;
+ const down=bird.fold>.5||bird.vy<-14,diving=down||bird.speed>23,low=bird.y<14;
  extra('combo',playing&&combo>1?clockSign(Math.ceil(clamp(comboTime/2.6,0,1)*13)/13)+'×'+combo:'');
- extra('chip',!playing?'':diving&&low?'×4 Lågt störtdyk':diving?'×2 Störtdyk':low?'×2 Lågflyg':bird.y>38.5?'×½ Hög höjd':'');
+ extra('chip',!playing?'':diving&&low?(down?'×4 Lågt störtdyk':'×4 Låg fartdåre'):diving?(down?'×2 Störtdyk':'×2 Fartdåre'):low?'×2 Lågflyg':bird.y>38.5?'×½ Hög höjd':'');
  if(!playing)for(const n of [0,1])extra('fest'+n,'');
  // Sound and mood that follow the frame.
  windLevel();

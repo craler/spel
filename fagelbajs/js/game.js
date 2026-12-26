@@ -312,7 +312,7 @@ function award(base,label,p,targetY=0,pos){
  // Risk pays: releasing low or in a dive doubles the hit, quick successive hits build a combo.
  let mult=1;
  // From high up the spray covers a wide area, so those hits are only worth half.
- if(p){if(p.dive)mult*=2;if(p.alt-targetY<14)mult*=2;else if(p.alt-targetY>38)mult*=.5;
+ if(p){if(p.dive||p.fast)mult*=2;if(p.alt-targetY<14)mult*=2;else if(p.alt-targetY>38)mult*=.5;
   run.dives+=+!!p.dive;run.low+=+(p.alt-targetY<14);run.four+=+(mult===4);}
  combo=comboTime>0?combo+1:1;comboTime=2.6;bestCombo=Math.max(bestCombo,combo);
  const amount=Math.max(1,Math.round(base*mult*(1+.25*Math.min(8,combo-1))));
@@ -424,7 +424,7 @@ function drop(){
   p.vx+=Math.cos(bird.angle)*lateral+Math.cos(fan)*wide;p.vz+=-Math.sin(bird.angle)*lateral+Math.sin(fan)*wide;p.vy+=.32*Math.sin(n*1.4);
  }
  p.big=big;p.r=(big?.19:.055+.05*hash(n,2,6))*(hot?1.3:1);p.dark=n%4===0;p.hot=hot;
- p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
+ p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>23;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
  if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
@@ -440,9 +440,10 @@ function simulate(dt){
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
  // Caught in a net: barely any steering, no climbing, and the weight of it pulls the bird down. Holding the nose up shortens it.
  const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.snare-=dt*(net<1?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
- b.askTurn=steer;b.askUp=dive?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
+ b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
+ if(dive&&!b.wasDiving&&!net){dash();shake=Math.max(shake,.16);}
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
  const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;

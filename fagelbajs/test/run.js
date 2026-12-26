@@ -50,11 +50,14 @@ test('a wall: brushing it costs a feather and the bird flies on beside it; head 
  G.eval('run.wall=null;for(let j=1;j<12&&!run.wall;j++)for(let i=-3;i<4&&!run.wall;i++)for(const q of block(i,j).blds)if(q[4]>15&&q[3]>16&&!block(i,j).trees.some(t=>t[0]<q[0])){run.wall=q;break;}FLIGHT.wary=0;feathers='+left+';bird.angle='+deg*Math.PI/180+';bird.speed='+speed+';bird.y=9;bird.x=run.wall[0]-.3-Math.sin(bird.angle)*'+speed*.3+';bird.z=run.wall[1]+run.wall[3]*.35-Math.cos(bird.angle)*'+speed*.3);
  let inside=0;for(let i=0;i<90&&G.snap().state==='play';i++){G.step({dt:1/60});inside+=+G.eval('state==="play"&&solid(bird.x,bird.y,bird.z,.2)');}const [state,f,x]=G.eval('[state,feathers,bird.x-run.wall[0]]'),what=deg+' degrees at '+speed+' with '+left+': ';
  if(over?state!=='crash':state!=='play'||f!==left-1||inside||x>-.2)return what+state+', '+f+' feathers, '+inside+' steps inside, '+x.toFixed(1);}});
-test('the ground: held down it is over at every height and speed, let go or pulled up when the ring turns red it is not, and hands off never lands',()=>{
+test('the ground: held down it is over at every height and speed, let go or pulled up as soon as the ring turns red it is not, let go half a second later it is, and hands off never lands',()=>{
  const fall=(y,v,keys,after,then)=>{const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';bird.speed='+v);let red=0,i=0;for(;i<420&&G.eval('state')==='play';i++){if(!red&&G.eval('bird.late>0'))red=i+1;G.step({keys:red&&i>=red+after*60?then:keys,dt:1/60});}return G.eval('state')==='play'?'':G.eval('crash.ground')?'ground':'something else';};
- for(const k of ['ArrowUp','ShiftLeft'])for(const y of [10,21,45,75])for(const v of [8,14,30]){const what=k+' from '+y+' m at '+v+': ';
-  if(fall(y,v,[k],99,[])!=='ground')return what+'held, and nothing happened';if(y>10)for(const then of [[],['ArrowDown']])if(fall(y,v,[k],.15,then))return what+(then.length?'pulled up':'let go')+' in time, and it was over all the same';}
- for(const y of [2,5,20])for(const v of [6,14,35])if(fall(y,v,[],99,[]))return 'hands off from '+y+' m at '+v;});
+ for(const k of ['ArrowUp','ShiftLeft+ArrowUp'])for(const y of [10,21,45,75])for(const v of [8,14,30]){const what=k+' from '+y+' m at '+v+': ';
+  if(fall(y,v,k.split('+'),99,[])!=='ground')return what+'held, and nothing happened';if(y>10&&fall(y,v,k.split('+'),.5,[])!=='ground')return what+'let go much too late, and nothing happened';if(y>21||y>10&&v<30)for(const then of [[],['ArrowDown']])if(fall(y,v,k.split('+'),.1,then))return what+(then.length?'pulled up':'let go')+' in time, and it was over all the same';}
+ for(const y of [2,5,20])for(const v of [6,14,35])for(const k of [[],['ShiftLeft']])if(fall(y,v,k,99,k))return (k[0]||'hands off')+' from '+y+' m at '+v;});
+test('speed mode: twice as fast within a second, hardly lower, and back to normal in a few seconds',()=>{const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y=30;bird.speed=14');
+ for(let i=0;i<60;i++){G.step({keys:['ShiftLeft'],dt:1/60});if(i===29&&G.eval('bird.speed')<22)return 'only '+G.eval('bird.speed').toFixed(1)+' m/s after half a second';}const [v,y]=G.eval('[bird.speed,bird.y]');if(v<26||y<27)return v.toFixed(1)+' m/s at '+y.toFixed(1)+' m';
+ for(let i=0;i<240;i++)G.step({keys:[],dt:1/60});return G.eval('bird.speed')<20?'':'still '+G.eval('bird.speed').toFixed(1)+' m/s four seconds later';});
 test('a net pulls the bird down but does not kill by itself: nose up or hands off it lives at every height, held down it is over',()=>{
  for(const secs of [1.4,2.3])for(const y of [2.5,4,9,14])for(const [keys,over] of [[[],false],[['ArrowDown'],false],[['ArrowUp'],true]]){
   const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';snare('+secs+')');for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys,dt:1/60});
@@ -143,20 +146,20 @@ test('the wings: quick strokes with glides between, at least six pictures to eac
   if(q.flap<.02){glides++;if(Math.min(q.l,q.r)<.03||Math.max(q.l,q.r)>.3)return where+'gliding with the wings at '+q.l.toFixed(2)+' and '+q.r.toFixed(2);}was=q;}
  const rate=beats/time*fps,like=tops.slice(1).some((v,i)=>v===tops[i]);if(rate<most||rate>8.6)return where+rate.toFixed(1)+' strokes a second';if(like)return where+'two strokes are the same';if(!keys.length&&(glides<fps*2||glides>fps*9))return where+'glides for '+(glides/fps).toFixed(1)+' s of 12';
  }}finally{delete global.frameTime;}});
-// ---- the flight camera (the second in the list)
+// ---- the flight camera
 const seen="(()=>{const p=payload(),r=point(at(p,landingTime(p))),b=point([bird.x,bird.y,bird.z]),t=Math.atan2(camera.sp,camera.cp);return [b?b[1]/height:9,r?r[1]/height:9,.43-Math.tan(t-Math.atan2(camera.y,240))*scale/height,t*57.3];})()";
-const filmed=(w,h,y,legs,first='')=>{const G=load({root}),R=[];G.start();G.eval(open+`width=${w};height=${h};camTry=1;bird.y=${y};${first}`);for(const [s,k] of legs)for(let i=0;i<s*60;i++){G.step({keys:k});R.push([...G.eval(seen)]);}return R;};
-test('today\'s camera is the first and the one in use',()=>{const G=load({root});return G.eval('camTry===0&&!camTries[0][1].fly&&!!camTries[1][1].fly')?'':'changed';});
+const filmed=(w,h,y,legs,first='')=>{const G=load({root}),R=[];G.start();G.eval(open+`width=${w};height=${h};bird.y=${y};${first}`);for(const [s,k] of legs)for(let i=0;i<s*60;i++){G.step({keys:k});R.push([...G.eval(seen)]);}return R;};
+test('the flight camera is the first and the one in use, and the one before it is still there',()=>{const G=load({root});return G.eval('camTry===0&&!!camTries[0][1].fly&&!camTries[1][1].fly')?'':'changed';});
 test('level from 5 to 60 m, four screens: skyline and landing spot in the picture, the bird well inside it',()=>{for(const [w,h] of [[1280,720],[844,390],[667,375],[390,844]])for(const y of [5,8,14,21,35,60]){
  const [b,r,s]=filmed(w,h,y,[[1,[]]]).at(-1);if(b<.3||b>.6||r<b+.05||r>.78||r*h>h-110||s<.02)return w+'x'+h+' at '+y+' m: '+[b,r,s].map(x=>x.toFixed(2));}});
-test('dives: the landing spot stays in the picture and the bird between 25 and 60 % of its height',()=>{for(const [k,y,s] of [['ArrowUp',45,2.5],['ShiftLeft',60,1.75],['ShiftLeft',35,1]]){
- const q=filmed(1280,720,y,[[.5,[]],[s,[k]]]).find(([b,r])=>b<.25||b>.6||r>.85||r<0);if(q)return k+' from '+y+' m: '+q.map(x=>x.toFixed(2));}});
-test('letting go of a dive: the picture comes up without swinging past, and is never turned hard',()=>{const R=filmed(1280,720,60,[[.5,[]],[1.75,['ShiftLeft']],[1.8,[]]]).map(q=>q[3]),end=R.at(-1);let hard=0;
+test('dives: the landing spot stays in the picture and the bird between 25 and 60 % of its height',()=>{for(const [k,y,s] of [['ArrowUp',45,2.5],['ShiftLeft+ArrowUp',60,1.75],['ShiftLeft+ArrowUp',35,1],['ShiftLeft',30,2.5]]){
+ const q=filmed(1280,720,y,[[.5,[]],[s,k.split('+')]]).find(([b,r])=>b<.25||b>.6||r>.85||r<0);if(q)return k+' from '+y+' m: '+q.map(x=>x.toFixed(2));}});
+test('letting go of a dive: the picture comes up without swinging past, and is never turned hard',()=>{const R=filmed(1280,720,60,[[.5,[]],[1.6,['ShiftLeft','ArrowUp']],[1.8,[]]]).map(q=>q[3]),end=R.at(-1);let hard=0;
  for(let i=30;i<R.length;i++)hard=Math.max(hard,Math.abs(R[i]-2*R[i-1]+R[i-2])*3600);return Math.min(...R)<end-1||hard>900?'past '+(end-Math.min(...R)).toFixed(1)+' degrees, '+hard.toFixed(0)+' degrees/s2':'';});
 test('a climb looks up, never down',()=>{const R=filmed(1280,720,12,[[.5,[]],[1.5,['ArrowDown']]]).map(q=>q[3]);return Math.max(...R.slice(30))>R[29]+1||R.at(-1)>5?'ends at '+R.at(-1).toFixed(0):'';});
 test('climbing and pooping: the landing spot stays in the picture',()=>{const R=filmed(1280,720,14,[[.5,[]],[2,['ArrowDown','Space']]]),low=Math.max(...R.slice(40).map(q=>q[1]));return low<.97?'':'down to '+low.toFixed(2)+' of the height';});
 test('one feather left: the picture hardly nods',()=>{const p=filmed(1280,720,20,[[5,[]]],'feathers=1').slice(90).map(q=>q[3]),n=Math.max(...p)-Math.min(...p);return n<3.2?'':n.toFixed(1)+' degrees';});
-test('a window without any size does not break the flight camera',()=>{const G=load({root});G.start();G.eval(open+'camTry=1;width=height=0');for(let i=0;i<9;i++)G.step();G.eval('width=1280;height=720');for(let i=0;i<99;i++)G.step();return Number.isFinite(G.eval('camera.x+camera.y+camera.sp+scale'))?'':'NaN';});
+test('a window without any size does not break the flight camera',()=>{const G=load({root});G.start();G.eval(open+'width=height=0');for(let i=0;i<9;i++)G.step();G.eval('width=1280;height=720');for(let i=0;i<99;i++)G.step();return Number.isFinite(G.eval('camera.x+camera.y+camera.sp+scale'))?'':'NaN';});
 // ---- the light
 test('the share of sky: more where there are no houses, never less higher up, and worked out fast enough to do while flying',()=>{const G=load({root});return G.eval(`(()=>{let open=[0,0],dense=[0,0],bad=0;
  for(let i=-12;i<12;i++)for(let j=-12;j<12;j++){const s=openSky(i,j),g=heightGrid(i,j),m=block(i,j).blds.length?dense:open;for(let k=0;k<256;k++){if(g[k])continue;m[0]+=s[k*4];m[1]++;if(s[k*4+1]<s[k*4]-1||s[k*4+2]<s[k*4+1]-1||s[k*4+3]<s[k*4+2]-1||s[k*4]<8)bad++;}}

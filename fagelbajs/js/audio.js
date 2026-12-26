@@ -71,7 +71,7 @@ function wingBeat(depth=.8){ // a light, quick rustle in level flight, a full de
 function windLevel(){
  if(!wind)return;
  const rush=clamp((Math.hypot(bird.vy,forwardSpeed())-8)/45,.12,1);
- const v=state==='play'?Math.max(bird.tuck*rush,bird.steep*(.17+.42*rush),oldFlight?0:.6*rushNow()):0; // the wind follows the speed, also after the dive
+ const v=state==='play'?Math.max(bird.tuck*rush,bird.steep*(.17+.42*rush),oldFlight?0:(.6+.3*(bird.boost||0))*rushNow()):0; // the wind follows the speed, also after the dive
  setParam(wind.gain.gain,v*.145*vol.vind,.1);
  setParam(wind.filter.frequency,280+v*1900,.13);
 }
@@ -197,6 +197,7 @@ function bump(){
  burst({from:520,to:70,q:1.2,gain:.9,dur:.18});tone(140,45,.18,'sine',.4);tone(1250,700,.11,'sawtooth',.05,.03);tone(980,560,.14,'square',.03,.09);
  for(let k=0;k<4;k++)burst({type:'bandpass',from:900,to:2200,q:.8,gain:.16,attack:.01,dur:.07,delay:.06+k*.075});
 }
+function dash(){burst({type:'bandpass',from:260,to:3200,q:.9,gain:.7,attack:.05,dur:.5});burst({from:900,to:90,gain:.4,attack:.01,dur:.22});} // off it goes (Shift)
 function whoosh(){burst({type:'bandpass',from:420,to:2400,q:1.1,gain:.65,attack:.09,dur:.4});}
 // The hawk: a falling cry with a fast vibrato, a heartbeat, and a low drone that swells as it locks on.
 function screech(attack){

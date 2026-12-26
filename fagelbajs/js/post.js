@@ -299,7 +299,7 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
    look(10,T.lens[1]);u=pass(p.show,null);gl.uniform1i(u.uPPic,9);gl.uniform1i(u.uPSoft,10);print(u,N.deep*.4);
   }else{
    if(T.lens.length&&state==='play'){for(const t of T.lens){gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.fbo);}T.lens=[];}
-   lightUniforms(p.last);u=pass(p.last,null);lay(u,state==='play'&&!stillEyes.matches?N.rush*bird.tuck*rushNow():0);print(u);
+   lightUniforms(p.last);u=pass(p.last,null);lay(u,state==='play'&&!stillEyes.matches?N.rush*Math.max(bird.tuck,.8*(bird.boost||0))*rushNow():0);print(u);
   }
   gl.activeTexture(gl.TEXTURE0);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.bindVertexArray(null);
  }
