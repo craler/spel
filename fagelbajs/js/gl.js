@@ -171,7 +171,7 @@ function triBatch(mat=0){
  return b;
 }
 // dyn is drawn normally; omen only casts a shadow (the hawk's oversized silhouette).
-const cloth=triBatch(3), gloss=triBatch(-1), metal=triBatch(-2), aglow=triBatch(2), extraBatches=[cloth,gloss,metal,aglow]; // what the bird wears: fabric, shiny things, gold, and what shines by itself (a halo, a flame)
+const attire=triBatch(3.3), cloth=triBatch(3), gloss=triBatch(-1), metal=triBatch(-2), aglow=triBatch(2), extraBatches=[attire,cloth,gloss,metal,aglow]; // what the bird wears: things with a finish (`made` in looks.js), and plain fabric, shiny things, gold, and what shines by itself (a halo, a flame)
 const dyn=triBatch(), omen=triBatch(), goo=triBatch(-1), glow=triBatch(2), veil=triBatch(); // veil: see-through, like spinning rotor discs // glow: light added on top, like the searchlight
 // The soft dark patches of the fastest graphics (see blob() in render.js and PATCH_VS in shaders.js): each is one square of seven numbers.
 // The program is made the first time it is needed, so the other levels pay nothing.

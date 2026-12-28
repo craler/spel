@@ -281,7 +281,8 @@ void gear(inout vec3 p,inout vec3 n,out vec3 s,out vec3 c){
  if(part<7){float x=sin(iScale.x),y=cos(iScale.x);p.xy=vec2(p.x*y-p.y*x,p.x*x+p.y*y);n.xy=vec2(n.x*y-n.y*x,n.x*x+n.y*y);p=rotX(p,iAnim.z);n=rotX(n,iAnim.z);}
 }
 void main(){
- vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5,tank=iCol.a<-2.5;
+ vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5,tank=iCol.a<-2.5,dress=iCol.a>3.1&&iCol.a<3.5;
+ if(dress)part=0.;
  if(one){p=aPos;folk(p,n,c0,what);p*=iScale;}
  else if(tank){p=aPos;gear(p,n,what,c0);part=0.;}
  else if(car){if(aAux.y==7.&&iAnim.w<.5)p=vec3(0.,.5,0.);} // only taxis have a sign on the roof
@@ -304,6 +305,7 @@ void main(){
  if(one){vL=aPos;vS=what;vC=vec4(c0,8.);vSeed=iCol.a-8.;vA=1.;} // for person(): the garment, what it is made of and its shade
  if(tank){vL=aPos;vS=what;vC=vec4(c0,iCol.a);vA=1.;}
  if(car){vS=vec3(aAux.y,aCol.xy);vA=1.;if(aCol.a>.5)vC.rgb=iCol.rgb*aCol.b;if(aAux.y==4.){float t=sin(iAnim.y),q=cos(iAnim.y);vS.yz=vec2(aCol.x*q-aCol.y*t,aCol.x*t+aCol.y*q);}} // for bodywork(): the finish and two measures, or how far a wheel has turned
+ if(dress){vS=vec3(aAux,aCol.a);vA=1.;} // for dressed(): the place on the surface, counted in stitches or threads, and what it is made of
  gl_Position=uVP*vec4(vW,1.);
 }`;
 const FS=`#version 300 es
@@ -830,12 +832,71 @@ vec3 armour(vec3 n,vec3 v,float open){
   vec3 b=mix(vec3(.0085,.008,.0078),vec3(.034,.017,.0095),smoothstep(.45,.8,g)*(.3+.7*f));b=mix(b,vec3(.13,.126,.12),up*smoothstep(.5,.85,big)*(.25+.4*f));c=mix(c,b*(.7+.6*f)+c*.015,k*.985);em*=1.-k;rough=mix(rough,.95,k);metal*=1.-k;shine-=.4*k;}
  return surf(c,n,vW,v,rough,metal,open*ao)*mix(1.,ao,.35)*shine+em;
 }
+// ---- 3.3: what the pigeon wears. c is its colour and vS the place on the surface, counted in stitches, threads or grains, and then what it is made of: the
+// numbers are those of "made" in looks.js. Close up every finish has a relief of its own; further off, and on Snabbast, only the way it takes the light is left.
+#if LEVEL<2
+float relief(vec2 p,int f){ // 0 deep down to 1 on top
+ vec2 q=fract(p),w=sin(3.1416*q);
+ if(f<3){float x=abs(q.x-.5)*2.,h=sqrt(max(sin(3.1416*x),0.))*(.62+.38*cos(6.2832*(p.y-.5*x)));return f==1?h:.35*h+.65*(.5+.5*cos(1.5708*(p.x-.5)));} // knitted: every column a row of Vs. Ribbed: two up, two down
+ if(f==3)return mod(floor(p.x)+floor(p.y),2.)<.5?w.x*(.4+.6*w.y):w.y*(.4+.6*w.x); // woven: over one thread and under the next
+ if(f==4)return .5+.5*sin(6.2832*(p.x+p.y))*(.75+.25*w.y);                          // twill: slanting lines
+ if(f==6){float a=abs(noiseAt(p)-.5),b=abs(noiseAt(p*1.7+7.3)-.5);return smoothstep(0.,.13,min(a,b*1.2));} // leather: creases between the grains
+ if(f==9)return .5*noiseAt(p)+.5*noiseAt(p*2.3+3.7);                                  // fur
+ if(f==17)return .6*noiseAt(vec2(p.x*2.,p.y*.35))+.4*noiseAt(vec2(p.x*5.,p.y*.6)+4.); // horn: streaks along it
+ return .6*noiseAt(p)+.4*noiseAt(p*2.7+9.1);                                          // felt, paper, hammered metal
+}
+#endif
+vec3 dressed(vec3 c,vec3 n,vec3 v,float open){
+ int f=int(vS.z+.5);float h=.5,fine=0.,nv;vec3 flat1=n;
+#if LEVEL<2
+ {vec2 p=vS.xy,px=dFdx(p),py=dFdy(p);vec3 a=dFdx(vW),b=dFdy(vW);float lx=length(px),ly=length(py);fine=1.-smoothstep(.25,.75,max(lx,ly));
+  // how deep the relief is, in stitches or grains, for each finish
+  float deep=f==1?.42:f==2?.7:f==3?.3:f==4?.12:f==5?.28:f==6?.13:f==9?.85:f==10?.05:f==15?.16:f==17?.1:0.;
+  if(f==13||f==18)flat1=normalize(cross(a,b));if(dot(flat1,v)<0.)flat1=-flat1;
+  if(deep>0.&&fine>0.){h=relief(p,f);float size=(length(a)+length(b))/max(lx+ly,1e-6); // (metres for each stitch)
+   vec3 r=cross(b,n),s=cross(n,a);float d=dot(a,r);n=normalize(abs(d)*n-sign(d)*deep*size*fine*(r*(relief(p+px,f)-h)+s*(relief(p+py,f)-h)));h=mix(.5,h,fine);}}
+#endif
+ nv=max(dot(n,v),0.);float e=1.-nv,e2=e*e;
+ if(f<6||f==8||f==9||f==10){ // cloth, felt, velvet, fur and paper: no shine, but loose fibres that catch the light along the edges
+  float edge=f==8?2.6*e2*e:f==5?1.1*e2:f==9?.9*e2:f==10?.1*e2:.75*e2*e;
+  if(f==8)c*=.55+.45*e;
+  c*=(f<3||f==9?.42+1.16*h:f==3||f==4?.72+.56*h:.86+.28*h);
+  return litBy(c*(1.+edge),n,vW,f==10?.05:0.,12.,open);}
+ if(f==6)return surf(c*(.7+.6*h),n,vW,v,.52-.1*h,0.,open);          // leather
+ if(f==7){float sheen=e2*.5;return surf(c*(1.+sheen),n,vW,v,.36,0.,open)+c*uSunCol*.22*pow(max(1.-abs(dot(normalize(v+uSun),n)-.86)*3.,0.),2.)*open;} // silk and satin: a broad, soft gleam
+ if(f==17)return surf(c*(.75+.5*h),n,vW,v,.38,0.,open);              // horn
+ if(f==11)return surf(c,n,vW,v,.14,0.,open);                         // lacquer, plastic, rubber
+ if(f==12){                                                          // dark glass: it mirrors more than it shows
+#if LEVEL==0
+  return surf(c,n,vW,v,.04,0.,open)+mirror(reflect(-v,n))*(.07+.1*e2);
+#else
+  return surf(c,n,vW,v,.1,0.,open)+uSkyCol*(.08+.5*e2*e)*smoothstep(-.1,.5,reflect(-v,n).y);
+#endif
+ }
+ if(f==13){                                                          // a cut stone: light that goes in comes out again somewhere else, a new way for every facet
+  vec3 r=refract(-v,flat1,.6);float in1=.5+.5*sin(dot(r,vec3(17.,23.,13.))+dot(flat1,vec3(5.,3.,7.)));
+  return surf(c*.35,flat1,vW,v,.05,0.,open)+c*(uSkyCol+uSunCol*.35)*(.25+1.7*in1*in1*in1);}
+ if(f==18){                                                          // glitter: every flake lies its own way, in the colours of the rainbow
+  vec2 k=floor(vS.xy);float a=h21(k),b=h21(k+31.7);vec3 m=normalize(n+.75*fine*vec3(a-.5,b-.5,h21(k+9.2)-.5));float g=max(dot(reflect(-v,m),uSun),0.);
+  vec3 hue=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+a+nv*1.6));
+  return surf(mix(c,c*(.4+1.2*hue),.6),m,vW,v,.3,.6,open)+hue*uSunCol*(g*g*g*g*1.2+.1*fine*step(.82,b));}
+ // Metal: 14 polished, 15 hammered or worn, 16 brushed. It has no colour of its own but in what it mirrors.
+ float rough=f==14?.2:f==15?.36:.3;
+#if LEVEL==0
+ if(f==14)rough+=.1*noiseAt(vS.xy*3.)-.05;else if(f==16)rough+=.16*(noiseAt(vec2(vS.x*.7,vS.y*9.))-.5);
+ return surf(c*(f==15?.6+.55*h:1.),n,vW,v,rough,1.,open)+c*(uSkyCol*.3+uSunCol*(.1+.16*max(dot(n,uSun),0.)))*open; // (the last is what comes back from the thing itself and the bird)
+#else
+ vec3 r=reflect(-v,n),env=mix(uGroundCol*1.3,uSkyCol*1.9,smoothstep(-.35,.55,r.y));
+ return litBy(c*.5*(f==15?.6+.8*h:1.),n,vW,f==14?3.:1.4,f==14?60.:18.,open)+c*env*1.05+env*.25*e2*e2;
+#endif
+}
 void main(){
  vec3 v=uEye-vW,dl=fwidth(vL)+1e-4;float far=length(v);v/=far;
  vec3 g=normalize(vN),n=dot(g,v)<0.?-g:g,alb=vC.rgb,em=vec3(0.);float spec=0.,open=skyShare(vW,n),m=vC.a;
  if(m>.5&&m<1.5){o=vec4(tone(fogged(n.y>.4?roof(alb,n,v,far,dl):wall(alb,n,v,far,dl,open),vW)),vA);return;} // a house
  else if(m>3.5){o=vec4(tone(fogged(m<4.5?leaves(alb,n,v,open):m<5.5?plumage(alb,n,v,open):m<6.5?bodywork(alb,n,v,open):m<7.5?wet(alb,n,v,open):person(alb,n,v,open),vW)),vA);return;}
  else if(m<-2.5){o=vec4(tone(fogged(armour(n,v,open),vW)),vA);return;} // a tank
+ else if(m>3.1){o=vec4(tone(fogged(dressed(alb,n,v,open),vW)),vA);return;} // what the pigeon wears
  else if(m>2.5){alb*=1.+.85*pow(1.-max(dot(n,v),0.),2.5);} // cloth: felt, knit and velvet catch the light along their edges
  else if(m>1.5){em=alb*1.6;alb=vec3(0.);} // shines by itself
  else if(m<-1.5){ // polished metal: it mirrors the sky above and the ground below, with a hard highlight
