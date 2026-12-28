@@ -156,6 +156,8 @@ function gushBlast(g){
 function munch(){for(const t of [0,.09,.17])burst({type:'bandpass',from:2100-600*t,to:700,q:1.6,gain:.34,dur:.05,delay:t});tone(330,140,.16,'sine',.12,.26);tone(660,990,.1,'triangle',.05,.34);tone(880,1320,.14,'triangle',.05,.42);}
 function lumpDrop(){tone(210,52,.3,'sine',.3);burst({type:'bandpass',from:700,to:170,q:2,gain:.4,dur:.2});}
 function lumpSplat(x,y,z){const v=clamp(1.3-Math.hypot(x-bird.x,y-bird.y,z-bird.z)/75,.2,1);tone(120,38,.34,'sine',.36*v);burst({from:1900,to:120,gain:.8*v,attack:.004,dur:.34});burst({type:'bandpass',from:900,to:300,q:1.4,gain:.4*v,attack:.02,dur:.45,delay:.05});for(let k=0;k<4;k++)burst({from:1500+900*Math.random(),to:240,gain:.2*v,dur:.09,delay:.12+.09*k+.05*Math.random()});}
+// Into rising air: a soft breath under the wings that opens upwards.
+function updraft(){burst({type:'bandpass',from:220,to:1150,q:.9,gain:.5,attack:.35,dur:1.15});burst({type:'lowpass',from:140,to:420,q:.7,gain:.45,attack:.25,dur:.9});}
 function unstick(){tone(180,520,.16,'triangle',.07);tone(540,160,.12,'triangle',.06,.17);burst({type:'bandpass',from:600,to:1700,q:3,gain:.2,dur:.14});}
 function gutGrowl(){const f=48+30*Math.random();tone(f,f*.6,.28+.2*Math.random(),'sawtooth',.07);burst({type:'bandpass',from:160,to:70,q:5,gain:.16,dur:.3});}
 function crunch(){burst({from:2400,to:160,gain:.55,dur:.34});burst({type:'bandpass',from:1800,to:700,q:6,gain:.34,dur:.2,delay:.02});tone(310,63,.26,'sawtooth',.045);}

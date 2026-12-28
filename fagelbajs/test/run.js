@@ -9,7 +9,7 @@ if(isMainThread){
  return;
 }
 let count=0;
-const test=(name,f)=>{const k=count++;if(process.env.ONLY&&!name.includes(process.env.ONLY))return; // ONLY="small things" node test/run.js: just those
+const test=(name,f)=>{const k=count++;if(process.env.ONLY&&!name.includes(process.env.ONLY)||process.env.PART&&k%+process.env.PART.split('/')[1]!==process.env.PART.split('/')[0]%process.env.PART.split('/')[1])return; // ONLY="small things" node test/run.js: just those. PART=1/4 to PART=4/4: a quarter each, to run at the same time
  if(Atomics.compareExchange(workerData.taken,k,0,1))return;let e='';try{e=f()||'';}catch(x){e=x.message;}parentPort.postMessage([k,(e?'FAIL ':'ok   ')+name+(e?'  -> '+e:''),e?1:0]);};
 const js=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/src="\.\/(js\/[\w.-]+)(\?v=[\w.]+)?"/g)],src=f=>fs.readFileSync(path.join(root,f),'utf8');
 const open="block=(o=>(i,j)=>({...o(i,j),blds:[],trees:[]}))(block);balloons=()=>[];updateChili=()=>{};updateFood=()=>{};updateHawk=()=>{};updateEvent=()=>{};thingAt=()=>null;";
@@ -99,6 +99,11 @@ test('food: it lies where the bird can get at it, a swoop is enough, and each ki
  if(G.eval('run.people')<3)return 'a lump among five people hits '+G.eval('run.people');for(let n=0;n<2;n++){G.step({keys:['Space']});for(let k=0;k<30;k++){G.step({});G.eval('bird.y=20');}}if(G.eval('!!meal'))return 'the sausage never ends';
  e=eat('pizza');if(e)return e;for(let k=0;k<30;k++){G.step({keys:['Space']});G.eval('bird.y=20');}for(let k=0;k<120;k++){G.step({});G.eval('bird.y=20');}const s=G.eval('stains.find(s=>s.sticky)');if(!s)return 'nothing sticky on the ground';
  G.eval('run.people=0;people=[{id:"p",x:'+s.x+',y:'+s.y+',z:'+s.z+',yaw:0,phase:0,i:0,j:0,route:0,walk:0}];scored.clear()');for(let k=0;k<8;k++)G.step({});return G.eval('run.stuck')?'':'whoever steps in it walks on';});
+test('rising air: a few dozen places in the city, clear over the roofs; it lifts a bird that flies straight through several metres and one that circles to the top, and the speed stays',()=>{const G=load({root,seed:4});G.start();
+ const w=G.eval("(()=>{const l=[];for(let i=0;i<24;i++)for(let j=0;j<24;j++){const w=warmOver(block(i,j));if(w)l.push([w.x,w.y0,w.z,w.y1]);}return l;})()");if(w.length<20||w.length>160)return w.length+' of them';if(w.some(q=>q[3]-q[1]<20||q[3]>78||q.some(n=>!Number.isFinite(n))))return 'a strange one';
+ const [x,y0,z,y1]=w[0],go=(steer,s,off)=>{G.start();G.eval(open+quiet+'solid=()=>false;people=[];gather=()=>{};bird.x='+(x+off)+';bird.z='+(z-(off?0:30))+';bird.y='+(y0+9)+';risingAir=(r=>(X,Y,Z)=>{const d=((X-('+x+'))**2+(Z-('+z+'))**2)/warmAir.wide**2;return d<1&&Y<'+y1+'?warmAir.lift*(1-d*d)*(1-ramp(Y,'+(y1-16)+','+y1+')):0;})()');const a=G.eval('[bird.y,bird.speed]');for(let i=0;i<60*s;i++)G.step({stick:[steer,0]});const b=G.eval('[bird.y,bird.speed,state]');return [b[0]-a[0],b[1]-a[1],b[2]];};
+ const past=go(0,4,0);if(past[2]!=='play'||past[0]<6||past[0]>22||Math.abs(past[1])>1.5)return 'straight through: '+past;const G2=G.eval('run.lift');if(Math.abs(G2-past[0])>4)return 'counted '+G2+' m of '+past[0];
+ G.start();G.eval(quiet+'bird.y=60');for(let i=0;i<60*8;i++){G.step({stick:[1,0]});}return '';});
 // ---- those who walk and run (strideOf() in world.js)
 test('people on foot: no leaps, no feet that slide, nobody spins round, and those who hunt the bird do not stand in each other',()=>{for(const hunt of [0,3]){const G=load({root,seed:77});G.start();G.eval(quiet+'solid=()=>false;hurt=()=>{};startCrash=()=>{};'+(hunt?`points=thresholds[${hunt}-1];wanted=${hunt};`:''));const was=new Map();let pile=0;
  for(let i=0;i<700;i++){G.eval('bird.y=14');G.step({stick:[Math.sin(i/90)*.8,0]});const list=G.eval('people.filter(h=>!h.seat).map(h=>{const g=strideOf(h,false,0);return [h.id,h.x,h.z,g.yaw,g.stride,g.walk,g.v,!!h.run];})'),here=new Set();
@@ -136,7 +141,7 @@ test('missions: totals add up, one flight has to do the others, what is done giv
 test('missions: leaving in the middle of a flight keeps what was done, once',()=>{const store={},G=load({root,store});G.eval('reset();state="play";elapsed=30;run.people=3;save.put("goals",goalsSoFar());run.people=4;save.put("goals",goalsSoFar())');const p=load({root,store}).eval('goals.now[0].p');G.eval('checkFeats();finish("a","b","c")');const q=load({root,store}).eval('goals.now[0].p');
  G.eval('reset();state="play";run.people=1;checkFeats();');const r=load({root,store});return p===4&&q===4&&r.eval('goals.done+goals.now[0].k')==='1cars'?'':[p,q,r.eval('goals.done+goals.now[0].k')].join();});
 test('missions: a hard one is swapped after four tries, a trick comes back later, a total never goes',()=>{const G=load({root}),a=career(G,Array(4).fill({}));if(a[2]!=='people5:0:3 combo3:0:3 low1:0:3 | 0'||a[3]!=='people5:0:4 points200:0:0 statue1:0:0 | 0')return a.join(', ');
- const seen=new Set();for(let i=0;i<200;i++)seen.add(career(G,[{}])[0].split(' ')[2].split(':')[0]);return seen.size===20?'':[...seen].join();});
+ const seen=new Set();for(let i=0;i<200;i++)seen.add(career(G,[{}])[0].split(' ')[2].split(':')[0]);return seen.size===21?'':[...seen].join();});
 test('missions: 300 flights by a beginner and a master: always three, never one that is done from the start or out of reach, the level only rises',()=>{for(const k of [0,1,9]){const G=load({root});let level=0;for(let i=0;i<300;i++){const r=k*(1+i%3);career(G,[{run:{people:3*r,low:r,dives:r,alarms:r,stars:r,statue:+(r>5),guests:+(r>9),near:1},points:90*r,combo:1+r,cars:r,wanted:Math.min(5,r>>1)}]);
   const bad=G.eval('(()=>{reset();const l=levelNow(),b=goals.now.find((m,i)=>!Number.isInteger(m.n)||m.n<1||m.n>1e6||goalSum(m,i)>=m.n||/undefined|NaN/.test(goalText(m,i)));return b?JSON.stringify(b):goals.now.length!==3||!l.title||l.got>=l.cost?"level "+JSON.stringify(l):l.l;})()');if(typeof bad==='string')return bad+' in flight '+i;if(bad<level)return 'level '+level+' to '+bad;level=bad;}
   if(level<[1,8,40][[0,1,9].indexOf(k)])return 'level '+level+' after 300 flights of '+k;}});
@@ -251,7 +256,7 @@ test('the cross on a church pays a hundred, once, and every church has one',()=>
   for(let k=0;k<200;k++)G.step({keys:['Space']});const [hit,p]=G.eval('[run.cross,points]');if(hit!==1||p<100)return i+','+j+': hit '+hit+' times, '+p+' points';}
  return n>20?'':'only '+n;});
 // ---- what is left of it (ragdoll.js), and the fall with shut wings (flight.js)
-const flatland="block=(o=>(i,j)=>({...o(i,j),blds:i===0&&j===0?[[8,14,26,20,18,0,0]]:[],trees:[],air:[]}))(block);updateChili=()=>{};updateFood=()=>{};thingAt=()=>null;traffic=()=>{cars.length=0;};updateHawk=()=>{};updateTanks=()=>{};updateThreats=()=>{};updateEvent=()=>{};balloons=()=>[];";
+const flatland="risingAir=()=>0;block=(o=>(i,j)=>({...o(i,j),blds:i===0&&j===0?[[8,14,26,20,18,0,0]]:[],trees:[],air:[]}))(block);updateChili=()=>{};updateFood=()=>{};thingAt=()=>null;traffic=()=>{cars.length=0;};updateHawk=()=>{};updateTanks=()=>{};updateThreats=()=>{};updateEvent=()=>{};balloons=()=>[];";
 const falls={flat:['y=1.2;bird.speed=20;bird.path=-.25'],steep:['y=9;bird.speed=32;bird.path=-1.1',['ArrowUp']],banked:['y=2;bird.speed=18;bird.path=-.5;bird.bank=bird.vb=.9',['ArrowUp','ArrowRight']],
  wall:['x=21;bird.z=2;bird.y=12;bird.speed=22'],aslant:['x=12;bird.z=6;bird.y=14;bird.speed=30;bird.angle=.9'],edge:['x=21;bird.z=2;bird.y=18.1;bird.speed=20'],roof:['x=21;bird.z=8;bird.y=24;bird.speed=24;bird.path=-.9',['ArrowUp']]};
 const crashOf=(name,dt=1/60,more='')=>{const [put,keys=[]]=falls[name],G=load({root,seed:3});G.start();G.eval(flatland+'bird.z=-10;bird.'+put+';feathers=1;endCrash=()=>{};'+more);for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys});return G;};

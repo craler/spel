@@ -85,7 +85,7 @@ const DEG=Math.PI/180, ramp=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*
 // level: the height it keeps with hands off (0: none), wave: how it rises and sinks around that.
 // fresh: how much of a jolt it has in it, kick: how much of one it is giving. load: how much of a sling a dive on shut wings has loaded, sling: how much of one is throwing it on now. work: how hard the wings beat on the brake, 0..1.
 // path: how steeply it flies, in radians, up is +. pull: how hard the wings carry, in g. vee: wings raised in a V, on a gentle way down.
-const restFlight=()=>({path:0,pathRate:0,rollRate:0,nose:0,tuck:0,sweep:0,beatOn:0,lazy:.4,push:0,vySet:0,land:0,spent:0,fresh:1,kick:0,load:0,sling:0,work:0,pull:1,vee:0,lift:gravity,wring:0,crab:0,crabRate:0,level:0,wave:0,late:0,limp:0});
+const restFlight=()=>({path:0,pathRate:0,rollRate:0,nose:0,tuck:0,sweep:0,beatOn:0,lazy:.4,push:0,vySet:0,land:0,spent:0,fresh:1,kick:0,load:0,sling:0,work:0,pull:1,vee:0,lift:gravity,warm:0,rise:0,wring:0,crab:0,crabRate:0,level:0,wave:0,late:0,limp:0});
 // How fast it feels, 0..1: widens the view, drives the wind and lights up the air (wind.js). Half at 32 m/s, full at 45, which a dive from 45 m gives. The kick is felt more than its speed is worth.
 function rushNow(){return Math.min(1,ramp(bird.speed,FLIGHT.rushFrom,FLIGHT.rushTo)+.28*(bird.kick||0)+.3*(bird.sling||0));}
 // How hard the wings can bend the path up at v m/s, m/s2: carries is pullSoft or pullHard.
@@ -198,6 +198,8 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  b.angle+=b.turn*dt;
  const mid=(was+b.path)/2,sp=(v+b.speed)/2,flat=sp*Math.cos(mid)*dt,a=b.angle-b.turn*dt/2;
  b.x+=Math.sin(a)*flat;b.z+=Math.cos(a)*flat;b.y+=sp*Math.sin(mid)*dt;
+ // Rising air (thermals.js) carries the bird up as it is, whatever it does itself. Shut wings give it little to push at, and so does a net.
+ {const up=b.warm||0;b.warm=up+(risingAir(b.x,b.y,b.z)-up)*ease(6,dt);b.rise=b.warm*(1-.8*b.tuck)*(net?.35:1);if(b.rise>.01){b.y+=b.rise*dt;if(b.level)b.level+=b.rise*dt;}}
  pose(b,dt,{pitch,dive,net,diving,asked:dive?b.pathRate:asked,to},F);
 }
 
@@ -209,10 +211,10 @@ function pose(b,dt,{pitch,dive,net,diving,asked,to},F){
  const load=clamp((b.pull-1.1)/1.1,0,1),fast=ramp(v,F.sweepFrom,F.sweepTo);
  const sweep=F.sweep*fast*(1-load)+(pitch<0&&!dive?.3*-pitch*(1-fast)*(1-load):0);
  b.sweep+=(sweep*(1-brake)-b.sweep)*ease(load>.5?14:7,dt);b.fold=Math.max(b.tuck*(1-.16*Math.sin(b.bank)**2),b.sweep);
- b.vee+=(ramp(-b.path,.05,.16)*(1-ramp(-to,.45,.75))*(1-ramp(v,25,33))*(1-b.tuck)*(1-brake)-b.vee)*ease(5.5,dt);
+ b.vee+=(Math.max(ramp(-b.path,.05,.16)*(1-ramp(-to,.45,.75))*(1-ramp(v,25,33)),.8*ramp(b.warm||0,2,7))*(1-b.tuck)*(1-brake)-b.vee)*ease(5.5,dt);const soar=ramp(b.warm||0,2,7)*(pitch>.3?.4:1)*(1-brake); // on warm air it spreads its wings and holds them still
  // On the brake the wings beat as hard as it takes: with all they have while there is speed to get rid of or it is falling, and then less and less, until they only hold it up.
  {const need=mix(F.brakeCalm,1,Math.max(ramp(v,F.slowest+.8,F.cruise-.5),ramp(-b.vy,3,11),.5*Math.max(0,pitch)))*(brake>.05?1:0);b.work+=(need-b.work)*ease(need>b.work?22:2.6,dt);}
- const effort=Math.max(Math.min(1,brake*3)*b.work,net||diving?0:b.push>.05?.5+.5*Math.min(1,b.push/F.flap*1.15):.08);
+ const effort=Math.max(Math.min(1,brake*3)*b.work,net||diving?0:b.push>.05?mix(.5+.5*Math.min(1,b.push/F.flap*1.15),.08,soar):.08);
  b.effort+=(effort-b.effort)*ease(brake>.05?26:effort>b.effort?11:5,dt);
  b.climb=clamp(b.path/.8,0,1)*(pitch>0?1:.4);b.steep=dive?0:clamp(-b.path/.94,0,1);b.flare=load;
  // Nose: along the path, leading into every bend from the moment it is asked for, higher the slower it flies, reared up on the brake.

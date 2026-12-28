@@ -476,7 +476,7 @@ const M={
  // Street furniture (props.js), and a plain version of each for the faster levels.
  lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bed:bedMesh(),kerb:kerbMesh(),bikes:bikesMesh(),
  plain:{lamp:lampMesh(1),table:tableMesh(1),stall:stallMesh(1),bench:benchMesh(1),statue:statueMesh(1),bed:bedMesh(1),kerb:kerbMesh(1)},
- chili:chiliMesh(),food:foodMeshes(),
+ chili:chiliMesh(),food:foodMeshes(),swift:swiftMesh(),
  dome:(()=>{const m=new Mesh();for(let j=0;j<3;j++)for(let i=0;i<9;i++){const q=(a,b)=>{const t=a*tau/9,u=b*Math.PI/6,n=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)];return [n,n];};
   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];for(const k of [0,1,2,0,2,3])m.v(c[k][0],c[k][1],WHITE,1);}return m.build();})(),
 };
@@ -528,7 +528,7 @@ function splatMesh(upright,simple){
 }
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
-const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.chili,...Object.values(M.food),M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
+const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.chili,...Object.values(M.food),M.swift,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
 forgeFest();forgePlaces(); // the models of the districts add themselves to both lists (places.js)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
@@ -696,6 +696,7 @@ function buildMoving(){
   if(!held)for(let i=1;i<4;i++){const q=.09*(1-i/4);M.dot.add(x-o.vx*i*.03,y-o.vy*i*.03,z-o.vz*i*.03,0,q,q,q,splatCol,gooMat);}
  }
  netting.fill(); // the nets: net.js
+ warmth.fill(); // rising air: thermals.js
  // Something to eat (food.js). It flies up to the beak when it is snapped up.
  for(const f of foods)if(inView(f.x,f.y,f.z,2)){const t=f.got?clamp((elapsed-f.got)/.2,0,1):0,k=1.75*(1-.8*t),q=t&&birdPoint([0,.2,.4]);M.food[f.kind].add(t?mix(f.x,q[0],t):f.x,t?mix(f.y,q[1],t):f.y+.02,t?mix(f.z,q[2],t):f.z,f.yaw+t*5,k,k,k);}
  // The chili that waits somewhere: big, glossy, turning slowly and bobbing, with three sparks circling it.

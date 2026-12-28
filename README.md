@@ -69,6 +69,8 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
 | `js/ragdoll.js` | Den döda duvan: en slapp kropp med leder som faller, studsar och blir liggande efter hur den kraschade. Trimvärdena står i tabellen `DOLL` |
 | `js/chili.js` | Chilin: var nästa dyker upp, hur länge den stannar och vad den gör med duvan |
+| `js/food.js` | Maten: var brödsmulor, korv och pizza ligger och vilket bajs de ger, med modellerna |
+| `js/thermals.js` | Uppvindarna: vilka skorstenar de står över, hur de lyfter, och ångan och svalorna i dem |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
 | `js/wind.js` | Luften i hög fart: strimmor, vingspetsspår, ringar, vind och gatudamm, med egna shaders |
@@ -121,6 +123,9 @@ Bra att veta:
 - Under broarna: undersidan (`underDeck()` i `places.js`) krockas bara med duvans rygg (`headRoom`). Den som stiger mjukt in i den slår i huvudet och glider vidare (`scrape()`), bara en hård stigning kostar en fjäder. Kameran duckar med (`roofOver()` i `render.js`).
 - Garderoben (`looks.js`, `#wardrobe` i `index.html`): en egen skärm med duvan på en scen som går att vrida, flikar per plats (huvud, ögon, hals, rygg, bajs), brickor med
   miniatyrer som renderas från 3D-modellen (`makeThumb()`), sällsynthet och framsteg mot upplåsning. Låsta prylar går att prova men inte bära. Nya upplåsningar visas efter flygningen (`lookNews()`).
+- Mat (`food.js`): upp till fem bitar ligger på torg, trottoarer och platta tak framför duvan. Det räcker att svepa inom 3 m. Tanken fylls och bajset ändras: smulor sprider (9 s), korv ger tre stora klumpar som var och en
+  träffar alla i ringen (ett tryck per klump), och pizza är segt (12 s): fläckarna ligger kvar i 45 s, en räcker för att en fotgängare ska fastna och två för en bil. Siffrorna står i `foodKinds`. Chili går före, maten väntar tills den är slut.
+- Uppvindar (`thermals.js`): över var tredje kvarter med hus står en pelare av varm luft, alltid på samma ställen. Den lyfter duvan upp till 14 m/s utan att kosta fart, nästan inget med hopfällda vingar. `warmAir` säger hur många, breda och höga de är.
 - Upplåsningarna räknas i `stats` (sparas i webbläsaren): poäng totalt, flest stjärnor, klarade händelser, uppätna chili, träffade fotgängare, krockade bilar och bästa
   poäng innan första fjädern tappades (`countFlight()`, `hurt()`). En ny pryl är en rad i `lookList`, en `build…`-funktion, en rad i `drawLook()` och en vy i `thumbView`.
 - Prylarnas modeller byggs en gång (`rigid()`), i en enklare version under flygning och i full detalj i menyer och garderob (`lookDetail()`). Varje bildruta flyttas de bara med huvudet.

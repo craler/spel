@@ -55,7 +55,8 @@ const views={
   rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>I nät faller du fort.</b> Håll upp nosen direkt.')+
   rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> dyker upp lite var som helst, en i taget och inte länge. Ät den: tio sekunders raketbajs. Är den svår att nå räcker den längre.')+
-  rule(rulePlate(signIcon('korv'),'vit'),'<b>Ät det folk tappar.</b> Svep lågt över det. Smulor sprider, korv ger tre stora klumpar och pizza gör att folk fastnar.')+'</ul>'],
+  rule(rulePlate(signIcon('korv'),'vit'),'<b>Ät det folk tappar.</b> Svep lågt över det. Smulor sprider, korv ger tre stora klumpar och pizza gör att folk fastnar.')+
+  rule(rulePlate(signIcon('upp'),'bla'),'<b>Cirkla i uppvindarna.</b> Över en del skorstenar stiger varm luft, ofta med svalor i. Den lyfter dig gratis.')+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own

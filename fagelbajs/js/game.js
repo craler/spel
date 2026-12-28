@@ -238,6 +238,7 @@ const feats=[
  ['tank','Pansarknäckare','Slå ut en stridsvagn',()=>run.tanks>=1],
  ['chili','Eldmage','Ät en chili',()=>run.chilis>=1],
  ['food','Allätare','Ät smulor, korv och pizza på en flygning',()=>run.menu===7],
+ ['soar','Segelflygare','Stig 80 meter i uppvindar på en flygning',()=>run.lift>=80],
  ['stuck','Klistermärket','Få fem att fastna i pizzabajs på en flygning',()=>run.stuck>=5],
 ];
 let done=new Set();try{done=new Set(save.json('feats',[]));}catch{}
@@ -319,7 +320,7 @@ function award(base,label,p,targetY=0,pos){
  addPoints(amount);
 }
 function reset(){
- resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0,food:0,menu:0,stuck:0};resetChili();resetFood();lag.clear();plume=[];tanks=[];tankWait=0;
+ resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0,food:0,menu:0,stuck:0,lift:0};resetChili();resetFood();warmSaid=-9;lag.clear();plume=[];tanks=[];tankWait=0;
  popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;bannerOn=false;$('feedback').classList.remove('on');wrecks.clear();cars=[];
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
@@ -505,7 +506,7 @@ function simulate(dt){
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
  if(b.flap>.4&&Math.floor(wingPhase/tau)>wingCycle)wingBeat(b.depth); // heard as the wings come down, the deeper the louder
  // Chili: grab one by flying through it; while it burns the tank stays full, the gut growls and the picture trembles.
- updateChili(dt);updateFood(dt);
+ updateChili(dt);updateFood(dt);updateWarmth(dt);
  squeeze(b,dt,hot);
  if(hot){tank=1;emptyTank=false;shake=Math.max(shake,.1);if(elapsed>growlAt){growlAt=elapsed+.35+.5*Math.random();gutGrowl();}}
  else if(b.wasHot){banner('PUH','Magen åter i normal drift','',1.8);tone(520,170,.45,'sine',.05);}
