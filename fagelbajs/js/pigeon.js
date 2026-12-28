@@ -75,24 +75,24 @@ const restBody=()=>({age:0,idle:0,heave:0,sag:0,sagV:0, // heave: how far the be
  lid:1,film:1,nextBlink:1.5,flow:0,dry:9,squat:0,wag:0, // lid, film: how far through a blink with the lids, or with the third eyelid, as most of them are; flow, dry: how long it has pooped, and how long ago it stopped
  tailWide:.1,tailWideV:0,tailLow:0,tailLowV:0,tailTilt:0,tailTiltV:0,legs:-.46,legsV:0});
 // A soft spring: b[x] goes towards `to`, and a little past it if z is below 1. w: how quickly, in radians a second; b[v]: how fast it is going.
-function follow(b,x,v,to,w,z,dt){for(let n=Math.ceil(dt*119),h=dt/n;n-->0;){b[v]+=((to-b[x])*w*w-2*z*w*b[v])*h;b[x]+=b[v]*h;}}
+function spring(b,x,v,to,w,z,dt){for(let n=Math.ceil(dt*119),h=dt/n;n-->0;){b[v]+=((to-b[x])*w*w-2*z*w*b[v])*h;b[x]+=b[v]*h;}}
 // Something that wanders between -1 and 1 and never repeats itself, about once in every whole t.
 const wander=(t,seed)=>{const i=Math.floor(t);return 2*mix(hash(i,seed,77),hash(i+1,seed,77),ease01(t-i))-1;};
 function moveBody(b,dt,flow,idle){
  const br=b.brake||0,fl=b.fold,v=b.speed,net=b.snare>0,power=b.flap*b.depth,hard=clamp(Math.max(b.climb||0,br),0,1),quick=ramp(v,12,20),lean=b.vb??b.bank,strain=clamp((b.pull??1)-1,-.6,4);
  b.age+=dt;
- b.heave+=(power*(.026+.02*hard+.013*b.drive)*(1-.4*quick)*(1-fl)-b.heave)*ease(9,dt);idle?follow(b,'sag','sagV',b.beating?-.07:.06,2.4,.7,dt):follow(b,'sag','sagV',.016*strain,13,.5,dt);
+ b.heave+=(power*(.026+.02*hard+.013*b.drive)*(1-.4*quick)*(1-fl)-b.heave)*ease(9,dt);idle?spring(b,'sag','sagV',b.beating?-.07:.06,2.4,.7,dt):spring(b,'sag','sagV',.016*strain,13,.5,dt);
  // The poop is an effort: the rump goes down, more the longer it lasts, and afterwards the tail is shaken.
  if(flow){b.flow+=dt;b.dry=0;}else{if(!b.dry)b.wag=Math.min(1,.3+b.flow);b.dry+=dt;if(b.dry>.3)b.flow=0;}
  b.squat+=((flow?Math.min(1,.4+1.1*b.flow):0)-b.squat)*ease(flow?16:7,dt);b.wag=Math.max(0,b.wag-dt*2.4);
  // The tail: closed in fast flight, open in slow, wide on the brake and when the wings have to carry a lot. It twists with the roll and evens out.
  const slow=1-ramp(v,6,13);
- follow(b,'tailWide','tailWideV',Math.min(1.05,.06+.1*(1-quick)*(1-fl)+(.35*slow+.3*(b.climb||0)*power+.3*Math.abs(lean)*(1-.5*quick)+.3*clamp(strain/2.5,0,1))*(1-fl)+.85*br+.3*(b.squirm||0)),13,.6,dt);
- follow(b,'tailLow','tailLowV',.42*br+.16*slow*(1-br)+.1*(b.climb||0)*power+.1*(b.vee||0)-.05*clamp(b.pathRate||0,-2,2)*(1-br),12,.55,dt);
- follow(b,'tailTilt','tailTiltV',clamp(.085*(b.rollRate||0),-.5,.5)*(1-.6*fl)+.16*lean,17,.6,dt);
+ spring(b,'tailWide','tailWideV',Math.min(1.05,.06+.1*(1-quick)*(1-fl)+(.35*slow+.3*(b.climb||0)*power+.3*Math.abs(lean)*(1-.5*quick)+.3*clamp(strain/2.5,0,1))*(1-fl)+.85*br+.3*(b.squirm||0)),13,.6,dt);
+ spring(b,'tailLow','tailLowV',.42*br+.16*slow*(1-br)+.1*(b.climb||0)*power+.1*(b.vee||0)-.05*clamp(b.pathRate||0,-2,2)*(1-br),12,.55,dt);
+ spring(b,'tailTilt','tailTiltV',clamp(.085*(b.rollRate||0),-.5,.5)*(1-.6*fl)+.16*lean,17,.6,dt);
  // The legs: up in the belly feathers in fast flight, just showing in slow flight, forwards and down on the brake. They are heavy and dangle.
  const hit=b.stumble>stumbleTime*.65;
- follow(b,'legs','legsV',(net?.9+.25*Math.sin(b.age*9):hit?1.2:-.46+(.65*(1-ramp(v,8,13))+.3*(b.climb||0)*power)*(1-fl)+1.25*ease01(br*1.4))+.05*clamp(strain,0,4)*br+(b.squirm||0)*(1.05+.35*Math.sin(b.age*11)),hit?26:9.5,.38,dt);
+ spring(b,'legs','legsV',(net?.9+.25*Math.sin(b.age*9):hit?1.2:-.46+(.65*(1-ramp(v,8,13))+.3*(b.climb||0)*power)*(1-fl)+1.25*ease01(br*1.4))+.05*clamp(strain,0,4)*br+(b.squirm||0)*(1.05+.35*Math.sin(b.age*11)),hit?26:9.5,.38,dt);
  lookAround(b,dt,flow,idle);
 }
 // Where the pigeon looks. The head holds its gaze still in the world while the body turns under it, and then jumps, in about a tenth of a second, to the next thing: in a turn ahead of
