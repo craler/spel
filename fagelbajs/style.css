@@ -239,6 +239,8 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 
 /* The post */
 .stolpe{position:absolute;left:calc(var(--s) + calc(28*var(--u)));top:calc(var(--st) - calc(16*var(--u)));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:calc(3*var(--u)) 0 calc(6*var(--u)) rgba(var(--natt),.25)}
+.v2{position:absolute;z-index:1;top:calc(-9*var(--u));right:calc(14*var(--u));padding:calc(6*var(--u)) calc(11*var(--u)) calc(4*var(--u));border:calc(2.5*var(--u)) solid var(--svart);border-radius:calc(6*var(--u));outline:calc(2.5*var(--u)) solid var(--orange);background:var(--orange);color:var(--svart);font-size:calc(27*var(--u));font-weight:820;font-style:normal;line-height:1;letter-spacing:0;transform:rotate(7deg);box-shadow:0 calc(3*var(--u)) calc(7*var(--u)) rgba(var(--natt),.5)} /* what is new, on a plate of its own */
+.panel:not([data-kind=menu]) .v2{display:none}
 .namn{position:relative;grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) calc(84*var(--u));gap:calc(8*var(--u))}
 .panel :is(.gata,.nr){--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(3*var(--u));height:calc(112*var(--u));display:flex;flex-direction:column;justify-content:center;font-weight:var(--ljus);white-space:nowrap}
 .panel .gata{padding:0 calc(30*var(--u));font-size:calc(63*var(--u));letter-spacing:-.012em;transform-origin:calc(34*var(--u)) calc(16*var(--u));cursor:pointer}
@@ -424,6 +426,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 /* ---- A phone on its side */
 .wide .stolpe,.tall .stolpe{width:calc(8*var(--u))}
 .wide .stolpe{left:calc(var(--s) + calc(22*var(--u)));top:calc(7*var(--u))}
+.wide .v2{top:calc(-11*var(--u));right:calc(-5*var(--u));padding:calc(3.5*var(--u)) calc(6*var(--u)) calc(2*var(--u));border-width:calc(1.8*var(--u));outline-width:calc(1.8*var(--u));font-size:calc(16*var(--u))}
 .wide .namn{grid-template-columns:minmax(0,1fr) calc(58*var(--u));gap:calc(6*var(--u))}
 .wide .panel :is(.gata,.nr){--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u));height:calc(66*var(--u))}
 .wide .panel .gata{padding:0 calc(18*var(--u));font-size:calc(43*var(--u))}.wide .gata small{display:none}
@@ -490,6 +493,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .wide .baksida .lista li{height:calc(24*var(--v));font-size:calc(14.5*var(--v))}.wide .baksida .smalt{display:none}.wide .lankar{display:flex;justify-content:space-between;padding:0 calc(3*var(--v))}.wide .lankar button{font-size:calc(13.5*var(--v));padding:0 calc(7*var(--v))}
 /* ---- A phone held upright */
 .tall .stolpe{left:calc(44*var(--u));top:calc(var(--st) - calc(10*var(--u)))}
+.tall .v2{top:calc(-12*var(--u));right:calc(-2*var(--u));padding:calc(4.5*var(--u)) calc(8*var(--u)) calc(3*var(--u));font-size:calc(20*var(--u))}
 .tall .namn{grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
 .tall .panel :is(.gata,.nr){--r:calc(10*var(--u));--o:calc(4*var(--u));--b:calc(2.5*var(--u));height:calc(86*var(--u))}
 .tall .panel .gata{padding:0 calc(20*var(--u));font-size:calc(46*var(--u))}.tall .gata small{margin:calc(1*var(--u)) 0 calc(5*var(--u)) calc(2*var(--u));font-size:calc(13*var(--u))}
