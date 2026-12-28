@@ -797,7 +797,7 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
   const blue=rgb('#336bb0'),cream=rgb('#ece6d6');
   ribbonEnd('scarf1',onSkin(scarfKnot()),16,.0315,t=>.022+.017*Math.min(1,t*4),(i,j,t)=>t>.64&&t<.69||t>.78&&t<.83?cream:blue,cream,true,finer(made.knit,.8)); // two cream stripes near the end
  }
- drawCape(onSkin);
+ if(back==='mantel'){rigid('mantel',into,undefined,buildCapeCollar);drawCape();}
 }
 // ---- Garderoben: the wardrobe ------------------------------------------------------------------------------------------
 // A screen of its own: the bird on show up in the sky, to be turned by dragging, and beside it a shelf for each part of the
@@ -1045,58 +1045,66 @@ function updateCape(dt){
  for(let s=1;s<=steps;s++){const f=s/steps;
   for(let j=0;j<R;j++)for(let i=0;i<C;i++){
    const q=P[j*C+i];if(j===0){q.o=q.p;q.p=[mix(from[i][0],pins[i][0],f),mix(from[i][1],pins[i][1],f),mix(from[i][2],pins[i][2],f)];q.pin=true;continue;} // the shoulders glide with the bird between frames
-   const v=[(q.p[0]-q.o[0])/h,(q.p[1]-q.o[1])/h,(q.p[2]-q.o[2])/h];
+   const p=q.p,o=q.o,vx=(p[0]-o[0])/h,vy=(p[1]-o[1])/h,vz=(p[2]-o[2])/h;
    // gusts vary smoothly over the cloth, so it billows in waves instead of shivering point by point
-   const t=now-j*.42,g=.4+.1*Math.max(speed,wind),w=[air[0]+g*Math.sin(t+i*.25),air[1]+g*2.2*Math.sin(t*1.15+i*.2),air[2]+g*Math.cos(t*.8)];
+   const t=now-j*.42,g=.36+.09*Math.max(speed,wind);
    // the air that fills a cape also holds it open: each side is pushed outwards, more the further down the cape it is
-   const open=(i/(C-1)-.5)*(3+.5*speed)*Math.min(1,j/5),k=5,a=[(w[0]-v[0])*k+side[0]*open,(w[1]-v[1])*k-9.8+side[1]*open,(w[2]-v[2])*k+side[2]*open];
-   q.o=q.p;q.p=[q.p[0]+v[0]*h*.996+a[0]*h*h,q.p[1]+v[1]*h*.996+a[1]*h*h,q.p[2]+v[2]*h*.996+a[2]*h*h];
+   const open=(i/(C-1)-.5)*(3+.5*speed)*Math.min(1,j/5),k=5;
+   o[0]=p[0]+vx*h*.996+((air[0]+g*Math.sin(t+i*.25)-vx)*k+side[0]*open)*h*h;o[1]=p[1]+vy*h*.996+((air[1]+g*2.2*Math.sin(t*1.15+i*.2)-vy)*k-9.8+side[1]*open)*h*h;
+   o[2]=p[2]+vz*h*.996+((air[2]+g*Math.cos(t*.8)-vz)*k+side[2]*open)*h*h;q.o=p;q.p=o;
   }
   const link=(A,B,L)=>{const a=A.p,b=B.p,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,c=(l-L)/l,wa=A.pin?0:B.pin?1:.5,wb=1-wa;
    a[0]+=dx*c*wa;a[1]+=dy*c*wa;a[2]+=dz*c*wa;b[0]-=dx*c*wb;b[1]-=dy*c*wb;b[2]-=dz*c*wb;};
+  const stiff=(A,B,L)=>{const a=A.p,b=B.p,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];if(dx*dx+dy*dy+dz*dz<L*L)link(A,B,L);}; // heavy cloth lies in wide folds: it may not be creased double
   for(let it=0;it<5;it++){
    for(let j=0;j<R;j++)for(let i=0;i<C;i++){const q=P[j*C+i],w=cape.rest[Math.min(i,C-2)]*(1+j*capeFlare);
-    if(i<C-1)link(q,P[j*C+i+1],w);if(j<R-1)link(q,P[(j+1)*C+i],seg);if(j<R-1&&i<C-1)link(q,P[(j+1)*C+i+1],diag[i][j]);if(j<R-2)link(q,P[(j+2)*C+i],seg*2);}
+    if(i<C-1)link(q,P[j*C+i+1],w);if(j<R-1)link(q,P[(j+1)*C+i],seg);if(j<R-1&&i<C-1)link(q,P[(j+1)*C+i+1],diag[i][j]);if(j<R-2)link(q,P[(j+2)*C+i],seg*2);
+    if(it&1&&j&&i<C-2)stiff(q,P[j*C+i+2],w*1.8);}
    for(let j=1;j<R;j++)for(let i=0;i<C;i++){const q=P[j*C+i];pushOutOfBird(q,.04);if(q.p[1]<.03)q.p[1]=.03;}
   }
  }
  cape.pins=pins;
 }
-// Twice as many points each way, on smooth curves through the ones that are simulated: soft folds instead of facets.
-const catmull=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t); // Catmull-Rom: from b to c, on the way from a to d
-function refine(G){
- const cr=catmull,J=G.length,I=G[0].length,g=(j,i)=>G[clamp(j,0,J-1)][clamp(i,0,I-1)],out=[];
- for(let j=0;j<=2*(J-1);j++){const j0=j>>1,tj=(j&1)/2,row=[];
-  for(let i=0;i<=2*(I-1);i++){const i0=i>>1,ti=(i&1)/2,p=[0,0,0];
-   for(let k=0;k<3;k++){const col=q=>cr(g(q,i0-1)[k],g(q,i0)[k],g(q,i0+1)[k],g(q,i0+2)[k],ti);p[k]=cr(col(j0-1),col(j0),col(j0+1),col(j0+2),tj);}
-   row.push(p);}
-  out.push(row);}
- return out;
+const catmull=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t); // the smooth curve from b to c, on the way from a to d
+// What holds it: a collar of the same velvet, turned down over the top of the cape and edged with gold cord, a gold button on each shoulder and a chain between them across the chest.
+function buildCapeCollar(S){
+ const red=rgb('#7d0a14'),deep=rgb('#4c050c'),gold=rgb('#d0901e'),I=S.seg(22),half=t=>mix(.44,.3,t),row=(z,off,t)=>Array.from({length:I+1},(_,i)=>{const a=mix(half(t),Math.PI-half(t),i/I),k=Math.sin(a);return headPt(z-.035*(1-k),a,off*(.55+.45*k));});
+ const R=[[.092,.006,0],[.112,.022,.2],[.128,.045,.5],[.126,.06,.7],[.11,.067,.85],[.09,.066,.95],[.066,.06,1]].filter((_,k)=>S.q===1||k%2===0),P=R.map(r=>row(...r)).reverse();
+ S.surface(P,false,(j)=>j>P.length-3?deep:red,made.velvet);S.tube([...P.map(r=>r[0]).reverse(),...P[0].slice(1,-1),...P.map(r=>r[I])],.0042,gold,made.twill,5);
+ for(const s of [-1,1]){const c=headPt(.088,Math.PI/2+s*1.12,.036),n=[-s*.9,.42,.1];S.map=p=>[c[0]+p[0]*.42-s*p[1]*.9,c[1]+p[1]*.42+s*p[0]*.9,c[2]+p[2]];S.lathe([[1e-4,.012],[.011,.0105],[.0135,.006],[.018,.0075],[.0225,.006],[.0245,0],[1e-4,-.006]].filter((_,k)=>S.q===1||k%2===0),[0,0,0],(j)=>j===2?tint(gold,.6):gold,made.gold,18);S.map=null;}
+ const m=S.q<1?12:46;S.tube(Array.from({length:m+1},(_,k)=>{const t=k/m;return headPt(.1,Math.PI/2+1.14+t*(tau-2.28),.012+.022*(2*t-1)**8+.008*Math.sin(t*Math.PI));}),t=>.0058*(1+(S.q<1?0:.34)*Math.cos(t*m*Math.PI)),gold,made.gold,5);
 }
-// The cape as it is drawn: crimson velvet outside with a gold border, a gold lining inside, a gold collar with a clasp on
-// each shoulder and a chain across the chest, and on the back, in gold, the emblem of the trade.
-function drawCape(onSkin){
- if(wearing('back')!=='mantel'||!cape.pts)return;
- const C=cape.cols,R=cape.rows,red=rgb('#b8102a'),deep=rgb('#7a0a1b'),gold=rgb('#e6b33a'),lining=rgb('#d9a52e');
- const raw=[];for(let j=0;j<R;j++)raw.push(cape.pts.slice(j*C,j*C+C).map(q=>q.p));
- const far=lookDetail()<1,S=far?liveFar:live,bw=far?0:1,G=far?raw:refine(raw),J=G.length,I=G[0].length,nor=(j,i)=>{ // which way the cloth faces at a point; the side away from this is the outside
-  const a=G[j][Math.min(I-1,i+1)],b=G[j][Math.max(0,i-1)],c=G[Math.min(J-1,j+1)][i],d=G[Math.max(0,j-1)][i],u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v=[c[0]-d[0],c[1]-d[1],c[2]-d[2]];
-  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];};
- const N=G.map((row,j)=>row.map((_,i)=>nor(j,i))),lift=(k)=>G.map((row,j)=>row.map((p,i)=>[p[0]+N[j][i][0]*k,p[1]+N[j][i][1]*k,p[2]+N[j][i][2]*k]));
- S.surface(lift(-.004),false,(j,i)=>i<=bw||i>=I-1-bw||j>=J-2-bw?gold:j<1+bw?deep:tint(red,.88+.12*Math.sin(i*(far?1.8:.9))),cloth);
- S.surface(lift(.004),false,lining,cloth);
- // the emblem: three heaped coils and a tip, laid on the cloth wherever it happens to be
- const at=(u,v)=>{const x=clamp(u,0,1)*(I-1),y=clamp(v,0,1)*(J-1),i=Math.min(I-2,Math.floor(x)),j=Math.min(J-2,Math.floor(y)),fx=x-i,fy=y-j,p=[0,0,0];
-  for(let k=0;k<3;k++)p[k]=mix(mix(G[j][i][k],G[j][i+1][k],fx),mix(G[j+1][i][k],G[j+1][i+1][k],fx),fy)-N[j][i][k]*.0075;return p;};
- for(const [v0,ru,rv] of [[.57,.25,.062],[.485,.185,.054],[.41,.125,.046],[.35,.06,.036]]){ // (how far down the cape, half its width, half its height)
-  const n=N[Math.round(v0*(J-1))][I>>1],out=[-n[0],-n[1],-n[2]],c=at(.5,v0);let prev=at(.5+ru,v0);
-  for(let q=1,m=far?8:12;q<=m;q++){const a=q/m*tau,p=at(.5+ru*Math.cos(a),v0+rv*Math.sin(a));metal.vert(c[0],c[1],c[2],out[0],out[1],out[2],gold[0],gold[1],gold[2]);
-   metal.vert(prev[0],prev[1],prev[2],out[0],out[1],out[2],gold[0],gold[1],gold[2]);metal.vert(p[0],p[1],p[2],out[0],out[1],out[2],gold[0],gold[1],gold[2]);prev=p;}
- }
- // collar, clasps and chain
- const collar=[raw[0],raw[0].map((_,i)=>{const l=capeHem(i);return bodyPoint([l[0]*1.06,l[1]+.032,l[2]+.02]);})];S.surface(collar,false,gold,metal);
- for(const a of [.62,Math.PI-.62])S.ball(onSkin(headPt(.095,a,.03)),.024,gold,metal,8,.6);
- S.tube(Array.from({length:15},(_,k)=>onSkin(headPt(.115,.62-k/14*(Math.PI+1.24),.012+.012*Math.sin(k/14*Math.PI)))),.0055,(j)=>j%2?gold:tint(gold,.7),metal,5);
+// The cape as it is drawn: heavy crimson velvet outside, gold satin inside, a gold border between two cords, and on the back, raised in gold thread, the emblem of the trade.
+// The mesh has a line of points where the border begins, so that its edge is a clean one, and it takes its shape from smooth curves through the points that are simulated.
+function drawCape(){
+ if(!cape.pts)return;
+ const far=lookDetail()<1,S=far?liveFar:live,C=cape.cols,R=cape.rows,red=rgb('#7d0a14'),deep=rgb('#4c050c'),gold=rgb('#c8820f'),dark=rgb('#3a040a'),lining=rgb('#b87a1a');
+ const e=far?1:2,nI=far?4:18,nJ=far?10:27,rim=far?.03:.024,long=(R-1)*.075,top=cape.rest.reduce((a,b)=>a+b),wide=v=>top*(1+v*(R-1)*capeFlare),I=nI+2*e,J=nJ+e; // e: strips across the border; rim: how wide that is; wide(v): the whole cloth, v of the way down
+ const g=(j,i)=>cape.pts[clamp(j,0,R-1)*C+clamp(i,0,C-1)].p,G=[],N=[];
+ for(let j=0;j<=J;j++){const v=j<=nJ?j/nJ*(1-rim/long):1-(J-j)/e*rim/long,y=v*(R-1),j0=Math.min(R-2,Math.floor(y)),b=rim/wide(v),row=[];
+  for(let i=0;i<=I;i++){const u=i<e?i/e*b:i>I-e?1-(I-i)/e*b:mix(b,1-b,(i-e)/nI),x=u*(C-1),i0=Math.min(C-2,Math.floor(x)),p=[0,0,0];
+   for(let k=0;k<3;k++){const c=q=>catmull(g(q,i0-1)[k],g(q,i0)[k],g(q,i0+1)[k],g(q,i0+2)[k],x-i0);p[k]=catmull(c(j0-1),c(j0),c(j0+1),c(j0+2),y-j0);}
+   p.u=u;p.v=v;row.push(p);}
+  G.push(row);}
+ for(let j=0;j<=J;j++)N.push(G[j].map((_,i)=>{ // which way is out
+  const a=G[j][Math.max(0,i-1)],b=G[j][Math.min(I,i+1)],c=G[Math.min(J,j+1)][i],d=G[Math.max(0,j-1)][i],u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v=[c[0]-d[0],c[1]-d[1],c[2]-d[2]];
+  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;return [n[0]/l,n[1]/l,n[2]/l];}));
+ const off=(p,n,h)=>[p[0]+n[0]*h,p[1]+n[1]*h,p[2]+n[2]*h];
+ // the folds that are finer than what is simulated: gathered under the collar, wide and shallow further down. They lie still in the cloth.
+ if(!far)for(let j=0;j<=J;j++)for(let i=0;i<=I;i++){const p=G[j][i],{u,v}=p,k=ease01(v*2.4);G[j][i]=off(p,N[j][i],Math.min(1,v*14)*((1-k)*.009*Math.cos(u*tau*4)+k*.009*Math.sin(u*13+v*4)+.0025*Math.sin(v*17-u*5)*Math.sin(u*Math.PI)));}
+ const sheet=(j0,j1,i0,i1,h,col,fin)=>{const P=[];for(let j=j0;j<=j1;j++){const row=[];for(let i=i0;i<=i1;i++)row.push(off(G[j][i],N[j][i],typeof h==='number'?h:h(j,i)));P.push(row);}S.surface(P,false,col,fin);};
+ sheet(0,nJ,e,I-e,.003,(j)=>j<2-e?deep:red,made.velvet);sheet(0,J,0,I,-.002,lining,made.satin);
+ const puff=(j,i)=>.003+(!far&&(j===nJ+1&&i>0&&i<I||i===1&&j<J||i===I-1&&j<J)?.003:0);sheet(0,J,0,e,puff,gold,made.satin);sheet(0,J,I-e,I,puff,gold,made.satin);sheet(nJ,J,e,I-e,puff,gold,made.satin);
+ if(!far)for(const [k,r] of [[0,.0042],[e,.0034]]){const path=[];for(let j=0;j<=J-k;j++)path.push([j,k]);for(let i=k+1;i<=I-k;i++)path.push([J-k,i]);for(let j=J-k-1;j>=0;j--)path.push([j,I-k]);S.tube(path.map(([j,i])=>off(G[j][i],N[j][i],k?.0045:.0005)),r,k?tint(gold,.8):gold,made.twill,k?4:5);}
+ // The emblem: three coils and a tip that curls over, sewn on cushioned over a dark edge. at() is the point x metres to the side and y up from its foot, h above the cloth wherever it happens to be.
+ const foot=.67,at=(x,y,h)=>{const v=foot-y/long,r=clamp(v/(1-rim/long),0,1)*nJ,c=e+nI*clamp(.5+x/(wide(v)-2*rim),0,1),j=Math.min(nJ-1,Math.floor(r)),i=Math.min(I-e-1,Math.floor(c)),fy=r-j,fx=c-i,A=G[j][i],B=G[j+1][i+1],D=fy>fx?G[j+1][i]:G[j][i+1],a=1-Math.max(fx,fy),b=Math.min(fx,fy),d=1-a-b;
+  return off([A[0]*a+B[0]*b+D[0]*d,A[1]*a+B[1]*b+D[1]*d,A[2]*a+B[2]*b+D[2]*d],N[j][i],h);};
+ const coil=(P,r,m,grow,h,col,fin)=>{const K=far?2:grow?2:6,rows=[];for(let q=0;q<=m;q++){const t=.5-.5*Math.cos(q/m*Math.PI),[x,y]=P(t),[x0,y0]=P(t-.02),[x1,y1]=P(t+.02),l=Math.hypot(x1-x0,y1-y0),nx=(y0-y1)/l,ny=(x1-x0)/l,w=r(t)+grow,lx=(x1-x0)/l*grow*(2*t-1),ly=(y1-y0)/l*grow*(2*t-1);
+   rows.push(Array.from({length:K+1},(_,k)=>{const u=k/K*2-1;return at(x+lx+nx*w*u,y+ly+ny*w*u,h+(grow?0:.012*Math.sqrt(1-u*u)*Math.min(1,w/.03)));}));}S.surface(rows,false,col,fin);};
+ const round=(t,k)=>Math.sqrt(Math.max(0,1-Math.abs(2*t-1)**k)),ring=(w,y,r,k,m)=>[t=>[mix(-w,w,t),y+w*.1*(2*t-1)**2+.016*(2*t-1)],t=>r*round(t,k)+1e-4,m];
+ const swirl=[ring(.15,.05,.05,6,14),ring(.115,.138,.044,5.5,13),ring(.076,.215,.037,5,11),[t=>[.004+.062*t*t,.258+.098*t-.03*t**3],t=>.042*(1-t)**.75*Math.min(1,.7+t*3)+1e-4,11]];
+ if(!far)for(const [P,r,m] of swirl)coil(P,r,m,.0075,.0055,dark,made.satin);
+ for(const [P,r,m] of swirl)coil(P,r,far?5:m,0,far?.02:.006,gold,made.satin);
 }
 
 // ---- Loose cloth ends (scarf ends, headband tails): a chain of points hanging from a pin, simulated like the cape:
