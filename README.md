@@ -66,6 +66,7 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
+| `js/wind.js` | Luften i hög fart: strimmor, vingspetsspår, ringar, vind och gatudamm, med egna shaders |
 | `js/gl.js` | WebGL 2-rendering: ljus, skuggor, fasader, mark, himmel |
 | `js/post.js` | Ultra: framkallar bilden i efterhand (hörnskugga, studsande sol, strålar, glöd, exponering, skärpedjup). Alla reglage står i `darkroom` och `prints` högst upp |
 | `js/looks.js` | Garderoben: upplåsbara prylar att bära, deras 3D-modeller och tyg, sparade i webbläsaren |
@@ -81,6 +82,10 @@ Bra att veta:
 - Flygningen (`flight.js`): spelaren styr riktningen, farten följer av energin. Höjd blir fart och fart blir höjd, luften och svängar tar lite, och bara vingslag ger ny energi (inget över 20 m/s).
   Pil upp dyker 54°. Släpper man planar duvan ut mjukt och håller den höjd hon har, hur lågt det än är. Ingenting hjälper henne undan marken eller husen: släpp eller dra upp i tid.
   Siktets ring blir röd strax innan det är för sent (`late`). Mer fart kvar efter ett dyk: sänk `d1` och `d2`.
+- Speed mode (Shift/FART) kommer i två vågor: en spark direkt (`kick`), ett andetag (`rushBreath`) och sedan en spurt som drar hårdare ju längre man håller i och flyger rakt (`rushBuild`, `rushTop` 37 m/s).
+  Hårda svängar spiller spurten (`rushSpill`) och sparken måste vila (`kickRest`), så det lönar sig inte att trumma på knappen. `rushNow()` (0–1) är hur fort det *känns*: kameran, vinden, ljudet och Ultras kantsudd går efter den.
+- Luften (`wind.js`) är inte målad på bilden utan hänger i världen, så hus skymmer den. Strimmorna står stilla och kortet räknar ut dem, spåren följer vingspetsarnas verkliga väg, och ringarna kommer vid sparken och när spurten slår i toppen.
+  Snabbast har färre strimmor och varken vind eller damm. Med ”minska rörelse” i systemet försvinner strimmorna och vinden.
 - Kameran (C) växlar mellan bakom, ovanifrån och duvans ögon (`camView`, `setCamera()` i `render.js`).
 - Bajset kommer ur gumpen (`birdPoint()`/`payload()` i `game.js`). En skarp sväng slungar det utåt, och träffytan växer när duvan stiger och krymper i dyk (`spreadNow()`).
 - Så ritas det (`goo.js`): strålen är ett band per droppe som shadern gör runt, med midjor som smalnar och släpper (`buildJets()`). En fläck är en enda ruta där shadern räknar ut form, tjocklek och glans.

@@ -48,7 +48,7 @@ function compile(vs,fs,defines){
 }
 // The programs of each level, made when the level is first used, or a little ahead of that (see warmLevel), and then kept.
 const levelPrograms=[];let progMesh,progGround,progSky,progWater,progBird,progTree;
-function warmLevel(n){warmGoo(n);return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS],[BIRD_VS,BIRD_FS],[TREE_VS,TREE_FS]].map(([v,f])=>program(v,f,n)));}
+function warmLevel(n){warmGoo(n);airflow.warm(n);return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS],[BIRD_VS,BIRD_FS],[TREE_VS,TREE_FS]].map(([v,f])=>program(v,f,n)));}
 function useLevel(){[progMesh,progGround,progSky,progWater,progBird,progTree]=warmLevel(gfx);}
 const progDepth=program(VS,DEPTH_FS),progBirdShade=program(BIRD_VS,BIRD_SHADE_FS);useLevel();
 // ---- Geometry. Vertex: position 3, normal 3, colour 3, tint flag, limb id, limb pivot height.
@@ -394,6 +394,7 @@ function drawFrame(casters,scene,decals){
  gl.disable(gl.POLYGON_OFFSET_FILL);
  quills.draw(); // loose feathers, see feathers.js
  if(glow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);glow.draw();gl.disable(gl.BLEND);}
+ airflow.draw(); // the air at speed, see wind.js
  gl.depthMask(true);gl.bindVertexArray(null);
  if(ultra)post.develop();
 }

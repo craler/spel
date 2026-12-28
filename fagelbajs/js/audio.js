@@ -205,7 +205,8 @@ function bump(){
  burst({from:520,to:70,q:1.2,gain:.9,dur:.18});tone(140,45,.18,'sine',.4);tone(1250,700,.11,'sawtooth',.05,.03);tone(980,560,.14,'square',.03,.09);
  for(let k=0;k<4;k++)burst({type:'bandpass',from:900,to:2200,q:.8,gain:.16,attack:.01,dur:.07,delay:.06+k*.075});
 }
-function dash(){burst({type:'bandpass',from:260,to:3200,q:.9,gain:.7,attack:.05,dur:.5});burst({from:900,to:90,gain:.4,attack:.01,dur:.22});} // off it goes (Shift)
+function dash(k=1){burst({type:'bandpass',from:260,to:3200,q:.9,gain:.25+.5*k,attack:.05,dur:.5});burst({from:900,to:90,gain:.45*k,attack:.01,dur:.22});} // off it goes (Shift), k: with how much of a kick
+function allOutBoom(){burst({from:420,to:38,gain:.8,attack:.012,dur:.5});burst({type:'bandpass',from:700,to:5200,q:.7,gain:.5,attack:.12,dur:.75,delay:.03});} // and there it is, all out
 function whoosh(){burst({type:'bandpass',from:420,to:2400,q:1.1,gain:.65,attack:.09,dur:.4});}
 // The hawk: a falling cry with a fast vibrato, a heartbeat, and a low drone that swells as it locks on.
 function screech(attack){

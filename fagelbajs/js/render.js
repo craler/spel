@@ -20,7 +20,7 @@ const flyBase={fly:true,back:3.7,rise:2,shoulder:.75,zoom:1,roll:0,lag:11,
   climbAim:.12,                    // the share of it that is left while pooping: then the landing spot must be in the picture
   calm:9,                          // a path less steep than this (degrees) hardly tips the picture: a bird that has lost feathers bobs all the time
   // -- Speed
-  wideFast:.19,wideTuck:.07,       // a wider view at full speed and with folded wings
+  wideFast:.23,wideTuck:.07,       // a wider view at full speed and with folded wings
   kick:1.5,                        // speed mode: the bird shoots ahead so many metres, and the camera catches up again
   diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
                                    // makes up for by moving in, so that the bird keeps its size
@@ -118,7 +118,7 @@ function flyCamera(dt,T){
  camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
 }
-// The point in the picture that the wind lines spread from: the middle of the view with today's camera, and with the flight camera
+// The point in the picture that everything rushes out from in a fast dive (post.js): the middle of the view with today's camera, and with the flight camera
 // the point the bird is flying towards, which is where everything in the picture spreads from too.
 function windFrom(){
  if(!rig||!rig.fly)return [width/2,height*.43];
@@ -1090,17 +1090,6 @@ function render(dt=1/60){
   for(const g of visBlocks){ // a chili in sight gets a sign too, so that it can be found from far away: round and blue, eat it
    const c=chiliAt(g);if(!c)continue;const far=Math.hypot(c[0]-bird.x,c[2]-bird.z);if(far>260||far<14)continue;
    const m=point([c[0],c[1]+1.6,c[2]]);if(m){ctx.globalAlpha=clamp((260-far)/60,0,1);putPost(postSign('chili'),m[0],m[1],(.75+.45*clamp(1-far/160,0,1))*Math.max(.85,ui.u));ctx.globalAlpha=1;}
-  }
-  // Streaks at the edges of the picture sell the speed of a dive.
-  // Fast level flight (speed carried out of a dive) keeps a few thinner lines going.
-  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=rushNow()*(.6+.4*Math.max(bird.tuck,bird.boost||0));
-  if(rush>.12){
-   ctx.save();ctx.translate(...windFrom());ctx.strokeStyle='#fff';ctx.lineCap='round';const reach=Math.hypot(width,height)/2;
-   for(let i=0;i<36;i++){
-    const a=i*tau/36+hash(i,4,1),f=(elapsed*(2.6+2*rush)+hash(i,2,5))%1,r0=reach*(.42+.5*f),r1=r0+reach*.2*rush;
-    ctx.globalAlpha=.5*rush*(1-f);ctx.lineWidth=1.5+2*hash(i,6,3);ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke();
-   }
-   ctx.restore();
   }
  }
  // The signs round the edges. Nothing here is touched unless what it says is new.
