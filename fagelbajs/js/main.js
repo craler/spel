@@ -51,7 +51,7 @@ const views={
   rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Snabbaste vägen till full fart. Släpp, och du slungas vidare. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
   rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
-  rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
+  rule(rulePlate(starSign(1),'gul'),'<b>Vid '+thresholds[0]+' poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
   rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>I nät faller du fort.</b> Håll upp nosen direkt.')+
@@ -376,5 +376,5 @@ document.querySelector('.panel').addEventListener('input',e=>{
 });
 document.querySelector('.panel').addEventListener('change',e=>{const r=e.target.closest('input[data-vol]');if(r)audition(r.dataset.vol);});
 document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('button[data-volreset]'))return;Object.assign(vol,volDefault);saveVol();openView('volumes');});
-// The performance meter (Inställningar → Prestanda) is a file of its own that only the test site loads.
-if(testSite){const s=document.createElement('script');s.src=document.currentScript.src.replace('main.js','meter.js');document.body.append(s);}
+// The performance meter (Inställningar → Prestanda) and the switch between ways of flying (feel.js) are files of their own that only the test site loads.
+if(testSite)for(const f of ['meter.js','feel.js']){const s=document.createElement('script');s.src=document.currentScript.src.replace('main.js',f);document.body.append(s);}

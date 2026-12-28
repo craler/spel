@@ -1,6 +1,6 @@
 'use strict';
 // Game rules and simulation: flight, spray, scoring, threats, crash.
-const thresholds=[100,400,1000,2000,3500], fallen=new Map(), wrecks=new Map();
+const thresholds=[150,700,2000,4200,8000], fallen=new Map(), wrecks=new Map();
 let combo=0,comboTime=0,bestCombo=0,feathers=3,shield=0,carsHit=0,best=0;
 best=save.num('best');
 const numberFormat=new Intl.NumberFormat('sv-SE'),number=n=>numberFormat.format(n); // one formatter, made once: toLocaleString builds a new one on every call

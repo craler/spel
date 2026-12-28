@@ -3,7 +3,7 @@
 // of the municipality's pigeon. Nothing chases the bird here, a knock costs time and no feathers, and nothing of it counts in the ordinary game.
 // A lap is kept as the places the bird was at, four times a second. That is short enough to send to a friend as a link: no server has to know.
 const course={r:4.7,near:27,fine:3,run:46, // how big a ring is (m); how far from its middle the bird may pass and still go on to the next one, and what it costs (s); how far before the first one it starts
- medals:[['guld',54],['silver',58],['brons',70]],
+ medals:[['guld',55],['silver',58],['brons',70]],
  rings:[ // x, y, z, and which way it faces in degrees where that is not simply from the one before to the one after. The first is both start and finish
   [0,16,84,0],[1,13,152,-3],[-46,3,189,-88],[-96,0,190,-90],[-146,0,190,-90],[-176,12,208,-20],[-160,28,240,60],[-108,44,247],[-52,50,252,90],[-6,27,252,90],[44,5.2,252,90],[96,5.6,253,90],
   [148,9,262,85],[196,17,240,140],[211,12,192,180],[211,7,128,180],[208,10,49,-140],[164,9,41,-90],[106,6,42,-90],[56,12,42,-88]]};
