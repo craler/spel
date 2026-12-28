@@ -58,8 +58,10 @@ const FLIGHT={
  brakeBase:15,brakeGrip:1.1,brakeMost:42, // slows it by base + grip for every m/s it flies, at most so much
  // -- Net
  netAngle:66,netRate:80, // hands off it drops like a stone: this steep, and tipping over this fast (deg/s), which is close to a free fall
- netHold:4.2,      // with the nose held up it sinks no faster than this (m/s)
- netFloor:2.6,     // and no lower than this many metres over the ground
+ netHold:5.2,      // with the nose held up it sinks no faster than this (m/s); nothing stops it at the ground
+ netBig:6.8,       // the same in the big net of a tank
+ netLimp:2.6,      // when the net has fallen off the wings are lame and only get their strength back after so many seconds:
+ netWeak:.8,       // so much of the climb is gone at first
  netSpeed:9,       // it is braked down to this, but a fall is faster
  // -- Picture
  tuckIn:9,tuckOut:16,sweep:.4,sweepFrom:17,sweepTo:34, // wings half folded at speed (stays under .5, which is what counts as a dive for the score)
@@ -75,7 +77,7 @@ const DEG=Math.PI/180, ramp=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*
 // level: the height it keeps with hands off (0: none), wave: how it rises and sinks around that.
 // boost: 1 in speed mode, eased. fresh: how much of a kick it has in it, kick: how much of one it is giving. sprint: how far it has come in the sprint, 0..1 in time; allOut() is what that gives. out: 1 once it has got there, until half of it is spilled.
 // path: how steeply it flies, in radians, up is +. pull: how hard the wings carry, in g. vee: wings raised in a V, on a gentle way down.
-const restFlight=()=>({path:0,pathRate:0,rollRate:0,nose:0,tuck:0,sweep:0,beatOn:0,lazy:.4,push:0,vySet:0,land:0,boost:0,spent:0,fresh:1,kick:0,sprint:0,out:0,pull:1,vee:0,lift:gravity,wring:0,crab:0,crabRate:0,level:0,wave:0,late:0});
+const restFlight=()=>({path:0,pathRate:0,rollRate:0,nose:0,tuck:0,sweep:0,beatOn:0,lazy:.4,push:0,vySet:0,land:0,boost:0,spent:0,fresh:1,kick:0,sprint:0,out:0,pull:1,vee:0,lift:gravity,wring:0,crab:0,crabRate:0,level:0,wave:0,late:0,limp:0});
 // How much of the sprint it gets out, 0..1: nothing during the breath, then more and more.
 const allOut=b=>{const t=clamp(((b.sprint||0)-FLIGHT.rushBreath)/(1-FLIGHT.rushBreath),0,1);return t*t*t*(4-3*t);};
 // How fast it feels, 0..1: widens the view, drives the wind and lights up the air (wind.js). Half at 27 m/s, full at 39, which a dive from 45 m gives. The kick is felt more than its speed is worth.
@@ -84,11 +86,13 @@ function rushNow(){return Math.min(1,ramp(bird.speed,FLIGHT.rushFrom,FLIGHT.rush
 const noseYaw=b=>b.angle+(b.crab||0);
 function forwardSpeed(){return bird.speed*Math.cos(bird.path||0);}
 
-// The highest thing to land on under the bird and up to `ahead` metres in front of it, that it is not already below: a roof or a treetop.
+// The highest thing to land on under the bird and up to `ahead` metres in front of it, that it is not already below: a roof, a treetop, a bridge, the street or the water.
 function groundUnder(b,ahead){
- let top=0;const s=Math.sin(b.angle),c=Math.cos(b.angle);
+ let top=-9;const s=Math.sin(b.angle),c=Math.cos(b.angle);
  for(let k=0;k<4;k++){const d=ahead*k/3,x=b.x+s*d,z=b.z+c*d,q=block(Math.floor(x/tile),Math.floor(z/tile));
-  for(const [a,e,w,l,h] of q.blds)if(h<b.y-.3&&h>top&&x>a-.5&&x<a+w+.5&&z>e-.5&&z<e+l+.5)top=h;
+  const low=groundAt(x,z,b.y);if(low>top)top=low;
+  for(const o of q.blds){const [a,e,w,l]=o;if(x>a-.5&&x<a+w+.5&&z>e-.5&&z<e+l+.5){const h=roofTop(o,x,z);if(h<b.y-.3&&h>top)top=h;}}
+  for(const [a,e,w,l,,h] of q.air)if(h<b.y-.3&&h>top&&x>a-.5&&x<a+w+.5&&z>e-.5&&z<e+l+.5)top=h;
   for(const [tx,tz,size,seed] of q.trees){const r=2.05*size+.9,d2=(x-tx)**2+(z-tz)**2;if(d2>=r*r)continue;
    const h=4.3*size*(.9+.25*seed)+Math.sqrt(r*r-d2)-.9;if(h<b.y-.3&&h>top)top=h;}
  }
@@ -123,13 +127,15 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  if(pitch===0&&!dive&&!net&&brake<.1&&!(b.stumble>0)&&!(b.daze>0)&&(b.level?Math.abs(b.y-b.level)<4:Math.abs(b.path)<.05)){
   b.level||=b.y;b.wave+=((b.beatOn?F.waveUp:-F.waveDown)*DEG*(1-ramp(over,3,10))*ramp(b.y-b.land,6,14)-b.wave)*ease(3.5,dt);to+=b.wave*(1-Math.abs(steer))*(1-.5*lost)+clamp((b.level-b.y)*F.hold,-.09+.035*lost,.09-.035*lost);
  }else b.level=b.wave=0;
+ // Low along a street that goes up over a bridge it follows the road, as long as nobody steers it down.
+ if(pitch===0&&!net&&b.y>.2&&b.y<8.5){const far=4+v*.42,h=deckAt(b.x+Math.sin(b.angle)*far,b.z+Math.cos(b.angle)*far);if(h!==null&&b.y-h<1.4)to=Math.max(to,Math.atan2(h+1.5-b.y,far*.75));}
  const up=pitch>0||net&&net<1,pull=up?F.pullHard:F.pullSoft,rate=(up?F.climbRate:F.pullRate)*DEG;
  const upMost=Math.min(rate,pull/v),pushed=pitch<-.15; // pushed: down because the player wants it down
  b.late=0;
  if(net){ // the wings are pinned and it falls, all the way to the ground if nobody does anything. Holding the nose up catches the fall.
   const room=b.y-(b.land=groundUnder(b,4)),falls=Math.max(0,-v*Math.sin(b.path)),t=b.snare;
-  if(net<1)to=-Math.asin(clamp(Math.min(F.netHold,1.4*Math.max(0,room-F.netFloor))/Math.max(v,6),0,.9));
-  else{to=-F.netAngle*DEG;b.late=clamp((falls*t+.4*g*t*t+2-room)/3,0,1);} // the ring is red when it will not get out of the net in time
+  const sink=b.bigNet?F.netBig:F.netHold;b.limp=1;to=net<1?-Math.asin(clamp(sink/Math.max(v,6),0,.9)):-F.netAngle*DEG;
+  b.late=clamp(((net<1?mix(falls,sink,.7)*t/shakeOff:falls*t+.4*g*t*t)+2-room)/3,0,1); // the ring is red when it will not get out of the net in time
  }else{
   // The ground below, felt a little softly so that a roof edge does not make the warning jump. It only warns: the bird goes where it is steered.
   const down=Math.sin(Math.max(0,-b.path)),land=groundUnder(b,Math.max(v*.18,Math.min(34,v*v/Math.min(44,v*2.2)*down+1)));
@@ -139,6 +145,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
    const curve=v*v*(1-Math.cos(b.path)),room=b.y-b.land-.6;
    b.late=pushed?clamp(1-(room-.4-curve/F.pullSoft-v*down*.19)/(v*down*F.late),0,1):clamp(1-(room-curve/F.pullSoft)/(v*down*.23),0,1);
   }
+  if(b.limp>0){b.limp=Math.max(0,b.limp-dt/F.netLimp);if(to>0)to*=1-F.netWeak*ramp(b.limp,0,.8);} // it can level out after a net, but not shoot straight up again
   if(to>0)to=Math.min(to,Math.acos(clamp(1-Math.max(0,F.ceiling-b.y)*46/(v*v),0,1)));
   to+=lost*.036*Math.sin(time*6.1);
  }

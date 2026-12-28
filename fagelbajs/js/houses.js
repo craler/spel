@@ -3,7 +3,7 @@
 // because that decides where the bird crashes. Here is only how it looks. The walls and roofs themselves are drawn in shaders.js (facade and roof).
 // Everything on a roof is lower than 1.2 m or thin as a pole, and what sticks out from a wall is thin: none of it can be hit.
 // ---- What a house can be. The first number of a wall or a roof is what facade() and roof() go by; the names are only for us.
-const WALL={plaster:0,brick:1,smooth:2,panel:3,glass:4,gable:5,brickGable:6,chimney:8,machine:9,metal:10,boards:11,cloth:12},ROOF={felt:0,gravel:1,black:2,grey:3,copper:4,tiles:5,plants:6,chimney:8,machine:9,metal:10,boards:11,solar:12,skylight:13,cloth:14,hung:15};
+const WALL={plaster:0,brick:1,smooth:2,panel:3,glass:4,gable:5,brickGable:6,wood:7,chimney:8,machine:9,metal:10,boards:11,cloth:12,shed:13,church:14,woodGable:15},ROOF={felt:0,gravel:1,black:2,grey:3,copper:4,tiles:5,plants:6,chimney:8,machine:9,metal:10,boards:11,solar:12,skylight:13,cloth:14,hung:15};
 // Both go to the shader in one number together with a random share of a house's own, in steps of 1/1024: that is exact, so the shader counts out the same bays as we do.
 const houseSeed=(wall,roof,share)=>wall+16*roof+Math.floor(share*1024)/1024;
 const wallTone=[ // the colours each kind comes in: painted plaster is never as strong as one remembers it
@@ -13,27 +13,50 @@ const wallTone=[ // the colours each kind comes in: painted plaster is never as 
  ['#a5a39c','#999a98','#aea698','#b3ada5'],
  ['#9fadb2','#9cafa8','#a3a4a4','#8e9ba6']].map(l=>l.map(rgb));
 const roofTone={metal:rgb('#aeb2b5'),pale:rgb('#c2c3c0'),dark:rgb('#3c3f43'),lead:rgb('#80858a'),wood:rgb('#8a7862'),deck:rgb('#a08b70'),chalk:rgb('#c9c4b6'),clay:rgb('#6b483d'),awn:['#3d5a4a','#7a2f30','#34466a','#cfc4a4','#a8842f','#8f3a2c'].map(rgb),front:['#c9cac6','#7f8a86','#a89c80','#7f4c40','#5b6b72'].map(rgb)};
-// Which kind house number n of a block is. A few blocks together make up a district, older or newer, and next-door neighbours never look the same.
+// What the districts paint their houses with: [the wall, its colours, the roofs it may have]. lane is the old town, timber the wooden houses of the garden suburb.
+const localTone={
+ lane:['#c98f52','#b8653f','#d3b173','#c9a08a','#b9835a','#cdbf9f','#a8573c','#d0b98c'].map(rgb),
+ timber:['#7c2f24','#7c2f24','#d4b566','#d9d6cb','#a7b3b0','#8fa08b','#c9a27a','#5d6b73'].map(rgb),
+ sheet:['#8d979b','#a9a597','#6d7f86','#7f3f32','#5e7466','#b4b2a9'].map(rgb),
+ estate:[['#a29b8c','#b0a690'],['#8f9396','#a4a7a8'],['#b59f86','#a8937c'],['#9aa08f','#aab09e']].map(l=>l.map(rgb)),
+ low:['#c9b27c','#b98f6c','#cbbfa6','#a9b09c'].map(rgb),chapel:rgb('#dcdad2'),dom:rgb('#cdb67e')};
+// Which kind house number n of a block is: what the district and the block say (the numbers for look are in city.js), and for the rest a throw of the dice,
+// where next-door neighbours never look the same.
 function dress(b,n,last){
- const [x,z,w,d,h,paint,seed]=b.blds[n],{i,j}=b,R=k=>hash(i*3+n,j,k),old=hash(i>>2,j>>2,61)<.55,floors=Math.round((h-.8)/3.1),narrow=Math.min(w,d),canal=b.type===3;
- const inner=b.blds.find((o,k)=>k!==n&&o[0]>x+1&&o[1]>z+1&&o[0]+o[2]<x+w-1&&o[1]+o[3]<z+d-1);
- const odds=canal?[.6,.4,0,0,0]:inner||narrow>13?[0,.34,.36,floors>3?.12:0,.2]:floors<2?[.35,.35,.2,0,.1]:floors<7?(old?[.66,.24,.08,.02,0]:[.3,.22,.28,.1,.1]):old?[.2,.3,.28,.18,.04]:[0,.24,.3,.32,.14];
- let r=R(62)*odds.reduce((a,c)=>a+c),wall=0;while(wall<4&&(r-=odds[wall])>=0)wall++;
- const list=wallTone[wall];let k=Math.floor(R(63)*list.length);if(last&&last.wall===wall&&last.k===k)k=(k+1+Math.floor(R(64)*(list.length-1)))%list.length;
- const q=R(65),pitched=!inner&&narrow<13&&(wall===0||wall===1&&q<.62);
- const roof=pitched?(wall===0?(q<.36?ROOF.tiles:q<.62?ROOF.black:q<.8?ROOF.copper:ROOF.grey):(q<.36?ROOF.tiles:ROOF.black)):inner?(q<.6?ROOF.plants:ROOF.gravel):wall===4?(q<.25?ROOF.plants:q<.6?ROOF.gravel:ROOF.felt):q<.16?ROOF.plants:q<.42?ROOF.gravel:ROOF.felt;
- return {wall,roof,k,col:list[k],pitched,inner,floors,share:R(66),R};
+ const [x,z,w,d,h,paint,seed,look=0,rise=0]=b.blds[n],{i,j}=b,R=k=>hash(i*3+n,j,k),B=k=>hash(i*3,j,k),D=k=>hash(i>>2,j>>2,k),floors=Math.round((h-.8)/3.1),narrow=Math.min(w,d),canal=b.type===3,q=R(65),pick=(l,r)=>l[Math.floor(r*l.length)];
+ const own=(wall,col,roof,more={})=>({wall,roof,k:0,col,pitched:rise>0,inner:null,floors,share:R(66),R,look,...more});
+ if(look===7||look===8)return own(WALL.wood,look===8&&R(61)<.7?localTone.timber[0]:pick(localTone.timber,R(63)),q<.6?ROOF.tiles:ROOF.black);
+ if(look===9)return own(WALL.shed,pick(localTone.sheet,R(63)),rise?(q<.6?ROOF.grey:ROOF.black):ROOF.felt);
+ if(look>9){const brick=b.zone===ZONE.inner;return own(WALL.church,look===10?localTone.chapel:brick?wallTone[1][0]:localTone.dom,look===10?ROOF.black:ROOF.copper,{share:brick?.05:.15});}
+ if(look===6){ // an estate is built in one go: every house alike
+  const low=floors<6,kind=Math.floor(D(64)*4);if(low&&D(63)<.62){const brick=D(65)<.45;return own(brick?WALL.brick:WALL.plaster,brick?wallTone[1][kind%3]:localTone.low[kind],brick?ROOF.black:ROOF.tiles,{pitched:true,share:.11+.6*D(66)});}
+  return own(WALL.panel,localTone.estate[kind][n&1],ROOF.felt,{share:D(66)});}
+ const inner=b.blds.find((o,k)=>k!==n&&o[5]>=0&&o[0]>x+1&&o[1]>z+1&&o[0]+o[2]<x+w-1&&o[1]+o[3]<z+d-1),old=D(61)<.55;
+ let wall=0;
+ if(look===5)wall=B(62)<.62?WALL.glass:B(62)<.8?WALL.smooth:WALL.panel;
+ else if(look>0&&look<4)wall=look-1;
+ else if(look===4)wall=R(62)<(canal?.6:.86)?WALL.plaster:WALL.brick;
+ else{const odds=inner||narrow>13?[0,.34,.36,floors>3?.12:0,.2]:floors<2?[.35,.35,.2,0,.1]:floors<7?(old?[.66,.24,.08,.02,0]:[.3,.22,.28,.1,.1]):old?[.2,.3,.28,.18,.04]:[0,.24,.3,.32,.14];
+  let r=R(62)*odds.reduce((a,c)=>a+c);while(wall<4&&(r-=odds[wall])>=0)wall++;}
+ const same=look===5||look>0&&look<4,list=look===4&&!canal&&wall===0?localTone.lane:wallTone[wall];let k=Math.floor((same?B(63):R(63))*list.length);if(!same&&last&&last.wall===wall&&last.k===k)k=(k+1+Math.floor(R(64)*(list.length-1)))%list.length;
+ const t=same?B(65):q,pitched=rise>0||!inner&&narrow<13&&(wall===0||wall===1&&(same||q<.62));
+ const roof=pitched?(look===4&&!canal?(q<.74?ROOF.tiles:q<.9?ROOF.black:ROOF.copper):wall===0?(t<.36?ROOF.tiles:t<.62?ROOF.black:t<.8?ROOF.copper:ROOF.grey):(t<.36?ROOF.tiles:ROOF.black)):inner?(q<.6?ROOF.plants:ROOF.gravel):wall===4?(q<.25?ROOF.plants:q<.6?ROOF.gravel:ROOF.felt):q<.16?ROOF.plants:q<.42?ROOF.gravel:ROOF.felt;
+ let share=same?B(66):R(66);if(rise)while(share*29%1<.46)share=(share+.013)%1; // (a gabled house has its attic in the gable: no storey inside a steep roof)
+ return {wall,roof,k,col:list[k],pitched,inner,floors,share,R,look};
 }
 // Packs the houses of a block: put(list, x, y, z, yaw, size x y z, colour, material, four more numbers) adds one thing to one of the lists that fillStatics picks from.
 // house: the walls and the roof. roofs: the one or two things on a roof that even the weakest computers show. more: the rest of them. near: what hangs on the walls.
 function dressBlock(b,put){
  let top=7,last=null;
  for(let n=0;n<b.blds.length;n++){
-  const [x,z,w,d,h,paint]=b.blds[n];if(paint<0)continue;
-  const o=dress(b,n,last),{wall,roof,R}=o,s=houseSeed(wall,roof,o.share);last=o;o.steep=wall===0&&h>9&&o.pitched&&(s%1)*29%1<.45;top=Math.max(top,h+4);
-  put(b.gables?'plain':'house',x,0,z,0,w,h,d,o.col,1,s,o.pitched?.07:wall===4?.5:.45,0,o.pitched?(o.steep?.12:.38):wall===1&&!o.inner?.12:0);
-  if(b.gables){const [gx,gz,gh,q]=b.gables[n],rise=1.6+1.6*q;top=Math.max(top,gh+4);
-   put('gable',gx-2.75,gh,gz-2.5,0,5.5,rise,5,o.col,1,houseSeed(wall===WALL.brick?WALL.brickGable:WALL.gable,q<.5?ROOF.tiles:q<.8?ROOF.black:ROOF.copper,o.share));continue;}
+  const [x,z,w,d,h,paint,,,rise,ridge]=b.blds[n];if(paint<0)continue;
+  const o=dress(b,n,last),{wall,roof,R}=o,s=houseSeed(wall,roof,o.share);last=o;o.steep=wall===0&&h>9&&o.pitched&&!rise&&(s%1)*29%1<.45;top=Math.max(top,h+4);
+  put(rise?'plain':'house',x,0,z,0,w,h,d,o.col,1,s,o.pitched?.07:wall===4?.5:.45,0,o.pitched?(o.steep?.12:.38):wall===1&&!o.inner?.12:0);
+  if(rise){ // a real roof, with the wall going on up into the gables
+   const end=wall===WALL.brick||wall===WALL.church&&o.share*5%1<.5?WALL.brickGable:wall===WALL.wood?WALL.woodGable:WALL.gable,seed=houseSeed(end,roof,o.share),out=wall===WALL.wood?.32:0;top=Math.max(top,h+rise+2);
+   if(ridge)put('gable',x-out,h-out*.6,z+d+out,Math.PI/2,d+2*out,rise+out*.6,w+2*out,o.col,1,seed);else put('gable',x-out,h-out*.6,z-out,0,w+2*out,rise+out*.6,d+2*out,o.col,1,seed);
+   if(wall<2||o.look===7)if(R(70)<.75){const t=.2+.6*R(71),a=.62,q=wall===1?roofTone.clay:R(72)<.5?roofTone.clay:roofTone.chalk;put('roofs',ridge?x+w*.5-a*.5-.25:x+w*t,h+rise*.55,ridge?z+d*t:z+d*.5-a*.5-.25,0,a,rise*.45+.55,a,q,1,houseSeed(WALL.chimney,ROOF.chimney,R(73)));}
+   if(wall<2)hangOn(b,o,x,z,w,d,h,s,put);continue;}
   // Room for things on the roof: spots that are free, away from the edge and from a tower that stands on it.
   const taken=o.inner?[[o.inner[0]-x-1,o.inner[1]-z-1,o.inner[2]+2,o.inner[3]+2]]:[];let tries=0;
   const spot=(sw,sd,edge=.9)=>{for(let k=0;k<9;k++){const a=edge+R(100+tries)*(w-sw-2*edge),c=edge+R(140+tries)*(d-sd-2*edge);tries++;
@@ -61,7 +84,7 @@ function dressBlock(b,put){
    for(let k=0,c=area>150?2:1;k<c;k++){const v=spot(2.1,1.4);v&&put('vent',v[0]+1.05,h,v[1]+.7,R(88+k)<.5?0:Math.PI,1,1,1,WHITE);}
    if(R(76)<.5){const m=spot(.6,.6);m&&put('mast',m[0],h,m[1],R(77)*tau,1,1,1,WHITE);}
   }
-  hangOn(b,o,x,z,w,d,h,s,put);
+  if(wall<5)hangOn(b,o,x,z,w,d,h,s,put);
  }
  return top;
 }
@@ -90,7 +113,7 @@ function hangOn(b,o,x,z,w,d,h,s,put){
   if(!q[6])continue;
   if(wall===1&&o.floors>3&&share*17%1<.45){const front=roofTone.front[part(share*7%1,5)];
    for(let c=cnt>3?1:0;c<cnt;c+=3)for(let f=1;f<o.floors;f++)on(q,'balcony',0,mid(c),f*3.1-.05,Math.min(2.2,bay-.2),1,.9,front);}
-  if(wall===0&&o.floors>3&&!b.gables){const up=o.floors-2;
+  if(wall===0&&o.floors>3&&o.look!==4){const up=o.floors-2;
    if(share*23%1<.5&&cnt>2)for(const c of cnt>5?[1,cnt-2]:[1])on(q,'near',1,mid(c),3.1,2.1,3.1*up-.35,.55,o.col,1,houseSeed(WALL.plaster,ROOF.hung,share)); // bay windows
    else if(cnt>1)for(let f=2;f<=up;f++)on(q,'balcony',0,mid(cnt>>1),f*3.1+.3,1.75,.92,.6,roofTone.dark);}
   if(wall<3&&share*13%1<.72)for(let c=0;c+1<cnt;c+=2)if(R(110+no+c)<.42)on(q,'near',1,mid(c)+bay/2,2.62,bay*2-.5,.05,.95,roofTone.awn[part(R(200+no+c),6)],1,houseSeed(WALL.cloth,ROOF.cloth,R(240+no+c)),.5);

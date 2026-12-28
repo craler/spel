@@ -25,15 +25,23 @@ function walkToward(r,dest,step){
 // The people of a block are made once and kept: who they are (colour, pace, where on the pavement they started) never
 // changes, so every frame only moves them. Making a couple of hundred new objects sixty times a second was pure waste.
 const sideYaw=[Math.PI/2,0,-Math.PI/2,Math.PI];
+// On a river block people walk where there is a quay or a bridge. openWalk gives the stretches of the way round the block that are there, [from, to] along pavePoint(), or null for all of it.
+function openWalk(b){
+ if(b.type!==4)return null;if(b.ways)return b.ways;
+ const [n,s,w,e]=b.quays,ok=[n||bridgeNorth[cityAt(b.i,b.j)]>=0,e||bridgeWest[cityAt(b.i+1,b.j)]>=0,s||bridgeNorth[cityAt(b.i,b.j+1)]>=0,w||bridgeWest[cityAt(b.i,b.j)]>=0],L=sidewalkLength;b.ways=[];
+ if(ok.every(Boolean))return b.ways=null,null;
+ const first=ok.indexOf(false);for(let k=1;k<5;k++){const a=first+k;if(!ok[a%4]||ok[(a-1)%4]&&k>1)continue;let m=a;while(ok[(m+1)%4]&&m<first+3)m++;b.ways.push([a*L+.2,(m+1)*L-.2]);}
+ return b.ways;
+}
 function walkersOf(b){
  if(b.walkers)return b.walkers;
- const {i,j}=b,perimeter=4*sidewalkLength;b.walkers=[];
+ const {i,j}=b,perimeter=4*sidewalkLength,ways=openWalk(b),few=[0,0,0,.25,.4,.5,.1][b.zone];b.walkers=[];if(ways&&!ways.length)return b.walkers;
  for(let k=0;k<8;k++){
   const jog=jogger(i,j,k);
-  if(!jog&&hash(i,j,k+77)<.2)continue; // a fifth of the pedestrians stay at home, which saves drawing them
+  if(!jog&&hash(i,j,k+77)<.2+few)continue; // a fifth of the pedestrians stay at home, which saves drawing them, and more of them where few people live
   const phase=hash(i,j,k)*tau;
   const h={id:i+','+j+','+k,i,j,phase,home:k*perimeter/8+phase,walk:(k%2?1.15:-.95)*(jog?3.6:1),jog,umbRoll:hash(i,j,k+20),
-   c:jog?'#d9f03a':colors[Math.floor(hash(i,j,k+8)*colors.length)],x:0,y:0,z:0,route:0,yaw:0,running:false,umb:false,chase:-1,run:null};
+   c:jog?'#d9f03a':colors[Math.floor(hash(i,j,k+8)*colors.length)],x:0,y:0,z:0,route:0,yaw:0,running:false,umb:false,chase:-1,run:null,way:ways?ways[k%ways.length]:null};
   // Joggers are worth more but get no star: they are everywhere, and the stars are for the rarer targets.
   if(jog){h.base=30;h.label='JOGGAREN';h.shout='MITT VARVREKORD!';h.star=false;}
   b.walkers.push(h);
@@ -43,20 +51,23 @@ function walkersOf(b){
 let chaseSerial=0; // goes up with every new flight, which sends everyone back to their own walk
 function moveWalker(h,dt){
  const perimeter=4*sidewalkLength,when=fallen.get(h.id)??elapsed;
- let route=h.home+h.walk*when;pavePoint(h.i,h.j,route);
- let x=paveX,z=paveZ,yaw=sideYaw[Math.floor(wrap(route,perimeter)/sidewalkLength)]+(h.walk<0?Math.PI:0),running=false;
+ let route=h.home+h.walk*when,back=h.walk<0;
+ if(h.way){const [a,e]=h.way,l=e-a,u=wrap(route,2*l);back=back!==u>l;route=a+(u>l?2*l-u:u);} // to the end of the quay and back again
+ pavePoint(h.i,h.j,route);
+ let x=paveX,z=paveZ,yaw=sideYaw[Math.floor(wrap(route,perimeter)/sidewalkLength)]+(back?Math.PI:0),running=false;
  if(wanted){
   // Once the hunt is on, everyone runs after the bird along the pavement.
   let r=h.run;if(!r||h.chase!==chaseSerial){r=h.run={route,x,z,yaw:undefined,moving:-9};h.chase=chaseSerial;}
   if(!scored.has(h.id)){
    const step=dt*(2.75+.55*wanted),ox=r.x,oz=r.z;
-   walkToward(r,closestPavement(h.i,h.j,bird.x,bird.z),step);
+   if(h.way){const [a,e]=h.way,to=a+wrap(closestPavement(h.i,h.j,bird.x,bird.z)-a,perimeter),d=(to<=e?to:to-e<a+perimeter-to?e:a)-r.route;r.route+=clamp(d,-step,step);}
+   else walkToward(r,closestPavement(h.i,h.j,bird.x,bird.z),step);
    pavePoint(h.i,h.j,r.route);r.x=paveX;r.z=paveZ;
    if(Math.hypot(r.x-ox,r.z-oz)>1e-4){r.yaw=Math.atan2(r.x-ox,r.z-oz);r.moving=elapsed;}
   }
   x=r.x;z=r.z;route=r.route;yaw=r.yaw??yaw;running=elapsed-r.moving<.2;
  }
- h.x=x;h.z=z;h.route=route;h.yaw=yaw;h.running=h.jog?!scored.has(h.id):running;
+ h.x=x;h.z=z;h.y=h.way?deckAt(x,z)||0:0;h.route=route;h.yaw=yaw;h.running=h.jog?!scored.has(h.id):running;
  h.umb=wanted>=3&&h.umbRoll<.3&&!brokeUmb.has(h.id);
 }
 // Those who stay put: café guests, picnickers, the wedding party. Also made once per block.
@@ -66,7 +77,7 @@ function folkOf(b){
  // They face each other: the guests of a café their table, a party its middle.
  const about=f=>{const t=b.tables.find(([x,z])=>Math.hypot(x-f.x,z-f.z)<1.6),near=t?[f]:b.folk.filter(q=>Math.hypot(q.x-f.x,q.z-f.z)<9);
   return t?Math.atan2(t[0]-f.x,t[1]-f.z):Math.atan2(near.reduce((s,q)=>s+q.x-f.x,0),near.reduce((s,q)=>s+q.z-f.z,0));};
- return b.folkPeople=b.folk.map((f,n)=>({x:f.x,y:0,z:f.z,id:'f'+i+','+j+','+n,i,j,route:0,walk:0,yaw:0,yaw0:about(f)+.7*(hash(i,j,n+300)-.5),
+ return b.folkPeople=b.folk.map((f,n)=>({x:f.x,y:f.y||0,z:f.z,play:f.play,id:'f'+i+','+j+','+n,i,j,route:0,walk:0,yaw:0,yaw0:about(f)+.7*(hash(i,j,n+300)-.5),
   running:false,c:f.c,phase:n,fixed:true,base:f.base,label:f.label,shout:f.shout,bride:f.bride,umb:false}));
 }
 // The two rowers on a canal block.
@@ -75,6 +86,51 @@ function rowersOf(b){
   c:n?'#3f7fa8':'#e8e4da',phase:b.i+b.j,fixed:true,base:45,label:'BÅTTUREN',shout:'MAN ÖVER BORD!',star:true,umb:false}));
  const at=boatsAt(b);for(const [n,h] of b.rowers.entries()){h.x=at[n].x;h.z=at[n].z;h.yaw=at[n].yaw;}
  return b.rowers;
+}
+
+// ---- On the river: boats in two lanes, one each way, as far apart as kinds of boats need. What there is and where it is follows from the clock alone.
+// kind: 0 a sightseeing boat full of tourists, 1 a barge with containers, 2 a rowing boat, 3 a motor boat. On the lakes there are sails as well (4).
+const boatKinds=[{long:15,wide:4.4,high:2.4,name:'Sightseeingbåten vann.'},{long:21,wide:5.2,high:3.2,name:'Pråmen vann.'},{long:3.4,wide:1.5,high:.7,name:'Ekan vann.'},{long:7,wide:2.5,high:1.5,name:'Motorbåten vann.'},{long:6,wide:2.2,high:1.1,name:'Segelbåten vann.'}];
+const riverRows=riverWays.map(way=>{const r=new Int16Array(CITY+1);for(const [i,j] of way)r[(i+1)&63]=j;r[CITY]=r[0];return r;}); // in which row the river crosses each line
+// The middle of river n (0 or 1; the copy that is k*64 rows further on) where it is x metres to the east. riverSlope: how much it turns there.
+let riverSlope=0;
+function riverMiddle(n,k,x){
+ const i=Math.floor(x/tile),q=x-i*tile,a=riverRows[n][i&63],e=riverRows[n][(i&63)+1],t=clamp((q-5)/32,0,1);riverSlope=(e-a)*tile*6*t*(1-t)/32;
+ return (k*CITY+a+.5+(e-a)*t*t*(3-2*t))*tile;
+}
+let boats=[];const boatPool=new Map();
+const tourists=['PÅ ER HÖGRA SIDA: BAJS!','DET STOD INTE I BROSCHYREN!','MIN SELFIE!','PENGARNA TILLBAKA!','ÄR DET HÄR INGÅR?','JAG VILL I LAND!'];
+function boatCrew(b){ // who is on board: people like all others, who go with the boat
+ const P=(x,z,y,c,base,label,shout,star)=>({x:0,y:0,z:0,id:b.id+','+b.crew.length,i:0,j:0,route:0,walk:0,yaw:0,running:false,c,phase:b.crew.length*1.7,fixed:true,base,label,shout,star:!!star,umb:false,seat:[x,y,z]}),add=(...a)=>b.crew.push(P(...a));
+ b.crew=[];
+ if(b.kind===0){for(let n=0;n<8;n++)add(n%2?1.05:-1.05,-5+Math.floor(n/2)*2,.5,colors[(n*3+b.n)%8],20,'SIGHTSEEING',tourists[(n+b.n)%6]);add(0,5.6,.6,'#f4f1ea',45,'GUIDEN','HÅLL ER I BÅTEN!',true);}
+ else if(b.kind===1)add(0,-8.6,1.5,'#27507a',45,'SKEPPAREN','VEM TÄNKER SPOLA DÄCK?');
+ else if(b.kind===2)add(0,0,.3,b.n%2?'#3f7fa8':'#e8e4da',45,'BÅTTUREN','MAN ÖVER BORD!');
+ else if(b.kind===3){add(0,-.6,.55,'#1d2026',35,'NYA BÅTEN','JAG HAR JUST TVÄTTAT!');add(.6,-2.2,.5,colors[(b.n*5)%8],20,'NYA BÅTEN','MIN SOLBRÄNNA!');}
+ else add(.3,-1.6,.55,'#c8443a',45,'SEGLAREN','SJÖN SUGER!');
+}
+function placeBoat(b){
+ const s=Math.sin(b.yaw),c=Math.cos(b.yaw);
+ for(const h of b.crew){const [x,y,z]=h.seat;h.x=b.x+x*c+z*s;h.z=b.z-x*s+z*c;h.y=b.y+y;h.yaw=b.yaw;}
+ boats.push(b);
+}
+function floatBoats(){
+ boats.length=0;if(boatPool.size>400)boatPool.clear();
+ const get=(id,kind,n)=>{let b=boatPool.get(id);if(!b){b={id,kind,n,x:0,y:0,z:0,yaw:0,speed:0};boatCrew(b);boatPool.set(id,b);}return b;};
+ for(let n=0;n<2;n++){const k=Math.round((bird.z/tile-riverRows[n][0])/CITY);if(Math.abs(riverMiddle(n,k,bird.x)-bird.z)>260)continue;
+  for(const dir of [1,-1]){const v=dir>0?2.6:2.1,gap=63,from=Math.floor((bird.x-125-dir*v*elapsed)/gap);
+   for(let m=from;m<=from+5;m++){const h=hash(m,n*2+k*7,dir+811);if(h<.22)continue;const kind=h<.42?0:h<.55?1:h<.8?2:3,x=(m+.5+.3*(hash(m,n,812)-.5))*gap+dir*v*elapsed,z=riverMiddle(n,k,x);
+    const b=get('flod'+n+','+k+','+dir+','+m,kind,m),l=Math.hypot(1,riverSlope),o=dir*(kind===2?6.2:4.3);b.yaw=Math.atan2(dir,dir*riverSlope);b.x=x-o*riverSlope/l;b.z=z+o/l;b.y=WATER+.04;b.speed=v;placeBoat(b);}}
+ }
+ const ix=Math.floor(bird.x/tile),iz=Math.floor(bird.z/tile); // sails on the lakes
+ for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++){if(!(riverLinks[cityAt(i,j)]&48)||hash(i,j,813)<.45)continue;
+  const b=get('segel'+i+','+j,4,i*3+j),a=elapsed*.13*(hash(i,j,814)<.5?1:-1)+hash(i,j,815)*tau,turn=hash(i,j,814)<.5?1:-1;
+  b.x=(i+.5)*tile+8*Math.sin(a);b.z=(j+.5)*tile+8*Math.cos(a);b.y=WATER+.04;b.yaw=a+turn*Math.PI/2;b.speed=1;placeBoat(b);}
+}
+// The boat that something at x,y,z is touching.
+function boatHit(b,x,y,z,r=0){
+ const k=boatKinds[b.kind],s=Math.sin(b.yaw),c=Math.cos(b.yaw),dx=x-b.x,dz=z-b.z,side=dx*c-dz*s,along=dx*s+dz*c,d=[k.wide/2+r-Math.abs(side),k.long/2+r-Math.abs(along),k.high+b.y+r-y],m=Math.min(...d);
+ if(m<0)return null;const i=d.indexOf(m);return {n:i===2?[0,1,0]:i===0?[Math.sign(side)*c,0,-Math.sign(side)*s]:[Math.sign(along)*s,0,Math.sign(along)*c],depth:m,cause:k.name};
 }
 
 const brokeUmb=new Set(), alarms=new Map();
@@ -103,9 +159,16 @@ function gather(dt=0){
   const b=block(i,j);
   for(const h of walkersOf(b)){moveWalker(h,dt);people.push(h);}
   if(b.type===3)for(const h of rowersOf(b))people.push(h);
-  if(!onEventSquare(i,j))for(const h of folkOf(b)){h.yaw=h.yaw0;people.push(h);}
+  if(!onEventSquare(i,j))for(const h of folkOf(b)){if(h.play)playBall(h,b);else h.yaw=h.yaw0;people.push(h);}
  }
+ floatBoats();for(const b of boats)for(const h of b.crew)people.push(h);
  eventPeople();
+}
+// Eight players and a ball that nobody ever sees go in the goal: they run about after it, each in a part of the pitch of their own. The referee stands and points.
+function playBall(h,b){
+ if(scored.has(h.id))return;const n=h.play,t=elapsed*.55,s=hash(b.i,b.j,n+260)*9,bx=5.5*Math.sin(t*.9+b.i)+2*Math.sin(t*2.3),bz=8*Math.sin(t*.7+b.j*2)+2*Math.sin(t*1.9);
+ const hx=n===9?6*Math.sin(t*.5):(n%3-1)*4.6,hz=n===1?-9.6:n===2?9.6:n===9?0:(Math.floor((n-3)/2)-1)*5.6,go=n<3?.18:.55,x=b.x+21+mix(hx,bx,go)+.8*Math.sin(t*1.7+s),z=b.z+21+(n<3?hz:mix(hz,bz,go)+.8*Math.cos(t*1.4+s)),dx=x-h.x,dz=z-h.z;
+ h.running=Math.hypot(dx,dz)>.004;if(h.running)h.yaw=Math.atan2(dx,dz);h.x=x;h.z=z;h.route+=Math.hypot(dx,dz);
 }
 // How far each car has fallen behind its place in the stream because it had to stop.
 const lag=new Map();let lastClock=0;
@@ -114,21 +177,48 @@ const carPool=new Map();
 function carFor(across,lane,n){
  const key=((lane+50000)*200000+n+100000)*2+(across?1:0);let c=carPool.get(key);if(c)return c;
  const kind=hash(lane,n,11),direction=lane%2===0?1:-1;
- c={id:'car:'+across+','+lane+','+n,across,lane,direction,jitter:6*hash(lane,n,5+across)-3,x:0,z:0,along:0,speed:0,stopped:false,
+ c={id:'car:'+across+','+lane+','+n,across,lane,direction,road:across*1e6+lane,ew:across,jitter:6*hash(lane,n,5+across)-3,x:0,y:0,z:0,tilt:0,along:0,speed:0,stopped:false,
   yaw:(across?Math.PI/2:0)+(direction<0?Math.PI:0),bus:kind<.09,cab:kind>=.09&&hash(lane,n,7+across)<.16,hatch:hash(lane,n,3)<.45,color:carPaint[Math.floor(hash(lane,n,+across)*carPaint.length)]};
  if(carPool.size>4000)carPool.clear(); // a very long flight: start over rather than grow for ever
  carPool.set(key,c);return c;
 }
 function parkedOf(b){
- return b.parkedCars||(b.parkedCars=b.parked.map((p,n)=>({id:'park:'+b.i+','+b.j+','+n,parked:true,x:p.x,z:p.z,yaw:p.yaw,speed:0,cab:false,hatch:n%2===0,color:p.c,spot:p})));
+ return b.parkedCars||(b.parkedCars=b.parked.map((p,n)=>({id:'park:'+b.i+','+b.j+','+n,parked:true,x:p.x,y:0,z:p.z,tilt:0,yaw:p.yaw,speed:0,cab:false,hatch:n%2===0,color:p.c,spot:p})));
+}
+// Cars on a bridge: how high up they are and how much they lean with it.
+function onDeck(c){
+ c.y=c.tilt=0;if(blockType(Math.floor(c.x/tile),Math.floor(c.z/tile))!==4)return;const y=deckAt(c.x,c.z);if(y===null)return;
+ const s=1.6*Math.sin(c.yaw),k=1.6*Math.cos(c.yaw),f=deckAt(c.x+s,c.z+k)||0,r=deckAt(c.x-s,c.z-k)||0;c.y=(f+r)/2;c.tilt=Math.atan2(f-r,3.2);
+}
+// The cars on a street that ends at a quay go round and round: up this street, along the quay, down the next one. They keep the same time as all others, so that the
+// streams still pass through each other's gaps at the crossings, and along the quay they use the half of the street that its own traffic does not.
+const tripsDone=new Set();
+function roundTrips(across,lane,alongPos){
+ const way=laneRoute(across,lane,alongPos),up=way.up*tile+1.45,down=way.down*tile-1.45,mid=(way.up+way.down)*tile/2;
+ for(const [A,B] of way.free){
+  if(alongPos<A-125||alongPos>B+125)continue;const key=(across?'e':'n')+way.up+','+A;if(tripsDone.has(key))continue;tripsDone.add(key);
+  const L=B-A,all=2*L+2*tile,count=Math.round(all/tile),row=Math.round(A/tile),side=v=>v-(Math.round(v/tile)%2===0?1.45:-1.45),a=side(A),b=side(B),r=5; // a and b: where it goes along the quays
+  const spot=s=>s<L?[up,mix(a,b,s/L)]:s<L+tile?[mix(up,down,(s-L)/tile),b]:s<2*L+tile?[down,mix(b,a,(s-L-tile)/L)]:[mix(down,up,(s-2*L-tile)/tile),a];
+  for(let k=0;k<count;k++){
+   const c=carFor(across,way.up,row*128+k);if(wrecks.has(c.id))continue;
+   const s=wrap(k*tile+(across?0:21)+5.2*trafficClock+c.jitter-(lag.get(c.id)||0),all);let p=spot(s);
+   if(Math.abs(p[1]-alongPos)>110||Math.abs(p[0]-(across?bird.z:bird.x))>110)continue;
+   let q=spot(wrap(s+.6,all));const near=[0,L,L+tile,2*L+tile,all].find(e=>Math.abs(s-e)<r); // round the corner in a bend
+   if(near!==undefined){const bend=u=>{const t=(u-near+r)/(2*r),e=spot(wrap(near-r,all)),m=spot(near%all),f=spot(wrap(near+r,all));return [0,1].map(i=>(1-t)*(1-t)*e[i]+2*t*(1-t)*m[i]+t*t*f[i]);};p=bend(s);q=bend(s+.3);}
+   const dl=q[0]-p[0],da=q[1]-p[1];c.x=across?p[1]:p[0];c.z=across?p[0]:p[1];c.yaw=across?Math.atan2(da,dl):Math.atan2(dl,da);c.ew=Math.abs(Math.sin(c.yaw))>.7;c.road=key;
+   c.along=s;c.speed=5.2*trafficFactor;onDeck(c);cars.push(c);
+  }
+ }
 }
 function traffic(){
+ tripsDone.clear();
  const moved=Math.max(0,trafficClock-lastClock)*5.2;lastClock=trafficClock;
  cars.length=0;
  // Each car owns a persistent lane and identity as the visible blocks scroll.
  for(const across of [false,true]){
   const sidePos=across?bird.z:bird.x,alongPos=across?bird.x:bird.z;
   for(let lane=Math.round(sidePos/tile)-2;lane<=Math.round(sidePos/tile)+2;lane++){
+   if(streetGaps[+across].has(lane&63)){roundTrips(across,lane,alongPos);continue;} // this street ends at the river
    // All lanes run at one speed with one car per block, and the two directions of travel are half a block out of step,
    // so streams of cars cross each junction in turn (as if on green lights) and never drive through each other.
    const direction=lane%2===0?1:-1,speed=direction*5.2;
@@ -138,7 +228,7 @@ function traffic(){
     const c=carFor(across,lane,n);if(wrecks.has(c.id))continue;
     const along=n*spacing+offset+c.jitter-direction*(lag.get(c.id)||0),side=lane*tile+direction*1.45;
     c.along=along;c.x=across?along:side;c.z=across?side:along;c.yaw=(across?Math.PI/2:0)+(direction<0?Math.PI:0);c.speed=Math.abs(speed)*trafficFactor;
-    cars.push(c);
+    onDeck(c);cars.push(c);
    }
   }
  }
@@ -164,7 +254,7 @@ function traffic(){
     if(o===c)continue;
     const dx=o.x-c.x,dz=o.z-c.z,ahead=dx*fx+dz*fz;
     if(ahead<=0||ahead>(o.bus||c.bus?13:8.5)||Math.abs(dx*fz-dz*fx)>2.1)continue;
-    if(wrecks.has(o.id)||o.stopped||(o.across===c.across&&o.lane===c.lane)||(c.across&&!o.across)){stop=true;break;}
+    if(wrecks.has(o.id)||o.stopped||o.road===c.road||(c.ew&&!o.ew)){stop=true;break;}
    }
   }
   c.stopped=stop;
@@ -186,7 +276,7 @@ function traffic(){
   c.yaw=c.startYaw+c.spin*t*(2-t)*(c.chain>1?.35:1);
   c.x=c.startX+travel*Math.sin(c.startYaw)+.85*t*c.spin*Math.cos(c.startYaw);
   c.z=c.startZ+travel*Math.cos(c.startYaw)-.85*t*c.spin*Math.sin(c.startYaw);
-  if(Math.abs(c.x-bird.x)<110&&Math.abs(c.z-bird.z)<110)cars.push(c);
+  onDeck(c);if(Math.abs(c.x-bird.x)<110&&Math.abs(c.z-bird.z)<110)cars.push(c);
  }
 }
 function crashCar(c,parent,mine=true){ // mine: the player's doing. What a tank runs over, and what then drives into that, pays nothing.
@@ -194,7 +284,7 @@ function crashCar(c,parent,mine=true){ // mine: the player's doing. What a tank 
  Object.assign(c,{startX:c.x,startZ:c.z,startYaw:c.yaw,hitTime:elapsed,spin:hash(c.x,c.z,2)>.5?1:-1,
   pileTime:parent?parent.pileTime:elapsed,mine:parent?parent.mine:mine,chain:parent?parent.chain+1:1});
  wrecks.set(c.id,c);crunch();if(Math.hypot(c.x-bird.x,c.z-bird.z)<30)shake=Math.max(shake,.4);
- if(parent&&c.mine){carsHit++;run.chain=Math.max(run.chain,c.chain);award(15*c.chain,'KEDJEKROCK ×'+c.chain,null,0,[c.x,2.5,c.z]);}
+ if(parent&&c.mine){carsHit++;run.chain=Math.max(run.chain,c.chain);award(15*c.chain,'KEDJEKROCK ×'+c.chain,null,0,[c.x,c.y+2.5,c.z]);}
 }
 // The tank refills by itself as soon as the bird stops spraying.
 function recharge(dt,pressed){
@@ -226,7 +316,7 @@ function slips(){
   crashCar(c);carsHit++;run.carSlips++;award(20,'BAJSHALKA',null,0,[c.x,2.5,c.z]);bubble(c.x,2.3,c.z,'JAG HALKAR!');
  }
  for(const h of people){
-  if(h.fixed||h.event||h.y>.1||scored.has(h.id))continue;
+  if(h.fixed||h.event||h.y>.1||scored.has(h.id))continue; // (not on a bridge)
   const patch=near(h.x,h.z,.9);if(patch.length<2)continue;
   for(const s of patch)s.used=true;
   scored.add(h.id);fallen.set(h.id,elapsed);hits++;run.people++;feedLine('HALKADE',5);addPoints(5);
@@ -245,7 +335,9 @@ function hurt(text,surface,wall){
  startCrash(surface);
 }
 // ---- Five stars: tanks roll in along the streets and fire shells that burst into wide nets.
+// They do not trust bridges, and a street that ends at the river is no way either: goodWay says whether the next bit of street is one.
 let tanks=[],tankWait=0;
+const goodWay=(ax,dir,x,z)=>{const line=Math.round((ax?x:z)/tile),at=Math.round((ax?z:x)/tile);return firmStreet(!ax,line,dir>0?at:at-1);};
 function tankContact(t,x,y,z,r=0){
  if(y>2.7+r)return false;
  const dx=x-t.x,dz=z-t.z,s=Math.sin(t.yaw),c=Math.cos(t.yaw);
@@ -256,8 +348,9 @@ function updateTanks(dt){
  tankWait-=dt;
  if(tankWait<=0&&tanks.filter(t=>t.hp>0).length<2){
   // Arrive at a crossing a couple of blocks ahead of the bird, so flying straight on does not shake them off.
-  const tx=Math.round((bird.x+Math.sin(bird.angle)*105)/tile)*tile,tz=Math.round((bird.z+Math.cos(bird.angle)*105)/tile)*tile,sx=Math.sign(tx-bird.x)||1;
-  tanks.push({x:tx,z:tz,ax:0,dir:-sx,yaw:-sx*Math.PI/2,turret:0,hp:14,cool:3,aim:0,dead:0,splats:[],id:Math.random(),speed:0,mode:'drive',plan:null,pitch:0,roll:0,recoil:0,fired:-9,muzzle:null,exhaust:0,left:0,right:0,vl:0,vr:0,lift:0});
+  let tx=Math.round((bird.x+Math.sin(bird.angle)*105)/tile)*tile,tz=Math.round((bird.z+Math.cos(bird.angle)*105)/tile)*tile;for(let k=0;k<4&&overWater(tx,tz);k++)tz+=tile;
+  const sx=Math.sign(tx-bird.x)||1,[ax,dir]=[[0,-sx],[1,Math.sign(bird.z-tz)||1],[0,sx],[1,-(Math.sign(bird.z-tz)||1)]].find(([a,d])=>goodWay(a,d,tx,tz))||[0,-sx];
+  tanks.push({x:tx,z:tz,ax,dir,yaw:ax?(dir>0?0:Math.PI):dir*Math.PI/2,turret:0,hp:14,cool:3,aim:0,dead:0,splats:[],id:Math.random(),speed:0,mode:'drive',plan:null,pitch:0,roll:0,recoil:0,fired:-9,muzzle:null,exhaust:0,left:0,right:0,vl:0,vr:0,lift:0});
   if(tankWait>-90)banner('STRIDSVAGNAR','Sväng när de siktar','alert',3.2);
   tankWait=9;
  }
@@ -277,6 +370,8 @@ function updateTanks(dt){
    if(!t.plan||t.plan.node!==node){ // decide what to do at the next crossing: turn towards the bird if that is the shorter way
     const ahead=bird[along]-node,side=bird[cross]-t[cross];
     t.plan=Math.abs(side)>Math.abs(ahead)+6||ahead*t.dir<-8?{node,turn:true,ax:1-t.ax,dir:Math.sign(side)||1}:{node,turn:false};
+    const at=t.ax?[t.x,node]:[node,t.z],good=(ax,dir)=>goodWay(ax,dir,...at),q=t.plan,s=Math.sign(side)||1;
+    if(!good(q.turn?q.ax:t.ax,q.turn?q.dir:t.dir)){const w=[[1-t.ax,s],[t.ax,t.dir],[1-t.ax,-s],[t.ax,-t.dir]].find(w=>good(...w));if(w)t.plan=w[0]===t.ax&&w[1]===t.dir?{node,turn:false}:{node,turn:true,ax:w[0],dir:w[1]};}
    }
    const target=t.plan.turn?Math.min(top,Math.max(.9,Math.sqrt(2*brake*Math.max(0,dist-.4)))):top;
    t.speed=t.speed<target?Math.min(target,t.speed+accel*dt):Math.max(target,t.speed-brake*dt);

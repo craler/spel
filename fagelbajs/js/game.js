@@ -82,7 +82,8 @@ function finish(heading,cause,action,now){
 }
 const crashCause=c=>c.cause?c.cause:c.thrown?'Träffad av frukt.':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.';
 // What is said about it while the head of the ticket is large. On the ticket there is only room for the cause.
-const crashNote={'Marken vann.':'Den låg där hela tiden.','Nätet vann.':'Kommunen vill ha tillbaka det.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.',
+const crashNote={'Floden vann.':'Duvor är inte änder.','Kanalen vann.':'Duvor är inte änder.','Bron vann.':'Den går över. Du gick emot.','Kajen vann.':'Den har stått där sedan 1700-talet.','Sightseeingbåten vann.':'Biljetten kostar 240 kronor.','Pråmen vann.':'Den väjer inte.','Ekan vann.':'Två åror mot två vingar.','Motorbåten vann.':'Den hade högerregeln.','Segelbåten vann.':'Skeppet kommer lastat. Med dig.','Flaggstången vann.':'Flaggan vajar på halv stång.','Fontänen vann.':'Ett bad var ändå på tiden.','Grillen vann.':'Fågel stod inte på menyn. Förrän nu.','Klätterställningen vann.':'Åldersgräns: 3 till 12 år.','Lastbilen vann.':'Den skulle bara lossa.','Målställningen vann.':'Stolpe ut.','Målnätet vann.':'Mål!','Studsmattan vann.':'En i taget, står det.','Torkvindan vann.':'Du snurrade klart.','Tvätten vann.':'Den får gå i maskinen en gång till.',
+ 'Containern vann.':'Innehåll: ännu fler containrar.','Silon vann.':'Full med fågelfrö. Tyvärr.','Kyrktornet vann.':'Högre makter ingrep.','Tv-tornet vann.':'Direktsänt.','Antennen vann.':'Bilden blev lite sämre i hela stan.','Vattentornet vann.':'Det rubbades inte.','Kranen vann.':'Den lyfte inte ett finger.','Pariserhjulet vann.':'Ett varv till?','Marken vann.':'Den låg där hela tiden.','Nätet vann.':'Kommunen vill ha tillbaka det.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.',
  'Statyn vann.':'Äntligen hämnd.','Lyktstolpen vann.':'Den lyser av skadeglädje.','Parasollet vann.':'Det skyddar mot allt från ovan.','Fikabordet vann.':'Bullen klarade sig.','Torgståndet vann.':'Tomaterna är på extrapris.','Bänken vann.':'Den satt kvar.',
  'Papperskorgen vann.':'Du räknas som matavfall.','Pollaren vann.':'Den stoppar bilar också.','Cyklarna vann.':'Ingen av dem hade lyse.','Elskåpet vann.':'Det var en stöt.','Brevlådan vann.':'Du töms vardagar klockan 18.','P-automaten vann.':'Tiden har gått ut.',
  'Blomlådan vann.':'Blommor brukar man få efteråt.','Häcken vann.':'Den var nyklippt.','Skorstenen vann.':'Det osar.','Fläkten vann.':'Du blev blåst.','Antennen vann.':'Nu är det myrornas krig i tv:n.','Takterrassen vann.':'Du stod inte på listan.',
@@ -154,9 +155,10 @@ function resetChase(){
 // People throw by hand, so what they throw obeys gravity: nothing leaves an arm faster than this,
 // which with the game's gravity reaches roughly nine metres up. Height is safety from fruit, not from hawks or tanks.
 const armSpeed=17, missiles=['tomato','banana','egg','cabbage','shoe'];
+const shakeOff=1.35; // so much sooner the net falls off when the nose is held up
 function snare(time){
  if(shield>0||state!=='play')return;
- bird.snare=time;shield=time+.9;combo=0;comboTime=0;blow([.4*Math.sign(bird.bank||1),-.9,-.2],.4);
+ bird.snare=time;bird.bigNet=time>2;shield=time+.9;combo=0;comboTime=0;blow([.4*Math.sign(bird.bank||1),-.9,-.2],.4);
  banner('INSNÄRJD','Håll upp nosen','hurt',time);burst({from:1400,to:200,gain:.4,dur:.25});
 }
 function updateThreats(dt){
@@ -208,12 +210,12 @@ function updateMist(dt){
  for(const m of mist){m.age+=dt;const drag=Math.exp(-dt*2.3);
   m.vx=m.vx*drag+(1-drag)*(2.8+Math.sin(m.z*.12+elapsed));m.vz*=drag;m.vy-=4*dt;
   m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;}
- mist=mist.filter(m=>m.age<m.life&&m.y>0);
+ mist=mist.filter(m=>m.age<m.life&&(m.y>0||m.y>WATER&&overWater(m.x,m.z)));
 }
 function carContact(c,x,y,z,r=0){
  const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z;
  const side=dx*cs-dz*sn,along=dx*sn+dz*cs;
- const [wide,long,high]=c.bus?[1.25,5.2,3]:[.92,2.05,1.48];
+ const [wide,long,high]=c.bus?[1.25,5.2,3]:[.92,2.05,1.48];if(c.y&&(y-=c.y)<-1.5)return null; // (on a bridge)
  const depths=[wide+r-Math.abs(side),long+r-Math.abs(along),high+r-y];
  const depth=Math.min(...depths);if(depth<0)return null;
  const sign=Math.sign;
@@ -316,11 +318,11 @@ function soil(c,list,x,z,p,wide,long){
 }
 function updateSplash(dt){
  for(const s of splash){s.age+=dt;s.vy-=gravity*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;}
- splash=splash.filter(s=>s.age<s.life&&s.y>0);
+ splash=splash.filter(s=>s.age<s.life&&(s.y>0||s.y>WATER&&overWater(s.x,s.z)));
 }
 // Which wall, if any, a drop has just hit: returns the wall's facing and the point on its surface.
 function wallAt(x,y,z){
- for(const [a,b,w,d,h] of buildings(Math.floor(x/tile),Math.floor(z/tile))){
+ for(const o of buildings(Math.floor(x/tile),Math.floor(z/tile))){const [a,b,w,d]=o,h=o[8]&&Math.min(x-a,a+w-x,z-b,b+d-z)>.5?0:o[4];
   if(x<a-.4||x>a+w+.4||z<b-.4||z>b+d+.4||y>h-.15)continue;
   const gap=[x-a,a+w-x,z-b,b+d-z].map(Math.abs),k=gap.indexOf(Math.min(...gap));
   return {yaw:[-Math.PI/2,Math.PI/2,Math.PI,0][k],x:k===0?a-.03:k===1?a+w+.03:x,z:k===2?b-.03:k===3?b+d+.03:z};
@@ -398,7 +400,7 @@ function flightTime(p,level){
  return discriminant<0?-1:(p.vy+Math.sqrt(discriminant))/gravity;
 }
 function landingTime(p){
- const end=Math.max(0,flightTime(p,0));
+ const end=Math.max(0,flightTime(p,WATER));
  const steps=Math.max(1,Math.ceil(end*Math.max(20,Math.hypot(p.vx,p.vz))/1.1));
  for(let i=1;i<=steps;i++){let hi=end*i/steps;
   if(!solid(...at(p,hi)))continue;
@@ -422,9 +424,12 @@ function willHit(p,tt,R){
 const carTops=[3,1.48],roofOf=c=>c.bus?3:1.48; // how high up a bus and a car are hit
 const carEdge=R=>.6*R; // a vehicle is hit when this much of the ring's radius reaches over its edge: what is seen inside the ring is hit
 function carUnder(p,tt,R){
+ let up=null;for(const c of cars)if(c.y>.2&&!wrecks.has(c.id)&&!alarms.has(c.id)){ // up on a bridge
+  const t=flightTime(p,roofOf(c)+c.y);if(t<0||t>tt)continue;const [x,,z]=at(p,t),go=c.speed*!c.stopped*t;if(carContact(c,x-Math.sin(c.yaw)*go,c.y+1,z-Math.cos(c.yaw)*go,carEdge(R))){up=c;break;}}
+ if(up)return up;
  for(const top of carTops){
   const t=flightTime(p,top);if(t<0||t>tt)continue;const [x,,z]=at(p,t);
-  const hit=cars.find(c=>(top<2||c.bus)&&!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*!c.stopped*t,top-.01,z-Math.cos(c.yaw)*c.speed*!c.stopped*t,carEdge(R)));
+  const hit=cars.find(c=>(top<2||c.bus)&&!(c.y>.2)&&!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*!c.stopped*t,top-.01,z-Math.cos(c.yaw)*c.speed*!c.stopped*t,carEdge(R)));
   if(hit)return hit;
  }
 }
@@ -437,7 +442,7 @@ function onRoof(c,x,z){
 // A drop that was let go when the ring said hit is on its way to that car. Should the car brake meanwhile, the drop bends after it, a little.
 function follow(p,dt){
  const c=cars.find(c=>c.id===p.lock);if(!c||wrecks.has(c.id)){p.lock=null;return;}
- const t=flightTime(p,roofOf(c)),left=t-p.age;if(left<.04)return;
+ const t=flightTime(p,roofOf(c)+c.y),left=t-p.age;if(left<.04)return;
  const go=c.stopped?0:c.speed*left,[x,,z]=at(p,t),X=x-Math.sin(c.yaw)*go,Z=z-Math.cos(c.yaw)*go,[rx,rz]=onRoof(c,X,Z),ex=rx-X,ez=rz-Z,e=Math.hypot(ex,ez);if(e<.3)return;
  const v=Math.min(e/left,dt*14,2.6-p.bent);if(v<=0)return;p.bent+=v;p.vx+=ex/e*v;p.x-=ex/e*v*p.age;p.vz+=ez/e*v;p.z-=ez/e*v*p.age;
 }
@@ -464,7 +469,7 @@ function simulate(dt){
  let steer=+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft'), pitch=(+held('KeyS','ArrowDown')-+held('KeyW','ArrowUp'))*(reversePitch?-1:1);
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
  // Caught in a net: barely any steering, no climbing, and it falls (see flight.js). Holding the nose up catches the fall and shortens it.
- const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?1.6:1);steer*=.3;pitch=Math.min(pitch,0);}
+ const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?shakeOff:1);steer*=.3;pitch=Math.min(pitch,0);}
  b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
@@ -485,12 +490,14 @@ function simulate(dt){
   if(d<2.05*s+.2||(Math.hypot(dx,dz)<.3*s+.25&&b.y<2.6*s)){if(touch({n:[dx/d,(b.y-cy)/d,dz/d],depth:.1,cause:'Trädet vann.'},1.5))return;break;}
  }
  const beside=!!thingAt(b.x,b.y,b.z,1.15,...from);if(beside){const small=thingAt(b.x,b.y,b.z,.3,...from);if(small&&touch(small,small.thing.soft))return;}
+ {const frame=frameHit(b.x,b.y,b.z,.26)||wheelHit(b.x,b.y,b.z,.28);if(frame&&touch(frame,frame.soft))return;}
  if(b.y<3){const tank=tanks.find(t=>tankContact(t,b.x,b.y,b.z,.28));if(tank){startCrash({n:[0,1,0],depth:0,vehicle:true,cause:'Stridsvagnen vann.'});return;}}
+ if(b.y<1.5)for(const q of boats){const bump=boatHit(q,b.x,b.y,b.z,.28);if(bump){if(touch(bump))return;break;}}
  for(const q of balloons()){ // hot-air balloons are solid
   const d=Math.hypot(b.x-q.x,b.y-q.y-7,b.z-q.z);
   if(d<5.8||(Math.abs(b.x-q.x)<1.1&&Math.abs(b.z-q.z)<1.1&&b.y>q.y-2.6&&b.y<q.y-.7)){if(touch({n:[(b.x-q.x)/d,(b.y-q.y-7)/d,(b.z-q.z)/d],depth:.1,cause:'Luftballongen vann.'},2.5))return;break;}
  }
- if(b.y<3.3){const vehicle=cars.find(c=>carContact(c,b.x,b.y,b.z,.28));if(vehicle){const surface=carContact(vehicle,b.x,b.y,b.z,.28);crashCar(vehicle);if(touch(surface))return;}}
+ if(b.y<10){const vehicle=cars.find(c=>carContact(c,b.x,b.y,b.z,.28));if(vehicle){const surface=carContact(vehicle,b.x,b.y,b.z,.28);crashCar(vehicle);if(touch(surface))return;}}
  // Skimming a wall, a roof edge or the ground at speed without touching pays a little.
  if((beside||solid(b.x,b.y,b.z,1.15))&&Math.hypot(forwardSpeed(),b.vy)>12)b.skim+=dt;
  else{if(b.skim>.12&&elapsed-b.lastSkim>2){b.lastSkim=elapsed;run.near++;feedLine('NÄRA ÖGAT',10);addPoints(10);tone(900,1300,.07,'triangle',.04);}b.skim=0;}
@@ -542,9 +549,10 @@ function simulate(dt){
     return false;
    }
   }
-  for(const top of carTops){ // the roof of a bus first
-   const t=flightTime(p,top);if(t<0||t>end||prev>t||p.age<t)continue;
-   const [x,,z]=at(p,t),vehicle=cars.find(c=>(top<2||c.bus)&&carContact(c,x,top-.01,z,carEdge(wide)));
+  for(const top of [...carTops,-1]){ // the roof of a bus first; last those up on a bridge, each at its own height
+   let t=flightTime(p,top),x,z,vehicle=null;
+   if(top<0)for(const c of cars){if(!(c.y>.2))continue;t=flightTime(p,roofOf(c)+c.y);if(t<0||t>end||prev>t||p.age<t)continue;[x,,z]=at(p,t);if(carContact(c,x,c.y+1,z,carEdge(wide))){vehicle=c;break;}}
+   else{if(t<0||t>end||prev>t||p.age<t)continue;[x,,z]=at(p,t);vehicle=cars.find(c=>(top<2||c.bus)&&!(c.y>.2)&&carContact(c,x,top-.01,z,carEdge(wide)));}
    if(vehicle){
     if(!alarms.has(vehicle.id)&&!wrecks.has(vehicle.id))vehicle.mess=[];
     if(vehicle.mess?.length<3)soil(vehicle,vehicle.mess,x,z,p,vehicle.bus?.9:.5,vehicle.bus?4.5:1.5);
@@ -553,21 +561,21 @@ function simulate(dt){
       if(vehicle.show){award(60,'BILSALONGEN',p,0,[vehicle.x,2.5,vehicle.z]);bubble(vehicle.x,2.3,vehicle.z,'NYPOLERAD!');eventHit(vehicle.id);}
       else award(5,'BILLARM',p,0,[vehicle.x,2.5,vehicle.z]);}
     }else if(!wrecks.has(vehicle.id)){
-     crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'KOLLEKTIVTRAFIK':vehicle.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.bus?4:2.5,vehicle.z]);
-     bubble(vehicle.x,vehicle.bus?3.8:2.3,vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
+     crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'KOLLEKTIVTRAFIK':vehicle.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.y+(vehicle.bus?4:2.5),vehicle.z]);
+     bubble(vehicle.x,vehicle.y+(vehicle.bus?3.8:2.3),vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
     }
-    const [rx,rz]=onRoof(vehicle,x,z);splashAt(rx,roofOf(vehicle),rz,p.big?9:4,p);splat(x,1.5,z);return false;
+    const [rx,rz]=onRoof(vehicle,x,z);splashAt(rx,vehicle.y+roofOf(vehicle),rz,p.big?9:4,p);splat(x,vehicle.y+1.5,z);return false;
    }
   }
   if(p.age>=end){
    const [x,y,z]=at(p,end),fall=clamp(p.alt-y,0,80),stain={x,y,z,t:elapsed,seed:hash(p.seed,3,1),r:(p.big?1.15:.55)*(1+.011*fall)*(p.hot?1.2+.7*p.gush:1),hot:p.hot,n:p.seed,
     dir:Math.atan2(p.vx,p.vz),run:Math.hypot(p.vx,p.vz)/Math.abs(p.vy-gravity*end)}; // the way it flew, and how flat it came in
-   const wall=y>.3?wallAt(x,y,z):null;
+   const wet=y<-.5&&overWater(x,z),wall=y>.3?wallAt(x,y,z):null;stain.lay=wall?flatLay:layAt(x,y,z);
    if(wall){ // on a wall it sticks, then runs
     stain.x=wall.x;stain.z=wall.z;stain.wall=wall.yaw;stain.drip=.3+1.9*hash(p.seed,5,2);
     splashAt(wall.x,y,wall.z,p.big?5:2,p,Math.sin(wall.yaw),Math.cos(wall.yaw));
    }else splashAt(x,y,z,p.big?7:3,p);
-   if(y>-.5)stains.push(stain);splat(x,y,z,p.big); // nothing sticks to water
+   if(!wet&&stain.lay)stains.push(stain);splat(x,y,z,p.big); // nothing sticks to water
    const sq=block(Math.floor(x/tile),Math.floor(z/tile));
    if(sq.statue&&y>.5&&!scored.has('st'+sq.key)&&Math.hypot(x-sq.statue[0],z-sq.statue[1])<1.9+extra){scored.add('st'+sq.key);run.statue++;award(40,'KULTURSKYMF',p,0,[sq.statue[0],6.4,sq.statue[1]]);}
    return false;
@@ -583,15 +591,42 @@ function simulate(dt){
 // Resolve the nearest contact plane for the tumbling body, including roof edges.
 function contact(radius){
  const b=bird;
- if(b.y<=radius)return {n:[0,1,0],depth:radius-b.y,ground:true};
- for(const [x,z,w,d,h,paint] of buildings(Math.floor(b.x/tile),Math.floor(b.z/tile))){
-  const distances=[b.x-x+radius,x+w+radius-b.x,b.z-z+radius,z+d+radius-b.z,h+radius-b.y];
+ const wet=overWater(b.x,b.z);
+ if(b.y<9){const deck=deckAt(b.x,b.z); // on a bridge, or up against it from below
+  if(deck!==null&&(b.y>0||wet)){const q=overBridge,u=overAt,over=b.y-deck,low=underDeck(q,u),under=low-b.y;if(over>-DECK*.6){if(over<=radius)return {n:[0,1,0],depth:radius-over,ground:true};}
+   else if(under<radius){const s=(underDeck(q,u+.3)-underDeck(q,u-.3))/.6,l=Math.hypot(1,s);return {n:q.east?[s/l,-1/l,0]:[0,-1/l,s/l],depth:Math.min(radius-under,1),cause:'Bron vann.'};}}}
+ if(b.y<=radius){
+  if(!wet&&b.y<-.5){for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]])for(const far of [.7,1.6,3])if(overWater(b.x+x*far,b.z+z*far))return {n:[x,0,z],depth:.2,cause:'Kajen vann.'};} // against the wall of the quay
+  if(!wet)return {n:[0,1,0],depth:radius-b.y,ground:true};
+  if(b.y-WATER<=radius)return {n:[0,1,0],depth:radius-b.y+WATER,ground:true,water:true,cause:blockType(Math.floor(b.x/tile),Math.floor(b.z/tile))===3?'Kanalen vann.':'Floden vann.'};
+ }
+ const here=block(Math.floor(b.x/tile),Math.floor(b.z/tile));
+ for(const o of here.blds){
+  const [x,z,w,d,h0,paint,,name,rise,ridge]=o,distances=[b.x-x+radius,x+w+radius-b.x,b.z-z+radius,z+d+radius-b.z];let h=h0,up=[0,1,0];
+  if(rise&&paint!==-1){h=roofTop(o,b.x,b.z);const s=2*rise/(ridge?w:d),k=Math.hypot(1,s),q=ridge?Math.sign(b.x-x-w/2):Math.sign(b.z-z-d/2);if(b.y>h0-.2){up=ridge?[q*s/k,1/k,0]:[0,1/k,q*s/k];h=b.y+(h-b.y)/k;}} // the slope of a gabled roof
+  distances.push(h+radius-b.y);
   const depth=Math.min(...distances);
   if(depth<0)continue;
-  const normals=[[-1,0,0],[1,0,0],[0,0,-1],[0,0,1],[0,1,0]];
-  return {n:normals[distances.indexOf(depth)],depth,ground:false,cause:paint<0?'Statyn vann.':undefined};
+  const normals=[[-1,0,0],[1,0,0],[0,0,-1],[0,0,1],up];
+  return {n:normals[distances.indexOf(depth)],depth,ground:false,cause:paint===-2?name:paint<0?'Statyn vann.':undefined};
+ }
+ for(const [x,z,w,d,y0,y1,name] of here.air){
+  const distances=[b.x-x+radius,x+w+radius-b.x,b.z-z+radius,z+d+radius-b.z,y1+radius-b.y,b.y-y0+radius],depth=Math.min(...distances);if(depth<0)continue;
+  return {n:[[-1,0,0],[1,0,0],[0,0,-1],[0,0,1],[0,1,0],[0,-1,0]][distances.indexOf(depth)],depth,cause:name};
  }
  return null;
+}
+// How a stain can lie at x,y,z: the slope of what is there, [up along x, up along z] and the edges it ends at, or null where it cannot be drawn (a model of its own, see places.js).
+const flatLay=[0,0];
+function layAt(x,y,z){
+ const b=block(Math.floor(x/tile),Math.floor(z/tile));
+ if(b.type===4&&deckAt(x,z)!==null)return [((deckAt(x+.5,z)??y)-(deckAt(x-.5,z)??y)),((deckAt(x,z+.5)??y)-(deckAt(x,z-.5)??y))];
+ if(y<.3)return flatLay;
+ for(const [a,c,w,d,y0,y1] of b.air)if(x>a-.3&&x<a+w+.3&&z>c-.3&&z<c+d+.3&&y>y0-.5&&y<y1+.5)return null;
+ for(const o of b.blds){const [a,c,w,d,,paint,,name,rise,ridge]=o;if(x<a-.05||x>a+w+.05||z<c-.05||z>c+d+.05)continue;
+  if(paint===-2)return name.startsWith('Cont')?flatLay:null;if(!rise||paint===-1)continue;
+  const s=2*rise/(ridge?w:d),q=ridge?(x<a+w/2?1:-1):(z<c+d/2?1:-1),g=ridge?[q*s,0]:[0,q*s];g.edge=ridge?[q>0?a:a+w/2,q>0?a+w/2:a+w,c,c+d]:[a,a+w,q>0?c:c+d/2,q>0?c+d/2:c+d];return g;}
+ return flatLay;
 }
 function bounce(surface,first){
  const {n,depth}=surface,v=crash.velocity;
@@ -607,8 +642,10 @@ function bounce(surface,first){
 }
 // The height of whatever the bird would lie on here: a roof, a car roof or the street.
 function supportAt(x,z){
- let h=0;for(const [a,b,w,d,top] of buildings(Math.floor(x/tile),Math.floor(z/tile)))if(x>a&&x<a+w&&z>b&&z<b+d&&top<bird.y+1)h=Math.max(h,top);
- for(const c of cars)if(carContact(c,x,.5,z))h=Math.max(h,c.bus?3:1.48);
+ let h=groundAt(x,z,bird.y+.5);const here=block(Math.floor(x/tile),Math.floor(z/tile));
+ for(const o of here.blds){const [a,b,w,d]=o;if(x>a&&x<a+w&&z>b&&z<b+d){const top=roofTop(o,x,z);if(top<bird.y+1)h=Math.max(h,top);}}
+ for(const [a,b,w,d,,top] of here.air)if(x>a&&x<a+w&&z>b&&z<b+d&&top<bird.y+1)h=Math.max(h,top);
+ for(const c of cars)if(c.y<bird.y+.5&&carContact(c,x,c.y+.5,z))h=Math.max(h,c.y+(c.bus?3:1.48));
  return h;
 }
 // ---- Brushing a wall. As long as it is not hit head on it costs a feather and not the flight: the bird is thrown off and stumbles along
@@ -692,7 +729,7 @@ function advanceCrash(dt){
   if(!c.haul){
   v[1]-=gravity*step;
   bird.x+=v[0]*step;bird.y+=v[1]*step;bird.z+=v[2]*step;
-  const surface=contact(.19) || (bird.y<1.7&&cars.map(c=>carContact(c,bird.x,bird.y,bird.z,.19)).find(Boolean));
+  const surface=contact(.19) || (bird.y<10&&cars.map(c=>carContact(c,bird.x,bird.y,bird.z,.19)).find(Boolean));
   if(surface)bounce(surface,false);
   }
   c.pitch+=c.spin*step;c.roll+=c.rollSpeed*step;

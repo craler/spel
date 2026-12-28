@@ -20,10 +20,11 @@ function load({root=path.join(__dirname,'..'),seed=1,host='spel.live',store={}}=
  const read=f=>fs.readFileSync(path.join(root,'js',f),'utf8');
  const render=read('render.js'),grab=(name)=>{ // pull one top-level function out of render.js by name
   const i=render.search(new RegExp('^function '+name+'\\(','m'));if(i<0)return '';let d=0,k=render.indexOf('{',i);for(let j=k;j<render.length;j++){if(render[j]==='{')d++;else if(render[j]==='}'&&--d===0)return render.slice(i,j+1);}return '';};
- let src=['core.js','signs.js','audio.js','city.js','world.js','hawk.js','blow.js','events.js','flight.js','pigeon.js','game.js','goals.js'].filter(f=>fs.existsSync(path.join(root,'js',f))).map(read) // flight.js is optional: prototypes of a new flight model may live there
+ let src=['core.js','signs.js','audio.js','plan.js','city.js','world.js','hawk.js','blow.js','events.js','flight.js','pigeon.js','game.js','goals.js'].filter(f=>fs.existsSync(path.join(root,'js',f))).map(read) // flight.js is optional: prototypes of a new flight model may live there
  .join('\n;\n');
  // What the small things are, so that the bird can fly into them: the lists of houses.js and props.js without their models.
  const cut=(s,a,z)=>{const i=s.indexOf(a),j=z?s.indexOf(z,i):s.length;return i<0||j<0?'':s.slice(i,j);},houses=read('houses.js'),props=read('props.js');
+ if(fs.existsSync(path.join(root,'js','places.js')))src+='\n;\n'+cut(read('places.js'),"'use strict'",'// ---- The models.').replace("'use strict';",'');
  if(props.includes('function thingsIn('))src+='\n;var rgb=c=>c,WHITE=[1,1,1];\n'+cut(houses,'const WALL=','function dressed(')+cut(houses,'function hangOn(','// ---- The models.')+cut(props,'const bedPaint=');
  const need=['flightPitch','rawPitch','pitchTarget','cameraPoint','screen','point','setCamera','flyCamera'].map(n=>new RegExp('function '+n+'\\(').test(src)?'':grab(n)).join('\n');
  const tries=(render.match(/^const flyBase=[\s\S]*?\]\];\nlet camTry=\d+;/m)||[''])[0],cheek='var povCheek=false;';

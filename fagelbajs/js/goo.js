@@ -81,7 +81,8 @@ void main(){ // iAt: where, and which way it flew. iSize: half its width along a
   vN=vec3(sin(iHow.z),0.,cos(iHow.z));vec3 t=vec3(vN.z,0.,-vN.x);run=iHow.w*(1.-exp(-age*.55));
   vX=t*s-vec3(0.,c,0.);vY=t*c+vec3(0.,s,0.);float w=max(iSize.x,iSize.y);
   vU=vec2(aPos.x*w,aPos.y*w-(aPos.y<0.?run:0.));vP=vec2(vU.x*s-vU.y*c,vU.x*c+vU.y*s)/iSize.xy;vW=at+t*vU.x+vec3(0.,vU.y,0.)+vN*.02;
- }else{vN=vec3(0.,1.,0.);vX=vec3(s,0.,c);vY=vec3(c,0.,-s);vW=at+vX*q.x+vY*q.y+vec3(0.,.035,0.);vP=aPos;vU=vW.xz;}
+ }else{vec2 up=iHow.w<1.?vec2(0.):vec2(floor(iHow.w*.001),mod(iHow.w,1000.))*.005-2.; // how it slopes: on a gabled roof or a bridge
+  vN=normalize(vec3(-up.x,1.,-up.y));vX=vec3(s,up.x*s+up.y*c,c);vY=vec3(c,up.x*c-up.y*s,-s);vW=at+vX*q.x+vY*q.y+vec3(0.,.035,0.);vP=aPos;vU=vW.xz;}
  float k=mod(iSize.w,16.),flip=iSize.w>15.5?-1.:1.;vP.y*=flip;vY*=flip;
  vTile=vec4(mod(k,4.),floor(k*.25),1.-.72*exp(-age*15.),smoothstep(6.,38.,age));
  vHow=vec4(iHow.xy,run,wall?1.:0.);vClip=iClip;vCol=pal(floor(iHow.x*97.),iHow.y);gl_Position=uVP*vec4(vW,1.);
@@ -248,8 +249,9 @@ let stainList=null,stainFirst=null;
 function layStain(s){ // the shape for how it came in, how large it is, and where the roof or the wall it lies on ends
  const r=new Float32Array(16),wall=s.wall!==undefined,run=s.run,k=Math.floor(s.seed*7919)%8+(run>.62?8:0),q=s.r*(1.42+.3*hash(s.seed,2,8));
  r.set([s.x,s.y,s.z,s.dir+(hash(s.seed,3,3)-.5)*(run>.62?.3:.9),q*(1+.18*Math.min(run,1.2)),q*(1-.12*Math.min(run,1.2)),s.t,k+(hash(s.seed,4,1)<.5?16:0),
-  (s.n%30+.5)/97,+!!s.hot,wall?s.wall:99,wall?Math.min(s.drip,s.y-.1):0,-1e6,1e6,-1e6,1e6]);
- if(s.y>.3){
+  (s.n%30+.5)/97,+!!s.hot,wall?s.wall:99,wall?Math.min(s.drip,s.y-.1):s.lay&&(s.lay[0]||s.lay[1])?Math.round((clamp(s.lay[0],-1.9,1.9)+2)*200)*1000+Math.round((clamp(s.lay[1],-1.9,1.9)+2)*200):0,-1e6,1e6,-1e6,1e6]);
+ if(s.lay?.edge)r.set(s.lay.edge,12);
+ else if(s.y>.3){
   const sn=wall?Math.sin(s.wall):0,cs=wall?Math.cos(s.wall):0;
   for(const [x,z,w,l,h] of buildings(Math.floor((s.x-sn*.3)/tile),Math.floor((s.z-cs*.3)/tile))){
    if(s.x<x-.5||s.x>x+w+.5||s.z<z-.5||s.z>z+l+.5||(wall?s.y>h:Math.abs(s.y-h)>.3))continue;

@@ -61,7 +61,7 @@ class Mesh{
   const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx],l=Math.hypot(...n)||1;n[0]/=l;n[1]/=l;n[2]/=l;
   this.v(a,n,col,t,part,piv);this.v(b,n,col,t,part,piv);this.v(c,n,col,t,part,piv);
  }
- quad(a,b,c,d,col,t,part,piv){this.tri(a,b,c,col,t,part,piv);this.tri(a,c,d,col,t,part,piv);}
+ quad(a,b,c,d,col,t,part,piv){this.tri(a,b,c,col,t,part,piv);this.tri(a,c,d,col,t,part,piv);return this;}
  // Box with optional taper of the top face towards its centre.
  box(x0,y0,z0,x1,y1,z1,col,t=0,part=0,piv=0,taper=1){
   const cx=(x0+x1)/2,cz=(z0+z1)/2,tx=x=>cx+(x-cx)*taper,tz=z=>cz+(z-cz)*taper;
@@ -223,9 +223,9 @@ function shadowSizes(){ // for the level in use; a map it does without is one pi
  }
 }
 shadowSizes();
-// Block type table for the ground shader.
+// The plan of the city for the ground shader: what kind of block, where the river goes on from it (riverLinks), which district and which sort of park or square.
 const cityTex=gl.createTexture();gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.bindTexture(gl.TEXTURE_2D,cityTex);
-gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,CITY,CITY,0,gl.RED,gl.UNSIGNED_BYTE,cityType);
+{const t=new Uint8Array(CITY*CITY*4);for(let n=0;n<CITY*CITY;n++)t.set([cityType[n],riverLinks[n],cityZone[n],cityLook[n]],n*4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,CITY,CITY,0,gl.RGBA,gl.UNSIGNED_BYTE,t);}
 for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);
 // Soft random hills, one for each of 64 x 64 steps and four points to a step, for the shaders' vnoise(). It wraps around.
 const noiseTex=gl.createTexture();{
@@ -375,8 +375,8 @@ function drawFrame(casters,scene,decals){
  drawTrees();
  // Ground, and the water that is seen only through the hole of the canal.
  gl.bindVertexArray(quadVao);
- lightUniforms(progGround);bindGround();gl.uniform3f(progGround.u.uCentre,camera.x,0,camera.z);
- gl.drawArrays(gl.TRIANGLES,0,6);
+ lightUniforms(progGround);bindGround();gl.uniform4f(progGround.u.uCentre,camera.x,0,camera.z,0);
+ gl.drawArrays(gl.TRIANGLES,0,6);drawDecks(progGround.u.uCentre);gl.bindVertexArray(quadVao); // (the roads of the bridges: places.js)
  lightUniforms(progWater);gl.uniform3f(progWater.u.uCentre,camera.x,0,camera.z);gl.drawArrays(gl.TRIANGLES,0,6);
  // Sky last, at the far end of the depth range: only where nothing else has been drawn.
  gl.depthFunc(gl.LEQUAL);gl.depthMask(false);lightUniforms(progSky);

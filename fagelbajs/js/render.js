@@ -564,6 +564,7 @@ function splatMesh(upright,simple){
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
 const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
+forgePlaces(); // the models of the districts add themselves to both lists (places.js)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
 const fr={kx:1,nx:1,ku:1,nu:1,kd:1,nd:1};
@@ -586,15 +587,16 @@ function packBlock(i,j){
  const key=i+','+j;let g=blockGeo.get(key);if(g)return g;
  const b=block(i,j),lists={};
  const put=(name,x,y,z,yaw=0,sx=1,sy=1,sz=1,col=WHITE,mat=0,a0=0,a1=0,a2=0,a3=0)=>(lists[name]||(lists[name]=[])).push(x,y,z,yaw,sx,sy,sz,col[0],col[1],col[2],mat,a0,a1,a2,a3);
- let top=dressBlock(b,put);
+ let top=Math.max(dressBlock(b,put),packPlaces(b,put));
  for(const [x,z,s,seed] of b.trees){const q=treeKind(s,seed),t=(lists.tree||(lists.tree=[]));t.push(x,treeRise(s,seed),z,seed*tau,s,s,s,...q.col,4,seed,q.kind,q.tall,q.wide);top=Math.max(top,7.5*s);}
- for(const [n,[x,z]] of b.lamps.entries())put('lamp',x,0,z,lampYaw[n]);
+ for(const [x,z,n] of b.lamps)put('lamp',x,0,z,lampYaw[n]);
  for(const [x,z,p] of b.tables)put('table',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,p] of b.stalls)put('stall',x,0,z,0,1,1,1,rgb(parasolPaint[p]));
  for(const [x,z,yaw] of b.benches)put('bench',x,0,z,yaw);
  if(b.statue)put('statue',b.statue[0],0,b.statue[1],statueTurn);
  dressStreet(b,put);
- if(b.type===3){ // canal: quay walls down to the water, bridge edges and railings, gabled roofs
+ if(b.type===4)quayWalls(b,put);
+ if(b.type===3){ // canal: quay walls down to the water, bridge edges and railings
   const {x,z}=b,stone=rgb('#5d5850'),iron=rgb('#1e2124');
   for(const wx of [16.2,25.5]){put('cube',x+wx,WATER-.2,z+8,0,.3,.2-WATER,26,stone);put('cube',x+wx-.05,0,z+8,0,.4,.28,26,stone);}
   for(const wz of [7.6,34]){put('cube',x+16.5,-.7,z+wz,0,9,.7,.4,stone);put('cube',x+16.4,.0,z+wz+.1,0,9.2,.16,.2,stone);
@@ -605,6 +607,17 @@ function packBlock(i,j){
  blockGeo.set(key,g);
  if(blockGeo.size>1200){const bi=Math.round(bird.x/tile),bj=Math.round(bird.z/tile);for(const [k,q] of blockGeo)if(Math.abs(q.i-bi)>16||Math.abs(q.j-bj)>16)blockGeo.delete(k);}
  return g;
+}
+// The walls of the quays along a river block: along every edge where the water ends, with a rim of stone and, where nobody can walk on over a bridge, a railing.
+function quayWalls(b,put){
+ const {x,z,links:l}=b,C=[0,8,34,42],stone=rgb('#5d5850'),cap=rgb('#8a8478'),iron=rgb('#1e2124'),wet=(a,c)=>a===1&&c===1||a>=0&&a<3&&c>=0&&c<3&&(l&(c===1?a?2:1:a===1?c?8:4:c?a?128:64:a?32:16))!==0,h=.2-WATER;
+ for(let a=0;a<3;a++)for(let c=0;c<3;c++){if(!wet(a,c))continue;
+  for(const [da,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const A=a+da,B=c+dc;if(A<0||A>2||B<0||B>2||wet(A,B))continue;
+   const along=da?[C[c],C[c+1]]:[C[a],C[a+1]],at=da?(da<0?C[a]:C[a+1]):dc<0?C[c]:C[c+1],len=along[1]-along[0],mid=(along[0]+along[1])/2,deck=deckAt(da?x+at-da*.5:x+mid,da?z+mid:z+at-dc*.5)!==null,out=da<0||dc<0?-.45:0;
+   const wall=(y,sy,thick,o,col,name='cube')=>da?put(name,x+at+o,y,z+along[0],0,thick,sy,len,col):put(name,x+along[0],y,z+at+o,0,len,sy,thick,col);
+   wall(WATER-.2,h-.14,.45,out,stone);if(deck)continue;wall(-.16,.32,.62,out-(out?.12:.05),cap); // (well below the street, which is one huge flat square: its depth is only good to a few centimetres)
+   wall(.98,.06,.06,(out?-.36:.3),iron,'low');wall(.55,.035,.035,(out?-.35:.31),iron,'low');for(let n=0;n<=len/2;n++)da?put('low',x+at+(out?-.365:.295),.12,z+along[0]+Math.min(n*2,len-.07),0,.07,.9,.07,iron):put('low',x+along[0]+Math.min(n*2,len-.07),.12,z+at+(out?-.365:.295),0,.07,.9,.07,iron);
+  }}
 }
 function appendInst(m,arr){
  if(!arr)return;const at=m.n*ISTRIDE,need=at+arr.length;
@@ -630,9 +643,10 @@ function fillStatics(keep){
   if(g.d<sight.lamps)appendInst(F.lamp,g.lamp);
   const near=g.d<sight.small;
   if(!onEventSquare(g.i,g.j)){appendInst(F.table,g.table);appendInst(F.stall,g.stall);if(near)appendInst(F.bed,g.bed);}
-  appendInst(F.statue,g.statue);
+  appendInst(F.statue,g.statue);fillPlaces(g);
   if(near){appendInst(F.bench,g.bench);appendInst(F.kerb,g.kerb);appendInst(M.cube,g.low);if(!gfx&&g.d<sight.small-1)appendInst(M.bikes,g.bikes);}
  }
+ fillBridges(keep);
  for(const m of statics)m.upload();for(const m of trees)m.upload();
 }
 const blockInView=g=>inView(g.x,g.top/2,g.z,g.r);
@@ -674,7 +688,7 @@ function buildMoving(){
   const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):walks&&fit.prop===2?.16:0;
   if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
-  else if(away<1600&&!down&&h.y<.1){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,h.yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
+  else if(away<1600&&!down&&!h.seat){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,h.yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
   const code=h.umb&&!down?fit.code|1<<21:fit.code,walk=elapsed*pace+h.phase,body=M.people[away<near2?0:away<far2?1:2];
   body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
   if(!fastest&&away<(fast?far2:12100))M.peopleShade.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
@@ -686,22 +700,22 @@ function buildMoving(){
    (dog?M.dog:M.pram).add(h.x,h.y,h.z,h.yaw,k,k,k,dog?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)%wardrobe.length],3,elapsed*pace*1.6+h.phase,.5);}
  }
  for(const c of cars){
-  if(!inView(c.x,2,c.z,wrecks.has(c.id)?14:c.bus?9:6))continue;
+  if(!inView(c.x,c.y+2,c.z,wrecks.has(c.id)?14:c.bus?9:6))continue;
   const away=(c.x-camera.x)**2+(c.z-camera.z)**2+camera.y**2,look=bodyOf(c),rolling=!c.parked&&!c.stopped&&!wrecks.has(c.id),alarmed=alarms.has(c.id)&&elapsed-alarms.get(c.id)<9&&(elapsed-alarms.get(c.id))%.9<.5;
-  if(fastest)blob(c.x+shadeX*(c.bus?1.7:.9),.05,c.z+shadeZ*(c.bus?1.7:.9),c.bus?2.1:1.6,c.bus?6.3:2.8,c.yaw,.75);
-  else if(away<carFar2){const k=mix(.78,1,Math.min(1,(carFar2-away)/(carFar2*.3)));blob(c.x,.04,c.z,(c.bus?1.52:1.17)*k,(c.bus?5.6:2.36)*k,c.yaw,-.82);} // the dark under a car, a little wider than itself (far off it creeps in under it)
-  if(!fastest&&away<(fast?carFar2:12100))look.shade.add(c.x,0,c.z,c.yaw,1,look.tall,1);
+  if(fastest)blob(c.x+shadeX*(c.bus?1.7:.9),c.y+.05,c.z+shadeZ*(c.bus?1.7:.9),c.bus?2.1:1.6,c.bus?6.3:2.8,c.yaw,.75);
+  else if(away<carFar2){const k=mix(.78,1,Math.min(1,(carFar2-away)/(carFar2*.3)));blob(c.x,c.y+.04+Math.abs(c.tilt)*1.3,c.z,(c.bus?1.52:1.17)*k,(c.bus?5.6:2.36)*k,c.yaw,-.82);} // the dark under a car, a little wider than itself (far off it creeps in under it)
+  if(!fastest&&away<(fast?carFar2:12100))look.shade.add(c.x,c.y,c.z,c.yaw,1,look.tall,1);
   const body=away<carFar2?M.cars[look.shape][away<carNear2*(c.bus?2:1)&&M.cars[look.shape][0].count?0:1]:M.cars[look.far][fastest||carKinds[look.far]?2:1];
   const struck=elapsed-(wrecks.has(c.id)?c.hitTime:alarms.get(c.id)??-9),dip=struck<.8&&struck>=0?1-(c.bus?.05:.11)*Math.exp(-struck*5.5)*Math.cos(struck*26):1; // it sags on its springs when it is hit
-  body.add(c.x,0,c.z,c.yaw,1,(look.shape==='suv'&&away>=carFar2?1.05:1)*dip,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,0,look.sign);
+  body.add(c.x,c.y,c.z,c.yaw,1,(look.shape==='suv'&&away>=carFar2?1.05:1)*dip,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,-c.tilt,look.sign);
   const alarm=alarms.get(c.id);
   if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?2.1:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
   if(alarm!==undefined){ // hit while parked: flashing indicators for a while
    if(elapsed-alarm<9&&(elapsed-alarm)%.9<.5)for(const sx of [-1,1])for(const sz of [-1,1]){
-    const lx=sx*(sz>0?.76:.8),lz=sz*1.93,sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);M.ball.add(c.x+lx*cs+lz*sn,sz>0?.68:.8,c.z-lx*sn+lz*cs,0,.13,.09,.13,amber,2);}
+    const lx=sx*(sz>0?.76:.8),lz=sz*1.93,sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);M.ball.add(c.x+lx*cs+lz*sn,c.y+(sz>0?.68:.8),c.z-lx*sn+lz*cs,0,.13,.09,.13,amber,2);}
   }
   if(wrecks.has(c.id)){
-   smokeColumn(c.x+Math.sin(c.yaw)*(c.bus?4.6:1.6),c.bus?2.4:1.05,c.z+Math.cos(c.yaw)*(c.bus?4.6:1.6),elapsed-c.hitTime,hash(c.x,c.z,4),c.bus?1.4:1);
+   smokeColumn(c.x+Math.sin(c.yaw)*(c.bus?4.6:1.6),c.y+(c.bus?2.4:1.05),c.z+Math.cos(c.yaw)*(c.bus?4.6:1.6),elapsed-c.hitTime,hash(c.x,c.z,4),c.bus?1.4:1);
   }
  }
  for(const o of thrown){
@@ -730,6 +744,7 @@ function buildMoving(){
   const b=block(i,j);
   if(b.type===3)for(const [n,q] of boatsAt(b).entries())M.boat.add(q.x,WATER+.04,q.z,q.yaw,1,1,1,rgb(n?'#2f5d7a':'#8a5a34'));
  }
+ drawPlaces();
  for(const q of balloons()){
   const paint=rgb(balloonPaint[Math.floor(q.hue*40)%balloonPaint.length]),sway=.2*Math.sin(elapsed*.5+q.hue*9);
   M.balloon.add(q.x,q.y+7,q.z,q.hue*9+elapsed*.05,5.5,6.6,5.5,paint);
@@ -784,7 +799,7 @@ function headBeams(c,L,W,y){
 }
 function nightLights(){
  const near=(x,z,r)=>Math.abs(x-camera.x)<r&&Math.abs(z-camera.z)<r,ix=Math.floor(camera.x/tile),iz=Math.floor(camera.z/tile),warm=[.07,.048,.022];
- for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(const [n,[x,z]] of block(i,j).lamps.entries()){
+ for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(const [x,z,n] of block(i,j).lamps){
   const yaw=[.8,-.8,2.4,-2.4][n],hx=x+Math.sin(yaw)*.85,hz=z+Math.cos(yaw)*.85;if(!near(hx,hz,140))continue;
   M.ball.add(hx,5.22,hz,0,.17,.08,.2,lampGlow,2);pool(hx,.05,hz,0,8,8,warm);
  }

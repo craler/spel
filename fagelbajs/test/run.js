@@ -19,9 +19,9 @@ test('no code swallowed by a comment',()=>js.flatMap(m=>src(m[1]).split('\n').ma
 test('every script and the style sheet carry the same version (?v=)',()=>{const v=new Set(js.map(m=>m[2]));v.add((fs.readFileSync(path.join(root,'index.html'),'utf8').match(/style\.css(\?v=[\w.]+)?/)||[])[1]);return v.size===1&&!v.has(undefined)?'':'versions: '+[...v].join(', ');});
 // ---- the city
 // What the city is dressed up with may only be added to: houses, trees, people and chilis stay where they were, down to the last decimal.
-test('two hundred blocks are the same as before the city was dressed up',()=>{const G=load({root}),old=['key','i','j','x','z','type','blds','trees','lamps','tables','stalls','benches','folk','parked','statue','chili','gables'];let h=2166136261;
+test('two hundred blocks are the same as when the districts were laid out',()=>{const G=load({root}),old=['key','i','j','x','z','type','blds','trees','lamps','tables','stalls','benches','folk','parked','statue','chili','air','extra'];let h=2166136261;
  for(let j=-5;j<5;j++)for(let i=-10;i<10;i++){const b=G.eval(`block(${i},${j})`),s=JSON.stringify(old.map(k=>b[k]===undefined?null:b[k]));for(let k=0;k<s.length;k++)h=Math.imul(h^s.charCodeAt(k),16777619);}
- return h>>>0===674902092?'':'now '+(h>>>0);});
+ return h>>>0===3203934718?'':'now '+(h>>>0);});
 // The models in props.js, with a stand-in for the class that builds them.
 const props=()=>{const core=src('js/core.js'),pick=(from,to)=>core.slice(core.indexOf(from),core.indexOf(to,core.indexOf(from)));
  return new Function('STRIDE',pick('const clamp=','\n')+'\n'+pick('function hash(','\n')+'\n'+src('js/props.js').split('// The trees stand in meshes of their own')[0]+'\nreturn {treeMesh,treeRise,treeKind,CROWN};')(12);};
@@ -37,7 +37,7 @@ test('houses: nothing on a roof over 1.2 m, over the edge or inside a tower, not
   for(let i=-7;i<7;i++)for(let j=-7;j<7;j++){const b=block(i,j),was=JSON.stringify(b);let h=null,all='';const put=(list,x,y,z,yaw,sx,sy,sz,col,mat,a0,a1=0,a2=0)=>{all+=[list,x,y,z,sx,sy,sz,a0];n++;
     if(list==='house'||list==='plain'){h=b.blds.find(o=>o[0]===x&&o[1]===z);if(!h||h[2]!==sx||h[3]!==sz||h[4]!==sy)bad.push('size '+[i,j]);}
     else if(list==='roofs'||list==='more'){const t=b.blds.find(o=>o!==h&&o[4]>h[4]&&x+sx>o[0]&&x<o[0]+o[2]&&z+sz>o[1]&&z<o[1]+o[3]);
-     if(y+sy+sz*Math.abs(Math.sin(a2))-h[4]>1.2||x<h[0]||z<h[1]||x+sx>h[0]+h[2]||z+sz>h[1]+h[3]||t)bad.push(list+' '+[i,j,x-h[0],z-h[1],sy].map(v=>+v.toFixed(2)));}
+     if(y+sy+sz*Math.abs(Math.sin(a2))-roofTop(h,x+sx/2,z+sz/2)>1.2||x<h[0]||z<h[1]||x+sx>h[0]+h[2]||z+sz>h[1]+h[3]||t)bad.push(list+' '+[i,j,x-h[0],z-h[1],sy].map(v=>+v.toFixed(2)));}
     else if(list==='near'&&Math.min(sx,sz)>=1)bad.push('sticks out '+[i,j]);};
    dressBlock(b,put);const first=all;all='';dressBlock(b,put);if(all!==first)bad.push('differs '+[i,j]);if(JSON.stringify(b)!==was)bad.push('changed '+[i,j]);}
   return n<3000?'only '+n+' things':bad.slice(0,5).join(' | ');})()`);});
@@ -82,10 +82,11 @@ test('speed mode comes in two waves: a kick at once, a breath, and then a sprint
  const a=go(.4,S),b=go(.5,S),c=go(.5,S),d=go(.6,S),e=go(1,S),y=G.eval('bird.y'),say=[a,b,c,d,e].map(q=>q.toFixed(1)).join(' ')+' m/s, '+y.toFixed(1)+' m';if(a<22||b-a>3||d-c<1.6*(c-b)||e<35.5||e>38||y<17)return say;
  const t=go(1.4,S,'ArrowRight');if(t>33.5)return 'still '+t.toFixed(1)+' m/s after a hard turn';go(2.5,S);const q=go(4.5);if(q>24)return 'still '+q.toFixed(1)+' m/s afterwards';
  let top=0;for(let i=0;i<9;i++){top=Math.max(top,go(.2,S));go(.2);}return top<25?'':'tapping it gives '+top.toFixed(1)+' m/s';});
-test('in a net the bird falls fast: nose up at once it lives at every height, too late only from up high, and hands off it is over',()=>{
- for(const secs of [1.4,2.3])for(const y of [4,6,9,14])for(const [late,over] of [[0,false],[.7,y<9],[99,true]]){if(late===.7&&y===9)continue; // (right on the edge)
+test('in a net the bird falls fast: nose up at once it only just lives, from 7 m in a thrown net and 13 m in a tank\'s, lower down or hands off it is over, and it does not shoot up again',()=>{
+ for(const [secs,dies,lives] of [[1.4,4,7],[2.3,10,13]])for(const [y,late,over] of [[dies,0,true],[lives,0,false],[lives,.7,true],[lives+6,.7,false],[lives,99,true]]){
   const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y='+y+';snare('+secs+')');for(let i=0;i<300&&G.eval('state')==='play';i++)G.step({keys:i>=late*60?['ArrowDown']:[],dt:1/60});
   if((G.eval('state')!=='play')!==over)return secs+' s at '+y+' m, nose up after '+late+' s: '+G.eval('state');if(over&&G.eval('crash.cause')!=='Nätet vann.')return 'the cause is '+G.eval('crash.cause');}
+ {const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y=40;snare(1.4)');for(let i=0;i<180;i++)G.step({keys:['ArrowDown'],dt:1/60});if(G.eval('bird.y')>41)return 'two seconds after the net it is already at '+G.eval('bird.y').toFixed(1)+' m';}
  const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y=60;snare(1.4)');for(let i=0;i<60;i++)G.step({keys:[],dt:1/60});return G.eval('bird.vy')<-12&&G.eval('bird.y')<54?'':'after a second it falls only '+(-G.eval('bird.vy')).toFixed(1)+' m/s';});
 // ---- the hawk (js/hawk.js, js/blow.js)
 const hawked=(seed,y,more='')=>{const G=load({root,seed});G.start();G.eval(open.replace('updateHawk=()=>{};','')+'traffic=()=>{cars.length=0;};updateThreats=()=>{};updateTanks=()=>{};updateEvent=()=>{};wanted=3;bird.y='+y+';bird.angle='+seed+';'+more);for(let i=0;i<20;i++)G.step({keys:[],dt:1/60});return G;};

@@ -234,18 +234,25 @@ function kerbMesh(plain){ // what stands along a kerb: the cabinet of the electr
 // Where the small things of a block stand (for packBlock in render.js). People walk 6.45 m into a block: what stands by the kerb keeps to one side of them, and
 // what stands by the houses to the other. 'low' are boxes (hedges) that are only drawn nearby.
 const bedPaint=['#b8323a','#d06a8c','#6a3f8f','#d8d3c4','#c9541f'].map(rgb),hedge=[.03,.056,.018];
+// Round the gardens in the villa districts: clipped hedges towards the street, with a gap for the drive.
+function hedges(b,put,R){
+ for(const [u,v,yaw] of [[8.2,8.05,0],[8.2,33.3,0],[8.05,33.8,Math.PI/2],[33.3,33.8,Math.PI/2]])for(const k of [0,1]){if(R(340+u*3+v+k)<.22)continue;const l=10.2,o=k?15.4:0;put('low',b.x+u+(yaw?0:o),0,b.z+v-(yaw?o:0),yaw,l,.75+.5*R(350+v+k*3),.65,R(360+u+v+k)<.7?hedge:[.05,.066,.02],4,R(331+v+k));}
+}
 function dressStreet(b,put){
  const R=n=>hash(b.i,b.j,n),{x,z,type}=b,pick=n=>bedPaint[Math.floor(R(n)*bedPaint.length)];
- if(R(300)<.5)put('bikes',x+(type===2?27.5:13+R(301)*3),0,z+(type===2?8.5:8.02),R(302)<.5?0:Math.PI);
- if(R(303)<.35&&type!==1)put('bikes',x+(type===2?8.5:8.02),0,z+26+R(304)*4,Math.PI/2);
+ if(type===4)return;const homes=b.zone,garden=homes===ZONE.villas&&type===0,works=homes===ZONE.port&&type===0,open=type===0&&(b.mark!==undefined||homes===ZONE.slabs);
+ if(garden){hedges(b,put,R);if(R(305)<.4)put('kerb',x+20.6,0,z+5.62,0);return;}
+ if(works)return;
+ if(!open&&R(300)<.5)put('bikes',x+(type===2?27.5:13+R(301)*3),0,z+(type===2?8.5:8.02),R(302)<.5?0:Math.PI);
+ if(!open&&R(303)<.35&&type!==1)put('bikes',x+(type===2?8.5:8.02),0,z+26+R(304)*4,Math.PI/2);
  if(R(305)<.6)put('kerb',x+(R(306)<.5?20.6:27.4),0,z+5.62,0);
  if(R(307)<.5)put('kerb',x+5.62,0,z+(R(308)<.5?20.6:27.4),Math.PI/2);
  if(type===0&&R(309)<.5)put('bench',x+22+R(310)*6,0,z+7.62,Math.PI);
  if(type===1){ // a bed on the inside of the ring of gravel, on each side of the middle, and hedges towards the street
-  for(let n=0;n<4;n++){const a=n*tau/4;put('bed',x+21+Math.cos(a)*5.72,-.3,z+21+Math.sin(a)*5.72,Math.PI/2-a,1.1,1,1.15,pick(311));}
+  if(!b.look||b.look===4)for(let n=0;n<4;n++){const a=n*tau/4;put('bed',x+21+Math.cos(a)*5.72,-.3,z+21+Math.sin(a)*5.72,Math.PI/2-a,1.1,1,1.15,pick(311));}
   for(const [u,v,yaw] of [[21,9.75,0],[21,32.25,0],[9.75,21,Math.PI/2],[32.25,21,Math.PI/2]])for(const k of [-1,1])if(R(320+u+v*3+k)<.8)put('low',x+u+(yaw?-.35:k*5-4),0,z+v+(yaw?k*5+4:-.35),yaw,8*.95,.72+.1*R(330+u+k),.7,hedge,4,R(331+v));
  }
- if(type===2){
+ if(type===2&&b.look!==1){
   for(let n=0;n<4;n++){const a=n*tau/4+tau/8;put('bed',x+21+Math.cos(a)*8.3,0,z+21+Math.sin(a)*8.3,Math.PI/2-a,1,1,1,pick(312));}
  }
 }
@@ -257,7 +264,8 @@ const thingKinds={ // [soft, what the ticket says]
  lamp:[1.35,'Lyktstolpen vann.'],pole:[1.35,'Parasollet vann.'],parasol:[3,'Parasollet vann.',true],table:[1.35,'Fikabordet vann.'],stall:[1.35,'Torgståndet vann.'],canopy:[3,'Torgståndet vann.',true],
  bench:[1.35,'Bänken vann.'],bin:[1.35,'Papperskorgen vann.'],bollard:[1.35,'Pollaren vann.'],bikes:[1.7,'Cyklarna vann.'],cabinet:[1.2,'Elskåpet vann.'],letters:[1.35,'Brevlådan vann.'],meter:[1.35,'P-automaten vann.'],
  bed:[2,'Blomlådan vann.'],hedge:[2.4,'Häcken vann.'],chimney:[1.1,'Skorstenen vann.'],machine:[1.2,'Fläkten vann.'],vent:[1.4,'Fläkten vann.'],aerial:[1.8,'Antennen vann.'],rail:[1.35,'Takterrassen vann.'],
- balcony:[1.25,'Balkongen vann.'],bay:[1.1,'Burspråket vann.'],awning:[3,'Markisen vann.',true],stage:[1.1,'Scenen vann.'],truss:[1.35,'Scenen vann.']};
+ balcony:[1.25,'Balkongen vann.'],bay:[1.1,'Burspråket vann.'],awning:[3,'Markisen vann.',true],stage:[1.1,'Scenen vann.'],truss:[1.35,'Scenen vann.'],
+ goal:[1.35,'Målställningen vann.'],net:[3,'Målnätet vann.',true],play:[1.35,'Klätterställningen vann.'],jump:[9,'Studsmattan vann.',true],grill:[1.35,'Grillen vann.'],flag:[1.5,'Flaggstången vann.'],dryer:[1.35,'Torkvindan vann.'],cloth:[3,'Tvätten vann.',true],truck:[1.1,'Lastbilen vann.'],fountain:[1.35,'Fontänen vann.']};
 const thingCache=new WeakMap();
 function thingsIn(b){
  let q=thingCache.get(b);if(q&&q.gfx===gfx)return q;
@@ -265,10 +273,11 @@ function thingsIn(b){
  const box=(list,kind,x,z,yaw,w,d,y0,y1,sag=0)=>{const [soft,cause,cloth]=thingKinds[kind];list.push({kind,x,z,s:Math.sin(yaw),c:Math.cos(yaw),w,d,y0,y1,sag,soft,cause,cloth:!!cloth,far:Math.hypot(w,d)});};
  // The same, u to the side of and v in front of x,z, for something that is turned.
  const at=(list,kind,x,z,yaw,u,v,...size)=>{const s=Math.sin(yaw),c=Math.cos(yaw);box(list,kind,x+u*c+v*s,z-u*s+v*c,yaw,...size);};
- for(const [n,[x,z]] of b.lamps.entries()){const yaw=lampYaw[n];box(street,'lamp',x,z,0,.09,0,0,5.35);at(street,'lamp',x,z,yaw,0,.62,.1,.52,5.24,5.44);}
+ for(const [x,z,n] of b.lamps){const yaw=lampYaw[n];box(street,'lamp',x,z,0,.09,0,0,5.35);at(street,'lamp',x,z,yaw,0,.62,.1,.52,5.24,5.44);}
  for(const [x,z] of b.tables){box(all,'pole',x,z,0,.05,0,1.1,2.1);box(all,'parasol',x,z,0,1.55,0,2.02,2.78,.5);box(all,'table',x,z,0,.58,0,.9,1.12);}
  for(const [x,z] of b.stalls){box(all,'canopy',x,z,0,2,1.36,2.02,2.68,.44);box(all,'stall',x,z,0,1.8,.72,0,1.12);for(const u of [-1.85,1.85])for(const v of [-1.05,1.05])box(all,'stall',x+u,z+v,0,.05,0,1.1,2.1);}
  for(const [x,z,yaw] of b.benches)bench(x,z,yaw);
+ placeThings(b,(...a)=>box(street,...a),(...a)=>at(street,...a));
  function bench(x,z,yaw){at(street,'bench',x,z,yaw,0,-.04,.9,.28,.38,.9);at(street,'bin',x,z,yaw,1.38,0,.24,0,0,.85);}
  if(b.statue){const [x,z]=b.statue;for(let k=0;k<7;k++)for(const [u,v] of [[-10+k*3.4,-15.58],[-10+k*3.4,15.58],[-15.58,-10+k*3.4],[15.58,-10+k*3.4]])box(street,'bollard',x+u,z+v,0,.085,0,0,.86);}
  dressStreet(b,(list,x,y,z,yaw=0,sx=1,sy=1,sz=1)=>{
