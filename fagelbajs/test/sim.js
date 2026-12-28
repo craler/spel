@@ -20,14 +20,14 @@ function load({root=path.join(__dirname,'..'),seed=1,host='spel.live',store={}}=
  const read=f=>fs.readFileSync(path.join(root,'js',f),'utf8');
  const render=read('render.js'),grab=(name)=>{ // pull one top-level function out of render.js by name
   const i=render.search(new RegExp('^function '+name+'\\(','m'));if(i<0)return '';let d=0,k=render.indexOf('{',i);for(let j=k;j<render.length;j++){if(render[j]==='{')d++;else if(render[j]==='}'&&--d===0)return render.slice(i,j+1);}return '';};
- let src=['core.js','signs.js','audio.js','plan.js','city.js','world.js','hawk.js','blow.js','events.js','flight.js','pigeon.js','ragdoll.js','game.js','goals.js'].filter(f=>fs.existsSync(path.join(root,'js',f))).map(read) // flight.js is optional: prototypes of a new flight model may live there
+ let src=['core.js','signs.js','audio.js','plan.js','city.js','world.js','hawk.js','blow.js','events.js','flight.js','pigeon.js','ragdoll.js','chili.js','game.js','goals.js'].filter(f=>fs.existsSync(path.join(root,'js',f))).map(read) // flight.js is optional: prototypes of a new flight model may live there
  .join('\n;\n');
  // What the small things are, so that the bird can fly into them: the lists of houses.js and props.js without their models.
  const cut=(s,a,z)=>{const i=s.indexOf(a),j=z?s.indexOf(z,i):s.length;return i<0||j<0?'':s.slice(i,j);},houses=read('houses.js'),props=read('props.js');
  if(fs.existsSync(path.join(root,'js','places.js')))src+='\n;\n'+cut(read('places.js'),"'use strict'",'// ---- The models.').replace("'use strict';",'');
  if(props.includes('function thingsIn('))src+='\n;var rgb=c=>c,WHITE=[1,1,1];\n'+cut(houses,'const WALL=','function dressed(')+cut(houses,'function hangOn(','// ---- The models.')+cut(props,'const bedPaint=');
- const need=['flightPitch','rawPitch','pitchTarget','cameraPoint','screen','point','setCamera','flyCamera'].map(n=>new RegExp('function '+n+'\\(').test(src)?'':grab(n)).join('\n');
- const tries=(render.match(/^const flyBase=[\s\S]*?\]\];\nlet camTry=\d+;/m)||[''])[0],cheek='var povCheek=false;';
+ const need=['flightPitch','rawPitch','pitchTarget','cameraPoint','screen','point','setCamera','roofOver','flyCamera'].filter(n=>render.includes('function '+n+'(')).map(n=>new RegExp('function '+n+'\\(').test(src)?'':grab(n)).join('\n');
+ const tries=(render.match(/^const chaseCam=[\s\S]*?\n \};/m)||[''])[0];
  const have=n=>new RegExp('(?:function|const|let|var) +'+n+'\\b|[,;] *'+n+'=').test(src+need+tries);
  const stub={shadowDirty:'false',pausedDrawn:'false',looksLive:'false',flights:'0',skies:'[]',sky:'{dir:[.4,.7,.4]}',fogBoost:'1',lastTune:'0'};
  let pre='';for(const [k,v] of Object.entries(stub))if(!new RegExp('(?:const|let|var) +'+k+'\\b|let [^;\\n]*[ ,]'+k+'=').test(src))pre+='var '+k+'='+v+';\n';
@@ -35,7 +35,7 @@ function load({root=path.join(__dirname,'..'),seed=1,host='spel.live',store={}}=
  if(!have('countFlight'))pre+='var stats={total:0,maxStars:0,events:0};function countFlight(){}function saveStats(){}\n';
  const names=Object.keys(sb).filter(n=>n!=='window'&&n!=='globalThis');
  // One plain function instead of a vm context: the same code, but lookups of Math and friends do not go through the sandbox (about 10x faster).
- const body=pre+src+'\n'+tries+'\n'+(tries?cheek:'')+'\n'+need+'\nwidth=1280;height=720;scale=700;\nreturn __c=>eval(__c);';
+ const body=pre+src+'\n'+tries+'\n'+need+'\nwidth=1280;height=720;scale=700;\nreturn __c=>eval(__c);';
  const ev=new Function('window','globalThis','__sb',...names,'var __k,__s,__dt;\n'+body)(sb,sb,sb,...names.map(n=>sb[n]));
  const setter=ev('(k,s,d)=>{__k=k;__s=s;__dt=d;}');const G={sb,store,eval:ev,set:setter,seedRandom:n=>{s=n>>>0;},
   start(){ev('reset();state="play";');clock=0;return G;},

@@ -15,15 +15,9 @@ function setLevel(n){
 const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
 // The controls as the signs they are: round and blue says do this.
 const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
-// What stands on the speed button and in the rules, for each of the three ways to get speed (speedBy in flight.js).
-const speedWords=[
- {button:'FART',sign:'Full fart',rule:key=>key+' är full fart och ger dubbelt.</b> Lågflyg också. Nosen ner i full fart är störtdyk.'},
- {button:'DYK',sign:'Fäll in vingarna',rule:key=>key+' fäller in vingarna.</b> Du faller och får fart, och farten är din tills den tar slut. Hög fart ger dubbelt. Lågflyg också.'},
- {button:'',sign:'',rule:()=>(touchMode?'Spaken':'Pilen')+' ner i botten fäller in vingarna.</b> Du faller och får fart, och farten är din tills den tar slut. Hög fart ger dubbelt. Lågflyg också.'}];
 function controlsPicture(){
- const speed=speedWords[speedBy];
- if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+(speed.button?controlSign('fart',58,speedBy?'Dyk':'Fart'):'')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
- return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+(speed.button?controlSign('fart',58,speed.sign,'Shift'):'')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
+ if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Dyk')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
+ return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Fäll in vingarna','Shift')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
   '<ul class="styr">'+[['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
 }
 // X swaps which of W and S climbs, in the air or in the menus, and remembers the choice.
@@ -53,14 +47,14 @@ const views={
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
-  rule(ruleSign('fart',58),'<b>'+speedWords[speedBy].rule(touchMode?speedWords[speedBy].button:'Shift')+' Högt upp ger hälften.'+(touchMode&&speedBy<2?' Tummen mitt emellan '+speedWords[speedBy].button+' och BAJSA håller in båda.':''))+
+  rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Du faller och får fart, och farten är din tills den tar slut. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
   rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
   rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>I nät faller du fort.</b> Håll upp nosen direkt.')+
-  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> svävar över vissa tak. Ät den: tio sekunders raketbajs.')+'</ul>'],
+  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> dyker upp lite var som helst, en i taget och inte länge. Ät den: tio sekunders raketbajs. Är den svår att nå räcker den längre.')+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -158,19 +152,8 @@ onkeydown=e=>{
  }
  if(!gameKeys.includes(e.code))return;
  e.preventDefault();if(!e.repeat||!keys.has(e.code)&&!overruled.has(e.code))pressKey(e.code);if(e.repeat)return;
- if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyB'&&testSite&&!e.repeat){povCheek=!povCheek;rig=null;feedLine('POV: '+(povCheek?'bredvid kinden':'original'));}
-  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyF'&&testSite)swapSpeed();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
+ if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
 };
-if(testSite){gameKeys.push('KeyV','KeyB','KeyF');}
-if(testSite){chaseLabel();$('chase-swap').hidden=false;$('chase-swap').onclick=()=>{if(state==='play')swapCamera();$('chase-swap').blur();};}
-// Three ways to get speed, to be compared in the air on the test site: F, or the button. The live game has the first.
-function fitSpeed(){
- const w=speedWords[speedBy],el=$('t-dive');el.hidden=!w.button;if(w.button)el.innerHTML=roundSign('fart',{size:46,y:-11.5,text:w.button});
- $('speed-swap').textContent='Fart: '+['knapp med motor','knapp fäller vingar','bara spaken ner'][speedBy];
-}
-function swapSpeed(){speedBy=(speedBy+1)%3;save.put('fartsatt',speedBy+1);liftKey('ShiftLeft');fitSpeed();feedLine(['FART: MOTOR','FART: DYK MED VINGARNA','FART: BARA SPAKEN NER'][speedBy]);}
-if(testSite){speedBy=clamp((save.num('fartsatt',0,3)||2)-1,0,2);$('speed-swap').hidden=false;$('speed-swap').onclick=()=>{if(state==='play')swapSpeed();$('speed-swap').blur();};}
-fitSpeed();
 onkeyup=e=>{liftKey(e.code);if(e.code==='Space'&&(state==='play'||e.target===$('go')))e.preventDefault();}; // (the browser itself would press the button on the way up)
 // ---- Touch: the left thumb steers from wherever it lands, the right thumb has one zone with two buttons in it.
 const touchUI=$('touch'), stick=$('stick'), knob=$('knob');
@@ -181,7 +164,7 @@ function showTouch(){
  touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');readEdges();
 }
 // What stands on the buttons. The white edge of BAJSA is the gauge, see poopGauge in render.js.
-knob.innerHTML=roundSign('kors',{size:62});$('t-brake').innerHTML=roundSign('broms',{size:44,y:-11.5,text:'BROMS'});
+knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('fart',{size:46,y:-11.5,text:'DYK'});$('t-brake').innerHTML=roundSign('broms',{size:44,y:-11.5,text:'BROMS'});
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
@@ -232,7 +215,7 @@ thumbZone.onpointerdown=e=>{e.preventDefault();if(state!=='play')return;thumbZon
 thumbZone.onpointermove=e=>{const f=thumbs.get(e.pointerId);if(!f)return;if(state!=='play'){letGo();return;}f[0]=e.clientX;f[1]=e.clientY;thumbTest();};
 thumbZone.onpointerup=thumbZone.onpointercancel=thumbZone.onlostpointercapture=e=>{if(thumbs.delete(e.pointerId))thumbTest();};
 // Paus and Vy answer when they are touched: a browser makes no click of a second finger, and in the air a thumb is always on the stick.
-for(const box of document.querySelectorAll('.tools,.tests'))box.addEventListener('touchstart',e=>{const b=e.target.closest('button');if(b){e.preventDefault();b.click();}},{passive:false});
+for(const box of document.querySelectorAll('.tools'))box.addEventListener('touchstart',e=>{const b=e.target.closest('button');if(b){e.preventDefault();b.click();}},{passive:false});
 // Pause, crash, the end of a flight and a hidden page: every finger is forgotten until it comes down again. Called for every picture that is not flying.
 function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.clear();thumbTest();}}
 // ---- First flights: one short tip at a time, picked by what the player has done so far and not by the clock.
@@ -241,7 +224,7 @@ const tipTexts={
  fire:['Håll mellanslag när ringen är grön','Håll BAJSA när ringen är grön'],
  goal:['Uppe till höger står ditt uppdrag',()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag'],
  steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra'],
- dive:[()=>['Shift: full fart. Ger dubbla poäng','Shift fäller in vingarna. Fart ger dubbelt','Håll ner: vingarna fälls in. Fart ger dubbelt'][speedBy],()=>['FART: full fart. Ger dubbla poäng','DYK fäller in vingarna. Fart ger dubbelt','Spaken ner i botten: fart. Ger dubbelt'][speedBy]],
+ dive:['Shift fäller in vingarna. Fart ger dubbelt','DYK fäller in vingarna. Fart ger dubbelt'],
  ground:['Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig']
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
@@ -291,7 +274,7 @@ onresize=fit;fit();
 if(document.fonts?.load)Promise.all(['700 20px Skylt','600 20px Blankett'].map(f=>document.fonts.load(f))).then(()=>{setTimeout(warmPosters,1200);textCache.clear();pausedDrawn=false;},()=>{});
 reset();gather();traffic();let prev=0;
 applyLook();
-muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();
+muted=save.text('muted')==='yes';camView=save.num('view',0,2)===2?2:0;setAudio();
 homeMenu();
 // ---- Keeping the pace. Two things can be traded for speed: the graphics level (when Grafik is on Auto) and the resolution.
 // A change is only kept if it really made the frames come faster. On a screen that is held at 30 pictures a second

@@ -80,8 +80,9 @@ function march(e,dt){
 function eventBlocks(){
  const out=[];
  for(const e of events)if(e.road&&Math.abs(e.x-bird.x)<240&&Math.abs(e.z-bird.z)<240){
-  const put=(x,z)=>out.push({id:'ev'+e.serial,x,z,yaw:roadYaw(e),stopped:true,road:-1,ew:e.across});
-  for(let s=0;s<=e.len;s+=3)put(...onRoad(e,e.s+s,1.45));for(const [x,,z] of e.lie.values())put(x,z); // nor does anybody drive over those who lie in the road
+  const put=(x,z,runs)=>out.push({id:'ev'+e.serial,x,z,yaw:roadYaw(e),stopped:true,road:-1,ew:e.across,runs});
+  for(let s=0,to=e.len+(e.track?14:0);s<=to;s+=3)put(...onRoad(e,e.s+s,1.45),!!e.track); // (runners do not wait for anybody: they are seen coming, and who is out in the crossing already drives on)
+  for(const [x,,z] of e.lie.values())put(x,z); // nor does anybody drive over those who lie in the road
  }
  return out;
 }
@@ -120,12 +121,13 @@ function peopleOf(e){
    let q=e.lie.get(id);if(!q)e.lie.set(id,q=[x,h.high?0:y,z,yaw]);[h.x,h.y,h.z,h.yaw]=q;h.lies=false;people.push(h);return;
   }
   if(fled&&!h.stays){ // it is over: they run for it, on a square straight out, in a street to the pavement and then along it
-   const far=Math.min(fled*(3.2+1.6*R(n,71)),14+8*R(n,72));h.y=h.high?0:y>1?y:0;h.lies=false;h.running=fled*3.2<14;h.dance=0;h.fixed=!h.running;h.armsUp=undefined;
-   if(e.road){const c=e.lane*tile,u=(e.across?z:x)-c,to=(u>=0?1:-1)*(5.7+1.3*R(n,73)),go=to-u,side=u+Math.sign(go)*Math.min(Math.abs(go),far*.8),on=Math.max(0,far-Math.abs(go))*(R(n,74)<.5?1:-1);if(e.across){h.z=c+side;h.x+=on;h.yaw=Math.atan2(on*.6,go);}else{h.x=c+side;h.z+=on;h.yaw=Math.atan2(go,on*.6);}}
+   const most=14+8*R(n,72),far=settle((3.2+1.6*R(n,71))*(fled-.3*(1-Math.exp(-fled/.3))),most,2.5);h.y=h.high?0:y>1?y:0;h.lies=false;h.running=most-far>.12;h.dance=0;h.fixed=!h.running;h.armsUp=undefined;
+   if(e.road){const c=e.lane*tile,u=(e.across?z:x)-c,to=(u>=0?1:-1)*(5.7+1.3*R(n,73)),go=to-u,over=settle(far,Math.abs(go),1),side=u+Math.sign(go)*over,on=(far-over)*(R(n,74)<.5?1:-1);if(e.across){h.z=c+side;h.x+=on;h.yaw=Math.atan2(on*.6,go);}else{h.x=c+side;h.z+=on;h.yaw=Math.atan2(go,on*.6);}}
    else if(y<1||h.high){const a=Math.atan2(x-e.x,z-e.z)+(R(n,75)-.5)*.9;h.x+=Math.sin(a)*far;h.z+=Math.cos(a)*far;h.yaw=a;}
    people.push(h);return;
   }
-  for(const q of scares)if(Math.abs(q.x-h.x)<5&&Math.abs(q.z-h.z)<5&&t-q.t<.5+1.1*R(n,76)){h.armsUp=1;h.dance=h.dance||8;if(!h.lies&&y<1)h.y+=.22*Math.abs(Math.sin(t*11+n));} // those next to somebody who is hit jump
+  if(!h.running)for(const q of scares)if(Math.abs(q.x-h.x)<5&&Math.abs(q.z-h.z)<5){ // those next to somebody who is hit jump, once or a few times
+   const since=t-q.t-.25*R(n,77);if(since<0||since>(1+Math.floor(2.6*R(n,76)))*.42)continue;h.armsUp=1;h.dance=h.dance||8;if(!h.lies&&y<1)h.y+=.2*Math.abs(Math.sin(since/.42*Math.PI));}
   people.push(h);
  };
  const colour=(n,k=6)=>colors[Math.floor(R(n,k)*colors.length)];
@@ -183,10 +185,12 @@ function concert(e,t,R,add,colour){
 }
 // Two dozen runners, each at a pace of their own, from the start to the big arch, and those who cheer them on along the last bit.
 const raceShirts=['#e0452e','#2f8fa0','#f0c22e','#7a4fa8','#3c9a4c','#f07fa0','#ffffff','#f08a24'];
+// As far as s, but it slows down over the last d metres before `end`, and never gets past it.
+const settle=(s,end,d)=>{d=Math.min(d,end);return s<end-d?s:end-(d>0?d*Math.exp((end-d-s)/d):0);};
 function race(e,t,R,add,colour){
  const yaw=roadYaw(e),run=e.age;let first=0,last=1e9;
  for(let n=0;n<24;n++){
-  const s0=e.len-R(n,1)*(e.len-2)-(n?1:0),pace=n?2.55+.75*R(n,2):3.25,goal=e.track+2.5+8*R(n,3),s=Math.min(goal,s0+pace*run),home=s>=goal,u=home?(R(n,4)-.5)*5:.9+(R(n,4)-.5)*3+.25*Math.sin(t*.7+n),[x,z]=onRoad(e,s,u);
+  const s0=e.len-R(n,1)*(e.len-2)-(n?1:0),pace=n?2.55+.75*R(n,2):3.25,goal=e.track+2.5+8*R(n,3),s=settle(s0+pace*run,goal,2.6),home=goal-s<.1,near=clamp((s-goal+11)/11,0,1),u=mix(.9+(R(n,4)-.5)*3+.25*Math.sin(t*.7+n),(R(n,4)-.5)*5,near*near*(3-2*near)),[x,z]=onRoad(e,s,u);
   if(!scored.has('ev'+e.serial+':'+n)){first=Math.max(first,s);last=Math.min(last,s);}
   add(n,x,0,z,home?yaw+Math.PI*(R(n,5)<.6?1:0):yaw,n?raceShirts[n%8]:'#f7c51e',n?30:100,n?'LÖPAREN':'LEDAREN',n?pickFrom(['MIN TID!','HALKA!','VÄTSKEKONTROLL?','JAG LEDDE NÄSTAN!'],n):'MITT PERSBÄSTA!',{jog:true,running:!home,fixed:home,bib:n%8+1,armsUp:home&&R(n,5)<.7?.9:undefined,dance:home?5:0});
  }

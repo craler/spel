@@ -13,7 +13,7 @@ function block(i,j){
  const key=i+','+j;let b=blockCache.get(key);if(b)return b;
  const x=i*tile,z=j*tile,type=blockType(i,j),zone=zoneOf(i,j),look=cityLook[cityAt(i,j)],mark=landmarkOf.get(cityAt(i,j)),R=n=>hash(i,j,n);
  // air: solid things that hang over the ground, [x, z, width, depth, from, to, what the ticket says]. extra: models of their own, [name, x, y, z, yaw, size x y z, colour] (places.js).
- b={key,i,j,x,z,type,zone,look,mark,blds:[],air:[],extra:[],trees:[],lamps:[],tables:[],stalls:[],benches:[],folk:[],parked:[],statue:null,chili:null};
+ b={key,i,j,x,z,type,zone,look,mark,blds:[],air:[],extra:[],trees:[],lamps:[],tables:[],stalls:[],benches:[],folk:[],parked:[],statue:null};
  // Heights follow whole 3.1 m storeys so the window rows line up with the roof.
  const floors=k=>3.1*k+.8,storeys=(n,lo,hi)=>floors(lo+Math.floor(R(n)*(hi-lo+1))),near=cityNear[cityAt(i,j)];
  const town=(n,lo,hi)=>storeys(n,Math.min(lo,5),Math.max(Math.min(lo,5),Math.round(mix(Math.min(hi,5),hi,near)))); // the inner city: a stone town of five storeys at most, that only reaches higher near the middle
@@ -175,7 +175,7 @@ function block(i,j){
    add(cx,9.5,8,small?12:15.5,small?5.2:9.6,30,k,small?2.8:4.6,1);add(cx+4-t/2,small?21.5:25,t,t,H,30,k);
    const top=small?21.5+t/2:25+t/2;model(small?'spire':brick?'spire':'onion',cx+4,H,top,0,t,small?6:brick?15:11,t,small?1:0);
    for(let n=0;n<4;n++)hang(cx+4-t/2*(1-n*.24),top-t/2*(1-n*.24),t*(1-n*.24),t*(1-n*.24),H+(small?6:brick?15:11)*n/4,H+(small?6:brick?15:11)*(n+1)/4,'Kyrktornet vann.');
-   {const up=small?6:brick?15:11,k=small?.7:1;model('cross',cx+4,H+up*(small||brick?.96:.99),top,0,k,k,k);}
+   {const up=small?6:brick?15:11,k=small?.7:1,y=H+up*(small||brick?.96:.99);model('cross',cx+4,y,top,0,k,k,k);b.cross=[x+cx+4,y,z+top,k];} // (cross: where its foot is and how large it is, for those who aim at it)
    for(const [n,[a,c]] of [[11,12],[11,21],[11,30],[31,12],[31,21],[31,30]].entries())tree(a,c,.9+R(20+n)*.6,24+n);
    b.folk.push({x:x+cx+4,z:z+33.4,c:'#17181b',base:50,label:'PRÄSTEN',shout:'GUD SER DIG!'});
   }else if(mark===ZONE.high){ // the television tower
@@ -191,9 +191,6 @@ function block(i,j){
    model('truck',21,0,W(27.4,0),Math.PI/2);b.folk.push({x:x+32,z:z+W(24,0),c:'#e87a1e',base:20,label:'STUVAREN',shout:'DET DÄR ÄR INTE LAST!'},{x:x+10,z:z+W(28,0),c:'#e8b23a',base:20,label:'HAMNARBETAREN',shout:'RING FACKET!'});
   }else model('wheel',21,0,21); // the big wheel in the park (solid by itself: wheelHit in places.js)
  }
- // A rare treat: over a few roofs a chili floats (see eatChili in game.js). It hangs above whatever roof is under it.
- if(type===0&&mark===undefined&&R(210)<.055){const solid=b.blds.filter(o=>o[5]!==-1&&o[4]>5),q=solid[Math.floor(R(211)*solid.length)];if(q){const cx=q[0]+q[2]/2,cz=q[1]+q[3]/2;
-  const roof=Math.max(...b.blds.filter(o=>cx>=o[0]&&cx<=o[0]+o[2]&&cz>=o[1]&&cz<=o[1]+o[3]).map(o=>roofTop(o,cx,cz)));b.chili=[cx,roof+4.6,cz];}}
  if(type!==4&&R(13)<kerbTrees)for(let n=0;n<4;n++) // street trees along two sides
   b.trees.push([x+11+n*6.8,z+5.9,.62+R(14+n)*.2,R(18+n)],[x+5.9,z+11+n*6.8,.62+R(22+n)*.2,R(26+n)]);
  for(const [n,[lx,lz]] of [[5.5,5.5],[36.5,5.5],[5.5,36.5],[36.5,36.5]].entries())if(type!==4||!(b.links&16<<n))b.lamps.push([x+lx,z+lz,n]);
@@ -298,7 +295,7 @@ function fillIn(out,own,channels){
 function solid(x,y,z,r=0){
  if(y<=r+9){ // (no bridge is higher than that)
   if(y<=r&&groundAt(x,z,y)>=y-r)return true;
-  if(y>r||overWater(x,z)){const d=deckAt(x,z);if(d!==null&&y<=d+r&&y>=underDeck(overBridge,overAt)-r)return true;}
+  if(y>r||overWater(x,z)){const d=deckAt(x,z);if(d!==null&&y<=d+r&&y>=underDeck(overBridge,overAt)-r*headRoom)return true;}
  }
  const b=block(Math.floor(x/tile),Math.floor(z/tile));
  for(const o of b.blds){const [a,c,w,d,h,,,,rise]=o;if(x>=a-r&&x<=a+w+r&&z>=c-r&&z<=c+d+r&&y<=h+(rise||0)+r&&(!rise||y<=roofTop(o,x,z)+r))return true;}

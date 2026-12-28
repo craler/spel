@@ -238,20 +238,24 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  what=vec3(float(slot),kind,aCol.r);
  if(slot==7){vec3 m=vec3(0.,1.69,-.012); // the dome on the head, fitted: a cap sits close, a woolly hat is high, a hood is wide, and a bald head has none
   p=m+(p-m)*(head==4?vec3(1.06,p.y>1.7?bandsman?2.4:1.38:.8,1.05):head==5?vec3(1.26,1.17,1.22):head==6?vec3(.93,.93,.93):head==7?vec3(1.04,1.3,1.04):head==3?vec3(1.03,1.03,1.03):head==0?vec3(1.02,1.,1.02):vec3(1.04,1.04,1.05));}
- float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),A=iAnim.y*mix(.58,.85,run),side=part==3?-1.:1.;
+ float slim=float(w>>22&1),bend=aCol.g,run=smoothstep(.6,.85,iAnim.y),fast=clamp((iAnim.y-.85)/.35,0.,1.),A=mix(iAnim.y*.58,.45+.09*fast,run),side=part==3?-1.:1.;
  if(part==0)p.x*=1.-slim*(.13*smoothstep(1.25,1.42,p.y)+.09*(1.-smoothstep(0.,.1,abs(p.y-1.14)))-.04*(1.-smoothstep(0.,.12,abs(p.y-.9))));
  else if(part==3||part==4)p.x-=side*slim*.024;
  // The legs. h: how far back the thigh is, k: how much the knee is bent, first of the left leg and then of the right.
  float fall=smoothstep(.15,1.3,iAnim.z),up=max(abs(iAnim.w),.92*fall);
- vec2 f=vec2(iAnim.x,iAnim.x+3.1416),h=A*sin(f)-.02,k=.05+mix(2.6*A,1.75,run)*pow(max(-cos(f+.6),0.),vec2(1.4))*step(.01,A);h-=run*.16;h+=fall*vec2(.05,-.2);k+=fall*vec2(.1,.5);
- vec2 reach=.42*cos(h)+.48*cos(h+k);float sink=max(reach.x,reach.y)-.9;
+ // Running is a step of its own, not a longer walk: the knee gives under the weight, the thigh swings through high with the heel up, and both feet are off the ground in between. The numbers are fitted so
+ // that the foot that carries stays within a centimetre of the ground and goes back as fast as the runner goes forwards (strideOf() in world.js gives the pace).
+ vec2 f=vec2(iAnim.x,iAnim.x+3.1416),s=A*sin(f),h=s-.02,k=.05+2.6*A*pow(max(-cos(f+.6),0.),vec2(1.4))*step(.01,A);float glide=0.;
+ if(run>0.){vec2 st=max(cos(f+.03),0.),li=max(-cos(f-.8),0.);st*=st*st;li*=sqrt(li);h=mix(h,s-.08-.31*st-mix(.38,.6,fast)*li,run);k=mix(k,.15+.62*st+(1.35+.35*fast)*max(-cos(f+.1),0.),run);glide=-.049-.019*cos(2.*f.x);}
+ h+=fall*vec2(.05,-.2);k+=fall*vec2(.1,.5);
+ vec2 reach=.42*cos(h)+.48*cos(h+k);float sink=mix(max(reach.x,reach.y)-.9,glide,run);
  if(part==1||part==2){float hip=part==1?h.x:h.y,knee=(part==1?k.x:k.y)*bend;
   if(aCol.b>.5){float a=mix(-.72*(hip+knee),1.2,fall);p.y-=.08;p=rotX(p,a);n=rotX(n,a);p.y+=.08;}
   p.y-=.48;p=rotX(p,knee);n=rotX(n,knee);p.y-=.42;p=rotX(p,hip);n=rotX(n,hip);p.y+=.9;
- }else if(part==6){p.z*=1.+bend*A*.75;p.z+=bend*.12*(h.x+h.y);}
+ }else if(part==6){p.z*=1.+bend*A*.75;p.z+=bend*.12*(h.x+h.y)*(1.-.6*run);}
  else{
   if(part>2&&part<5){ // the arms swing against the legs; running they are bent, and both go up to throw or to catch a fall
-   float a=-mix(1.05,.8,run)*(part==3?h.x:h.y),e=-mix(.2+.7*A,1.55,run),u=part==3&&iAnim.w<0.?.92*fall:up;
+   float a=-mix(1.05,1.25,run)*(part==3?s.x:s.y)+.32*run,e=-mix(.2+.7*A,1.9,run),u=part==3&&iAnim.w<0.?.92*fall:up;
    if(part==4&&shut==1&&u<.05&&run<.5){a=-.42;e=-1.85;}
    a-=2.7*u;e*=1.-.75*u;if(u>.05&&u<.3)e-=.55; // (a little up: both hands on the pram)
    p.y-=1.14;p=rotX(p,e*bend);n=rotX(n,e*bend);p.y-=.28;p.x-=side*.2;p=rotX(p,a);n=rotX(n,a);
@@ -260,11 +264,11 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
   if(part==5){ // the head looks where it goes, up when the arms are up, and about a little when its owner stands still
    float a=-.5*up,y=(1.-step(.01,A))*.6*sin(iAnim.x*.06+float(w&63)),cy=cos(y),sy=sin(y);
    p.y-=1.56;p=rotX(p,a);n=rotX(n,a);p.y+=1.56;p.xz=vec2(p.x*cy+p.z*sy,p.z*cy-p.x*sy);n.xz=vec2(n.x*cy+n.z*sy,n.z*cy-n.x*sy);}
-  float high=clamp((p.y-.9)*2.6,0.,1.),t=(.025+.09*A+.13*run-.1*up*step(.3,up))*high,y=.42*h.x*high,cy=cos(y),sy=sin(y); // the trunk leans into the walk and twists
+  float high=clamp((p.y-.9)*2.6,0.,1.),t=(.025+.09*A+.13*run-.1*up*step(.3,up))*high,y=.42*s.x*high,cy=cos(y),sy=sin(y); // the trunk leans into the walk and twists
   if(part==5){t*=.55;y*=.2;cy=cos(y);sy=sin(y);p.z+=.62*t*.8;}
   p.y-=.9;p=rotX(p,t);n=rotX(n,t);p.y+=.9;p.xz=vec2(p.x*cy+p.z*sy,p.z*cy-p.x*sy);n.xz=vec2(n.x*cy+n.z*sy,n.z*cy-n.x*sy);
  }
- p.y+=sink+run*.05*abs(cos(iAnim.x));p.x-=.02*cos(iAnim.x)*min(A*2.4,1.);
+ p.y+=sink;p.x-=.02*cos(iAnim.x)*min(A*2.4,1.);
 }
 // A tank (material -3): iScale holds how much the hull leans, how burnt it is and how far the aerials bend, iAnim how many links each track has gone or how high the gun points and how far it has
 // slid back, then the pitch and how open the hatches are. What the parts are is told in tank.js, and so is what the corners carry. The wheels stay on the ground when the hull rocks. (The axles are GUN and HATCH there.)

@@ -18,9 +18,28 @@ function closestPavement(i,j,x,z){
  const d0=(cx-a)**2+b*b,d1=(L-a)**2+(cz-b)**2,d2=(cx-a)**2+(L-b)**2,d3=a*a+(cz-b)**2,least=Math.min(d0,d1,d2,d3);
  return least===d0?cx:least===d1?L+cz:least===d2?3*L-cx:4*L-cz;
 }
-function walkToward(r,dest,step){
- const L=sidewalkLength*4,diff=wrap(dest-r.route+L/2,L)-L/2;
- r.route+=clamp(diff,-step,step);return Math.abs(diff)<=step;
+// The same place on the way round the block, for somebody on foot: they cut the corners a little.
+function roundPoint(i,j,distance){
+ pavePoint(i,j,distance);const u=wrap(distance+.7,sidewalkLength);if(u>1.4)return;
+ const x=paveX,z=paveZ;pavePoint(i,j,distance-.7);const a=paveX,b=paveZ;pavePoint(i,j,distance+.7);paveX=(x*2+a+paveX)/4;paveZ=(z*2+b+paveZ)/4;
+}
+// How somebody moves their legs just now. It follows from how fast they really get along, so that no foot slides, and everything comes and goes softly: the step, the pace, and which way they face.
+// v: their speed, evened out; walk: where in the step they are; stride: 0 still, up to .6 walking, from .85 running (folk() in shaders.js); yaw, arms: as they are drawn.
+const strides=new Map();
+function strideOf(h,down,arms){
+ let g=strides.get(h.id);const dt=g?elapsed-g.at:0;
+ if(!g||dt<0||dt>.4||Math.hypot(h.x-g.x,h.z-g.z)>14*dt+.5){
+  if(strides.size>600)for(const [id,q] of strides)if(!(elapsed-q.at<2&&q.at<=elapsed))strides.delete(id);
+  strides.set(h.id,g={at:elapsed,x:h.x,z:h.z,vx:0,vz:0,v:-1,walk:elapsed*(h.dance||6.2)+h.phase,stride:down?0:h.dance?.35:h.fixed&&!h.running?0:h.running?.95:.55,yaw:h.yaw,arms,ahead:!!h.running});return g;
+ }
+ if(!(dt>0))return g;
+ const vx=(h.x-g.x)/dt,vz=(h.z-g.z)/dt,k=g.v<0?1:1-Math.exp(-dt*9);g.at=elapsed;g.x=h.x;g.z=h.z;g.vx+=(vx-g.vx)*k;g.vz+=(vz-g.vz)*k;
+ const v=g.v=Math.hypot(g.vx,g.vz),still=down||h.seat||h.fixed&&!h.running,to=still?h.dance&&!down?.35:0:v<1.9?Math.min(.6,.55*Math.sqrt(v/1.05))*clamp((v-.1)/.2,0,1):v<2.6?mix(.6,.85,(v-1.9)/.7):Math.min(1.2,.85+(v-2.6)*.12);
+ g.stride+=(to-g.stride)*(1-Math.exp(-dt*(down?16:10)));
+ g.walk+=dt*(still?h.dance||6.2:v<1.9?Math.max(6.2*clamp(1-v/.4,0,1),Math.min(8.2,3.25*v/Math.max(.2,to))):8.2+.7*Math.max(0,v-2.6));
+ g.ahead=!!h.running&&v>(g.ahead?.4:.8); // whoever runs looks where they are going
+ const turn=wrap((g.ahead?Math.atan2(g.vx,g.vz):h.yaw)-g.yaw+Math.PI,tau)-Math.PI;if(!down||h.angry)g.yaw+=clamp(turn*(1-Math.exp(-dt*9)),-7*dt,7*dt);
+ g.arms+=(arms-g.arms)*(1-Math.exp(-dt*16));return g;
 }
 // The people of a block are made once and kept: who they are (colour, pace, where on the pavement they started) never
 // changes, so every frame only moves them. Making a couple of hundred new objects sixty times a second was pure waste.
@@ -40,7 +59,7 @@ function walkersOf(b){
   const jog=jogger(i,j,k);
   if(!jog&&hash(i,j,k+77)<.2+few)continue; // a fifth of the pedestrians stay at home, which saves drawing them, and more of them where few people live
   const phase=hash(i,j,k)*tau;
-  const h={id:i+','+j+','+k,i,j,phase,home:k*perimeter/8+phase,walk:(k%2?1.15:-.95)*(jog?3.6:1),jog,umbRoll:hash(i,j,k+20),
+  const h={id:i+','+j+','+k,k,i,j,phase,home:k*perimeter/8+phase,walk:(k%2?1.15:-.95)*(jog?3.6:1),jog,umbRoll:hash(i,j,k+20),
    c:jog?'#d9f03a':colors[Math.floor(hash(i,j,k+8)*colors.length)],x:0,y:0,z:0,route:0,yaw:0,running:false,umb:false,chase:-1,run:null,way:ways?ways[k%ways.length]:null};
   // Joggers are worth more but get no star: they are everywhere, and the stars are for the rarer targets.
   if(jog){h.base=30;h.label='JOGGAREN';h.shout='MITT VARVREKORD!';h.star=false;}
@@ -53,21 +72,23 @@ function moveWalker(h,dt){
  const perimeter=4*sidewalkLength,when=fallen.get(h.id)??elapsed;
  let route=h.home+h.walk*when,back=h.walk<0;
  if(h.way){const [a,e]=h.way,l=e-a,u=wrap(route,2*l);back=back!==u>l;route=a+(u>l?2*l-u:u);} // to the end of the quay and back again
- pavePoint(h.i,h.j,route);
+ roundPoint(h.i,h.j,route);
  let x=paveX,z=paveZ,yaw=sideYaw[Math.floor(wrap(route,perimeter)/sidewalkLength)]+(back?Math.PI:0),running=false;
  if(wanted){
-  // Once the hunt is on, everyone runs after the bird along the pavement.
-  let r=h.run;if(!r||h.chase!==chaseSerial){r=h.run={route,x,z,yaw:undefined,moving:-9};h.chase=chaseSerial;}
+  // Once the hunt is on, everyone runs after the bird along the pavement: each to a place of their own by the point nearest to it. They take a moment to get going, slow down before they are there,
+  // and do not set off again for a step or two. Then they stand and look up at it.
+  let r=h.run;if(!r||h.chase!==chaseSerial){r=h.run={route,x,z,yaw,v:back?-Math.abs(h.walk):Math.abs(h.walk),go:true};h.chase=chaseSerial;}
   if(!scored.has(h.id)){
-   const step=dt*(2.75+.55*wanted),ox=r.x,oz=r.z;
-   if(h.way){const [a,e]=h.way,to=a+wrap(closestPavement(h.i,h.j,bird.x,bird.z)-a,perimeter),d=(to<=e?to:to-e<a+perimeter-to?e:a)-r.route;r.route+=clamp(d,-step,step);}
-   else walkToward(r,closestPavement(h.i,h.j,bird.x,bird.z),step);
-   pavePoint(h.i,h.j,r.route);r.x=paveX;r.z=paveZ;
-   if(Math.hypot(r.x-ox,r.z-oz)>1e-4){r.yaw=Math.atan2(r.x-ox,r.z-oz);r.moving=elapsed;}
+   const top=(2.75+.55*wanted)*(.9+.2*h.umbRoll),near=closestPavement(h.i,h.j,bird.x,bird.z),place=(h.k-3.5)*1.25;let d;
+   if(h.way){const [a,e]=h.way,to=a+wrap(near-a,perimeter);d=clamp((to<=e?to:to-e<a+perimeter-to?e:a)+place,a,e)-r.route;}
+   else{d=wrap(near+place-r.route+perimeter/2,perimeter)-perimeter/2;if(d*r.v<0&&Math.abs(d)>perimeter/2-9)d-=Math.sign(d)*perimeter;} // (right across the block both ways are as long: on it goes the way it was going)
+   if(Math.abs(d)>2.6)r.go=true;else if(Math.abs(d)<.3)r.go=false;
+   r.v+=clamp((r.go?clamp(d*1.7,-top,top):0)-r.v,-9*dt,9*dt);r.route+=r.v*dt;roundPoint(h.i,h.j,r.route);r.x=paveX;r.z=paveZ;
+   if(Math.abs(r.v)>.4)r.yaw=sideYaw[Math.floor(wrap(r.route,perimeter)/sidewalkLength)]+(r.v<0?Math.PI:0);else r.yaw=Math.atan2(bird.x-r.x,bird.z-r.z);
   }
-  x=r.x;z=r.z;route=r.route;yaw=r.yaw??yaw;running=elapsed-r.moving<.2;
+  x=r.x;z=r.z;route=r.route;yaw=r.yaw;running=Math.abs(r.v)>.4;
  }
- h.x=x;h.z=z;h.y=h.way?deckAt(x,z)||0:0;h.route=route;h.yaw=yaw;h.running=h.jog?!scored.has(h.id):running;
+ h.x=x;h.z=z;h.y=h.way?deckAt(x,z)||0:0;h.route=route;h.yaw=yaw;h.hunts=wanted>0;h.running=h.jog?!scored.has(h.id):running;
  h.umb=wanted>=3&&h.umbRoll<.3&&!brokeUmb.has(h.id);
 }
 // Those who stay put: café guests, picnickers, the wedding party. Also made once per block.
@@ -168,7 +189,7 @@ function gather(dt=0){
 function playBall(h,b){
  if(scored.has(h.id))return;const n=h.play,t=elapsed*.55,s=hash(b.i,b.j,n+260)*9,bx=5.5*Math.sin(t*.9+b.i)+2*Math.sin(t*2.3),bz=8*Math.sin(t*.7+b.j*2)+2*Math.sin(t*1.9);
  const hx=n===9?6*Math.sin(t*.5):(n%3-1)*4.6,hz=n===1?-9.6:n===2?9.6:n===9?0:(Math.floor((n-3)/2)-1)*5.6,go=n<3?.18:.55,x=b.x+21+mix(hx,bx,go)+.8*Math.sin(t*1.7+s),z=b.z+21+(n<3?hz:mix(hz,bz,go)+.8*Math.cos(t*1.4+s)),dx=x-h.x,dz=z-h.z;
- h.running=Math.hypot(dx,dz)>.004;if(h.running)h.yaw=Math.atan2(dx,dz);h.x=x;h.z=z;h.route+=Math.hypot(dx,dz);
+ h.running=true;h.yaw=Math.atan2(b.x+21+bx-x,b.z+21+bz-z);h.x=x;h.z=z;h.route+=Math.hypot(dx,dz); // (whoever stands still looks at the ball)
 }
 // How far each car has fallen behind its place in the stream because it had to stop.
 const lag=new Map();let lastClock=0;
@@ -254,7 +275,7 @@ function traffic(){
    for(const o of l){
     if(o===c)continue;
     const dx=o.x-c.x,dz=o.z-c.z,ahead=dx*fx+dz*fz;
-    if(ahead<=0||ahead>(o.bus||c.bus?13:8.5)||Math.abs(dx*fz-dz*fx)>2.1)continue;
+    if(ahead<=0||ahead>(o.bus||c.bus?13:8.5)||Math.abs(dx*fz-dz*fx)>2.1||o.runs&&ahead<(c.bus?6.8:4))continue;
     if(wrecks.has(o.id)||o.stopped||o.road===c.road||(c.ew&&!o.ew)){stop=true;break;}
    }
   }

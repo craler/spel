@@ -14,7 +14,7 @@ const darkroom={ // all the numbers that decide how it looks; the lengths are me
  key:.17,help:.35,least:.8,most:1.28,adapt:1.6, // exposure: the brightness it aims for, how much of the way it goes, how far it may go at most, and in how many seconds
  deep:.15,crisp:.45,           // contrast between things and what surrounds them, and sharpness
  rim:.2,                       // darker corners of the picture
- soft:.011,sharp:.75,          // the lens in the menu, the wardrobe, the replay and after a crash: the widest blur as a share of the height, and how far in front of and behind the bird it is sharp
+ soft:.011,sharp:.75,stage:12, // the lens in the menu, the wardrobe, the replay and after a crash: the widest blur as a share of the height, and how far in front of and behind the bird it is sharp
  rush:.02,                     // how much the edges are drawn out in the fastest dive
 };
 // How each sky is printed: the colour of the shadows and of the highlights (1 is as it is), contrast and saturation.
@@ -247,11 +247,11 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
   if(u.uPSunV)gl.uniform3f(u.uPSunV,r0*L[0]+r1*L[1]+r2*L[2],u0*L[0]+u1*L[1]+u2*L[2],f0*L[0]+f1*L[1]+f2*L[2]);
  }
  // How soft the picture is (the widest disc, as a share of the height), and in sharpAt how far off it is sharp. Only where the picture is a show: never in flight, and not in a pause.
- let sharpAt=0;
+ let sharpAt=0,sharp=0;
  function focus(){
   if(state==='play')return 0;
   let to=[bird.x,bird.y,bird.z],k=darkroom.soft;
-  if(previewLooks())k*=1.5;
+  sharp=darkroom.sharp;if(previewLooks()){k*=1.5;sharp=darkroom.stage;} // (all of what is on show is sharp, also what falls out of it: only the city behind it is soft)
   else if(state==='end'&&killClip){const q=killClip,f=clamp((elapsed-q.at+.75)/.75,0,1)**2;to=[mix(bird.x,q.pos[0],f),mix(bird.y,q.pos[1]+1,f),mix(bird.z,q.pos[2],f)];} // the replay looks from the bird to the one it hits (replayShot)
   else if(crash&&(state==='crash'||state==='end'))k*=clamp(crash.age-.25,0,1);
   else if(state!=='menu')return 0;
@@ -294,12 +294,12 @@ void main(){vec4 c=texelFetch(uPPic,ivec2(gl_FragCoord.xy),0),s=texture(uPSoft,u
   const soft=focus();
   if(soft>0){
    if(!T.lens.length){gl.activeTexture(gl.TEXTURE15);T.lens=[sheet(T.w,T.h),sheet(T.air.w,T.air.h)];}
-   const most=T.h*soft*.5;lightUniforms(p.whole);u=pass(p.whole,T.lens[0]);lay(u,0);gl.uniform4f(u.uPLens2,sharpAt,most,N.sharp,most);run();
+   const most=T.h*soft*.5;lightUniforms(p.whole);u=pass(p.whole,T.lens[0]);lay(u,0);gl.uniform4f(u.uPLens2,sharpAt,most,sharp,most);run();
    look(9,T.lens[0]);u=pass(p.blur,T.lens[1]);gl.uniform1i(u.uPFrom,9);gl.uniform1f(u.uPMost,most);run();
    look(10,T.lens[1]);u=pass(p.show,null);gl.uniform1i(u.uPPic,9);gl.uniform1i(u.uPSoft,10);print(u,N.deep*.4);
   }else{
    if(T.lens.length&&state==='play'){for(const t of T.lens){gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.fbo);}T.lens=[];}
-   lightUniforms(p.last);u=pass(p.last,null);lay(u,state==='play'&&!stillEyes.matches?N.rush*Math.max(bird.tuck,.8*(bird.boost||0))*rushNow():0);print(u);
+   lightUniforms(p.last);u=pass(p.last,null);lay(u,state==='play'&&!stillEyes.matches?N.rush*bird.tuck*rushNow():0);print(u);
   }
   gl.activeTexture(gl.TEXTURE0);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.bindVertexArray(null);
  }

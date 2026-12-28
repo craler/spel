@@ -2,7 +2,7 @@
 // The air at speed. Nothing here is painted on the picture: it hangs out there in the world, behind houses and in front of them, and the bird flies past it.
 //   motes   specks in the air, drawn out to streaks by the speed as on a photograph. They stand still, the camera moves: worked out by the card alone, from a handful of numbers
 //   trails  vapour off the wingtips, along the way they really went: straight in level flight, wavy when the wings beat, and curved in a turn
-//   rings   the air that is knocked aside, once by the kick and once more, larger, when the sprint is all out
+//   rings   the air that is knocked aside when the wings are folded
 //   gale    the wind itself, torn and see-through, streaming out past the edges of the view from the point it is flying towards
 //   dust    what the bird stirs up when it is low over a street, thrown out to both sides like the wake of a boat
 // How fast it feels comes from rushNow() in flight.js. In the menu, in a crash and in the replay there is none of it.
@@ -54,9 +54,9 @@ void main(){
  float a=smoothstep(.56,1.04,n*.66+m*.52)*smoothstep(0.,.55,l)*uGale.y;o=vec4(vC,1.)*min(a,.9);
 }`;
 const airflow=(()=>{
- const most=[260,150,80],progs=[],tips=[[],[]],rings=[],wake=[];let at=-1,strip=null,motes=null,gale=null,data=new Float32Array(8*512),n=0,lastKick=0,lastOut=0;
+ const most=[260,150,80],progs=[],tips=[[],[]],rings=[],wake=[];let at=-1,strip=null,motes=null,gale=null,data=new Float32Array(8*512),n=0,lastKick=0;
  const warm=k=>progs[k]||(progs[k]=[program(MOTE_VS,MOTE_FS,k),program(AIR_VS,AIR_FS,k),k<2&&program(GALE_VS,GALE_FS,k)]);
- const clear=()=>{tips[0].length=tips[1].length=rings.length=wake.length=0;held[0]=held[1]=null;lastKick=lastOut=0;};
+ const clear=()=>{tips[0].length=tips[1].length=rings.length=wake.length=0;held[0]=held[1]=null;lastKick=0;};
  function make(){
   const all=new Float32Array(4*most[0]);for(let i=0;i<all.length;i++)all[i]=hash(i,3,57);
   motes=gl.createVertexArray();gl.bindVertexArray(motes);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,-1,0,1,1,-1,1,1]),gl.STATIC_DRAW);attribs([[0,2,0]],2,0);
@@ -98,7 +98,6 @@ const airflow=(()=>{
   const b=bird,f=[Math.sin(b.angle)*Math.cos(b.path),Math.sin(b.path),Math.cos(b.angle)*Math.cos(b.path)];
   const ring=(size,life,back)=>rings.push({x:b.x-f[0]*back,y:b.y+.05-f[1]*back,z:b.z-f[2]*back,f,v:b.speed,size,life,age:0,seed:elapsed%7});
   if(b.kick>.5&&!lastKick)ring(1.5,.42,.2);lastKick=b.kick>.12?1:0;
-  if(b.out&&!lastOut){ring(3.4,.62,-.2);ring(2.2,.5,.5);}lastOut=b.out;
   for(let i=rings.length;i-->0;){const q=rings[i];q.age+=dt;if(q.age>q.life){rings.splice(i,1);continue;}
    const t=q.age/q.life,go=q.v*.9*Math.exp(-3.2*q.age)*dt;q.x+=q.f[0]*go;q.y+=q.f[1]*go;q.z+=q.f[2]*go;
    const [fx,fy,fz]=q.f,h=Math.hypot(fx,fz)||1,rx=fz/h,rz=-fx/h,ux=-fy*rz,uy=fz*rx-fx*rz,uz=fy*rx,R=q.size*(1-(1-t)**2.4)+.16,w=q.size*(.07+.16*t),a=1.05*(1-t)**1.4*Math.min(1,t*12),N=gfx<2?40:26;open=false;
@@ -126,16 +125,16 @@ const airflow=(()=>{
   if(state!=='play'){if(at>=0){clear();at=-1;}return;}
   const dt=at<0||elapsed<at?0:Math.min(elapsed-at,.1),rush=rushNow();if(at<0||elapsed<at)clear();at=elapsed;
   n=0;if(camView!==2&&pigeon.on)trails(dt,rush);knock(dt);if(gfx<2)street(dt);
-  const show=ramp(rush,.12,1)*(.75+.25*Math.max(bird.tuck,bird.boost||0));if(show<.02&&n<4)return;
+  const show=ramp(rush,.12,1)*(.75+.25*bird.tuck);if(show<.02&&n<4)return;
   if(!motes)make();const [mote,air,blow]=warm(gfx);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   if(show>=.02&&!stillEyes.matches){
    const c=Math.cos(bird.path);lightUniforms(mote);gl.uniform4f(mote.u.uRun,Math.sin(bird.angle)*c,Math.sin(bird.path),Math.cos(bird.angle)*c,bird.speed);
-   gl.uniform4f(mote.u.uMote,camView===1?40:17,.03+.045*rush,1/(scale*density),1.1*show);gl.bindVertexArray(motes);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,Math.round(most[gfx]*(.35+.65*rush)));
+   gl.uniform4f(mote.u.uMote,17,.03+.045*rush,1/(scale*density),1.1*show);gl.bindVertexArray(motes);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,Math.round(most[gfx]*(.35+.65*rush)));
   }
   if(n>3){lightUniforms(air);gl.bindVertexArray(strip.vao);gl.bindBuffer(gl.ARRAY_BUFFER,strip.buf);if(data.length>strip.cap){strip.cap=data.length;gl.bufferData(gl.ARRAY_BUFFER,strip.cap*4,gl.DYNAMIC_DRAW);}
    gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*8);gl.drawArrays(gl.TRIANGLE_STRIP,0,n);}
-  const hard=ramp(rush,.6,1);if(blow&&hard>.02&&camView!==1&&!stillEyes.matches){ // (nothing lies in front of it)
+  const hard=ramp(rush,.6,1);if(blow&&hard>.02&&!stillEyes.matches){ // (nothing lies in front of it)
    const w=windFrom(),R=Math.hypot(width,height);lightUniforms(blow);gl.uniform2f(blow.u.uSize,width,height);gl.uniform4f(blow.u.uAt,w[0],height-w[1],R*mix(.3,.22,hard),R*.85);gl.uniform4f(blow.u.uGale,elapsed%512,(ultra?.26:.36)*hard,0,0);
    gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(gale);gl.drawArrays(gl.TRIANGLE_STRIP,0,130);gl.enable(gl.DEPTH_TEST);}
   gl.disable(gl.BLEND);

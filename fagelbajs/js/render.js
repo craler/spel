@@ -1,11 +1,9 @@
 'use strict';
 // Camera, bird mesh, scene assembly for the WebGL renderer and the 2D overlay (sight, warnings, HUD).
-// The cameras behind the bird. Players get the first. On the test site V, or the button, switches between them during a flight.
-// back and rise: how far behind and above the bird; shoulder: how far to the side; zoom below 1 is a wider view;
-// roll: how much the picture leans with the bird; lag: how quickly the camera swings round behind it (higher = stiffer).
-// fly: the flight camera (see flyCamera), close behind the bird with the city ahead in the picture. 'Förra' looks down towards the landing spot instead.
+// The camera behind the bird, see flyCamera. The other one looks through its eyes, and C switches between them.
+// back and rise: how far behind and above the bird; shoulder: how far to the side; lag: how quickly the camera swings round behind it (higher = stiffer).
 // All the numbers for how its picture tips are here: angles in degrees, below the horizon is +, shares of the picture from the top.
-const flyBase={fly:true,back:3.7,rise:2,shoulder:.75,zoom:1,roll:0,lag:11,
+const chaseCam={back:3.7,rise:2,shoulder:.75,lag:11,
   // -- Level flight. look: how far down the picture is tipped. over: how high the camera sits above the bird, seen from the bird.
   look:10,over:14,                 // low between the houses, with the horizon in the picture
   lookHigh:17,overHigh:24,lowTo:10,highFrom:24, // higher up: all of it from the second height (metres)
@@ -21,79 +19,50 @@ const flyBase={fly:true,back:3.7,rise:2,shoulder:.75,zoom:1,roll:0,lag:11,
   calm:9,                          // a path less steep than this (degrees) hardly tips the picture: a bird that has lost feathers bobs all the time
   // -- Speed
   wideFast:.23,wideTuck:.07,       // a wider view at full speed and with folded wings
-  kick:1.5,                        // speed mode: the bird shoots ahead so many metres, and the camera catches up again
   diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
                                    // makes up for by moving in, so that the bird keeps its size
   // -- How it moves: a spring without bounce. lead: it aims for where the path will be in so many seconds.
   spring:17,lead:.07,most:1500,    // most: hardest turn of the picture, degrees/s2
   lean:.12                         // how much of the bird's bank the horizon takes part in
  };
-const camTries=[['Nya',flyBase],
- ['Förra',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11}],
- ['Låg',{...flyBase,back:4.3,rise:2.1,shoulder:.95,over:8,look:7,overHigh:18,lookHigh:14,under:5,overMost:7,sky:.2,widest:.74}],
- ['Över axeln',{...flyBase,back:4.2,shoulder:1.7,over:11,look:9,overHigh:20,lookHigh:15,sky:.18,widest:.76}]];
-let camTry=0; // the one in use: always the first in the live game
-if(testSite)camTry=save.num('kamera',0,camTries.length-1);
-const chaseLabel=()=>{$('chase-swap').textContent='Kamera: '+camTries[camTry][0].toLowerCase();};
-function swapCamera(){camTry=(camTry+1)%camTries.length;save.put('kamera',camTry);chaseLabel();feedLine('KAMERA: '+camTries[camTry][0].toUpperCase());}
-// Through the bird's eyes: true is the view from beside the cheek, with the eye and the side of the head in the picture;
-// false is the original, from in front of the face with no bird in sight. On the test site B switches between them.
-let povCheek=true;
 function setCamera(dt){
- // Through the bird's eyes: the view follows the flight path and leans into the turns.
+ const T=chaseCam;
+ // Through the bird's eyes, from beside its cheek, with the eye and the side of the head in the picture: the view follows the flight path and leans into the turns.
  // In a crash the camera steps back out so the tumble can be seen.
- const mode=crash&&camView===2?0:camView,above=mode===1;
- if(mode===2){
+ if(camView===2&&!crash){
   const a=noseYaw(bird),s=Math.sin(a),c=Math.cos(a),k=1-Math.exp(-dt*6);
   const look=clamp(.2-flightPitch()*.85+(keys.has('Space')?.18:0),-.45,1.35);
-  if(!rig||rig.pov===undefined)rig={pov:true,yaw:a,pitch:look,roll:0,rise:0,ahead:0};
-  rig.yaw=a;rig.pitch=mix(rig.pitch,look,k);rig.roll=mix(rig.roll,-(bird.vb??bird.bank)*.55,k);
-  camera={x:bird.x+s*.38,y:bird.y+.34,z:bird.z+c*.38,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.roll),sr:Math.sin(rig.roll)};
-  const rush=(bird.tuck||0)*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1),wide=rushNow(),tremble=(.01+.05*rush*rush)*rush;
-  camera.x+=c*tremble*Math.sin(elapsed*33);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
-  scale=Math.min(width*.6,height*.72)*(1-.14*bird.tuck-.12*wide);
-  if(povCheek){const q=birdPoint([-.27,.24,.3]),y=a+.3;camera.x+=q[0]-(bird.x+s*.38);camera.y+=q[1]-(bird.y+.34);camera.z+=q[2]-(bird.z+c*.38);camera.s=Math.sin(y);camera.c=Math.cos(y);camera.near=.05;scale=Math.min(width,height)*.38*(1-.14*bird.tuck-.12*wide);}
+  if(!rig||!rig.pov)rig={pov:true,pitch:look,roll:0};
+  rig.pitch=mix(rig.pitch,look,k);rig.roll=mix(rig.roll,-(bird.vb??bird.bank)*.55,k);
+  const rush=(bird.tuck||0)*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1),tremble=(.01+.05*rush*rush)*rush,q=birdPoint([-.27,.24,.3]),y=a+.3;
+  camera={x:q[0]+c*tremble*Math.sin(elapsed*33),y:q[1]+tremble*.8*Math.sin(elapsed*47),z:q[2]-s*tremble*Math.sin(elapsed*33),s:Math.sin(y),c:Math.cos(y),cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.roll),sr:Math.sin(rig.roll),near:.05};
+  scale=Math.min(width,height)*.38*(1-.14*bird.tuck-.12*rushNow());
   if(shake>.01){const q=shake*.12;camera.x+=q*Math.sin(elapsed*71);camera.y+=q*.6*Math.sin(elapsed*97+1);shake*=Math.exp(-dt*7);}
   return;
  }
- if(!above&&!crash&&camTries[camTry][1].fly)return flyCamera(dt,camTries[camTry][1]);
+ if(!crash)return flyCamera(dt,T);
+ // The flight has just ended (startCrash asks for one picture before the camera that follows the fall takes over): behind the bird, on the place where its poop would land.
  if(rig&&(rig.pov||rig.fly))rig=null;
- const p=payload(),aim=at(p,Math.max(0,flightTime(p,0)));
- const blend=1-Math.exp(-dt*7);
- const T=camTries[camTry][1];
- const a=rig?rig.yaw+(wrap(bird.angle-rig.yaw+Math.PI,tau)-Math.PI)*(1-Math.exp(-dt*T.lag)):bird.angle;
- const s=Math.sin(a),c=Math.cos(a);
- const forward=(aim[0]-bird.x)*s+(aim[2]-bird.z)*c;
- const fall=bird.y-aim[1];
- // Fit the pigeon and the projected impact together, also from high altitude.
- const back=above?0:T.back;
- // Near the streets the camera drops in behind the bird and looks further ahead, so the skyline comes into view.
- const low=above?0:clamp((24-bird.y)/14,0,1)*(1-bird.tuck);
- const rise=above?Math.max(14,1.3*forward-fall*.5):mix(T.rise,T.rise*.68,low);
- const toBird=Math.atan2(rise,back);
- const toAim=Math.atan2(rise+fall,Math.max(.35,back+forward));
- const chase=mix(toBird,toAim,.52);
- const desiredPitch=above?Math.PI/2:mix(chase,Math.min(chase,Math.max(.26,toAim-.38)),low);
- const shoulder=above?0:T.shoulder;
- const focusAhead=above?forward*rise/(2*rise+fall):0;
- if(!rig)rig={yaw:a,pitch:desiredPitch,rise,ahead:focusAhead,roll:0};
- rig.roll=mix(rig.roll||0,above?0:-(bird.vb??bird.bank)*T.roll,blend);
- rig.yaw=a;rig.pitch=mix(rig.pitch,desiredPitch,blend);
- if(!above)rig.pitch=Math.min(rig.pitch,Math.atan2(rig.rise,back)+.24); // never tilt so far down that the bird leaves the top of the picture
- rig.rise=mix(rig.rise,rise,blend);rig.ahead=mix(rig.ahead,focusAhead,blend);
- camera={x:bird.x+s*(rig.ahead-back)+c*shoulder,y:bird.y+rig.rise,z:bird.z+c*(rig.ahead-back)-s*shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.roll),sr:Math.sin(rig.roll)};
- const rush=bird.tuck*clamp((Math.hypot(forwardSpeed(),bird.vy)-9)/40,.2,1);
- // The faster the dive, the harder the picture trembles and the wider the view.
- const tremble=(.02+.1*rush*rush)*rush;
- camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
- scale=Math.min(width*.88,height*(above?.85:.97))*(1-.085*bird.tuck-.1*rushNow())*(above?1:T.zoom);
+ const p=payload(),aim=at(p,Math.max(0,flightTime(p,0))),blend=1-Math.exp(-dt*7),a=rig?rig.yaw+(wrap(bird.angle-rig.yaw+Math.PI,tau)-Math.PI)*(1-Math.exp(-dt*T.lag)):bird.angle,s=Math.sin(a),c=Math.cos(a);
+ const forward=(aim[0]-bird.x)*s+(aim[2]-bird.z)*c,fall=bird.y-aim[1],low=clamp((24-bird.y)/14,0,1)*(1-bird.tuck),rise=mix(T.rise,T.rise*.68,low);
+ const toAim=Math.atan2(rise+fall,Math.max(.35,T.back+forward)),chase=mix(Math.atan2(rise,T.back),toAim,.52),pitch=mix(chase,Math.min(chase,Math.max(.26,toAim-.38)),low);
+ if(!rig)rig={yaw:a,pitch,rise};
+ rig.yaw=a;rig.pitch=Math.min(mix(rig.pitch,pitch,blend),Math.atan2(rig.rise,T.back)+.24);rig.rise=mix(rig.rise,rise,blend); // never tilt so far down that the bird leaves the top of the picture
+ camera={x:bird.x-s*T.back+c*T.shoulder,y:bird.y+rig.rise,z:bird.z-c*T.back-s*T.shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:1,sr:0};
+ scale=Math.min(width*.88,height*.97)*(1-.085*bird.tuck-.1*rushNow());
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
+}
+// How high the camera may be for the bridge the bird is under or about to go under: the lowest underside between the camera at x,z and a little ahead of the bird, or only (here) right over the camera.
+function roofOver(x,z,b,here){
+ if(b.y>9)return 1e9;let roof=1e9;
+ for(let k=0;k<=(here?0:6);k++){const f=k/4.5,px=x+(b.x-x)*f,pz=z+(b.z-z)*f;if(deckAt(px,pz)===null||!overWater(px,pz))continue;const low=underDeck(overBridge,overAt);if(b.y<low)roof=Math.min(roof,low-.45);}
+ return roof;
 }
 // The flight camera: it stands where today's camera stands and turns just as stiffly, but the picture tips with the flight path
 // instead of towards the landing spot. Level flight has the horizon in it, a dive looks down the dive, a climb looks up.
 function flyCamera(dt,T){
  const b=bird,v=forwardSpeed(),V=Math.max(4,Math.hypot(v,b.vy)),fresh=!rig||!rig.fly;
- if(fresh)rig={fly:true,lean:0,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0,slow:b.boost||0};rig.slow+=((b.boost||0)-rig.slow)*ease(1.7,dt);
+ if(fresh)rig={fly:true,lean:0,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0};
  rig.yaw+=(wrap(b.angle-rig.yaw+Math.PI,tau)-Math.PI)*ease(T.lag,dt);rig.lean+=(-(b.vb??b.bank)*T.lean*(b.daze>0||b.stumble>0?0:1)-rig.lean)*ease(5,dt);
  const s=Math.sin(rig.yaw),c=Math.cos(rig.yaw),y=Math.max(1,b.y),high=ramp(y,T.lowTo,T.highFrom),H=Math.max(99,height),full=Math.max(1,Math.min(width*.88,H*.97));
  const over0=mix(T.over,T.overHigh,high),up0=T.back*Math.tan(over0*DEG),t=(Math.sqrt(dropPush*dropPush+2*gravity*y)-dropPush)/gravity;
@@ -112,9 +81,13 @@ function flyCamera(dt,T){
   rig.turnP+=clamp((lookTo-rig.pitch)*w*w-2*w*rig.turnP,-most,most)*h;rig.pitch+=rig.turnP*h;
   rig.turnO+=clamp((overTo-rig.over)*w*w-2*w*rig.turnO,-most,most)*h;rig.over+=rig.turnO*h;
  }
- const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full))+T.kick*((b.boost||0)-rig.slow),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
- camera={x:b.x-s*back+c*T.shoulder,y:Math.max(.8,b.y+rise),z:b.z-c*back-s*T.shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.lean),sr:Math.sin(rig.lean)};
- const rush=Math.max(b.tuck,.55*(b.boost||0))*clamp((V-9)/40,.2,1),tremble=(.02+.1*rush*rush)*rush*.7; // the faster it goes, the harder the picture trembles
+ const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full)),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
+ // Under a bridge it ducks with the bird, in time before it gets there itself, and looks up by as much as it has sunk. Over the river it may go down between the quays.
+ const cx=b.x-s*back+c*T.shoulder,cz=b.z-c*back-s*T.shoulder,roof=roofOver(cx,cz,b),duck=Math.max(0,b.y+rise-roof),floor=overWater(cx,cz)?WATER+1:.8;
+ rig.duck=fresh?duck:rig.duck+(duck-rig.duck)*ease(duck>rig.duck?12:3.5,dt);rig.floor=fresh||floor>rig.floor?floor:rig.floor+(floor-rig.floor)*ease(4,dt);
+ const tip=rig.pitch-Math.atan2(rig.duck,back)*.8,here=roofOver(cx,cz,b,true);
+ camera={x:cx,y:Math.min(Math.max(rig.floor,b.y+rise-rig.duck),here),z:cz,s,c,cp:Math.cos(tip),sp:Math.sin(tip),cr:Math.cos(rig.lean),sr:Math.sin(rig.lean)};
+ const rush=b.tuck*clamp((V-9)/40,.2,1),tremble=(.02+.1*rush*rush)*rush*.7; // the faster it goes, the harder the picture trembles
  camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
 }
@@ -449,7 +422,7 @@ function bigSign(title,sub,colour,icon){
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
 let gaugeFace='',gaugeLeft=-1;
 function poopGauge(playing){
- const hot=playing&&chiliOn(),face=(touchMode?'knapp':'skylt')+(hot?' chili':emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliTime:tank)*80)/80,el=$(touchMode?'t-fire':'tank');
+ const hot=playing&&chiliOn(),face=(touchMode?'knapp':'skylt')+(hot?' chili':emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliFor:tank)*80)/80,el=$(touchMode?'t-fire':'tank');
  if(face!==gaugeFace){
   gaugeFace=face;gaugeLeft=-1;const word=touchMode&&!emptyTank?'BAJSA':'',o={rim:.999,w:touchMode?7.5:8,text:word,size:word?47:58,y:word?-12.5:0};
   el.innerHTML=roundSign(hot?'chili':'duva',hot?{...o,field:'#e8720c'}:emptyTank?{...o,size:62,over:true}:o);
@@ -594,7 +567,7 @@ function packBlock(i,j){
   for(const wz of [7.6,34]){put('cube',x+16.5,-.7,z+wz,0,9,.7,.4,stone,MADE,STONE);put('cube',x+16.4,.0,z+wz+.1,0,9.2,.16,.2,stone,MADE,CONCRETE);
    put('cube',x+16.4,.95,z+wz+.14,0,9.2,.08,.1,iron);for(let n=0;n<=9;n++)put('cube',x+16.45+n,.16,z+wz+.15,0,.07,.8,.07,iron);}
  }
- g={i,j,key,chili:b.chili,x:b.x+tile/2,z:b.z+tile/2,top,r:Math.hypot(tile*.71,top/2),dist:0,d:0};
+ g={i,j,key,x:b.x+tile/2,z:b.z+tile/2,top,r:Math.hypot(tile*.71,top/2),dist:0,d:0};
  for(const name in lists)g[name]=new Float32Array(lists[name]);
  blockGeo.set(key,g);
  if(blockGeo.size>1200){const bi=Math.round(bird.x/tile),bj=Math.round(bird.z/tile);for(const [k,q] of blockGeo)if(Math.abs(q.i-bi)>16||Math.abs(q.j-bj)>16)blockGeo.delete(k);}
@@ -676,20 +649,20 @@ function buildMoving(){
   const down=scored.has(h.id),size=.93+.14*hash(h.phase,3,7),since=down?elapsed-fallen.get(h.id):0;
   // A hit knocks them flat. After a few seconds they get up again, turn to the bird and shake a fist.
   const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=h.lies?1.5:t*t*Math.PI*.49,angry=down&&since>5.2;
-  const stride=down?0:h.dance?.35:h.fixed?0:h.running?.95:.55,pace=h.dance?h.dance:h.running?11:6.2,walks=!down&&!h.running&&fit.prop&&away<far2;
-  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):h.brass?.42:walks&&fit.prop===2?.16:0;
-  if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);
+  const walks=!down&&!h.running&&!h.hunts&&fit.prop&&away<far2;
+  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):(h.dance||h.armsUp!==undefined)&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):h.brass?.42:walks&&fit.prop===2?.16:0;
+  h.angry=angry;if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);const step=strideOf(h,down,arms),yaw=step.yaw;
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
-  else if(away<1600&&!down&&!h.seat){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,h.yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
-  const code=(h.umb||h.card||h.horn)&&!down?fit.code|1<<21:fit.code,walk=elapsed*pace+h.phase,body=M.people[away<near2?0:away<far2?1:2];
-  body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
-  if(!fastest&&away<(fast?far2:12100))M.peopleShade.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
+  else if(away<1600&&!down&&!h.seat){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
+  const code=(h.umb||h.card||h.horn)&&!down?fit.code|1<<21:fit.code,body=M.people[away<near2?0:away<far2?1:2];
+  body.add(h.x,h.y+.13*t,h.z,yaw,size,size,size,fit.c,code,step.walk,step.stride,lean,step.arms);
+  if(!fastest&&away<(fast?far2:12100))M.peopleShade.add(h.x,h.y+.13*t,h.z,yaw,size,size,size,fit.c,code,step.walk,step.stride,lean,step.arms);
   if(down)coat(body,.64,1.84,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
-  else if(h.umb)M.umbrella.add(h.x,h.y,h.z,h.yaw,1,1,1,rgb(parasolPaint[Math.floor(h.phase*7)%parasolPaint.length]),3);
+  else if(h.umb)M.umbrella.add(h.x,h.y,h.z,yaw,1,1,1,rgb(parasolPaint[Math.floor(h.phase*7)%parasolPaint.length]),3);
   else if(walks){ // a dog or a pram, which also shrinks away in the distance
-   const dog=fit.prop===1,k=Math.min(1,(far2-away)/(far2*.3)),sn=Math.sin(h.yaw),cs=Math.cos(h.yaw),x=dog?.52*k:0,z=(dog?.5:.85)*k;
-   if(!fastest)blob(h.x+x*cs+z*sn,h.y+.03,h.z-x*sn+z*cs,(dog?.24:.42)*k,.55*k,h.yaw,-.6);
-   (dog?M.dog:M.pram).add(h.x,h.y,h.z,h.yaw,k,k,k,dog?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)%wardrobe.length],3,elapsed*pace*1.6+h.phase,.5);}
+   const dog=fit.prop===1,k=Math.min(1,(far2-away)/(far2*.3)),sn=Math.sin(yaw),cs=Math.cos(yaw),x=dog?.52*k:0,z=(dog?.5:.85)*k;
+   if(!fastest)blob(h.x+x*cs+z*sn,h.y+.03,h.z-x*sn+z*cs,(dog?.24:.42)*k,.55*k,yaw,-.6);
+   (dog?M.dog:M.pram).add(h.x,h.y,h.z,yaw,k,k,k,dog?dogCoat[Math.floor(h.phase*5)%dogCoat.length]:wardrobe[Math.floor(h.phase*4)%wardrobe.length],3,step.walk*1.6,.5*Math.min(1,step.stride/.5));}
  }
  for(const c of cars){
   if(!inView(c.x,c.y+2,c.z,wrecks.has(c.id)?14:c.bus?9:6))continue;
@@ -723,14 +696,13 @@ function buildMoving(){
   if(!held)for(let i=1;i<4;i++){const q=.09*(1-i/4);M.dot.add(x-o.vx*i*.03,y-o.vy*i*.03,z-o.vz*i*.03,0,q,q,q,splatCol,gooMat);}
  }
  if(bird.snare>0)drawNet(bird.x,bird.y+.25,bird.z,1,true);
- // Chilis over the roofs: big, glossy, turning slowly and bobbing, with three sparks circling them.
- for(const g of visBlocks){
-  const c=chiliAt(g);if(!c)continue;
-  const t=elapsed+g.i*3+g.j,y=c[1]+.45*Math.sin(t*2.1);
-  const k=1.25*chiliGrown(g)**.5; // it swells into place when it comes back
-  M.chili.add(c[0],y-.2,c[2],t*1.3,k,k,k,WHITE,-1,0,0,.5);
-  for(let k=0;k<3;k++){const a=t*2.6+k*tau/3;M.dot.add(c[0]+Math.cos(a)*1.9,y+.7*Math.sin(a*1.7+k),c[2]+Math.sin(a)*1.9,0,.09,.09,.09,amber,2);}
+ // The chili that waits somewhere: big, glossy, turning slowly and bobbing, with three sparks circling it.
+ if(chili&&inView(chili.x,chili.y,chili.z,3)){
+  const c=chili,t=elapsed,low=c.kind==='bro'?.2:.45,y=c.y+low*Math.sin(t*2.1),k=1.25*chiliSize(c)**.5;
+  M.chili.add(c.x,y-.2,c.z,t*1.3,k,k,k,WHITE,-1,0,0,.5);
+  for(let n=0;n<3;n++){const a=t*2.6+n*tau/3;M.dot.add(c.x+Math.cos(a)*1.9,y+.7*Math.sin(a*1.7+n),c.z+Math.sin(a)*1.9,0,.09,.09,.09,amber,2);}
  }
+
  // Star targets with their props: rowing boats on the canal, hot-air balloons.
  for(let i=Math.floor(bird.x/tile)-3;i<=Math.floor(bird.x/tile)+3;i++)for(let j=Math.floor(bird.z/tile)-3;j<=Math.floor(bird.z/tile)+3;j++){
   const b=block(i,j);
@@ -751,6 +723,7 @@ function buildMoving(){
  for(const t of tanks)drawTank(t); // (tank.js)
  for(let i=Math.floor(bird.x/tile)-2;i<=Math.floor(bird.x/tile)+2;i++)for(let j=Math.floor(bird.z/tile)-2;j<=Math.floor(bird.z/tile)+2;j++){
   const b=block(i,j);if(b.statue&&scored.has('st'+b.key)){statueAt[0]=b.statue[0];statueAt[2]=b.statue[1];coat(M.statue,1.1,5.3,0,0,b.i,Math.abs(b.i*7+b.j),elapsed-3,false,statueAt,0);}
+  if(b.cross&&scored.has('kr'+b.key)){const [x,y,z,k]=b.cross;coat(placeMeshes.cross,.62,2.2,0,0,b.i,Math.abs(b.i*7+b.j),elapsed-3,false,[x,y,z,0,k,k,k,1,1,1,0,0,0,0,0],0);}
  }
  // The hawk is drawn at its real size; a much larger copy goes only into the shadow map.
  if(sky.night)nightLights();
@@ -759,7 +732,7 @@ function buildMoving(){
  hawkBird.on=false;hawkBird.warm();if(hawk){drawHawk();hawkShadow();}
  if(heli)drawHeli();
  quills.fill(); // loose feathers
- pigeon.on=false;if(camView!==2||crash||povCheek)renderBird();
+ pigeon.on=false;renderBird();
  for(const m of moving)m.upload();for(const m of shades)m.upload();for(const m of decals)m.upload();dyn.upload();omen.upload();goo.upload();glow.upload();veil.upload();patches.upload();for(const t of extraBatches)t.upload();
 }
 // Night: every street lamp glows and throws a warm pool on the pavement, and vehicles have headlights that light
@@ -1088,15 +1061,15 @@ function render(dt=1/60){
   for(const c of cars)if((c.cab||c.bus)&&!wrecks.has(c.id))post(c.bus?40:50,c.x,c.bus?3.4:1.9,c.z);
   for(const q of balloons())if(!scored.has(q.id))post(80,q.x,q.y+14,q.z);
   for(let i=Math.floor(bird.x/tile)-3;i<=Math.floor(bird.x/tile)+3;i++)for(let j=Math.floor(bird.z/tile)-3;j<=Math.floor(bird.z/tile)+3;j++){
-   const b=block(i,j);if(b.statue&&!scored.has('st'+b.key))post(40,b.statue[0],6,b.statue[1]);
+   const b=block(i,j);if(b.statue&&!scored.has('st'+b.key))post(40,b.statue[0],6,b.statue[1]);if(b.cross&&!scored.has('kr'+b.key))post(100,b.cross[0],b.cross[1]+2.9*b.cross[3],b.cross[2]);
   }
   const R=hitRadius(bird.y-aim[1])*(bird.spread||1);
   const target=willHit(p,tt,R);
   const centre=drawAim(p,tt,aim,R,target);tankBar();if(centre)drawHitmarker(centre);
   drawWorldText();drawFeed();drawEventHud();
-  for(const g of visBlocks){ // a chili in sight gets a sign too, so that it can be found from far away: round and blue, eat it
-   const c=chiliAt(g);if(!c)continue;const far=Math.hypot(c[0]-bird.x,c[2]-bird.z);if(far>260||far<14)continue;
-   const m=point([c[0],c[1]+1.6,c[2]]);if(m){ctx.globalAlpha=clamp((260-far)/60,0,1);putPost(postSign('chili'),m[0],m[1],(.75+.45*clamp(1-far/160,0,1))*Math.max(.85,ui.u));ctx.globalAlpha=1;}
+  if(chili){ // it gets a sign too, so that it can be found from far away: round and blue, eat it. It blinks when it is about to go
+   const c=chili,far=Math.hypot(c.x-bird.x,c.z-bird.z),m=far<260&&far>14&&point([c.x,c.y+1.6,c.z]);
+   if(m){ctx.globalAlpha=clamp((260-far)/40,0,1)*chiliSize(c)*(c.left<8?.65+.35*Math.sin(elapsed*9):1);putPost(postSign('chili'),m[0],m[1],(.75+.45*clamp(1-far/160,0,1))*Math.max(.85,ui.u));ctx.globalAlpha=1;}
   }
  }
  // The signs round the edges. Nothing here is touched unless what it says is new.

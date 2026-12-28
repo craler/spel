@@ -9,7 +9,7 @@ const restMoves=()=>({
 // Once for every step of the flight: the beat goes on, and whatever follows after with a delay of its own.
 function movePigeon(b,dt){
  const net=b.snare>0,hit=b.stumble>0,shut=Math.max(b.tuck,net?1:0),br=b.brake||0,load=clamp(((b.pull??1)-1.15)/1.2,0,1),to=(v,at,rate)=>v+(at-v)*(1-Math.exp(-rate*dt));
- b.air+=dt;b.pinned=to(b.pinned,+net,net?16:7);b.rolling=to(b.rolling,clamp(1.2*(b.wring||0),-1,1),18);b.drive=to(b.drive,clamp((b.push||0)/30,0,1),12);b.panic=to(b.panic,hit?1:.6*(b.squirm||0),hit?30:6);b.hard=to(b.hard,clamp(Math.max(b.climb||0,br),0,1),14);
+ b.air+=dt;b.pinned=to(b.pinned,+net,net?16:7);b.rolling=to(b.rolling,clamp(1.2*(b.wring||0),-1,1),18);b.drive=to(b.drive,clamp((b.push||0)/30,0,1),12);b.panic=to(b.panic,hit?1:.6*(b.squirm||0),hit?30:6);b.hard=to(b.hard,clamp(Math.max(b.climb||0,br*(b.work??1)),0,1),14);
  b.swept=to(b.swept,ramp(b.speed,11,31)*(1-load)*(1-br),load>.4?13:5);
  // What the flight asks for: beats as long as it pushes or brakes. Chili gives it no rest. In a long level glide it puts in a few in between, as a pigeon does, and a few big ones when a hard pull lets go.
  const n=Math.floor(wingPhase/tau),mad=(b.squirm||0)>.3,work=hit||mad||br>.15||(b.beating?b.effort>.36:b.effort>.4);
@@ -30,7 +30,7 @@ function beatOn(b,dt,go,depth,drop){
  const was=wingPhase/tau,n=Math.floor(was),q=was-n,to=(v,at,rate)=>v+(at-v)*(1-Math.exp(-rate*dt));
  if(go&&!b.beating){b.beating=1;b.calm=0;if(b.flap<.05){b.depth=depth*1.12;if(q<.74)wingPhase=(n+.74)*tau;}}
  if(drop)b.beating=0;
- if(b.beating){b.depth=to(b.depth,depth,go||b.left>0?7:0);b.flap=to(b.flap,1,24);}else b.flap=to(b.flap,0,drop?13:8.5);
+ if(b.beating){b.depth=to(b.depth,depth,go||b.left>0?(b.brake||0)>.05&&depth>b.depth?20:7:0);b.flap=to(b.flap,1,24);}else b.flap=to(b.flap,0,drop?13:8.5);
  const rate=beatRate(b)/tau*(b.beating?1:.8*clamp((.42-q)/.12,q>.5?1:0,1)),at=wingPhase/tau+rate*dt;
  if(b.beating&&Math.floor(at)>n){b.left--;if(!go&&b.left<=0)b.beating=0;} // the top of a stroke: is there another one to come?
  wingPhase=at*tau;
@@ -41,7 +41,7 @@ function beatOn(b,dt,go,depth,drop){
 // (In nature it is up to nine. A fifth slower is easier to follow.) At least six pictures go to every beat, whatever the screen manages.
 function beatRate(b){
  const n=Math.floor(wingPhase/tau),shown=typeof frameTime==='undefined'?1/60:Math.min(frameTime,1/24);
- return tau*Math.min(mix(5.3,7.6,clamp((b.depth-.45)/.5,0,1))*(1+.5*b.panic*(1-.5*b.depth))*(.95+.1*unlike(n,1)),1/(6*shown));
+ return tau*Math.min(mix(5.3,7.6,clamp((b.depth-.45)/.5,0,1))*(1+.5*b.panic*(1-.5*b.depth))*(1+.17*(b.brake||0)*(b.work||0)**3)*(.95+.1*unlike(n,1)),1/(6*shown));
 }
 // Where in the beat they are, 0..1, from the top of one stroke to the top of the next. The way down takes a little longer than the way up.
 const beatAt=()=>wingPhase/tau-Math.floor(wingPhase/tau);
@@ -88,7 +88,7 @@ function spring(b,x,v,to,w,z,dt){for(let n=Math.ceil(dt*119),h=dt/n;n-->0;){b[v]
 // Something that wanders between -1 and 1 and never repeats itself, about once in every whole t.
 const wander=(t,seed)=>{const i=Math.floor(t);return 2*mix(hash(i,seed,77),hash(i+1,seed,77),ease01(t-i))-1;};
 function moveBody(b,dt,flow,idle){
- const br=b.brake||0,fl=b.fold,v=b.speed,net=b.snare>0,power=b.flap*b.depth,hard=clamp(Math.max(b.climb||0,br),0,1),quick=ramp(v,12,20),lean=b.vb??b.bank,strain=clamp((b.pull??1)-1,-.6,4);
+ const br=b.brake||0,fl=b.fold,v=b.speed,net=b.snare>0,power=b.flap*b.depth,hard=clamp(Math.max(b.climb||0,br*(b.work??1)),0,1),quick=ramp(v,12,20),lean=b.vb??b.bank,strain=clamp((b.pull??1)-1,-.6,4);
  b.age+=dt;
  b.heave+=(power*(.026+.02*hard+.013*b.drive)*(1-.4*quick)*(1-fl)-b.heave)*ease(9,dt);idle?spring(b,'sag','sagV',b.beating?-.07:.06,2.4,.7,dt):spring(b,'sag','sagV',.016*strain,13,.5,dt);
  // The poop is an effort: the rump goes down, more the longer it lasts, and afterwards the tail is shaken.
@@ -96,7 +96,7 @@ function moveBody(b,dt,flow,idle){
  b.squat+=((flow?Math.min(1,.4+1.1*b.flow):0)-b.squat)*ease(flow?16:7,dt);b.wag=Math.max(0,b.wag-dt*2.4);
  // The tail: closed in fast flight, open in slow, wide on the brake and when the wings have to carry a lot. It twists with the roll and evens out.
  const slow=1-ramp(v,6,13);
- spring(b,'tailWide','tailWideV',Math.min(1.05,.06+.1*(1-quick)*(1-fl)+(.35*slow+.3*(b.climb||0)*power+.3*Math.abs(lean)*(1-.5*quick)+.3*clamp(strain/2.5,0,1))*(1-fl)+.85*br+.3*(b.squirm||0)),13,.6,dt);
+ spring(b,'tailWide','tailWideV',Math.min(1.05,.06+.1*(1-quick)*(1-fl)+(.35*slow+.3*(b.climb||0)*power+.3*Math.abs(lean)*(1-.5*quick)+.3*clamp(strain/2.5,0,1))*(1-fl)+.85*br*(.5+.5*(b.work??1))+.3*(b.squirm||0)),13,.6,dt);
  spring(b,'tailLow','tailLowV',.42*br+.16*slow*(1-br)+.1*(b.climb||0)*power+.1*(b.vee||0)-.05*clamp(b.pathRate||0,-2,2)*(1-br),12,.55,dt);
  spring(b,'tailTilt','tailTiltV',clamp(.085*(b.rollRate||0),-.5,.5)*(1-.6*fl)+.16*lean,17,.6,dt);
  // The legs: up in the belly feathers in fast flight, just showing in slow flight, forwards and down on the brake. They are heavy and dangle.

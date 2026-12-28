@@ -71,7 +71,7 @@ function wingBeat(depth=.8){ // a light, quick rustle in level flight, a full de
 function windLevel(){
  if(!wind)return;
  const rush=clamp((Math.hypot(bird.vy,forwardSpeed())-8)/45,.12,1);
- const v=state==='play'?Math.max(bird.tuck*rush,bird.steep*(.17+.42*rush),(.6+.3*(bird.boost||0))*rushNow()):0; // the wind follows the speed, also after the dive
+ const v=state==='play'?Math.max(bird.tuck*rush,bird.steep*(.17+.42*rush),.6*rushNow()):0; // the wind follows the speed, also after the dive
  setParam(wind.gain.gain,v*.145*vol.vind,.1);
  setParam(wind.filter.frequency,280+v*1900,.13);
 }
@@ -201,13 +201,13 @@ function ripLoose(){
 // The bird against a wall: a soft thud, a squawk and a flutter of wings.
 function clang(){bump();for(const [f,g] of [[410,.07],[1093,.05],[1740,.035],[2870,.02]])tone(f,f*.985,.5,'sine',g);} // into something of iron
 function limpThud(k){burst({from:240+260*k,to:60,q:1.1,gain:.2+.75*k,dur:.09+.09*k});tone(120,48,.1+.08*k,'sine',.1+.3*k);if(k>.35)burst({type:'bandpass',from:1100,to:2400,q:.8,gain:.12*k,attack:.01,dur:.09,delay:.03});} // a limp body against stone
+function churchBell(){for(const [f,g,d] of [[98,.2,3.4],[196,.24,2.8],[233,.13,2.2],[294,.1,1.8],[392,.12,1.5],[587,.06,.9],[831,.04,.5]])tone(f,f*.997,d,'sine',g);burst({type:'bandpass',from:1500,to:700,q:1.5,gain:.2,dur:.05});} // the cross has been hit, and the bell under it feels it
 function boing(){tone(150,420,.16,'sine',.22);tone(420,240,.2,'sine',.12,.13);burst({from:700,to:200,gain:.3,dur:.12});} // off a parasol
 function bump(){
  burst({from:520,to:70,q:1.2,gain:.9,dur:.18});tone(140,45,.18,'sine',.4);tone(1250,700,.11,'sawtooth',.05,.03);tone(980,560,.14,'square',.03,.09);
  for(let k=0;k<4;k++)burst({type:'bandpass',from:900,to:2200,q:.8,gain:.16,attack:.01,dur:.07,delay:.06+k*.075});
 }
 function dash(k=1){burst({type:'bandpass',from:260,to:3200,q:.9,gain:.25+.5*k,attack:.05,dur:.5});burst({from:900,to:90,gain:.45*k,attack:.01,dur:.22});} // off it goes (Shift), k: with how much of a kick
-function allOutBoom(){burst({from:420,to:38,gain:.8,attack:.012,dur:.5});burst({type:'bandpass',from:700,to:5200,q:.7,gain:.5,attack:.12,dur:.75,delay:.03});} // and there it is, all out
 function whoosh(){burst({type:'bandpass',from:420,to:2400,q:1.1,gain:.65,attack:.09,dur:.4});}
 // The hawk: a falling cry with a fast vibrato, a heartbeat, and a low drone that swells as it locks on.
 function screech(attack){

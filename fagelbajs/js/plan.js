@@ -18,6 +18,7 @@ const landmarkOf=new Map(); // blocks with something that is seen from far away,
 // Not every street that comes to the river gets a bridge: streets in pairs end at the quay instead, and what drives up one of them turns along the quay and comes back
 // down the other (laneRoute below). riverLinks says for each river block where the water goes on: to the west 1, east 2, north 4, south 8, and over the corners
 // north-west 16, north-east 32, south-west 64, south-east 128 (only where a lake covers a whole crossing).
+const lowCrest=2.25; // how high the road of the small bridges rises (m)
 const riverLinks=new Uint8Array(CITY*CITY),bridges=[],bridgeWest=new Int16Array(CITY*CITY).fill(-1),bridgeNorth=new Int16Array(CITY*CITY).fill(-1),riverWays=[];
 // For each street that has gaps: its other half and the stretches where it is gone, counted in tile lines. streetGaps[0]: the ones that run north, [1]: those that run east.
 const streetGaps=[new Map(),new Map()],bridgeLine=new Uint8Array(CITY),pairOf=new Int8Array(CITY);
@@ -57,7 +58,7 @@ const streetGaps=[new Map(),new Map()],bridgeLine=new Uint8Array(CITY),pairOf=ne
   }
  }
  for(const m of streetGaps)for(const g of m.values())g.gaps.sort((a,b)=>a[0]-b[0]);
- for(const [n,b] of bridges.entries()){b.long=(b.n-1)*42+26;b.crest=b.n>1?6.4:1.75;b.kind=b.n>1?2+n%2:hash(n,5,705)<.55?0:1;b.seed=hash(n,6,705);} // 0 stone, 1 a steel bow, 2 hung from towers by straight stays, 3 by a chain
+ for(const [n,b] of bridges.entries()){b.long=(b.n-1)*42+26;b.crest=b.n>1?6.4:lowCrest;b.kind=b.n>1?2+n%2:hash(n,5,705)<.55?0:1;b.seed=hash(n,6,705);} // 0 stone, 1 a steel bow, 2 hung from towers by straight stays, 3 by a chain
 }
 // ---- How the towns lie. Four of them have grown together, each round a crossing of the river: two with towers of glass in the middle and the old town beside them at the
 // water, two with the old town in the middle. Round that the inner city, then estates and parks, and small houses furthest out. The harbours keep to the quays, a good way
@@ -111,7 +112,7 @@ const setType=(i,j,t,z)=>{cityType[cityAt(i,j)]=t;cityLook[cityAt(i,j)]=0;if(z!=
 // The first thing the player sees: a park on the left, a square ahead on the right.
 setType(0,0,0,0);setType(-1,0,1,0);setType(0,1,2,0);setType(-1,1,0,0);setType(0,-1,0,0);setType(-1,-1,0,0);
 // ---- The ground is not at 0 everywhere: the water in the canals and the river lies a storey down, and a bridge goes over it in a bow.
-const WATER=-3.2,DECK=.75; // how thick the road of a bridge is
+const WATER=-3.2,DECK=.75,headRoom=.6; // how thick the road of a bridge is, and how much of the ball that is the bird counts against its underside: there it is only the back that can strike
 // How high the road of a bridge is, u metres out on it.
 const deckRise=(b,u)=>b.crest*.5*(1-Math.cos(clamp(u/b.long,0,1)*tau));
 let overBridge=null,overAt=0; // the bridge that the last call of deckAt() found, and how far out on it

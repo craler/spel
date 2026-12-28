@@ -261,44 +261,6 @@ function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,bannerS
 const plain=label=>label===label.toUpperCase()?label[0]+label.slice(1).toLowerCase():label; // KULTURSKYMF is written Kulturskymf on a sign
 function feedLine(label,amount=0){feed.unshift({label:plain(label.replace(/!+$/,'')),amount,t:elapsed});if(feed.length>5)feed.length=5;}
 function bubble(x,y,z,text){if(elapsed-lastBubble<.2)return;lastBubble=elapsed;bubbles.push({x,y,z,text,t:elapsed});if(bubbles.length>8)bubbles.shift();}
-// ---- Chili: a rare red chili floats over some roofs. Eating it sets the stomach on fire: for ten seconds the bird
-// sprays without pause and without running dry, and flies like a rocket on it. It comes in squeezes that nobody can hold back
-// (gush, 0..1): the harder one is, the deeper the rump is pressed down, the thicker the jet, the wider the ring and the faster it goes.
-const chiliTime=10, chiliEaten=new Map();let chiliUntil=-1,chiliBack=20,splashHot=false,growlAt=0;
-const chiliOn=()=>elapsed<chiliUntil;
-// The chili of a block, if it is there now. There are none for the first 20 seconds of a flight, and none anywhere for half
-// a minute after one has worn off (chiliBack is when they return). The one that was eaten takes two minutes to grow back.
-function chiliGrown(b){return b.chili?clamp(Math.min(elapsed-chiliBack,elapsed-(chiliEaten.get(b.key)??-999)-120),0,1):0;} // 0..1 over its first second
-function chiliAt(b){return chiliGrown(b)>0?b.chili:null;}
-function eatChili(b){
- chiliEaten.set(b.key,elapsed);chiliUntil=elapsed+chiliTime;chiliBack=chiliUntil+30;run.chilis++;stats.chilis=(stats.chilis||0)+1;saveStats();tank=1;emptyTank=false;refillWait=0;
- banner('CHILI',chiliTime+' sekunders raketdrift. Håll i dig','fest',2.8,'chili');feedLine('CHILI');
- chiliBite();shake=Math.max(shake,.5);checkFeats();
- bird.blast=0;bird.gushTo=.1;bird.gushNext=elapsed+.45; // (a moment to understand what is about to happen)
-}
-// One squeeze after another, of different strength and length, with a short breath in between. The last one takes all that is left.
-function squeeze(b,dt,hot){
- const left=chiliUntil-elapsed;
- if(hot&&(elapsed>b.gushNext||left<.9&&b.gushTo<1)){
-  b.blast=left<.9||!b.blast?1:0;
-  if(b.blast){b.gushTo=left<.9?1:.68+.3*Math.random();b.gushNext=elapsed+.55+.8*Math.random();b.spurt=1;gushBlast(b.gushTo);shake=Math.max(shake,.2+.25*b.gushTo);}
-  else{b.gushTo=.12+.2*Math.random();b.gushNext=elapsed+.22+.35*Math.random();}
- }
- b.squirm=mix(b.squirm,+hot,1-Math.exp(-dt*(hot?8:3)));b.gush=mix(b.gush,hot?b.gushTo:0,1-Math.exp(-dt*(hot&&b.gushTo>b.gush?15:6)));
-}
-// The rump as the chili bends and shakes it. squirm is 0 normally and 1 in full cramp. Gives how far down it is swung (radians),
-// how far to the side it is and how far up: it wags about while it presses, and trembles all the time.
-const rumpDown=b=>(b.squirm||0)*(.5+.55*(b.gush||0)),rumpAt=[0,0,0];
-function rumpNow(b){
- const q=b.squirm||0,g=b.gush||0,t=elapsed;
- rumpAt[0]=rumpDown(b)+q*(.06+.05*g)*(Math.sin(t*33)+.6*Math.sin(t*51));rumpAt[1]=q*((.012+.01*g)*Math.sin(t*47)+.03*g*Math.sin(t*13));rumpAt[2]=q*.01*Math.sin(t*41+1);return rumpAt;
-}
-// A point of the bird's own shape (see birdPoint) behind the wings, swung down round a hinge at the hips, more the further back it lies.
-function rumpBend(p){
- const w=clamp((-.06-p[2])/.34,0,1);if(!bird.squirm||!w)return p;
- const [down,side,lift]=rumpNow(bird),a=down*w*w,dy=p[1]-.06,dz=p[2]+.06,ca=Math.cos(a),sa=Math.sin(a);
- return [p[0]+w*side,.06+dy*ca+dz*sa+w*lift,-.06+dz*ca-dy*sa];
-}
 const ventPoint=()=>birdPoint(rumpBend([0,-.07,-.43])); // where it all comes out
 // The spray fans out on the way down, so the area it can hit grows with the fall.
 function hitRadius(fall){return clamp(1.4+(fall-6)*.075,1.4,6.5);}
@@ -346,7 +308,7 @@ function award(base,label,p,targetY=0,pos){
   run.dives+=+!!p.dive;run.low+=+(p.alt-targetY<14);run.four+=+(mult===4);}
  combo=comboTime>0?combo+1:1;comboTime=2.6;bestCombo=Math.max(bestCombo,combo);
  const amount=Math.max(1,Math.round(base*mult*(1+.25*Math.min(8,combo-1))));
- hits++;feedLine(label,amount);
+ hits++;hurryChili();feedLine(label,amount);
  if(p&&pos&&amount>killBest){killBest=amount;killPending={at:elapsed,amount,label,pos,dir:[Math.sin(bird.angle),Math.cos(bird.angle)]};}
  if(pos)popups.push({x:pos[0],y:pos[1],z:pos[2],text:'+'+amount,t:elapsed,gold:mult>1});
  marker=elapsed;markerGold=mult>1;hitTick(base>=25||mult>1,1+.035*Math.min(10,combo-1));
@@ -355,7 +317,7 @@ function award(base,label,p,targetY=0,pos){
  addPoints(amount);
 }
 function reset(){
- resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0};chiliEaten.clear();chiliUntil=-1;chiliBack=20;growlAt=0;lag.clear();plume=[];tanks=[];tankWait=0;
+ resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0};resetChili();lag.clear();plume=[];tanks=[];tankWait=0;
  popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;bannerOn=false;$('feedback').classList.remove('on');wrecks.clear();cars=[];
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
@@ -381,8 +343,8 @@ function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn
 function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
  reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay','paus');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
-const viewNames=['bakom','ovanifrån','duvans ögon'];
-function view(){if(state==='crash')return;camView=[2,0,1][camView];rig=null;save.put('view',camView);}
+const viewNames=['bakom','','duvans ögon']; // camView: 0 behind the bird, 2 through its eyes
+function view(){if(state==='crash')return;camView=camView?0:2;rig=null;save.put('view',camView);}
 // A point on the bird, in the same body frame the renderer uses (x right, y up, z towards the beak).
 function birdPoint([x,y,z]){
  const b=bird,yaw=noseYaw(b),bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
@@ -423,7 +385,7 @@ function willHit(p,tt,R){
   if(wanted||h.fixed||h.event)return Math.hypot(h.x-hx,h.z-hz)<R;
   const [px,pz]=pavement(h.i,h.j,h.route+h.walk*t);
   return Math.hypot(px-hx,pz-hz)<R;
- })||carUnder(p,tt,R)||tankUnder(p,tt,R)||null;
+ })||carUnder(p,tt,R)||tankUnder(p,tt,R)||crossUnder(p,tt)||null;
 }
 const carTops=[3,1.48],roofOf=c=>c.bus?3:1.48; // how high up a bus and a car are hit
 const carEdge=R=>.6*R; // a vehicle is hit when this much of the ring's radius reaches over its edge: what is seen inside the ring is hit
@@ -436,6 +398,14 @@ function carUnder(p,tt,R){
   const hit=cars.find(c=>(top<2||c.bus)&&!(c.y>.2)&&!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*!c.stopped*t,top-.01,z-Math.cos(c.yaw)*c.speed*!c.stopped*t,carEdge(R)));
   if(hit)return hit;
  }
+}
+// The cross on a church tower that a drop will hit, if any: it counts when the cross is inside the spray up there.
+const crossMid=1.3,crossId=b=>'kr'+b.key;
+function crossUnder(p,tt){
+ const I=Math.floor(p.x/tile),J=Math.floor(p.z/tile);
+ for(let i=I-2;i<=I+2;i++)for(let j=J-2;j<=J+2;j++){const b=block(i,j),q=b.cross;if(!q||scored.has(crossId(b)))continue;
+  const y=q[1]+crossMid*q[3],t=flightTime(p,y);if(t<0||t>tt+.1)continue;const [x,,z]=at(p,t);if(Math.hypot(x-q[0],z-q[2])<hitRadius(p.y-y)*(p.spread||bird.spread||1))return {id:crossId(b),x:q[0],y:q[1],z:q[2],k:q[3],at:t};}
+ return null;
 }
 function tankUnder(p,tt,R){const t=flightTime(p,2.4);if(!tanks.length||t<0||t>tt)return null;const [x,,z]=at(p,t);return tanks.find(q=>q.hp>0&&tankContact(q,x,2.3,z,R-1.65));}
 // The point on a car's roof that is nearest to x,z.
@@ -458,7 +428,7 @@ function drop(){
   p.vx+=Math.cos(bird.angle)*lateral+Math.cos(fan)*wide;p.vz+=-Math.sin(bird.angle)*lateral+Math.sin(fan)*wide;p.vy+=.32*Math.sin(n*1.4);
  }
  p.big=big;p.r=big?.19+.05*g:(.055+.05*hash(n,2,6))*(hot?1.15+.75*g:1);p.dark=n%4===0;p.hot=hot;p.gush=g;
- p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>23;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;drops.push(p);cooldown+=hot?mix(.055,.027,g):.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
+ p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>23;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;p.cross=crossUnder(p,p.end);drops.push(p);cooldown+=hot?mix(.055,.027,g):.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
  if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','stop',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
@@ -467,29 +437,28 @@ function simulate(dt){
  const b=bird,held=(...codes)=>codes.some(c=>keys.has(c)),button=held('ShiftLeft','ShiftRight');
  const hot=chiliOn(),spraying=hot||held('Space'); // on chili it cannot be held back
  // Secret air brake on Q: wings thrown forward and beating against the airflow, tail fanned, nose up.
- const braking=held('KeyQ')&&!(button&&speedBy<2)&&!(b.snare>0);
+ const braking=held('KeyQ')&&!button&&!(b.snare>0);
  if(braking&&!(b.brake>.2))whoosh();
  b.brake=mix(b.brake||0,+braking,1-Math.exp(-dt*(braking?5:2.5)));
  let steer=+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft'), pitch=(+held('KeyS','ArrowDown')-+held('KeyW','ArrowUp'))*(reversePitch?-1:1);
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
- // What makes speed, see speedBy in flight.js: the button, or the stick held all the way down for a moment. Once shut the wings stay so until it is let up a good bit.
- b.downFor=pitch<(b.wasDiving?-.55:-.8)?(b.downFor||0)+dt:0;const dive=speedBy===2?b.downFor>.16&&!braking:button;
+ const dive=button; // the wings are folded, see flight.js
  // Caught in a net: barely any steering, no climbing, and it falls (see flight.js). Holding the nose up catches the fall and shortens it.
  const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?shakeOff:1);steer*=.3;pitch=Math.min(pitch,0);}
  b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
- if(dive&&!b.wasDiving&&!net){dash((speedBy?.4:1)*b.fresh);shake=Math.max(shake,(speedBy?.02:.05)+(speedBy?.05:.15)*b.fresh);}
+ if(dive&&!b.wasDiving&&!net){dash(.4*b.fresh);shake=Math.max(shake,.02+.05*b.fresh);}
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
  const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;
- const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed,wings:speedBy>0};
- const from=[b.x,b.y,b.z],out=b.out;flyBird(b,dt,orders);if(b.out>out){allOutBoom();shake=Math.max(shake,.3);}
+ const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed};
+ const from=[b.x,b.y,b.z];flyBird(b,dt,orders);
  if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
  if(b.moult>0)moult(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*(hot?7:3)));
  trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
- if(solid(b.x,b.y,b.z,.28)&&touch(contact(.28)||{n:[0,1,0]}))return;
+ if(solid(b.x,b.y,b.z,.28)){const s=contact(.28)||{n:[0,1,0]};if(!(s.roof&&scrape(s))&&touch(s,s.roof?1.6:1))return;}
  for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of treesOf(block(i,j))){
   const dx=b.x-tx,dz=b.z-tz;if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;
   const cy=4.3*s*(.9+.25*seed),d=Math.hypot(dx,b.y-cy,dz)||1; // the crown is roughly a ball; the trunk a post
@@ -511,9 +480,7 @@ function simulate(dt){
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
  if(b.flap>.4&&Math.floor(wingPhase/tau)>wingCycle)wingBeat(b.depth); // heard as the wings come down, the deeper the louder
  // Chili: grab one by flying through it; while it burns the tank stays full, the gut growls and the picture trembles.
- for(let i=Math.floor(b.x/tile)-1,i1=i+2;i<=i1;i++)for(let j=Math.floor(b.z/tile)-1,j1=j+2;j<=j1;j++){
-  const blk=block(i,j),c=chiliAt(blk);if(c&&(b.x-c[0])**2+(b.y-c[1])**2+(b.z-c[2])**2<3.4*3.4)eatChili(blk);
- }
+ updateChili(dt);
  squeeze(b,dt,hot);
  if(hot){tank=1;emptyTank=false;shake=Math.max(shake,.1);if(elapsed>growlAt){growlAt=elapsed+.35+.5*Math.random();gutGrowl();}}
  else if(b.wasHot){banner('PUH','Magen åter i normal drift','',1.8);tone(520,170,.45,'sine',.05);}
@@ -531,6 +498,9 @@ function simulate(dt){
   for(const q of duvor){const s=Math.sin(q.yaw),c=Math.cos(q.yaw),dx=x1-q.x,dz=z1-q.z,u=dx*c-dz*s,v=dx*s+dz*c;if(Math.abs(y1-q.y)>4||(u/2.1)**2+((y1-q.y)/2.1)**2+(v/3.7)**2>1)continue; // on the big balloon of the parade
    if(!scored.has(q.id)){scored.add(q.id);award(100,'BALLONGDUVAN',p,q.y+2,[q.x,q.y+4,q.z]);bubble(q.x,q.y+2.4,q.z,'DEN SER UT SOM DU!');eventHit(q.id,q.x,q.z);}
    q.e.mess??=[];if(q.e.mess.length<5)q.e.mess.push({u,v,seed:p.seed,t:elapsed,r:p.big?1.1:.7});splashAt(x1,y1,z1,p.big?6:3,p);splat(x1,y1,z1,true);return false;
+  }
+  if(p.cross&&p.age>=p.cross.at){const q=p.cross;p.cross=null; // blasphemy: the cross on a church
+   if(!scored.has(q.id)){scored.add(q.id);run.cross++;churchBell();award(100,'HÄDELSE',p,q.y,[q.x,q.y+3.2*q.k,q.z]);bubble(q.x,q.y+2.6*q.k,q.z,'GUD SÅG DET DÄR!');splashAt(q.x,q.y+1.6*q.k,q.z,8,p);splat(q.x,q.y,q.z,true);return false;}
   }
   if(y1<y0){
    const victim=people.find(h=>{
@@ -604,8 +574,11 @@ const contact=(radius,b=bird)=>groundContact(b,radius)||wallContact(b,radius);
 function groundContact(b,radius){
  const wet=overWater(b.x,b.z);
  if(b.y<9){const deck=deckAt(b.x,b.z); // on a bridge, or up against it from below
-  if(deck!==null&&(b.y>0||wet)){const q=overBridge,u=overAt,over=b.y-deck,low=underDeck(q,u),under=low-b.y;if(over>-DECK*.6){if(over<=radius)return {n:[0,1,0],depth:radius-over,ground:true};}
-   else if(under<radius){const s=(underDeck(q,u+.3)-underDeck(q,u-.3))/.6,l=Math.hypot(1,s);return {n:q.east?[s/l,-1/l,0]:[0,-1/l,s/l],depth:Math.min(radius-under,1),cause:'Bron vann.'};}}}
+  if(deck!==null&&(b.y>0||wet)){const q=overBridge,u=overAt,over=b.y-deck,low=underDeck(q,u),reach=radius*headRoom,under=low-b.y,cause='Bron vann.';
+   const v=q.east?b.z:b.x,side=v-Math.round(v/tile)*tile,edge=wet&&Math.abs(side)>7.3&&over<-.05; // edge: it comes in from the side, against the thickness of the road
+   if(edge&&under<-.3){const n=Math.sign(side);return {n:q.east?[0,0,n]:[n,0,0],depth:8+radius-Math.abs(side),cause};}
+   if(!edge&&over>-DECK*.6){if(over<=radius)return {n:[0,1,0],depth:radius-over,ground:true};}
+   else if(under<reach){const s=(underDeck(q,u+.3)-underDeck(q,u-.3))/.6,l=Math.hypot(1,s);return {n:q.east?[s/l,-1/l,0]:[0,-1/l,s/l],depth:Math.min(reach-under,1),cause,roof:l<1.4};}}}
  if(b.y<=radius){
   if(!wet&&b.y<-.5){for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]])for(const far of [.7,1.6,3])if(overWater(b.x+x*far,b.z+z*far))return {n:[x,0,z],depth:.2,cause:'Kajen vann.'};} // against the wall of the quay
   if(!wet)return {n:[0,1,0],depth:radius-b.y,ground:true};
@@ -669,6 +642,13 @@ function touch(surface,soft=1){ // true: it is over
  slowmo=Math.max(slowmo,.12);if(surface.thing&&!surface.thing.cloth)clang();else bump();
  if(shield<=0)hurt('AJ!',surface,true);
  return false;
+}
+// The underside of a bridge, met from below: the bird bumps its head, is turned level and slides along under it. Only a hard climb into it (m/s) costs a feather.
+const headHard=10;
+function scrape(surface){
+ const b=bird,n=surface.n,v=forwardSpeed(),into=-(Math.sin(b.angle)*v*n[0]+b.vy*n[1]+Math.cos(b.angle)*v*n[2]);if(into>headHard)return false;
+ const d=surface.depth+.01;b.x+=n[0]*d;b.y+=n[1]*d;b.z+=n[2]*d;b.path=Math.min(b.path,-.02);b.pathRate=Math.min(b.pathRate,0);b.vy=Math.min(b.vy,0);b.level=0;
+ if(into>1.5&&elapsed-(b.bumped??-9)>.6){b.speed*=.94;shake=Math.max(shake,.12);bump();}b.bumped=elapsed;return true;
 }
 // The moment after: the bird turns away from the wall, is kept off it whatever it does, and flaps for its life.
 function stumble(b,dt){

@@ -18,6 +18,7 @@ const goalKinds={
  combo:[n=>'Gör en kombo på ×'+n,'kombo',()=>bestCombo],
  wanted:[n=>'Nå '+n+' stjärnor','stjärnor',()=>wanted],
  statue:[()=>'Pricka statyn på ett torg','statyn',()=>run.statue],
+ cross:[()=>'Pricka korset på en kyrka','korset',()=>run.cross],
  wedding:[()=>'Bajsa på ett bröllop','bröllopet',()=>run.guests],
  couple:[()=>'Pricka både brud och brudgum','brudparet',()=>run.wedding],
  bus:[()=>'Pricka en buss','bussen',()=>run.buses],
@@ -35,7 +36,7 @@ const isGoal=k=>Array.isArray(goalKinds[k]);
 const goalLists=[
  [['people',5],['cars',4],['people',25],['alarms',8],['air',180],['cars',12],['people',60]], // over many flights
  [['combo',3],['points',200],['people',10],['wanted',2],['cars',4],['points',500]],          // within a single flight
- [['low',1],['statue',1],['dives',1],['wedding',1],['bus',1],['near',1],['slip',1],['low',5],['cab',1],['couple',2],['four',1],['chili',1],['dives',3],['hawk',1],['pile',1],['event',1],['tank',1]], // tricks
+ [['low',1],['statue',1],['dives',1],['wedding',1],['bus',1],['near',1],['slip',1],['low',5],['cab',1],['couple',2],['four',1],['chili',1],['dives',3],['hawk',1],['pile',1],['event',1],['tank',1],['cross',1]], // tricks
 ];
 const goalPatience=4; // flights without getting it done before another mission takes its place (never one that adds up)
 // The level: so many missions from each level to the next, and what a bird of that level is called.

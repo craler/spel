@@ -165,8 +165,14 @@ float girth(float s){
  if(neck==0.)return d;k=min(k,1.);
  float f=neck>0.?mix(max(neck,vR.x*.55),neck,k*k*(3.-2.*k)):-neck*mix(1.-k,sqrt(1.-k),.45),b=vR.x*.6,h=max(b-abs(d-f),0.)/b;return max(d,f)+h*h*b*.25*(neck>0.?1.-k*k:1.);
 }
+#ifdef ULTRA
+uniform float uCut; // above 0: only how far off it is, for the lens in post.js, and only where there is more of it than this
+#endif
 void main(){
  float s=vS.x,px=fwidth(vS.y),R=girth(s),x=vS.y;
+#ifdef ULTRA
+ if(uCut>0.&&vF.z>1.5)discard;
+#endif
  if(vF.z>2.5){ // fire: it only adds light, but for the soot where it has gone out
   float r=length(vec2(s/vR.y,x/vR.x)),h=vF.z-3.,puff=max(1.-r*r,0.);puff*=.45+1.1*vnoise(vW.xz*9.+vW.y*7.+vK*3.);h=clamp(h*1.25-r*.45,0.,1.);
   vec3 c=mix(mix(vec3(.05,.025,.01),vec3(2.2,.42,.03),smoothstep(0.,.35,h)),mix(vec3(3.,1.35,.18),vec3(3.4,3.,2.),smoothstep(.65,1.,h)),smoothstep(.3,.75,h));
@@ -186,7 +192,11 @@ void main(){
    n=mix(n,vSide*clamp(xi,-1.,1.)+vEye*ui,over);phi=mix(phi,xi+i*2.+3.,step(.5,over));a=max(a,cov);}
  }
 #endif
- a*=vF.w;if(a<.004){o=vec4(0.);return;}
+ a*=vF.w;
+#ifdef ULTRA
+ if(a<uCut)discard;
+#endif
+ if(a<.004){o=vec4(0.);return;}
  n=normalize(n);vec3 v=normalize(uEye-vW);
  // Marbled: clouds of olive, drawn out along the way, with dark threads that wind through them.
  float turn=phi*.55+vK*.7,w=noiseAt(vec2(vK*1.3+4.,turn*1.7)),cloud=smoothstep(.42,.8,noiseAt(vec2(vK*.9+w*1.3+9.,turn*1.5+40.))),small=smoothstep(.1,.34,px/max(R,1e-4)),dark=cloud*mix(.27,.5,small);
@@ -352,7 +362,10 @@ function burn(row,b,g){
   droplet(x+dx*f+off*(hash(id,1,8)-.5),y+dy*f+off*(hash(id,2,8)-.5),z+dz*f+off*(hash(id,3,8)-.5),dx/l,dy/l,dz/l,wide*(.8+.5*hash(id,4,8)),1.7-.5*at,hash(id,5,8)*9,3+.999*clamp(1.12-1.15*at+.2*(g-.6),0,1),(1-at*at)*(.35+.55*g));}
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){
-  if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);jetRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};
+  if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(p.u.uCut)gl.uniform1f(p.u.uCut,0);jetRows.draw();gl.disable(gl.BLEND);
+  if(p.u.uCut&&state!=='play'){ // where the lens of Ultra blurs (focus() in post.js) it must know how far off the jet is, or it takes it for the sky behind it
+   gl.uniform1f(p.u.uCut,.4);gl.colorMask(false,false,false,false);gl.depthMask(true);jetRows.draw();gl.depthMask(false);gl.colorMask(true,true,true,true);}
+  gl.useProgram(progMesh.p);}};
 // For the rehearsal (gl.js): one stain, one drop or one coat, where nobody sees it. What is in the picture already needs no trial.
 function gooTrial(k,[x,y,z]){
  if(k===2){if(coats.some(c=>c.n))return;coat(M.statue,1,5,0,0,0,0,elapsed-3,false,[x,y,z,0,1,1,1,1,1,1,0,0,0,0,0],0);gooCoats.upload();gooCoats.draw();gooCoats.clear();return;}

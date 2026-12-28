@@ -23,11 +23,12 @@ function bridgeFrame(b){
  return bridgeFrames[b.kind]=out;
 }
 // How low the bridge reaches at u: a stone bridge is a vault, the others only as thick as their road.
-const underDeck=(b,u)=>b.kind===0?Math.min(deckRise(b,u)-DECK,WATER+4.05*Math.sqrt(Math.max(0,1-((u/b.long)*2-1)**2))):deckRise(b,u)-DECK;
+const underDeck=(b,u)=>b.kind===0?Math.min(deckRise(b,u)-DECK,WATER+4.55*Math.sqrt(Math.max(0,1-((u/b.long)*2-1)**2))):deckRise(b,u)-DECK;
 // Where a ball of radius r at x,y,z touches the frame of the bridge it is over.
 function frameHit(x,y,z,r){
  if(y>39||deckAt(x,z)===null)return null;const b=overBridge,i=Math.floor(x/tile),j=Math.floor(z/tile);
  const line=v=>Math.round(v/tile)*tile,X=b.east?-(z-line(z)):x-line(x),U=b.east?x-i*tile-8:((j-b.row)&63)*tile+z-j*tile-8;
+ if(b.kind===3){const p=Math.abs(X)-3,q=U-b.long/2,a=1+r-Math.abs(p),c=1+r-Math.abs(q);if(a>0&&c>0&&y<deckRise(b,U)-DECK){const n=a<c?[Math.sign(p)*Math.sign(X),0,0]:[0,0,Math.sign(q)];return {n:b.east?[n[2],0,-n[0]]:n,depth:Math.min(a,c),cause:'Bron vann.'};}} // the two pillars in the middle of the water
  for(const [x0,y0,u0,x1,y1,u1,w] of bridgeFrame(b)){
   const e=w+r;if(U<Math.min(u0,u1)-e||U>Math.max(u0,u1)+e||y<Math.min(y0,y1)-e||y>Math.max(y0,y1)+e||X<Math.min(x0,x1)-e||X>Math.max(x0,x1)+e)continue;
   const dx=x1-x0,dy=y1-y0,du=u1-u0,t=clamp(((X-x0)*dx+(y-y0)*dy+(U-u0)*du)/(dx*dx+dy*dy+du*du),0,1),a=X-x0-dx*t,c=y-y0-dy*t,q=U-u0-du*t,l=Math.hypot(a,c,q);if(l>=e)continue;
@@ -257,7 +258,7 @@ function forgePlaces(){ // made once, with the other models
  const rowing=()=>{const m=boatHull(new Mesh().as(SHINY),{L:3.7,W:1.5,H:.46,sheer:.4,stern:.66,side:WHITE,bottom:rgb('#4a3a2c'),tint:1,rim:plank,inside:plank,floor:.12,n:12});m.as(PLANKS);for(const z of [-1.25,-.2,.8])m.box(-.62+Math.max(0,z)*.12,.32,z-.13,.62-Math.max(0,z)*.12,.37,z+.13,rgb('#a07c52'));for(const s of [-1,1])m.beam([s*.3,.42,-1.3],[s*.22,.42,1],.022,rgb('#b08a5a')).box(s*.3-.07,.4,-1.75,s*.3+.07,.43,-1.2,rgb('#b08a5a'));return m.build();};P.moored=rowing();P.rowing=rowing(); // (one that lies still, and one that somebody rows)
  // -- Bridges
  for(let kind=0;kind<4;kind++){
-  const b={kind,n:kind>1?3:1,long:kind>1?110:26,crest:kind>1?6.4:1.75},L=b.long,n=kind>1?44:16,y=u=>deckRise(b,u),paint=[stone,green,white,rgb('#6f5a4a')][kind],rail=[pale,green,steel,dark][kind],body=[STONE,PAINT,CONCRETE,CONCRETE][kind];m=new Mesh().as(body);
+  const b={kind,n:kind>1?3:1,long:kind>1?110:26,crest:kind>1?6.4:lowCrest},L=b.long,n=kind>1?44:16,y=u=>deckRise(b,u),paint=[stone,green,white,rgb('#6f5a4a')][kind],rail=[pale,green,steel,dark][kind],body=[STONE,PAINT,CONCRETE,CONCRETE][kind];m=new Mesh().as(body);
   for(let k=0;k<n;k++){const a=k/n*L,c=(k+1)/n*L,ya=y(a),yc=y(c),la=underDeck(b,a),lc=underDeck(b,c);
    for(const s of [-1,1]){const q=[[s*8,la,a],[s*8,lc,c],[s*8,yc+.02,c],[s*8,ya+.02,a]];if(s<0)q.reverse();
     m.quad(...q,paint);

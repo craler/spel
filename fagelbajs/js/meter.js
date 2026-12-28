@@ -43,14 +43,14 @@ function keepWorld(){
  const was={state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
   events,eventSerial,lastEventAt,eventGap,lastKind,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
   wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
-  chiliUntil,chiliBack,splashHot,growlAt,plume,crashVoice,sky,stats,camTry,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats};
- const maps=[fallen,wrecks,chiliEaten,alarms,lag,carPool,blockCache,boatPool].map(m=>[m,[...m]]),umb=[...brokeUmb],stick={...stickInput};
+  chili:chili&&{...chili},chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats};
+ const maps=[fallen,wrecks,alarms,lag,carPool,blockCache,boatPool].map(m=>[m,[...m]]),umb=[...brokeUmb],stick={...stickInput};
  people=[];cars=[];boats=[];boatPool.clear();crashVoice=null;scored=new Set();stats={...stats};goals=JSON.parse(JSON.stringify(goals));stickInput.x=stickInput.y=0;stickInput.on=false;
  return ()=>{
   ({state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
    events,eventSerial,lastEventAt,eventGap,lastKind,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
    wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
-   chiliUntil,chiliBack,splashHot,growlAt,plume,crashVoice,sky,stats,camTry,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats}=was);
+   chili,chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats}=was);
   for(const [m,list] of maps){m.clear();for(const [k,v] of list)m.set(k,v);}
   brokeUmb.clear();for(const id of umb)brokeUmb.add(id);keys.clear();Object.assign(stickInput,stick);
  };
@@ -58,7 +58,7 @@ function keepWorld(){
 // The start of every round: a new flight in a city that has not been visited, with the same dice every time and nothing going on at the squares.
 function newLap(){
  let s=20;Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
- reset();blockCache.clear();carPool.clear();camView=camTry=0;reversePitch=false;sky=skies[0];lastClock=wingPhase=0;eventGap=1e9;points=thresholds[lap.wanted-1];wanted=lap.wanted;state='play';followLap(bird,lap.from);
+ reset();blockCache.clear();carPool.clear();camView=0;reversePitch=false;sky=skies[0];lastClock=wingPhase=0;eventGap=1e9;points=thresholds[lap.wanted-1];wanted=lap.wanted;state='play';followLap(bird,lap.from);
 }
 
 // ---- The measuring
