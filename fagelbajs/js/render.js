@@ -504,7 +504,6 @@ const M={
   for(const sx of [-1,1]){m.beam([sx*.75,-1.0,-1.1],[sx*.88,-1.62,-1.1],.06,dark).beam([sx*.75,-1.0,.95],[sx*.88,-1.62,1.05],.06,dark).beam([sx*.88,-1.66,-1.8],[sx*.88,-1.66,1.9],.07,dark).beam([sx*.88,-1.66,1.9],[sx*.88,-1.45,2.25],.07,dark);}
   m.ball(0,-.98,1.6,.26,.26,.26,dark,-1,0,0,10,6).beam([0,-1.05,-.6],[0,-1.4,-.9],.025,dark); // searchlight turret, antenna
   return m.build();})(),
- boat:new Mesh().loft([[-1.7,.02,.5,.2,.4],[-.9,0,.52,.55,.78],[.9,0,.52,.55,.78],[1.8,.12,.58,.08,.16]],WHITE,1).box(-.6,.3,-.2,.6,.36,.1,[.6,.6,.6],1).build(),
  tank:[new Mesh(),new Mesh()],turret:[new Mesh(),new Mesh()],tankShade:[new Mesh(),new Mesh()], // (a close and a plain one, made when they are needed: tank.js)
  // Trees, lamps, people and cars come in a near and a far version: past a few blocks the haze hides the detail,
  // so they are drawn with far fewer triangles. Most of the time a frame takes goes into drawing triangles.
@@ -563,7 +562,7 @@ function splatMesh(upright,simple){
 }
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
-const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
+const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.chili,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
 forgeFest();forgePlaces(); // the models of the districts add themselves to both lists (places.js)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
@@ -598,8 +597,8 @@ function packBlock(i,j){
  if(b.type===4)quayWalls(b,put);
  if(b.type===3){ // canal: quay walls down to the water, bridge edges and railings
   const {x,z}=b,stone=rgb('#5d5850'),iron=rgb('#1e2124');
-  for(const wx of [16.2,25.5]){put('cube',x+wx,WATER-.2,z+8,0,.3,.2-WATER,26,stone);put('cube',x+wx-.05,0,z+8,0,.4,.28,26,stone);}
-  for(const wz of [7.6,34]){put('cube',x+16.5,-.7,z+wz,0,9,.7,.4,stone);put('cube',x+16.4,.0,z+wz+.1,0,9.2,.16,.2,stone);
+  for(const wx of [16.2,25.5]){put('cube',x+wx,WATER-.2,z+8,0,.3,.2-WATER,26,stone,MADE,STONE);put('cube',x+wx-.05,0,z+8,0,.4,.28,26,stone,MADE,CONCRETE);}
+  for(const wz of [7.6,34]){put('cube',x+16.5,-.7,z+wz,0,9,.7,.4,stone,MADE,STONE);put('cube',x+16.4,.0,z+wz+.1,0,9.2,.16,.2,stone,MADE,CONCRETE);
    put('cube',x+16.4,.95,z+wz+.14,0,9.2,.08,.1,iron);for(let n=0;n<=9;n++)put('cube',x+16.45+n,.16,z+wz+.15,0,.07,.8,.07,iron);}
  }
  g={i,j,key,chili:b.chili,x:b.x+tile/2,z:b.z+tile/2,top,r:Math.hypot(tile*.71,top/2),dist:0,d:0};
@@ -614,8 +613,8 @@ function quayWalls(b,put){
  for(let a=0;a<3;a++)for(let c=0;c<3;c++){if(!wet(a,c))continue;
   for(const [da,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const A=a+da,B=c+dc;if(A<0||A>2||B<0||B>2||wet(A,B))continue;
    const along=da?[C[c],C[c+1]]:[C[a],C[a+1]],at=da?(da<0?C[a]:C[a+1]):dc<0?C[c]:C[c+1],len=along[1]-along[0],mid=(along[0]+along[1])/2,deck=deckAt(da?x+at-da*.5:x+mid,da?z+mid:z+at-dc*.5)!==null,out=da<0||dc<0?-.45:0;
-   const wall=(y,sy,thick,o,col,name='cube')=>da?put(name,x+at+o,y,z+along[0],0,thick,sy,len,col):put(name,x+along[0],y,z+at+o,0,len,sy,thick,col);
-   wall(WATER-.2,h-.14,.45,out,stone);if(deck)continue;wall(-.16,.32,.62,out-(out?.12:.05),cap); // (well below the street, which is one huge flat square: its depth is only good to a few centimetres)
+   const wall=(y,sy,thick,o,col,name='cube',of=PAINT)=>da?put(name,x+at+o,y,z+along[0],0,thick,sy,len,col,MADE,of):put(name,x+along[0],y,z+at+o,0,len,sy,thick,col,MADE,of);
+   wall(WATER-.2,h-.14,.45,out,stone,'cube',STONE);if(deck)continue;wall(-.16,.32,.62,out-(out?.12:.05),cap,'cube',CONCRETE); // (well below the street, which is one huge flat square: its depth is only good to a few centimetres)
    wall(.98,.06,.06,(out?-.36:.3),iron,'low');wall(.55,.035,.035,(out?-.35:.31),iron,'low');for(let n=0;n<=len/2;n++)da?put('low',x+at+(out?-.365:.295),.12,z+along[0]+Math.min(n*2,len-.07),0,.07,.9,.07,iron):put('low',x+along[0]+Math.min(n*2,len-.07),.12,z+at+(out?-.365:.295),0,.07,.9,.07,iron);
   }}
 }
@@ -742,7 +741,7 @@ function buildMoving(){
  // Star targets with their props: rowing boats on the canal, hot-air balloons.
  for(let i=Math.floor(bird.x/tile)-3;i<=Math.floor(bird.x/tile)+3;i++)for(let j=Math.floor(bird.z/tile)-3;j<=Math.floor(bird.z/tile)+3;j++){
   const b=block(i,j);
-  if(b.type===3)for(const [n,q] of boatsAt(b).entries())M.boat.add(q.x,WATER+.04,q.z,q.yaw,1,1,1,rgb(n?'#2f5d7a':'#8a5a34'));
+  if(b.type===3)for(const [n,q] of boatsAt(b).entries())placeMeshes.rowing.add(q.x,WATER+.04,q.z,q.yaw,1,1,1,rgb(n?'#2f5d7a':'#8a5a34'),MADE);
  }
  drawPlaces();
  for(const q of balloons()){
@@ -1025,7 +1024,7 @@ function showWarning(){
  }else if(!warnNow&&warnShown&&(state!=='play'||elapsed<=bannerUntil||elapsed-warnedAt>.25&&elapsed-warnSince>.8||elapsed<warnSince)){warnShown='';el.classList.remove('on');}
  warnNow='';
 }
-const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,M.boat,M.chili,...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
+const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,placeMeshes.rowing,M.chili,...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,pigeon,hawkBird,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();

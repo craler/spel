@@ -27,6 +27,7 @@ function dress(b,n,last){
  const own=(wall,col,roof,more={})=>({wall,roof,k:0,col,pitched:rise>0,inner:null,floors,share:R(66),R,look,...more});
  if(look===7||look===8)return own(WALL.wood,look===8&&R(61)<.7?localTone.timber[0]:pick(localTone.timber,R(63)),q<.6?ROOF.tiles:ROOF.black);
  if(look===9)return own(WALL.shed,pick(localTone.sheet,R(63)),rise?(q<.6?ROOF.grey:ROOF.black):ROOF.felt);
+ if(look===12)return own(WALL.brick,pick(wallTone[1].slice(0,3),R(63)),q<.5?ROOF.tiles:ROOF.black,{share:.06+.012*Math.floor(R(66)*2)}); // a warehouse in the harbour
  if(look>9){const brick=b.zone===ZONE.inner;return own(WALL.church,look===10?localTone.chapel:brick?wallTone[1][0]:localTone.dom,look===10?ROOF.black:ROOF.copper,{share:brick?.05:.15});}
  if(look===6){ // an estate is built in one go: every house alike
   const low=floors<6,kind=Math.floor(D(64)*4);if(low&&D(63)<.62){const brick=D(65)<.45;return own(brick?WALL.brick:WALL.plaster,brick?wallTone[1][kind%3]:localTone.low[kind],brick?ROOF.black:ROOF.tiles,{pitched:true,share:.11+.6*D(66)});}

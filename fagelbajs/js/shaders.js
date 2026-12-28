@@ -281,8 +281,8 @@ void gear(inout vec3 p,inout vec3 n,out vec3 s,out vec3 c){
  if(part<7){float x=sin(iScale.x),y=cos(iScale.x);p.xy=vec2(p.x*y-p.y*x,p.x*x+p.y*y);n.xy=vec2(n.x*y-n.y*x,n.x*x+n.y*y);p=rotX(p,iAnim.z);n=rotX(n,iAnim.z);}
 }
 void main(){
- vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5,tank=iCol.a<-2.5,dress=iCol.a>3.1&&iCol.a<3.5;
- if(dress)part=0.;
+ vec3 p=aPos*iScale,n=aNor,c0,what;float part=aAux.x;bool one=iCol.a>7.5,car=iCol.a>5.5&&iCol.a<6.5,tank=iCol.a<-2.5,dress=iCol.a>3.1&&iCol.a<3.5,made=iCol.a>2.1&&iCol.a<2.4;
+ if(dress||made)part=0.;
  if(one){p=aPos;folk(p,n,c0,what);p*=iScale;}
  else if(tank){p=aPos;gear(p,n,what,c0);part=0.;}
  else if(car){if(aAux.y==7.&&iAnim.w<.5)p=vec3(0.,.5,0.);} // only taxis have a sign on the roof
@@ -305,6 +305,7 @@ void main(){
  if(one){vL=aPos;vS=what;vC=vec4(c0,8.);vSeed=iCol.a-8.;vA=1.;} // for person(): the garment, what it is made of and its shade
  if(tank){vL=aPos;vS=what;vC=vec4(c0,iCol.a);vA=1.;}
  if(car){vS=vec3(aAux.y,aCol.xy);vA=1.;if(aCol.a>.5)vC.rgb=iCol.rgb*aCol.b;if(aAux.y==4.){float t=sin(iAnim.y),q=cos(iAnim.y);vS.yz=vec2(aCol.x*q-aCol.y*t,aCol.x*t+aCol.y*q);}} // for bodywork(): the finish and two measures, or how far a wheel has turned
+ if(made){vS=vec3(aCol.a<-.5?1.:aAux.x+iAnim.x,aAux.y,0.);vA=1.;} // for built(): what it is made of, and how far out it is wound round its middle
  if(dress){vS=vec3(aAux,aCol.a);vA=1.;} // for dressed(): the place on the surface, counted in stitches or threads, and what it is made of
  gl_Position=uVP*vec4(vW,1.);
 }`;
@@ -646,6 +647,42 @@ vec3 wall(vec3 base,vec3 n,vec3 v,float far,vec3 dl,float open){
 }
 // ---- Materials with code of their own. Each gives back the light that leaves the surface; main() adds the haze and develops the picture.
 // c is the colour of the thing, n points out of it on the side that is seen, v towards the eye, and open is how much of the sky it sees.
+// ---- 2.2: what people have built that is not a house: cranes, ships, bridges, towers, boats, quays (places.js). vL is the place on it in metres, and vS.x what it is
+// made of there: 0 painted steel, 1 glass, 2 concrete, 3 blocks of stone, 4 planks, 5 folded sheet with its folds upright, 6 a roof of sheet metal, 7 the side of a
+// ship, 8 cloth, 9 a lamp, 10 folded sheet with its folds lying down, 11 smooth and glossy, 12 plaster. vS.y: the radius of what is round, for the measure around it.
+vec3 built(vec3 c,vec3 n,vec3 v,vec3 dl,float open){
+ int is=int(vS.x+.5);
+ if(is==9)return c*(.55+1.6*uGlow);
+ if(is==8)return litBy(c,n,vW,0.,60.,open)+c*uSunCol*(.35*max(-dot(n,uSun),0.)*sunAt(vW,-n)*step(0.,-dot(n,uSun))); // the sun through a sail
+#if LEVEL==2
+ return litBy(is==1?c+uSkyCol*.12*max(n.y+.4,0.):c,n,vW,is==1||is==11?.5:0.,60.,open);
+#else
+ if(is==1){vec3 r=reflect(-v,n);
+#if LEVEL==0
+  return surf(c,n,vW,v,.05,0.,open)+mirror(r)*(.1*(.3+.7*open));
+#else
+  return surf(c,n,vW,v,.1,0.,open)+mix(uFogCol,uZenith,max(r.y,0.))*(.1*open);
+#endif
+ }
+ vec3 a=abs(cross(dFdx(vL),dFdy(vL)));bool up=a.y>1.4*max(a.x,a.z),along=a.x>a.z;vec2 q=up?vL.xz:along?vL.zy:vL.xy,px=up?dl.xz:along?dl.zy:dl.xy;
+ if(vS.y>.05&&!up){q.x=atan(vL.x,vL.z)*vS.y;px.x=max(dl.x,dl.z);}
+ float near=1.-smoothstep(.12,.5,max(px.x,px.y)),big=noiseAt(q*.33+c.rg*40.),run=up?big:noiseAt(vec2(q.x*2.3,q.y*.16)),rough=.45; // run: what the rain has drawn down the side
+ vec3 side=normalize(cross(vec3(0.,1.,0.),n)+vec3(0.,0.,1e-4));
+ if(is==0){c*=.84+.32*big;c=mix(c,vec3(.13,.055,.028),.55*smoothstep(.66,.86,noiseAt(q*vec2(1.5,.6)+9.))*step(.02,dot(c,vec3(.33))));c*=1.-.3*band(q.y/3.1,.012,px.y/3.1);rough=.4;}
+ else if(is==2||is==12){c*=(.8+.34*big)*(1.-.3*smoothstep(.5,.85,run));if(is==2&&!up)c*=1.-.3*max(band(q.y/2.4,.014,px.y/2.4),band(q.x/1.25,.02,px.x/1.25));rough=.95;}
+ else if(is==3){vec2 b=q/vec2(.92,.44),f=px/vec2(.92,.44);b.x+=.5*mod(floor(b.y),2.);float r=mix(.5,h21(floor(b)),1.-smoothstep(.35,1.,max(f.x,f.y))),joint=1.-(1.-band(b.x,.03,f.x))*(1.-band(b.y,.07,f.y));
+  c*=(.7+.6*r)*(.85+.3*big);c*=1.-.5*joint;c*=1.-.25*smoothstep(.55,.85,run);c=mix(c,vec3(.03,.045,.022),(up?0.:.65)*(1.-smoothstep(-3.1,-2.2,vW.y+.5*big)));rough=.92;} // weed where the water has been
+ else if(is==4){float b=q.x/.15,f=px.x/.15;c*=(.72+.56*mix(.5,h21(vec2(floor(b),3.)),1.-smoothstep(.35,1.,f)))*(1.-.55*band(b,.09,f));c*=.8+.4*noiseAt(vec2(q.x*9.,q.y*.7));rough=.8;}
+ else if(is==5||is==10){float w=is==5?.29:.42,b=(is==5||up?q.x:q.y)/w,f=(is==5||up?px.x:px.y)/w,k=1.-smoothstep(.2,.6,f),u=fract(b),e=(step(u,.14)-step(.5,u)*step(u,.64))*k; // the slanting sides of the folds
+  n=normalize(n+(up?vec3(e*.5,0.,0.):is==5?side*e*.9:vec3(0.,e*.6,0.)));c*=1.-(is==10?.13:.3)*band(b,.5,f)*(up?.4:1.);
+  c*=.82+.36*big;c=mix(c,vec3(.12,.05,.026),is==5?.75*smoothstep(.62,.8,noiseAt(q*vec2(1.1,.7)+c.gb*31.)):.3*smoothstep(.6,.9,run));c*=1.-.3*smoothstep(.55,.85,run);rough=.55;}
+ else if(is==6){float b=q.x/.62,f=px.x/.62;c*=1.-.35*band(b,.06,f)+.2*band(b+.07,.05,f);c=mix(c,c*vec3(.62,.46,.4),.6*smoothstep(.45,.8,run));c*=.86+.28*big;rough=.5;}
+ else if(is==7){float y=vL.y;c*=.9+.2*big;c*=1.-.22*near*max(band(q.x/2.7,.01,px.x/2.7),band(y/1.15,.014,px.y/1.15));
+  c=mix(c,vec3(.15,.062,.03),.5*smoothstep(.6,.85,noiseAt(vec2(q.x*4.3,y*.4+4.)))*smoothstep(.3,.7,big));c=mix(c,vec3(.035,.04,.025),.7*(1.-smoothstep(-.1,.45,y+.4*big)));rough=.3;}
+ else if(is==11)rough=.22;
+ return surf(c,n,vW,v,rough,0.,open);
+#endif
+}
 // ---- 4: leaves
 vec3 leaves(vec3 c,vec3 n,vec3 v,float open){ // a hedge: clumps, and leaves in them, with dark between. Seen against the sun some light comes through
  vec2 q=abs(n.y)>.5?vW.xz:vec2(vW.x+vW.z,vW.y);float far=log2(max(distance(uEye,vW)*.016,1.)),a=textureLod(uNoise,q*(9./64.),far).r,back=max(-dot(v,uSun),0.);
@@ -932,6 +969,7 @@ void main(){
  else if(m<-2.5){o=vec4(tone(fogged(armour(n,v,open),vW)),vA);return;} // a tank
  else if(m>3.1){o=vec4(tone(fogged(dressed(alb,n,v,open),vW)),vA);return;} // what the pigeon wears
  else if(m>2.5){alb*=1.+.85*pow(1.-max(dot(n,v),0.),2.5);} // cloth: felt, knit and velvet catch the light along their edges
+ else if(m>2.1){o=vec4(tone(fogged(built(alb,n,v,dl,open),vW)),vA);return;} // a crane, a ship, a bridge, a tower
  else if(m>1.5){em=alb*1.6;alb=vec3(0.);} // shines by itself
  else if(m<-1.5){ // polished metal: it mirrors the sky above and the ground below, with a hard highlight
   vec3 r=reflect(-v,n);float edge=pow(1.-max(dot(n,v),0.),4.);

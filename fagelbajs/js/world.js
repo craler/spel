@@ -102,11 +102,11 @@ let boats=[];const boatPool=new Map();
 const tourists=['PÅ ER HÖGRA SIDA: BAJS!','DET STOD INTE I BROSCHYREN!','MIN SELFIE!','PENGARNA TILLBAKA!','ÄR DET HÄR INGÅR?','JAG VILL I LAND!'];
 function boatCrew(b){ // who is on board: people like all others, who go with the boat
  const P=(x,z,y,c,base,label,shout,star)=>({x:0,y:0,z:0,id:b.id+','+b.crew.length,i:0,j:0,route:0,walk:0,yaw:0,running:false,c,phase:b.crew.length*1.7,fixed:true,base,label,shout,star:!!star,umb:false,seat:[x,y,z]}),add=(...a)=>b.crew.push(P(...a));
- b.crew=[];
- if(b.kind===0){for(let n=0;n<8;n++)add(n%2?1.05:-1.05,-5+Math.floor(n/2)*2,.5,colors[(n*3+b.n)%8],20,'SIGHTSEEING',tourists[(n+b.n)%6]);add(0,5.6,.6,'#f4f1ea',45,'GUIDEN','HÅLL ER I BÅTEN!',true);}
+ b.crew=[];const paint=k=>colors[(k%8+8)%8]; // (boats have numbers below nought as well)
+ if(b.kind===0){for(let n=0;n<8;n++)add(n%2?1.05:-1.05,-5+Math.floor(n/2)*2,.5,paint(n*3+b.n),20,'SIGHTSEEING',tourists[((n+b.n)%6+6)%6]);add(0,5.6,.6,'#f4f1ea',45,'GUIDEN','HÅLL ER I BÅTEN!',true);}
  else if(b.kind===1)add(0,-8.6,1.5,'#27507a',45,'SKEPPAREN','VEM TÄNKER SPOLA DÄCK?');
  else if(b.kind===2)add(0,0,.3,b.n%2?'#3f7fa8':'#e8e4da',45,'BÅTTUREN','MAN ÖVER BORD!');
- else if(b.kind===3){add(0,-.6,.55,'#1d2026',35,'NYA BÅTEN','JAG HAR JUST TVÄTTAT!');add(.6,-2.2,.5,colors[(b.n*5)%8],20,'NYA BÅTEN','MIN SOLBRÄNNA!');}
+ else if(b.kind===3){add(0,-.6,.55,'#1d2026',35,'NYA BÅTEN','JAG HAR JUST TVÄTTAT!');add(.6,-2.2,.5,paint(b.n*5),20,'NYA BÅTEN','MIN SOLBRÄNNA!');}
  else add(.3,-1.6,.55,'#c8443a',45,'SEGLAREN','SJÖN SUGER!');
 }
 function placeBoat(b){

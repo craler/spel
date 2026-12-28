@@ -21,7 +21,7 @@ test('every script and the style sheet carry the same version (?v=)',()=>{const 
 // What the city is dressed up with may only be added to: houses, trees, people and chilis stay where they were, down to the last decimal.
 test('two hundred blocks are the same as when the districts were laid out',()=>{const G=load({root}),old=['key','i','j','x','z','type','blds','trees','lamps','tables','stalls','benches','folk','parked','statue','chili','air','extra'];let h=2166136261;
  for(let j=-5;j<5;j++)for(let i=-10;i<10;i++){const b=G.eval(`block(${i},${j})`),s=JSON.stringify(old.map(k=>b[k]===undefined?null:b[k]));for(let k=0;k<s.length;k++)h=Math.imul(h^s.charCodeAt(k),16777619);}
- return h>>>0===3203934718?'':'now '+(h>>>0);});
+ return h>>>0===1501010140?'':'now '+(h>>>0);});
 // The models in props.js, with a stand-in for the class that builds them.
 const props=()=>{const core=src('js/core.js'),pick=(from,to)=>core.slice(core.indexOf(from),core.indexOf(to,core.indexOf(from)));
  return new Function('STRIDE',pick('const clamp=','\n')+'\n'+pick('function hash(','\n')+'\n'+src('js/props.js').split('// The trees stand in meshes of their own')[0]+'\nreturn {treeMesh,treeRise,treeKind,CROWN};')(12);};
@@ -127,6 +127,19 @@ test('the river: every bridge has water under it and dry land at both ends, no c
  const run=G.eval(`(()=>{updateThreats=updateHawk=updateEvent=()=>{};let wet=0,high=0,boatsSeen=0,aground=0;for(const [x,z] of [[25,1.5],[9,7.5],[20,36.5],[42,5.5]])for(let k=0;k<200;k++){elapsed+=.05;trafficClock+=.05;Object.assign(bird,{x:x*42,z:z*42,y:30});traffic();gather(.05);
   for(const c of cars){const d=deckAt(c.x,c.z);if(d===null&&overWater(c.x,c.z))wet++;if(d!==null&&Math.abs((c.y||0)-d)>.35)high++;}for(const b of boats){boatsSeen++;if(!overWater(b.x,b.z))aground++;}}return {wet,high,boatsSeen,aground};})()`);
  return plan.bridges>50&&plan.long>=2&&!plan.wrong&&plan.blocks>100&&!run.wet&&!run.high&&run.boatsSeen>100&&!run.aground?'':JSON.stringify({...plan,...run});});
+test('the harbour lies by the water and not in the middle of town, and every crane has a ship that fits at its quay',()=>{const G=load({root});return G.eval(`(()=>{let ships=0,cranes=0;
+  for(const [,m] of landmarkOf)if(m===ZONE.port)cranes++;
+  for(let i=0;i<CITY;i++)for(let j=0;j<CITY;j++){const b=block(i,j),at=' at '+i+','+j;
+   if(b.type!==4&&zoneOf(i,j)===ZONE.port){let near=9;for(let a=-3;a<=3;a++)for(let c=-3;c<=3;c++)if(blockType(i+a,j+c)===4)near=Math.min(near,Math.max(Math.abs(a),Math.abs(c)));if(near>2)return 'a harbour without water'+at;
+    for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)if(zoneOf(i+a,j+c)===ZONE.high)return 'containers beside the towers'+at;}
+   else if(b.extra.some(e=>e[0]==='container'||e[0]==='gantry'))return 'containers outside the harbour'+at;
+   for(const [name,x,,z] of b.extra){const f=freighters.find(f=>f.name===name);if(!f)continue;ships++;
+    for(let u=-1;u<=1.001;u+=.05)for(const w of [-1,1]){const X=x+u*(f.L/2-.2),Z=z+w*(f.W/2-.1)*(Math.abs(u)>.8?.5:1);if(!overWater(X,Z))return name+' on land'+at;if(deckAt(X,Z)!==null)return name+' under a bridge'+at;}}}
+  return cranes<8?cranes+' cranes':ships!==cranes?ships+' ships for '+cranes+' cranes':'';})()`);});
+test('everybody has clothes and something to say, on the boats and in the blocks',()=>{const G=load({root,seed:6});G.start();
+ return G.eval(`(()=>{const bad=new Set(),look=h=>{if(!/^#[0-9a-f]{6}$/i.test(h.c)||!(h.base>0)||h.label===undefined&&h.base>10||h.shout===undefined&&h.label&&!/GÄST/.test(h.label))bad.add(h.label+' '+h.c+' '+h.shout);};
+  for(let n=-12;n<12;n++)for(let kind=0;kind<5;kind++){const b={id:'x',kind,n};boatCrew(b);b.crew.forEach(look);}
+  for(let i=-32;i<32;i++)for(let j=-32;j<32;j++)block(i,j).folk.forEach(look);return [...bad].slice(0,4).join(', ');})()`);});
 test('bridges, landmarks and quays: nothing they push the bird with is anything but a number',()=>{const G=load({root,seed:4});G.start();
  return G.eval(`(()=>{const bad=[];bridges.forEach((b,n)=>{for(const q of bridgeFrame(b))if(q.some(v=>!isFinite(v))||Math.hypot(q[3]-q[0],q[4]-q[1],q[5]-q[2])<1e-6)bad.push('beam of bridge '+n);});
   const marks=[];for(let i=0;i<64;i++)for(let j=0;j<64;j++){const b=block(i,j);if(b.mark||b.air.length||b.type===4)marks.push([i,j]);}

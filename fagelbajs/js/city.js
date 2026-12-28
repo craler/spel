@@ -15,7 +15,8 @@ function block(i,j){
  // air: solid things that hang over the ground, [x, z, width, depth, from, to, what the ticket says]. extra: models of their own, [name, x, y, z, yaw, size x y z, colour] (places.js).
  b={key,i,j,x,z,type,zone,look,mark,blds:[],air:[],extra:[],trees:[],lamps:[],tables:[],stalls:[],benches:[],folk:[],parked:[],statue:null,chili:null};
  // Heights follow whole 3.1 m storeys so the window rows line up with the roof.
- const floors=k=>3.1*k+.8,storeys=(n,lo,hi)=>floors(lo+Math.floor(R(n)*(hi-lo+1)));
+ const floors=k=>3.1*k+.8,storeys=(n,lo,hi)=>floors(lo+Math.floor(R(n)*(hi-lo+1))),near=cityNear[cityAt(i,j)];
+ const town=(n,lo,hi)=>storeys(n,Math.min(lo,5),Math.max(Math.min(lo,5),Math.round(mix(Math.min(hi,5),hi,near)))); // the inner city: a stone town of five storeys at most, that only reaches higher near the middle
  const add=(a,c,w,d,h,n,look=0,rise=0,ridge=0)=>b.blds.push([x+a,z+c,w,d,h,Math.floor(R(n)*wallPaint.length),R(n+1),look,rise,ridge]);
  const own=(a,c,w,d,h,cause)=>b.blds.push([x+a,z+c,w,d,h,-2,0,cause]),hang=(a,c,w,d,y0,y1,cause)=>b.air.push([x+a,z+c,w,d,y0,y1,cause]);
  const model=(name,a,y,c,yaw=0,sx=1,sy=1,sz=1,col=0)=>b.extra.push([name,x+a,y,z+c,yaw,sx,sy,sz,col]);
@@ -31,16 +32,16 @@ function block(i,j){
  function inner(){
   const v=Math.floor(R(5)*10);
   if(v>=6){ // four wings round a yard; or three, with the yard open to the south
-   const h=storeys(3,3,6),w=7+R(7)*1.4,open=v===9,kind=1+Math.floor(R(8)*3);
+   const open=v===9,h=Math.min(town(3,3,6),open?99:floors(5)),w=7+R(7)*1.4,kind=1+Math.floor(R(8)*3);
    add(9,9,24,w,h,30,kind);add(9,9+w,w,24-w*(open?1:2),h-(R(6)<.3?3.1:0),30,kind);add(33-w,9+w,w,24-w*(open?1:2),h,30,kind);
    if(!open)add(9,33-w,24,w,R(9)<.3?h+3.1:h,30,kind);
    tree(21,open?27:21,.8+R(9)*.4,10);if(R(11)<.6)tree(18.6,open?30:19.4,.6,12);kerbTrees=.75;
-  }else if(v===0){add(10,10,11,10,storeys(3,1,8),30);add(24,22,9,12,storeys(6,2,11),32);tree(28,14,1+R(9)*.4,10);tree(14,28,1.1+R(11)*.4,12);}
-  else if(v===1){add(9,9,24,8,storeys(3,2,7),30);add(9,25,24,8,storeys(6,2,9),32);if(R(9)<.6){tree(15,21,.7,10);tree(27,21,.7,12);}}
-  else if(v===2)add(11,11,20,20,storeys(3,4,9),30);
-  else if(v===4){add(9,9,24,24,storeys(3,1,2),30);add(15,15,12,12,storeys(6,6,11),32);} // a tower on a podium
-  else if(v===5){add(9,9,15,24,storeys(3,3,6),30);add(26,13,7,16,storeys(6,5,10),32);}
-  else{add(9,9,10,10,storeys(3,1,6),30);add(23,9,10,10,storeys(6,2,8),32);add(9,23,10,10,storeys(7,2,8),34);add(23,23,10,10,storeys(8,1,5),36);}
+  }else if(v===0){add(10,10,11,10,town(3,1,8),30);add(24,22,9,12,town(6,2,11),32);tree(28,14,1+R(9)*.4,10);tree(14,28,1.1+R(11)*.4,12);}
+  else if(v===1){add(9,9,24,8,town(3,2,7),30);add(9,25,24,8,town(6,2,9),32);if(R(9)<.6){tree(15,21,.7,10);tree(27,21,.7,12);}}
+  else if(v===2)add(11,11,20,20,town(3,4,9),30);
+  else if(v===4){add(9,9,24,24,town(3,1,2),30);add(15,15,12,12,town(6,6,11),32);} // a tower on a podium
+  else if(v===5){add(9,9,15,24,town(3,3,6),30);add(26,13,7,16,town(6,5,10),32);}
+  else{add(9,9,10,10,town(3,1,6),30);add(23,9,10,10,town(6,2,8),32);add(9,23,10,10,town(7,2,8),34);add(23,23,10,10,town(8,1,5),36);}
  }
  // ---- The old town: narrow gabled houses shoulder to shoulder round a small yard, no two alike, with an alley in between.
  function oldTown(){
@@ -91,17 +92,22 @@ function block(i,j){
    if(q(17)<.7)tree(n%2?ox+4.6:ox+7.2,n>1?oz+.9:oz+10.9,.42+q(18)*.2,300+n*30+19);
   }
  }
- // ---- The harbour and the works: sheds of sheet metal, containers piled up, silos.
+ // ---- The harbour. By the quay a yard with containers in straight rows or a warehouse of brick, behind it sheds, silos and trucks. (The cranes: landmark() below.)
  function port(){
-  const v=Math.floor(R(5)*5);kerbTrees=0;
-  const pile=(a,c,n,turn)=>{const k=1+Math.floor(R(n)*3.4),[w,d]=turn?[2.44,6.1]:[6.1,2.44];own(a,c,w,d,k*2.6,'Containern vann.');for(let y=0;y<k;y++)model('container',a+w/2,y*2.6,c+d/2,turn?Math.PI/2:0,1,1,1,Math.floor(hash(n,y,i*7+j)*6));};
-  if(v===0){add(9,9,24,14,6.6+R(3)*2.4,30,9,1.5,0);for(let n=0;n<3;n++)pile(9.6+n*8,25.4,60+n);for(let n=0;n<2;n++)pile(12+n*8.4,29.6,64+n);}
-  else if(v===1){for(let c=0;c<4;c++)for(let a=0;a<3;a++)if(R(70+a+c*3)<.8)pile(9.8+a*8,10+c*6.1+(R(40+a+c)<.3?1:0),70+a+c*3);model('truck',21,0,32.6,Math.PI/2);}
-  else if(v===2){const h=13+R(3)*7,n=R(6)<.5?3:2;for(let a=0;a<n;a++)for(let c=0;c<2;c++){own(9.6+a*7.8,9.8+c*7.8,7,7,h,'Silon vann.');model('silo',13.1+a*7.8,0,13.3+c*7.8,0,1,h,1,Math.floor(R(7)*3));}
-   add(9.5,26.5,16,6.5,5.4,30,9);if(n<3)pile(27.4,12,60,true);pile(27.6,27,61);}
-  else if(v===3){const h=5.4+R(3)*2;add(9,9,11.4,24,h,30,9,1.6,1);add(21.6,9,11.4,24,h,30,9,1.6,1);}
-  else{add(9,9,15,24,6+R(3)*3,30,9);for(let n=0;n<4;n++)pile(27.4,9+n*6.25,60+n,true);}
-  if(R(8)<.5)b.folk.push({x:x+7.6,z:z+14,c:'#e87a1e',base:20,label:'TRUCKFÖRAREN',shout:'ARBETSOLYCKA!'});
+  const v=Math.floor(R(5)*4),W=(c,d)=>look===2?42-c-d:c;kerbTrees=0; // W: how far from the street towards the water something d deep begins
+  const pile=(a,c,k,turn,n)=>{const [w,d]=turn?[2.44,6.1]:[6.1,2.44];own(a,c,w,d,k*2.6,'Containern vann.');for(let y=0;y<k;y++)model('container',a+w/2,y*2.6,c+d/2,turn?Math.PI/2:0,1,1,1,Math.floor(hash(n,y,i*7+j)*7));};
+  const worker=(a,c,n=80)=>b.folk.push({x:x+a,z:z+c,c:'#e87a1e',base:20,label:['TRUCKFÖRAREN','HAMNARBETAREN','STUVAREN'][Math.floor(R(n)*3)],shout:['ARBETSOLYCKA!','RING FACKET!','DET DÄR ÄR INTE LAST!'][Math.floor(R(n+1)*3)]});
+  if(look&&v<2){ // rows two boxes deep, all lying along the quay, with lanes for the trucks between them
+   for(let c=0;c<3;c++)for(let a=0;a<4;a++){const q=70+a+c*5,k=Math.floor(R(q)*3.7);if(k)pile(8.7+a*6.35,W(9+c*8.4,2.44),k,false,q);const l=Math.min(4,Math.floor(R(q+20)*4.2));if(l)pile(8.7+a*6.35,W(11.55+c*8.4,2.44),l,false,q+20);}
+   model('truck',15+R(6)*10,0,W(16.1,0),look===2?-Math.PI/2:Math.PI/2);worker(12+R(9)*16,W(24.4,0));worker(20+R(10)*10,W(16.4,0),82);
+  }else if(look){ // the warehouse, with its doors to the quay
+   add(8.6,W(9,11.4),24.8,11.4,floors(2+Math.floor(R(3)*2)),30,12,3.1,0);for(let n=0;n<3;n++)if(R(60+n)<.7)pile(9.2+n*8.2,W(28.4,2.44),1+Math.floor(R(64+n)*2),false,60+n);
+   model('truck',14+R(6)*12,0,W(24.6,0),look===2?Math.PI/2:-Math.PI/2);worker(11,W(23,0));worker(29,W(26.4,0),82);
+  }else if(v===0){add(9,9,24,14,6.6+R(3)*2.4,30,9,1.5,0);for(let n=0;n<3;n++)pile(9.6+n*8,25.4,1+Math.floor(R(60+n)*2.4),false,60+n);model('truck',20+R(7)*6,0,31,Math.PI/2);worker(12,30.6);}
+  else if(v===1){const h=13+R(3)*7,n=R(6)<.5?3:2;for(let a=0;a<n;a++)for(let c=0;c<2;c++){own(9.6+a*7.8,9.8+c*7.8,7,7,h,'Silon vann.');model('silo',13.1+a*7.8,0,13.3+c*7.8,0,1,h,1,Math.floor(R(7)*3));}
+   add(9.5,26.5,16,6.5,5.4,30,9);if(n<3)pile(27.4,12,2,true,60);model('truck',29.6,0,28,0);}
+  else if(v===2){const h=5.4+R(3)*2;add(9,9,11.4,24,h,30,9,1.6,1);add(21.6,9,11.4,24,h,30,9,1.6,1);worker(8.2,20);}
+  else{add(9,9,15,24,6+R(3)*3,30,9);for(let n=0;n<2;n++)pile(29.6,9+n*6.25,1+Math.floor(R(60+n)*3),true,60+n);model('truck',28.6,0,27.4,0);worker(26,24);}
  }
  // ---- Parks. The ground is painted by the shader after the same number (look).
  function park(){
@@ -152,7 +158,14 @@ function block(i,j){
   b.quays.forEach((dry,n)=>{if(!dry)return;const deep=n%2?36.1:5.9,yaw=[0,Math.PI,Math.PI/2,-Math.PI/2][n],at=u=>n<2?[x+u,z+deep]:[x+deep,z+u];
    for(const u of [15,27])if(R(230+n*9+u)<.6){const [p,q]=at(u);b.benches.push([p,q,yaw]);}
    {const [p,q]=n<2?[21,n?34.6:7.4]:[n===3?34.6:7.4,21];if(R(231+n*9)<.8)model('buoy',p,0,q,yaw);}
-   if(R(232+n*9)<.5)for(let k=0;k<2;k++){const u=12+k*8+R(233+n*9+k)*3,off=1.5,[p,q]=n<2?[u,n?34-off:8+off]:[n===3?34-off:8+off,u];model('moored',p,WATER+.04,q,(n<2?Math.PI/2:0)+.06*(R(234+k)-.5),1.35,1.35,1.35,Math.floor(R(236+n+k)*5));}});
+   const across=n<2?cityAt(i,j+(n?1:-1)):0;
+   if(n<2&&landmarkOf.get(across)===ZONE.port){ // a ship at the quay under its crane: a big one on a lake, a coaster where the others have to get past, and the jib over it
+    const west=l&1?0:8.6,east=l&2?42:33.4,f=freighters[(l&(n?4:8))>0&&east-west>41?0:1],mid=(west+east)/2;hang(19.4,n?24:-1,3.2,19,25.4,29,'Kranen vann.');if(east-west<f.L+.6)return;const c=n?33.6-f.W:8.4,ahead=R(240)<.5?1:-1,lay=(z0,z1,h,cause='Fartyget vann.')=>own(ahead>0?mid+z0:mid-z1,c+.3,z1-z0,f.W-.6,WATER+h,cause); // (its bows to the east or the west)
+    model(f.name,mid,WATER,c+f.W/2,ahead*Math.PI/2,1,1,1,Math.floor(R(241)*4));
+    lay(-f.L/2,f.L/2,f.deck);lay(f.load[0],f.load[1],f.deck+.3+2.6*f.tiers);lay(f.house[0],f.house[1],f.top);
+    b.folk.push({x:x+mid+ahead*(f.L/2-2.6),z:z+c+f.W/2,y:WATER+f.deck,c:'#27507a',base:45,label:'KAPTENEN',shout:'VEM SKREV DET I LOGGBOKEN?'});
+   }else if(zoneOf(i,j+(n===1?1:n===0?-1:0))===ZONE.port&&n<2)return;
+   else if(R(232+n*9)<.5)for(let k=0;k<2;k++){const u=12+k*8+R(233+n*9+k)*3,off=1.5,[p,q]=n<2?[u,n?34-off:8+off]:[n===3?34-off:8+off,u];model('moored',p,WATER+.04,q,(n<2?Math.PI/2:0)+.06*(R(234+k)-.5),1.35,1.35,1.35,Math.floor(R(236+n+k)*5));}});
  }
  // ---- The middle of a district: something that is seen from far away, to find one's way by.
  function landmark(){
@@ -162,6 +175,7 @@ function block(i,j){
    add(cx,9.5,8,small?12:15.5,small?5.2:9.6,30,k,small?2.8:4.6,1);add(cx+4-t/2,small?21.5:25,t,t,H,30,k);
    const top=small?21.5+t/2:25+t/2;model(small?'spire':brick?'spire':'onion',cx+4,H,top,0,t,small?6:brick?15:11,t,small?1:0);
    for(let n=0;n<4;n++)hang(cx+4-t/2*(1-n*.24),top-t/2*(1-n*.24),t*(1-n*.24),t*(1-n*.24),H+(small?6:brick?15:11)*n/4,H+(small?6:brick?15:11)*(n+1)/4,'Kyrktornet vann.');
+   {const up=small?6:brick?15:11,k=small?.7:1;model('cross',cx+4,H+up*(small||brick?.96:.99),top,0,k,k,k);}
    for(const [n,[a,c]] of [[11,12],[11,21],[11,30],[31,12],[31,21],[31,30]].entries())tree(a,c,.9+R(20+n)*.6,24+n);
    b.folk.push({x:x+cx+4,z:z+33.4,c:'#17181b',base:50,label:'PRÄSTEN',shout:'GUD SER DIG!'});
   }else if(mark===ZONE.high){ // the television tower
@@ -170,9 +184,11 @@ function block(i,j){
   }else if(mark===ZONE.slabs){ // the water tower
    own(18.4,18.4,5.2,5.2,24,'Vattentornet vann.');hang(12,12,18,18,27,32,'Vattentornet vann.');hang(15,15,12,12,24,27,'Vattentornet vann.');model('mushroom',21,0,21);
    for(const [n,[a,c]] of [[10,10],[32,10],[10,32],[32,32],[21,33],[10,21]].entries())tree(a,c,1.1+R(20+n)*.5,24+n);
-  }else if(mark===ZONE.port){ // the big crane that ships were built under
-   for(const a of [9.5,30.5])for(const c of [13,27])own(a,c,2,2,31,'Kranen vann.');hang(4,17,34,8,31,34.5,'Kranen vann.');model('gantry',21,0,21);
-   for(let n=0;n<4;n++){const a=14.5+(n%2)*7,c=12+Math.floor(n/2)*9;own(a,c,6.1,2.44,2.6*(1+n%3),'Containern vann.');for(let y=0;y<=n%3;y++)model('container',a+3.05,y*2.6,c+1.22,0,1,1,1,(n*2+y)%6);}
+  }else if(mark===ZONE.port){ // a crane on the quay, with its jib out over the ship (which river() lays there)
+   kerbTrees=0;const W=(c,d)=>look===2?42-c-d:c;for(const a of [11.7,28.7])for(const c of [15,29.6])own(a,W(c,1.4),1.6,1.4,24,'Kranen vann.');
+   hang(12,W(15,1.4),18,1.4,12.6,14.4,'Kranen vann.');hang(12,W(29.6,1.4),18,1.4,12.6,14.4,'Kranen vann.');hang(19.4,look===2?0:8,3.2,34,25.4,29,'Kranen vann.');model('gantry',21,0,W(23,0),look===2?Math.PI:0);
+   for(let n=0;n<4;n++){const a=14.6+(n%2)*6.7,c=W(18.4+Math.floor(n/2)*4,2.44),k=1+Math.floor(R(60+n)*2.4);own(a,c,6.1,2.44,2.6*k,'Containern vann.');for(let y=0;y<k;y++)model('container',a+3.05,y*2.6,c+1.22,0,1,1,1,Math.floor(R(64+n*3+y)*7));}
+   model('truck',21,0,W(27.4,0),Math.PI/2);b.folk.push({x:x+32,z:z+W(24,0),c:'#e87a1e',base:20,label:'STUVAREN',shout:'DET DÄR ÄR INTE LAST!'},{x:x+10,z:z+W(28,0),c:'#e8b23a',base:20,label:'HAMNARBETAREN',shout:'RING FACKET!'});
   }else model('wheel',21,0,21); // the big wheel in the park (solid by itself: wheelHit in places.js)
  }
  // A rare treat: over a few roofs a chili floats (see eatChili in game.js). It hangs above whatever roof is under it.

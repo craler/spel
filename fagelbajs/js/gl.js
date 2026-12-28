@@ -54,8 +54,9 @@ const progDepth=program(VS,DEPTH_FS),progBirdShade=program(BIRD_VS,BIRD_SHADE_FS
 // ---- Geometry. Vertex: position 3, normal 3, colour 3, tint flag, limb id, limb pivot height.
 const STRIDE=12, ISTRIDE=15;
 class Mesh{
- constructor(){this.d=[];this.inst=new Float32Array(ISTRIDE*64);this.n=0;}
- v(p,n,c,t=0,part=0,piv=0){this.d.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],t,part,piv);}
+ constructor(){this.made=this.round=0;this.d=[];this.inst=new Float32Array(ISTRIDE*64);this.n=0;}
+ v(p,n,c,t=0,part=0,piv=0){this.d.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],t,part||this.made,piv||this.round);}
+ as(made=0,round=0){this.made=made;this.round=round;return this;} // for things of material MADE (places.js): what the corners from here on are made of
  tri(a,b,c,col,t,part,piv){
   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx],l=Math.hypot(...n)||1;n[0]/=l;n[1]/=l;n[2]/=l;
