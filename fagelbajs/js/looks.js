@@ -328,6 +328,7 @@ function buildHeadband(S){
 }
 const headbandKnot=()=>rimPt(.346,Math.PI,.0175),bandEnd=s=>[s*.034,.334+s*.004,.128]; // where the two loose ends begin, clear of the neck
 // The end of a loose end has come undone: a few threads trail from it.
+const bandRed=rgb('#b0141a');
 function fray(id,col){
  const [a,b]=chains[id].p.slice(-2).map(q=>q.p),o=bodyPoint([0,0,0]),r=bodyPoint([1,0,0]).map((v,i)=>v-o[i]),l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1;
  for(let k=0;k<8;k++){const u=(k/7*2-1)*.02,far=.008+.013*((k*5)%7)/6,p=t=>[0,1,2].map(i=>b[i]+r[i]*(u+.004*Math.sin(k*4)*t)+(b[i]-a[i])/l*far*t-(i===1?.006*t*t:0));live.tube([p(0),p(.6),p(1)],.0009,col,cloth,3);}
@@ -764,8 +765,7 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
  if(head==='krona')rigid('krona',into,1,buildCrown);
  if(head==='pannband'){
   rigid('pannband',into,undefined,buildHeadband);
-  const red=rgb('#b0141a'),dark=rgb('#7d0d12');
-  for(const s of [-1,1]){ribbonEnd('band'+s,onSkin(bandEnd(s)),13,.027,t=>.0165+.005*t,(i,j)=>tint(red,i===1?.68:j%4===2?.85:1),dark,1);if(lookDetail()===1)fray('band'+s,red);}
+  for(const s of [-1,1]){ribbonEnd('band'+s,onSkin(bandEnd(s)),13,.027,t=>.0165+.005*t,i=>i===1?tint(bandRed,.85):bandRed,tint(bandRed,.7),1,finer(made.weave,1.5));if(lookDetail()===1)fray('band'+s,bandRed);}
  }
  if(head==='mossa')rigid('mossa',into,undefined,buildBeanie);
  if(head==='party')rigid('party',into,1,buildPartyHat);
@@ -783,7 +783,7 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
  if(neck==='slips'){
   rigid('slips',into,undefined,buildTie);
   const {c,u,n}=throat(); // slanting stripes on blue, and a point at the end
-  ribbonEnd('slips',onSkin([c[0],c[1]-u[1]*.020+n[1]*.008,c[2]-u[2]*.020+n[2]*.008]),40,.0084,t=>t>.88?.001+.037*(1-t)/.12:.0145+.0235*t,(i,j)=>(j+9-i)%9<3?tieRed:tieBlue,tieBlue,1);
+  ribbonEnd('slips',onSkin([c[0],c[1]-u[1]*.020+n[1]*.008,c[2]-u[2]*.020+n[2]*.008]),14,.0258,t=>t>.88?.001+.037*(1-t)/.12:.0145+.0235*t,(i,j,t,v)=>(t*39+9-v*2.6)%9<3?tieRed:tieBlue,tieBlue,1,made.twill);
  }
  if(back==='ryggsack')rigid('ryggsack',into,0,buildBackpack);
  if(back==='jetpack'){
@@ -794,8 +794,8 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
  }
  if(neck==='halsduk'){
   rigid('halsduk',into,undefined,buildScarf);
-  const k=scarfKnot(),blue=rgb('#3f76b8'),navy=rgb('#2f5f9c'),cream=rgb('#ece6d6');
-  ribbonEnd('scarf1',onSkin(k),22,.0225,t=>.022+.017*Math.min(1,t*4),(i,j)=>j===14||j===17?cream:(i+j)%2?blue:navy,cream,true); // knitted in ridges, with two cream stripes near the end
+  const blue=rgb('#336bb0'),cream=rgb('#ece6d6');
+  ribbonEnd('scarf1',onSkin(scarfKnot()),16,.0315,t=>.022+.017*Math.min(1,t*4),(i,j,t)=>t>.64&&t<.69||t>.78&&t<.83?cream:blue,cream,true,finer(made.knit,.8)); // two cream stripes near the end
  }
  drawCape(onSkin);
 }
@@ -1022,7 +1022,9 @@ const cape={cols:8,rows:17,pts:null,acc:0,pins:null},capeFlare=.07; // how much 
 // The cloth asks thousands of times a frame whether a point is inside the bird. So the bird's place and its three axes
 // are noted once per step (noteBird), and the body's cross-sections are read from a table instead of being worked out.
 const B={ox:0,oy:0,oz:0,x:[1,0,0],y:[0,1,0],z:[0,0,1]},ringZ0=-.49,ringZ1=.444,ringN=96;
-const ringTable=(()=>{const t=new Float32Array((ringN+1)*3);for(let k=0;k<=ringN;k++){const r=ringAt(mix(ringZ0,ringZ1,k/ringN));t[k*3]=r[1];t[k*3+1]=r[2];t[k*3+2]=r[3];}return t;})();
+// (as it is drawn, with the head at its smaller size, see pigeonHead: or whatever hangs from the head would lie on a skull that is not there)
+const ringTable=(()=>{const t=new Float32Array((ringN+1)*3),H=pigeonHead,R=bodyRings.map(([z,y,w,h])=>{const k=neckShare(y,z),f=1-(1-H.size)*k;return [.2+(z-.2)*f+H.on*k,.235+(y-.235)*f+H.up*k,w*f,h*f];});
+ for(let k=0,n=0;k<=ringN;k++){const z=mix(ringZ0,ringZ1,k/ringN);while(n<R.length-2&&R[n+1][0]<z)n++;const a=R[n],b=R[n+1],f=clamp((z-a[0])/(b[0]-a[0]),0,1);for(let i=0;i<3;i++)t[k*3+i]=z>R.at(-1)[0]+.03?1e-3:mix(a[i+1],b[i+1],f);}return t;})();
 function noteBird(){
  const o=bodyPoint([0,0,0]),x=bodyPoint([1,0,0]),y=bodyPoint([0,1,0]),z=bodyPoint([0,0,1]);
  B.ox=o[0];B.oy=o[1];B.oz=o[2];B.x=[x[0]-o[0],x[1]-o[1],x[2]-o[2]];B.y=[y[0]-o[0],y[1]-o[1],y[2]-o[2]];B.z=[z[0]-o[0],z[1]-o[1],z[2]-o[2]];
@@ -1061,8 +1063,9 @@ function updateCape(dt){
  cape.pins=pins;
 }
 // Twice as many points each way, on smooth curves through the ones that are simulated: soft folds instead of facets.
+const catmull=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t); // Catmull-Rom: from b to c, on the way from a to d
 function refine(G){
- const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),J=G.length,I=G[0].length,g=(j,i)=>G[clamp(j,0,J-1)][clamp(i,0,I-1)],out=[];
+ const cr=catmull,J=G.length,I=G[0].length,g=(j,i)=>G[clamp(j,0,J-1)][clamp(i,0,I-1)],out=[];
  for(let j=0;j<=2*(J-1);j++){const j0=j>>1,tj=(j&1)/2,row=[];
   for(let i=0;i<=2*(I-1);i++){const i0=i>>1,ti=(i&1)/2,p=[0,0,0];
    for(let k=0;k<3;k++){const col=q=>cr(g(q,i0-1)[k],g(q,i0)[k],g(q,i0+1)[k],g(q,i0+2)[k],ti);p[k]=cr(col(j0-1),col(j0),col(j0+1),col(j0+2),tj);}
@@ -1126,20 +1129,28 @@ function stepChain(ch,pin,seg,dt,speed){
  }
  ch.pin=pin;
 }
-// A loose end of cloth hanging from pin: n points long, drawn three points wide with a slight fold along the middle.
-// col(i) colours the three strips across it; edge is the colour of the last bit and, on a flat end, of its fringe.
-// width may be a function of how far along it is (0..1); flat = true lies flat and ends in a fringe, 1 lies flat without one.
-function ribbonEnd(id,pin,n,seg,width,col,edge,flat){
+// A loose end of cloth hanging from pin: n points long. Close up it is drawn on a smooth curve through them, with two sides and an edge, gathered where it leaves its knot
+// and softly wrinkled further out; the wrinkles lie still in the cloth. In flight it is one sheet, three strips wide.
+// col(i,j,t,u) colours it: which of the three strips across, which point along, and the same two exactly, t 0..1 and u -1..1; edge is the colour of the last bit and, on a flat end, of
+// its fringe. width may be a function of how far along it is (0..1), and anything as narrow as a cord is a round one; flat = true is thick and ends in a fringe, 1 lies flat without one.
+// fin: what it is made of (`made`), with knitting and threads running along it.
+function ribbonEnd(id,pin,n,seg,width,col,edge,flat,fin=cloth){
  let ch=chains[id];
  if(!ch||Math.hypot(ch.p[0].p[0]-pin[0],ch.p[0].p[1]-pin[1],ch.p[0].p[2]-pin[2])>1){ch=chains[id]={p:Array.from({length:n},(_,i)=>{const p=[pin[0],pin[1]-i*seg,pin[2]];return {p,o:p.slice()};}),acc:0,seed:Math.random()*9};}
  noteBird();stepChain(ch,pin,seg,clothDt,Math.hypot(forwardSpeed(),bird.vy));
- const o=bodyPoint([0,0,0]),up=bodyPoint([0,1,0]).map((v,i)=>v-o[i]),right=bodyPoint([1,0,0]).map((v,i)=>v-o[i]),G=[];
- for(let i=0;i<n;i++){const a=ch.p[Math.max(0,i-1)].p,b=ch.p[Math.min(n-1,i+1)].p,d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],dl=Math.hypot(...d)||1;
-  let w=flat?right:[d[1]*up[2]-d[2]*up[1],d[2]*up[0]-d[0]*up[2],d[0]*up[1]-d[1]*up[0]];const l=Math.hypot(...w)||1,s=(typeof width==='function'?width(i/(n-1)):width*(flat?1:1-.25*i/n))/l,p=ch.p[i].p;
-  const f=[(d[1]*w[2]-d[2]*w[1])/dl/l*.006,(d[2]*w[0]-d[0]*w[2])/dl/l*.006,(d[0]*w[1]-d[1]*w[0])/dl/l*.006]; // the fold stands a little proud
-  G.push([-1,-.34,.34,1].map(k=>[p[0]+w[0]*s*k+f[0]*(1-k*k),p[1]+w[1]*s*k+f[1]*(1-k*k),p[2]+w[2]*s*k+f[2]*(1-k*k)]));}
- const S=lookDetail()<1?liveFar:live;S.surface(G,false,(j,i)=>j>=n-2?edge:col(Math.min(i,2),j),cloth);
- if(flat===true){const last=G.at(-1),prev=G.at(-2),d=[last[1][0]-prev[1][0],last[1][1]-prev[1][1],last[1][2]-prev[1][2]],dl=Math.hypot(...d)||1; // a fringe of tassels
-  for(let f=0,m=S.q<1?3:6;f<=m;f++){const t=f/m,k=t*3,i=Math.min(2,Math.floor(k)),u=k-i,p=[0,1,2].map(q=>mix(last[i][q],last[i+1][q],u));
-   S.tube([p,[p[0]+d[0]/dl*.03,p[1]+d[1]/dl*.03-.012,p[2]+d[2]/dl*.03]],S.q<1?.007:.0045,edge,cloth,4);}}
+ const far=lookDetail()<1,S=far?liveFar:live,m=far?1:3,N=(n-1)*m,q=i=>ch.p[clamp(i,0,n-1)].p,P=[],plain=typeof width==='number';
+ for(let j=0;j<=N;j++){const i=Math.floor(j/m),t=(j-i*m)/m;P.push(t?[0,1,2].map(k=>catmull(q(i-1)[k],q(i)[k],q(i+1)[k],q(i+2)[k],t)):q(i));}
+ if(plain&&width<.006){S.tube(P,width*.7,col(1,0,0,0),fin,5);return;}
+ let w=B.x,d=null;const G=[],K=far?3:6,thick=far?0:flat===true?.0045:.0014,soft=flat===true?.4:1; // w: which way is across it, carried along the curve without ever turning suddenly
+ for(let j=0;j<=N;j++){
+  const a=P[Math.max(0,j-1)],b=P[Math.min(N,j+1)],p=P[j],t=j/N,dl=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1;d=[(b[0]-a[0])/dl,(b[1]-a[1])/dl,(b[2]-a[2])/dl];
+  const k=w[0]*d[0]+w[1]*d[1]+w[2]*d[2],x=[w[0]-d[0]*k,w[1]-d[1]*k,w[2]-d[2]*k],l=Math.hypot(...x);if(l>.05)w=[x[0]/l,x[1]/l,x[2]/l];
+  const up=[d[1]*w[2]-d[2]*w[1],d[2]*w[0]-d[0]*w[2],d[0]*w[1]-d[1]*w[0]],free=ease01(t*5),s=plain?width*(flat?1:1-.25*t)*mix(1-.45*soft,1,free):width(t);
+  const at=(u,h)=>{let y=.006*(1-u*u)+h;if(plain&&!far)y+=s*soft*((1-free)*.3*Math.cos(u*9)+free*.13*Math.sin(u*3.4+t*8+ch.seed)*Math.sin(t*11-u*1.7));return [p[0]+w[0]*s*u+up[0]*y,p[1]+w[1]*s*u+up[1]*y,p[2]+w[2]*s*u+up[2]*y];};
+  const row=h=>Array.from({length:K+1},(_,i)=>at(1-2*i/K,h));G.push(far?row(0):[...row(thick),...row(-thick).reverse()]);if(!far&&j===N)G.push([...row(0),...row(0).reverse()]);
+ }
+ S.surface(G,!far,(j,i)=>{const k=Math.min(j,N)/m,u=1-2*(i>K?2*K+1-i:i)/K;return k>=n-2?edge:col(clamp(Math.floor((u+1)*1.5),0,2),Math.round(k),k/(n-1),u);},fin);
+ if(flat===true){const L=G.at(-1); // a fringe of tassels
+  for(let f=0,c=far?3:8;f<=c;f++){const k=f/c*K,i=Math.min(K-1,Math.floor(k)),p=[0,1,2].map(x=>mix(L[i][x],L[i+1][x],k-i)),to=(l,g)=>[p[0]+d[0]*l,p[1]+d[1]*l-g,p[2]+d[2]*l];
+   S.tube(far?[p,to(.03,.012)]:[to(-.006,0),to(.003,0),to(.017,.004+.003*Math.sin(f*2.1)),to(.034,.013)],far?.007:x=>.0042+.0014*Math.sin(x*3),edge,cloth,4);}}
 }
