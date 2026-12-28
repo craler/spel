@@ -475,7 +475,7 @@ function simulate(dt){
  const dive=button; // the wings are folded, see flight.js
  // Caught in a net: barely any steering, no climbing, and it falls (see flight.js). Holding the nose up catches the fall and shortens it.
  const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?shakeOff:1);steer*=.3;pitch=Math.min(pitch,0);}
- b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
+ b.askTurn=steer;b.askUp=dive?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(dive&&!b.wasDiving&&!net){dash(.4*b.fresh);shake=Math.max(shake,.02+.05*b.fresh);}
  b.wasDiving=dive;

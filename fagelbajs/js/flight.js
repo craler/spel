@@ -30,7 +30,8 @@ const FLIGHT={
  heavier:.95,    // but it falls so much faster than everything else does in here, or a dive between houses is over before it feels like one
  steerDown:.23,    // and gains so much more on the way down with the stick held down, wings open or shut
  shutTop:92,       // the speed at which the air holds a shut bird up: so fast can it fall at the very most (m/s)
- shutPress:9,      // stick down: how hard the tail and what shows of the wings can press it down as well (m/s2). Stick up: the wings open and it climbs
+ shutPress:9,      // stick down: how hard the tail and what shows of the wings can press it down as well (m/s2). Stick up does nothing: as long as Shift is held it dives
+ shutTip:42,       // pressed on the way up or in level flight at speed, the tail throws it over: so much harder it bends down (m/s2), until it points down
  openDive:.55,openFrom:30.5, // nose down with the wings open: from this speed the air takes so much more (m/s2 for each m/s), so shut wings are what makes speed
  // -- Up and down
  diveAngle:54,     // arrow or stick straight down
@@ -123,11 +124,12 @@ function flyBird(b,dt,input){
  b.vy=b.vySet=b.speed*Math.sin(b.path);
 }
 function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
+ if(dive)pitch=Math.min(pitch,0); // Shift is a dive, whatever else is held
  const g=gravity,v=b.speed,brake=b.brake||0,over=Math.max(0,v-F.cruise);
- // Shift shuts the wings, and nothing pushes it then. Steering up opens them again.
+ // Shift shuts the wings, and nothing pushes it then. Letting go opens them again.
  if(b.squirm>.3)b.spent=1;else b.spent*=Math.exp(-dt*.3);
  const run=dive&&!net&&brake<.1;b.kick+=((run?b.fresh:0)-b.kick)*ease(30,dt);b.fresh=run?b.fresh*Math.exp(-dt/F.kickTime):Math.min(1,b.fresh+dt/F.kickRest);
- const plunge=dive?1-ramp(pitch,.05,.6):0;b.tuck+=(plunge-b.tuck)*ease(plunge>b.tuck?F.tuckIn:F.tuckOut,dt);
+ const plunge=+!!dive;b.tuck+=(plunge-b.tuck)*ease(plunge>b.tuck?F.tuckIn:F.tuckOut,dt);
  const open=1-b.tuck;
  if(run)b.load=Math.min(1,b.load+dt/F.slingFull*b.tuck*ramp(v,F.slingFrom,F.slingTo));else if(b.load){if(!net&&brake<.1&&b.load>.2)b.sling=Math.max(b.sling,b.load);b.load=0;}
  b.sling=net||brake>.1||dive?0:b.sling*Math.exp(-dt/F.slingTime);if(b.sling<.02)b.sling=0;
@@ -148,7 +150,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  if(pitch===0&&!net&&b.y>.2&&b.y<8.5){const far=4+v*.42,h=deckAt(b.x+Math.sin(b.angle)*far,b.z+Math.cos(b.angle)*far);if(h!==null&&b.y-h<1.4){
   const q=overBridge,here=deckAt(b.x,b.z);if(here!==null?b.y>here-DECK*.6:Math.abs(Math.sin(b.angle-(q.east?0:Math.PI/2)))>.7||b.y>h-.35)to=Math.max(to,Math.atan2(h+1.5-b.y,far*.75));}}
  const up=pitch>0||net&&net<1,pull=bends(up?F.pullHard:F.pullSoft,v),rate=(up?F.climbRate:F.pullRate)*DEG;
- const upMost=Math.min(rate,pull/v)*(net?1:mix(1,F.upBend,ramp(b.path,-.12,.2)*ramp(v,F.upFrom,F.upTo))),pushed=pitch<-.15||dive&&pitch<.15; // pushed: down because the player wants it down
+ const upMost=Math.min(rate,pull/v)*(net?1:mix(1,F.upBend,ramp(b.path,-.12,.2)*ramp(v,F.upFrom,F.upTo))),pushed=pitch<-.15||dive; // pushed: down because the player wants it down
  b.late=0;
  if(net){ // the wings are pinned and it falls, all the way to the ground if nobody does anything. Holding the nose up catches the fall.
   const room=b.y-(b.land=groundUnder(b,4)),falls=Math.max(0,-v*Math.sin(b.path)),t=b.snare;
@@ -169,7 +171,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  }
  const downMost=Math.min((net?F.netRate:dive?F.tuckRate:F.pushRate)*DEG,F.push/v+.4),asked=clamp((to-b.path)*F.settle,-downMost,upMost);
  b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(asked>0?mix(F.snap,F.snapOpen,airGrip(v)):F.snap,dt); // folded wings cannot pull
- if(dive)b.pathRate=mix(pitch>0?b.pathRate:0,-(g*(1+F.heavier)*Math.cos(b.path)+(pitch<0?-pitch*F.shutPress*ramp(v,6,24):0))/Math.max(v,4),b.tuck); // free fall: the more they are shut, the less they carry
+ if(dive)b.pathRate=mix(0,-(g*(1+F.heavier)*Math.cos(b.path)-pitch*F.shutPress*ramp(v,6,24)+F.shutTip*ramp(b.path,-.55,.1)*ramp(v,18,34))/Math.max(v,4),b.tuck); // free fall: the more they are shut, the less they carry
  // -- The lift. It has to carry the bird, bend the path up or down and, leaning, still do both: the steeper the bank, the more of it is needed.
  // It takes a moment to build up, so rolling into a hard turn the bird sags before it bites. Slow wings give little, and strength sets the upper limit.
  const cosP=Math.max(.2,Math.cos(b.path)),cosB=Math.max(.24,Math.cos(b.bank)),upward=v*b.pathRate+g*cosP;
