@@ -159,6 +159,9 @@ function lumpSplat(x,y,z){const v=clamp(1.3-Math.hypot(x-bird.x,y-bird.y,z-bird.
 // Into rising air: a soft breath under the wings that opens upwards.
 function updraft(){burst({type:'bandpass',from:220,to:1150,q:.9,gain:.5,attack:.35,dur:1.15});burst({type:'lowpass',from:140,to:420,q:.7,gain:.45,attack:.25,dur:.9});}
 function unstick(){tone(180,520,.16,'triangle',.07);tone(540,160,.12,'triangle',.06,.17);burst({type:'bandpass',from:600,to:1700,q:3,gain:.2,dur:.14});}
+// The ring course: a bell for every ring, one step higher each time, a dull knock for one that was missed, and a small fanfare in goal.
+function ringTone(k,ok){if(!ok){tone(210,120,.3,'square',.045);return;}const f=440*2**([0,2,4,7,9][k%5]/12+Math.floor(k/5)*.25);tone(f,f,.5,'sine',.11);tone(2*f,2*f,.35,'triangle',.05,.01);tone(3.01*f,3*f,.18,'sine',.03,.01);burst({type:'bandpass',from:900,to:2600,q:.8,gain:.2,attack:.03,dur:.3});}
+function fanfare(best){(best?[523,659,784,1047,784,1047]:[523,659,784]).forEach((f,k)=>{tone(f,f,k===(best?5:2)?.7:.14,'triangle',.09,k*.11);tone(f/2,f/2,.14,'square',.02,k*.11);});}
 function gutGrowl(){const f=48+30*Math.random();tone(f,f*.6,.28+.2*Math.random(),'sawtooth',.07);burst({type:'bandpass',from:160,to:70,q:5,gain:.16,dur:.3});}
 function crunch(){burst({from:2400,to:160,gain:.55,dur:.34});burst({type:'bandpass',from:1800,to:700,q:6,gain:.34,dur:.2,delay:.02});tone(310,63,.26,'sawtooth',.045);}
 // ---- The hawk's blow. All of it follows the hawk's volume slider (hawkVol undoes the one that burst() and tone() follow).

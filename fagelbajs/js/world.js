@@ -140,7 +140,8 @@ function floatBoats(){
  const get=(id,kind,n)=>{let b=boatPool.get(id);if(!b){b={id,kind,n,x:0,y:0,z:0,yaw:0,speed:0};boatCrew(b);boatPool.set(id,b);}return b;};
  for(let n=0;n<2;n++){const k=Math.round((bird.z/tile-riverRows[n][0])/CITY);if(Math.abs(riverMiddle(n,k,bird.x)-bird.z)>260)continue;
   for(const dir of [1,-1]){const v=dir>0?2.6:2.1,gap=63,from=Math.floor((bird.x-125-dir*v*elapsed)/gap);
-   for(let m=from;m<=from+5;m++){const h=hash(m,n*2+k*7,dir+811);if(h<.22)continue;const kind=h<.42?0:h<.55?1:h<.8?2:3,x=(m+.5+.3*(hash(m,n,812)-.5))*gap+dir*v*elapsed,z=riverMiddle(n,k,x);
+   for(let m=from;m<=from+5;m++){const h=hash(m,n*2+k*7,dir+811);if(h<.22)continue;const kind=h<.42?0:h<.55?1:h<.8?2:3;if(racing&&kind!==2)continue; // (on the ring course the river is kept clear)
+    const x=(m+.5+.3*(hash(m,n,812)-.5))*gap+dir*v*elapsed,z=riverMiddle(n,k,x);
     const b=get('flod'+n+','+k+','+dir+','+m,kind,m),l=Math.hypot(1,riverSlope),o=dir*(kind===2?6.2:4.3);b.yaw=Math.atan2(dir,dir*riverSlope);b.x=x-o*riverSlope/l;b.z=z+o/l;b.y=WATER+.04;b.speed=v;placeBoat(b);}}
  }
  const ix=Math.floor(bird.x/tile),iz=Math.floor(bird.z/tile); // sails on the lakes
@@ -350,6 +351,7 @@ function slips(){
 // One hit from fruit or the hawk costs a feather; only the last one brings the bird down.
 function hurt(text,surface,wall){
  if(shield>0||state!=='play')return;
+ if(racing){shield=1;blow(surface.n,.3);tone(260,120,.18,'sawtooth',.04);return;} // on the ring course a knock only costs time
  if(run.cleanPts===undefined)run.cleanPts=points; // how far the flight got with every feather left (see countFlight)
  if(--feathers>0){
   const hawked=surface.hawk;shield=hawked?gripTime+1.5:1.5;combo=0;comboTime=0;blow(surface.n,hawked?1:.4);

@@ -105,13 +105,14 @@ function fitTicket(){
 }
 // The crash is over, by itself or because the player has seen enough (now: no replay first, it plays beside the panel instead).
 function endCrash(now){
+ if(racing){if(ringRun.done)lapPanel();else againRing();return;} // straight back to the start
  const at=elapsed;elapsed=crash.flown; // the time in the air ends with the crash
  $('crash-banner').hidden=true;finish('wasted',crashCause(crash),'Ta ny sats',now);elapsed=at;
 }
 // A fresh press or tap during the crash or the replay. Too early is not saved up: the crash has to be seen first.
 function skipEnd(){
  const t=performance.now();
- if(state==='crash'){if(t-(crash.since??t)>=skipAfter)endCrash(true);}
+ if(state==='crash'){if(t-(crash.since??t)>=(racing?300:skipAfter))endCrash(true);}
  else if(state==='end'&&endPanel)endPanel();
  else if(state==='end'&&!settled())holdPanel(600);
 }
@@ -262,7 +263,7 @@ const shouts=['USCH!','ÄSCH!','MEN VA?!','MIN FRISYR!','FY BUBBLAN!','NEEEJ!','
 const bannerSign={alert:'gul',hurt:'gul',fest:'orange',stop:'stopp',way:'gron'};
 function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,bannerSign[kind]||'',icon);bannerUntil=elapsed+time;bannerOn=true;}
 const plain=label=>label===label.toUpperCase()?label[0]+label.slice(1).toLowerCase():label; // KULTURSKYMF is written Kulturskymf on a sign
-function feedLine(label,amount=0){feed.unshift({label:plain(label.replace(/!+$/,'')),amount,t:elapsed});if(feed.length>5)feed.length=5;}
+function feedLine(label,amount=0){if(racing)return;feed.unshift({label:plain(label.replace(/!+$/,'')),amount,t:elapsed});if(feed.length>5)feed.length=5;}
 function bubble(x,y,z,text){if(elapsed-lastBubble<.2)return;lastBubble=elapsed;bubbles.push({x,y,z,text,t:elapsed});if(bubbles.length>8)bubbles.shift();}
 const ventPoint=()=>birdPoint(rumpBend([0,-.07,-.43])); // where it all comes out
 // The spray fans out on the way down, so the area it can hit grows with the fall.
@@ -300,10 +301,12 @@ function wallAt(x,y,z){
 }
 // Every point goes through here so the wanted level always follows the score.
 function addPoints(n){
+ if(racing)return;
  points+=n;let level=0;while(level<maxWanted&&points>=thresholds[level])level++;
  if(level>wanted){wanted=level;throwWait=1.1;banner('EFTERLYST',wantedNote[level],'alert',2.8,'stars');tone(430,700,.22);}
 }
 function award(base,label,p,targetY=0,pos){
+ if(racing)return; // (nothing is worth anything on the ring course but time)
  // Risk pays: releasing low or in a dive doubles the hit, quick successive hits build a combo.
  let mult=1;
  // From high up the spray covers a wide area, so those hits are only worth half.
@@ -325,7 +328,7 @@ function reset(){
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
- bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:FLIGHT.cruise,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null,grip:0,daze:0,moult:0,nextDown:0,rolled:1,askTurn:0,askUp:0,squirm:0,gush:0,gushTo:0,gushNext:0,blast:0,spurt:0};slowmo=shake=0;resetBlow();elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
+ bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:FLIGHT.cruise,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null,grip:0,daze:0,moult:0,nextDown:0,rolled:1,askTurn:0,askUp:0,squirm:0,gush:0,gushTo:0,gushNext:0,blast:0,spurt:0};slowmo=shake=0;resetBlow();elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();if(!racing)startGoals();resetRace();
 }
 // body is HTML built from the game's own strings and numbers.
 // It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), and not until there
@@ -342,9 +345,10 @@ function panel(heading,body,action,more=''){
  all.classList.toggle('fresh',state==='end');holdPanel(state==='end'?restartAfter:500);
  all.hidden=false;document.body.classList.add('menu');$('go').focus({preventScroll:true});
 }
-function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});panel('Flygpaus',busStop(),'Fortsätt flyga');}else if(state==='pause')start();}
-function start(){if(state==='play')return;if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
- reset();setSky(flights);flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}state='play';$('overlay').hidden=true;document.body.classList.remove('menu','replay','paus');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
+function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});if(racing)lapPause();else panel('Flygpaus',busStop(),'Fortsätt flyga');}else if(state==='pause')start();}
+function start(){if(state==='play')return;if(racing&&state==='pause'&&ringRun.shown)state='end'; // (in goal: another lap)
+ if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
+ reset();setSky(flights);if(!racing){flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}}state='play';document.body.classList.toggle('bana',racing);$('overlay').hidden=true;document.body.classList.remove('menu','replay','paus');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','','duvans ögon']; // camView: 0 behind the bird, 2 through its eyes
 function view(){if(state==='crash')return;camView=camView?0:2;rig=null;save.put('view',camView);}
@@ -506,13 +510,13 @@ function simulate(dt){
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
  if(b.flap>.4&&Math.floor(wingPhase/tau)>wingCycle)wingBeat(b.depth); // heard as the wings come down, the deeper the louder
  // Chili: grab one by flying through it; while it burns the tank stays full, the gut growls and the picture trembles.
- updateChili(dt);updateFood(dt);updateWarmth(dt);
+ if(racing)updateRace(from,dt);else{updateChili(dt);updateFood(dt);}updateWarmth(dt);if(state!=='play')return;
  squeeze(b,dt,hot);
  if(hot){tank=1;emptyTank=false;shake=Math.max(shake,.1);if(elapsed>growlAt){growlAt=elapsed+.35+.5*Math.random();gutGrowl();}}
  else if(b.wasHot){banner('PUH','Magen åter i normal drift','',1.8);tone(520,170,.45,'sine',.05);}
  b.wasHot=hot;
  if(spraying)drop();else if(meal)meal.ready=true;
- crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length)updatePlume(dt);updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
+ crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length)updatePlume(dt);if(!racing){updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;}
  const floating=balloons(),duvor=giants();
  drops=drops.filter(p=>{
   const prev=p.age;p.age+=dt;const end=p.end;splashHot=p.hot||false;if(p.lock)follow(p,dt);
@@ -723,5 +727,5 @@ function advanceCrash(dt){
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
  if(c.age>.9)$('crash-banner').hidden=false;
- if(c.age>=(clipComing()?crashTimeReplay:crashTime+(c.haul||D.rest||c.down?0:crashFall)))endCrash(); // (still falling: a little longer, to see it land)
+ if(c.age>=(racing?2.2:clipComing()?crashTimeReplay:crashTime+(c.haul||D.rest||c.down?0:crashFall)))endCrash(); // (still falling: a little longer, to see it land)
 }

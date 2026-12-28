@@ -17,7 +17,7 @@ const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:
 const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
 function controlsPicture(){
  if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Dyk')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
- return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Fäll in vingarna','Shift')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
+ return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Dyk','Shift')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
   '<ul class="styr">'+[['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
 }
 // X swaps which of W and S climbs, in the air or in the menus, and remembers the choice.
@@ -42,6 +42,7 @@ const views={
   '</div><p class="cause">Dra i reglaget så hörs ett exempel. Skicka raden nedan när det låter bra:</p><code id="volcode">'+volLine()+'</code><button class="back" data-volreset="1">Återställ till standard</button>'],
  scores:()=>{if(Date.now()-sharedAt>10000)fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
   return ['Topplista','Stadens mest efterlysta',board().length?scoreList()+sendNote():'<p>Ingen har bajsat här än. Det är misstänkt rent.</p>'];},
+ ring:()=>ringPage(),
  feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
  settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
@@ -56,7 +57,8 @@ const views={
   rule(rulePlate(signIcon('nat'),'gul'),'<b>I nät faller du fort.</b> Håll upp nosen direkt.')+
   rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> dyker upp lite var som helst, en i taget och inte länge. Ät den: tio sekunders raketbajs. Är den svår att nå räcker den längre.')+
   rule(rulePlate(signIcon('korv'),'vit'),'<b>Ät det folk tappar.</b> Svep lågt över det. Smulor sprider, korv ger tre stora klumpar och pizza gör att folk fastnar.')+
-  rule(rulePlate(signIcon('upp'),'bla'),'<b>Cirkla i uppvindarna.</b> Över en del skorstenar stiger varm luft, ofta med svalor i. Den lyfter dig gratis.')+'</ul>'],
+  rule(rulePlate(signIcon('luft'),''),'<b>Cirkla i uppvindarna.</b> Över en del skorstenar stiger varm luft, ofta med svalor i. Den lyfter dig gratis.')+
+  rule(rulePlate(signIcon('ring'),''),'<b>Ringbanan är ett eget spel.</b> Ett varv på tid, mot din egen spökduva eller en kompis.'+(touchMode?'':' R börjar om varvet.'))+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -77,6 +79,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.view==='back')closeView();
  else if(b.dataset.view)openView(b.dataset.view);
+ else if(b.dataset.ring)ringPress(b.dataset.ring,b);
  else if(b.dataset.turn)turnTicket(b.dataset.turn==='1');
  else if(b.dataset.set){
   const what=b.dataset.set;
@@ -133,7 +136,7 @@ function liftKey(code){
 }
 function keysUsed(){tapped.clear();const lift=[...liftLater];liftLater.clear();lift.forEach(liftKey);} // after every picture
 // ---- (end of what is held down; test/run.js runs these lines on their own)
-const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ','KeyP'];
+const gameKeys=['ShiftLeft','ShiftRight','Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyS','KeyW','KeyC','KeyX','Escape','KeyQ','KeyP','KeyR'];
 // The crash and the replay are left with a fresh press of the keys that start a flight, or a tap. A key that was already down does not count.
 addEventListener('pointerdown',e=>{if(!e.button)skipEnd();},true);
 const flyKeys=['Space','Enter','NumpadEnter'];
@@ -154,7 +157,7 @@ onkeydown=e=>{
  }
  if(!gameKeys.includes(e.code))return;
  e.preventDefault();if(!e.repeat||!keys.has(e.code)&&!overruled.has(e.code))pressKey(e.code);if(e.repeat)return;
- if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
+ if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyX')flipPitch();if(e.code==='KeyR'&&racing)againRing();if(e.code==='Escape'||e.code==='KeyP')togglePause();
 };
 onkeyup=e=>{liftKey(e.code);if(e.code==='Space'&&(state==='play'||e.target===$('go')))e.preventDefault();}; // (the browser itself would press the button on the way up)
 // ---- Touch: the left thumb steers from wherever it lands, the right thumb has one zone with two buttons in it.
@@ -222,7 +225,7 @@ for(const box of document.querySelectorAll('.tools'))box.addEventListener('touch
 function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.clear();thumbTest();}}
 // ---- First flights: one short tip at a time, picked by what the player has done so far and not by the clock.
 let flights=save.num('flights');
-const tipTexts={
+const tipTexts={ring:['Genom ringarna. Shift går fortast utför','Genom ringarna. DYK går fortast utför'],
  fire:['Håll mellanslag när ringen är grön','Håll BAJSA när ringen är grön'],
  goal:['Uppe till höger står ditt uppdrag',()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag'],
  steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra'],
@@ -231,6 +234,7 @@ const tipTexts={
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
 function pickTip(){
+ if(racing)return state==='play'&&!ringBook.own&&elapsed>.4&&elapsed<8?'ring':'';
  if(state!=='play'||flights>3)return '';
  if(!(elapsed>=tipLog.now))tipLog={told:{}}; // a new flight
  const L=tipLog;L.now=elapsed;
@@ -277,7 +281,8 @@ if(document.fonts?.load)Promise.all(['700 20px Skylt','600 20px Blankett'].map(f
 reset();gather();traffic();let prev=0;
 applyLook();
 muted=save.text('muted')==='yes';camView=save.num('view',0,2)===2?2:0;setAudio();
-homeMenu();
+readRings();homeMenu();if(lapFromLink())openView('ring'); // (a friend's lap comes with the address)
+addEventListener('hashchange',()=>{if(state!=='play'&&lapFromLink()){if(racing)leaveRing();openView('ring');}});
 // ---- Keeping the pace. Two things can be traded for speed: the graphics level (when Grafik is on Auto) and the resolution.
 // A change is only kept if it really made the frames come faster. On a screen that is held at 30 pictures a second
 // (a phone in power-saving mode, say) nothing helps, and then the game should at least stay sharp and good-looking.

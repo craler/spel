@@ -697,6 +697,7 @@ function buildMoving(){
  }
  netting.fill(); // the nets: net.js
  warmth.fill(); // rising air: thermals.js
+ ringArt.fill(); // the ghost on the ring course: rings.js
  // Something to eat (food.js). It flies up to the beak when it is snapped up.
  for(const f of foods)if(inView(f.x,f.y,f.z,2)){const t=f.got?clamp((elapsed-f.got)/.2,0,1):0,k=1.75*(1-.8*t),q=t&&birdPoint([0,.2,.4]);M.food[f.kind].add(t?mix(f.x,q[0],t):f.x,t?mix(f.y,q[1],t):f.y+.02,t?mix(f.z,q[2],t):f.z,f.yaw+t*5,k,k,k);}
  // The chili that waits somewhere: big, glossy, turning slowly and bobbing, with three sparks circling it.
@@ -1011,7 +1012,8 @@ function render(dt=1/60){
  knockCamera();
  if(previewLooks())drawWardrobe(dt);else if(state==='menu')drawMenu();else draw3D();
  ctx.clearRect(0,0,width,height);
- if(!crash&&state!=='menu'&&!previewLooks()){
+ if(racing&&!crash&&!previewLooks()){drawRaceSigns();drawWorldText();}
+ else if(!crash&&state!=='menu'&&!previewLooks()){
   drawThreats();
   // What is worth going out of the way for carries a small round sign with what it pays.
   posts=0;const phone=ui.form!=='pc',post=(what,x,y,z)=>{const far=Math.hypot(x-bird.x,z-bird.z);if(far>150)return;const m=point([x,y,z]);if(!m||feed.length&&m[1]<feedLow&&m[0]<200*ui.u&&elapsed-feed[0].t<1.9)return;for(let i=0;i<posts;i+=3)if(postAt[i+2]===what&&Math.abs(postAt[i]-m[0])<30*ui.u&&Math.abs(postAt[i+1]-m[1])<24*ui.u)return;if(posts<98){postAt[posts++]=m[0];postAt[posts++]=m[1];postAt[posts++]=what;}putPost(postSign(what),m[0],m[1],(phone?15+9*clamp(1-far/90,0,1):18+14*clamp(1-far/90,0,1))/34*ui.u);};
@@ -1035,13 +1037,13 @@ function render(dt=1/60){
  }
  // The signs round the edges. Nothing here is touched unless what it says is new.
  const lo=thresholds[wanted-1]||0,hi=thresholds[wanted],fill=wanted===maxWanted?100:Math.round(100*(points-lo)/(hi-lo));
- wantedSign(fill);hud('points',number(points));scoreWide();poopGauge(playing);showWarning();stepAside();
+ if(racing)raceHud(playing);else hud('points',number(points));wantedSign(fill);scoreWide();poopGauge(playing);showWarning();stepAside();
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
  for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);
  const down=bird.fold>.5||bird.vy<-14,diving=down||bird.speed>FLIGHT.quick,low=bird.y<14;
- extra('combo',playing&&combo>1?clockSign(Math.ceil(clamp(comboTime/2.6,0,1)*13)/13)+'×'+combo:'');
- extra('chip',!playing?'':diving&&low?(down?'×4 Lågt störtdyk':'×4 Låg fartdåre'):diving?(down?'×2 Störtdyk':'×2 Fartdåre'):low?'×2 Lågflyg':bird.y>38.5?'×½ Hög höjd':'');
+ if(!racing){extra('combo',playing&&combo>1?clockSign(Math.ceil(clamp(comboTime/2.6,0,1)*13)/13)+'×'+combo:'');
+ extra('chip',!playing?'':diving&&low?(down?'×4 Lågt störtdyk':'×4 Låg fartdåre'):diving?(down?'×2 Störtdyk':'×2 Fartdåre'):low?'×2 Lågflyg':bird.y>38.5?'×½ Hög höjd':'');}
  if(!playing)for(const n of [0,1])extra('fest'+n,'');
  // Sound and mood that follow the frame.
  windLevel();

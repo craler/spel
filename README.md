@@ -71,6 +71,7 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/chili.js` | Chilin: var nästa dyker upp, hur länge den stannar och vad den gör med duvan |
 | `js/food.js` | Maten: var brödsmulor, korv och pizza ligger och vilket bajs de ger, med modellerna |
 | `js/thermals.js` | Uppvindarna: vilka skorstenar de står över, hur de lyfter, och ångan och svalorna i dem |
+| `js/rings.js` | Ringbanan: banan, klockan, varven som sparas och skickas som länk, tavlorna, ringarna och spökduvan |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
 | `js/wind.js` | Luften i hög fart: strimmor, vingspetsspår, ringar, vind och gatudamm, med egna shaders |
@@ -126,6 +127,8 @@ Bra att veta:
 - Mat (`food.js`): upp till fem bitar ligger på torg, trottoarer och platta tak framför duvan. Det räcker att svepa inom 3 m. Tanken fylls och bajset ändras: smulor sprider (9 s), korv ger tre stora klumpar som var och en
   träffar alla i ringen (ett tryck per klump), och pizza är segt (12 s): fläckarna ligger kvar i 45 s, en räcker för att en fotgängare ska fastna och två för en bil. Siffrorna står i `foodKinds`. Chili går före, maten väntar tills den är slut.
 - Uppvindar (`thermals.js`): över var tredje kvarter med hus står en pelare av varm luft, alltid på samma ställen. Den lyfter duvan upp till 14 m/s utan att kosta fart, nästan inget med hopfällda vingar. `warmAir` säger hur många, breda och höga de är.
+- Ringbanan (`rings.js`) är ett eget spelläge (`racing`): samma stad, men inga hot, händelser, mål eller poäng, och inget av det räknas i det vanliga spelet. Banan står i `course.rings`. Ett varv sparas som duvans plats fyra gånger i sekunden,
+  packas till knappt tusen tecken (`packLap`) och skickas till en kompis som `#varv=…` i adressen. `unpackLap` släpper bara in varv som verkligen går genom ringarna på den tid de påstår. Ändras banan slutar gamla varv att gälla, och `houseLap` måste flygas om.
 - Upplåsningarna räknas i `stats` (sparas i webbläsaren): poäng totalt, flest stjärnor, klarade händelser, uppätna chili, träffade fotgängare, krockade bilar och bästa
   poäng innan första fjädern tappades (`countFlight()`, `hurt()`). En ny pryl är en rad i `lookList`, en `build…`-funktion, en rad i `drawLook()` och en vy i `thumbView`.
 - Prylarnas modeller byggs en gång (`rigid()`), i en enklare version under flygning och i full detalj i menyer och garderob (`lookDetail()`). Varje bildruta flyttas de bara med huvudet.

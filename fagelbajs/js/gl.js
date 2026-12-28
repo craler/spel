@@ -48,7 +48,7 @@ function compile(vs,fs,defines){
 }
 // The programs of each level, made when the level is first used, or a little ahead of that (see warmLevel), and then kept.
 const levelPrograms=[];let progMesh,progGround,progSky,progWater,progBird,progTree;
-function warmLevel(n){warmGoo(n);airflow.warm(n);warmth.warm(n);return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS],[BIRD_VS,BIRD_FS],[TREE_VS,TREE_FS]].map(([v,f])=>program(v,f,n)));}
+function warmLevel(n){warmGoo(n);airflow.warm(n);warmth.warm(n);ringArt.warm(n);return levelPrograms[n]||(levelPrograms[n]=[[VS,FS],[GROUND_VS,GROUND_FS],[SKY_VS,SKY_FS],[WATER_VS,WATER_FS],[BIRD_VS,BIRD_FS],[TREE_VS,TREE_FS]].map(([v,f])=>program(v,f,n)));}
 function useLevel(){[progMesh,progGround,progSky,progWater,progBird,progTree]=warmLevel(gfx);}
 const progDepth=program(VS,DEPTH_FS),progBirdShade=program(BIRD_VS,BIRD_SHADE_FS);useLevel();
 // ---- Geometry. Vertex: position 3, normal 3, colour 3, tint flag, limb id, limb pivot height.
@@ -355,7 +355,7 @@ function staticShadow(drawStatics){
 const rehearsed={},rehearsals=[
  [()=>warmGoo(gfx)[1],at=>gooTrial(1,at)],[()=>warmGoo(gfx)[2],at=>gooTrial(2,at)], // a drop, and goo on somebody
  [()=>progMesh,at=>seeThrough(veil,gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,at)],[()=>progMesh,at=>seeThrough(glow,gl.ONE,gl.ONE,at)], // smoke and mist, flames
- [()=>quills.prog,at=>quills.trial(at)],[()=>netting.prog,at=>netting.trial(at)],[()=>warmth.warm(gfx),at=>warmth.draw(at)],...[0,1,2].map(k=>[()=>airflow.warm(gfx)[k],()=>airflow.trial(k)]), // feathers, and the air at speed
+ [()=>quills.prog,at=>quills.trial(at)],[()=>netting.prog,at=>netting.trial(at)],[()=>warmth.warm(gfx),at=>warmth.draw(at)],...[0,1,2].map(k=>[()=>airflow.warm(gfx)[k],()=>airflow.trial(k)]),[()=>ringArt.warm(gfx),at=>ringArt.draw(at)], // feathers, and the air at speed
  [()=>warmGoo(gfx)[0],at=>gooTrial(0,at),()=>splatDone>15],[()=>posterProgram(gfx),at=>posterTrial(at),()=>signsPainted]]; // a stain and a sign, once their pictures are there
 function seeThrough(batch,from,to,[x,y,z]){
  if(batch.n)return;batch.tri([x,y,z],[x+1,y,z],[x,y+1,z],WHITE);batch.upload();lightUniforms(progMesh);
@@ -418,6 +418,7 @@ function drawFrame(casters,scene,decals){
  if(veil.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);veil.draw();gl.disable(gl.BLEND);}
  gl.disable(gl.POLYGON_OFFSET_FILL);
  warmth.draw(); // rising air, see thermals.js
+ ringArt.draw(); // the ring course, see rings.js
  netting.draw(); // the nets, see net.js
  quills.draw(); // loose feathers, see feathers.js
  if(glow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);glow.draw();gl.disable(gl.BLEND);}

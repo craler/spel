@@ -136,6 +136,6 @@ function goalPanel(ended){
 function postSigns(){
  const L=levelNow(),left=L.cost-L.got;
  $('level').textContent=L.l;$('rank').textContent=L.title;
- $('info').innerHTML=state==='pause'?(['Inget','Ett','Två','Tre'][left]??left)+'<i class="pcbara"> uppdrag</i> kvar till nivå '+(L.l+1):best?'Rekord '+number(best):'Inga klagomål än';
- $('place').textContent=state==='pause'?'Hållplats':'Kornhalls spelhörna';soilSigns(L.l-1);
+ $('info').innerHTML=racing?ringBook.own?'Ditt bästa '+lapText(ringBook.own.ms/1000):'Inget varv i mål än':state==='pause'?(['Inget','Ett','Två','Tre'][left]??left)+'<i class="pcbara"> uppdrag</i> kvar till nivå '+(L.l+1):best?'Rekord '+number(best):'Inga klagomål än';
+ $('place').textContent=racing?'Mot klockan':state==='pause'?'Hållplats':'Kornhalls spelhörna';soilSigns(L.l-1);
 }
