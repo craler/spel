@@ -95,7 +95,7 @@ Bra att veta:
 - Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad konsert, parad eller bilsalong på ett torg framåt, minst 220 m från andra pågående händelser (högst två åt gången). En pil visar vägen de första 12 sekunderna, och tillräckligt många träffar innan tiden går ut ger en stor bonus.
 - Stridsvagnar (bromsar, svänger på stället, rekyl) finns i `updateTanks()` (`world.js`), näten i `updateThreats()` (`game.js`) och `drawNet()`/`drawSnare()` (`render.js`).
 - Bedrifter sparas i webbläsaren (`feats` i `game.js`), liksom rekord och antal flygningar.
-- Affischen `poster.jpg` visas på startsidan.
+- Affischen `poster-v2.jpg` (den förra finns kvar som `poster.jpg`) visas på startsidan.
 - Chili (`b.chili` i `city.js`, `eatChili()` i `game.js`, `chiliMesh()` i `render.js`): svävar över ungefär vart trettionde kvarter. Den som flyger in i den får tio sekunders obegränsat
   bajs som sprutar av sig självt (tanken töms inte) och flyger som en raket på det. Trycket kommer i stötar (`squeeze()` ger `bird.gush`, 0–1): ju hårdare, desto mer fart (`gushTop` i `flight.js`),
   tjockare stråle, bredare ring och djupare nertryckt gump (`rumpNow()`). Elden runt strålen ritas i `afterburn()` i `goo.js`. Inga chilis finns de första 20 sekunderna
