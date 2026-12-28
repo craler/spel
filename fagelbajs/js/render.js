@@ -25,7 +25,8 @@ const flyBase={fly:true,back:3.7,rise:2,shoulder:.75,zoom:1,roll:0,lag:11,
   diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
                                    // makes up for by moving in, so that the bird keeps its size
   // -- How it moves: a spring without bounce. lead: it aims for where the path will be in so many seconds.
-  spring:17,lead:.07,most:1500     // most: hardest turn of the picture, degrees/s2
+  spring:17,lead:.07,most:1500,    // most: hardest turn of the picture, degrees/s2
+  lean:.12                         // how much of the bird's bank the horizon takes part in
  };
 const camTries=[['Nya',flyBase],
  ['Förra',{back:6.8,rise:3.8,shoulder:1.05,zoom:1,roll:0,lag:11}],
@@ -43,7 +44,7 @@ function setCamera(dt){
  // In a crash the camera steps back out so the tumble can be seen.
  const mode=crash&&camView===2?0:camView,above=mode===1;
  if(mode===2){
-  const a=bird.angle,s=Math.sin(a),c=Math.cos(a),k=1-Math.exp(-dt*6);
+  const a=noseYaw(bird),s=Math.sin(a),c=Math.cos(a),k=1-Math.exp(-dt*6);
   const look=clamp(.2-flightPitch()*.85+(keys.has('Space')?.18:0),-.45,1.35);
   if(!rig||rig.pov===undefined)rig={pov:true,yaw:a,pitch:look,roll:0,rise:0,ahead:0};
   rig.yaw=a;rig.pitch=mix(rig.pitch,look,k);rig.roll=mix(rig.roll,-(bird.vb??bird.bank)*.55,k);
@@ -92,14 +93,14 @@ function setCamera(dt){
 // instead of towards the landing spot. Level flight has the horizon in it, a dive looks down the dive, a climb looks up.
 function flyCamera(dt,T){
  const b=bird,v=forwardSpeed(),V=Math.max(4,Math.hypot(v,b.vy)),fresh=!rig||!rig.fly;
- if(fresh)rig={fly:true,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0,slow:b.boost||0};rig.slow+=((b.boost||0)-rig.slow)*ease(1.7,dt);
- rig.yaw+=(wrap(b.angle-rig.yaw+Math.PI,tau)-Math.PI)*ease(T.lag,dt);
+ if(fresh)rig={fly:true,lean:0,yaw:b.angle,pitch:0,over:0,turnP:0,turnO:0,up:0,slow:b.boost||0};rig.slow+=((b.boost||0)-rig.slow)*ease(1.7,dt);
+ rig.yaw+=(wrap(b.angle-rig.yaw+Math.PI,tau)-Math.PI)*ease(T.lag,dt);rig.lean+=(-(b.vb??b.bank)*T.lean*(b.daze>0||b.stumble>0?0:1)-rig.lean)*ease(5,dt);
  const s=Math.sin(rig.yaw),c=Math.cos(rig.yaw),y=Math.max(1,b.y),high=ramp(y,T.lowTo,T.highFrom),H=Math.max(99,height),full=Math.max(1,Math.min(width*.88,H*.97));
  const over0=mix(T.over,T.overHigh,high),up0=T.back*Math.tan(over0*DEG),t=(Math.sqrt(dropPush*dropPush+2*gravity*y)-dropPush)/gravity;
  // How far down the landing spot is in level flight at a speed, and how wide the view must be to hold both it and the skyline at cruising speed.
  const down=v=>Math.atan2(up0+y,T.back+v*t),A=Math.max(.1,Math.min(T.ring,1-T.clear/H)-.43),B=.43-T.sky,W=Math.tan(down(FLIGHT.cruise)-Math.atan((up0+y)/230));
  const fit=Math.max(T.widest*full,H*(A+B+Math.sqrt((A+B)**2+4*W*W*A*B))/(2*W)),room=(full+fit-Math.hypot(full-fit,.06*H))/2; // the smaller of the two, with a soft corner
- const bent=(Math.atan2(b.vy,Math.max(v,2))+(oldFlight?0:b.pathRate*T.lead))/DEG,path=bent*ramp(Math.abs(bent),0,T.calm),dive=clamp(-path/T.dive,0,1.25); // where it is flying, a moment ahead
+ const bent=(Math.atan2(b.vy,Math.max(v,2))+b.pathRate*T.lead)/DEG,path=bent*ramp(Math.abs(bent),0,T.calm),dive=clamp(-path/T.dive,0,1.25); // where it is flying, a moment ahead
  scale=mix(room,full,T.diveWide*Math.min(1,dive))*(1-T.wideFast*rushNow()-T.wideTuck*b.tuck);
  const need=(down(V)-Math.atan(A*H/scale))/DEG,least=mix(T.look,T.lookHigh,high),look=(least+need+Math.hypot(least-need,2))/2; // the larger
  const over=clamp(over0,look-T.under,look+T.overMost);
@@ -112,7 +113,7 @@ function flyCamera(dt,T){
   rig.turnO+=clamp((overTo-rig.over)*w*w-2*w*rig.turnO,-most,most)*h;rig.over+=rig.turnO*h;
  }
  const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full))+T.kick*((b.boost||0)-rig.slow),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
- camera={x:b.x-s*back+c*T.shoulder,y:Math.max(.8,b.y+rise),z:b.z-c*back-s*T.shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:1,sr:0};
+ camera={x:b.x-s*back+c*T.shoulder,y:Math.max(.8,b.y+rise),z:b.z-c*back-s*T.shoulder,s,c,cp:Math.cos(rig.pitch),sp:Math.sin(rig.pitch),cr:Math.cos(rig.lean),sr:Math.sin(rig.lean)};
  const rush=Math.max(b.tuck,.55*(b.boost||0))*clamp((V-9)/40,.2,1),tremble=(.02+.1*rush*rush)*rush*.7; // the faster it goes, the harder the picture trembles
  camera.x+=c*tremble*Math.sin(elapsed*33)+tremble*.5*Math.sin(elapsed*61);camera.z-=s*tremble*Math.sin(elapsed*33);camera.y+=tremble*.8*Math.sin(elapsed*47);
  if(shake>.01){const k=shake*.3;camera.x+=k*Math.sin(elapsed*71);camera.y+=k*.6*Math.sin(elapsed*97+1);camera.z+=k*Math.cos(elapsed*83);shake*=Math.exp(-dt*7);}
@@ -236,13 +237,13 @@ const pigeonShade={draw(){if(pigeon.on)pigeon.put(progBirdShade,pigeon.mesh[3]||
 const neckShare=(y,z)=>{const t=clamp((z+.35*y-.17)/.19,0,1);return t*t*(3-2*t);};
 // Where a point of the body is in the picture: as birdPoint(), and on top of that what the beat of the wings does to the body (bodyMoves in pigeon.js) and how it tumbles in a crash.
 function bodyPoint([x,y,z]){
- const b=bird,bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod,sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ const b=bird,bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod,yaw=noseYaw(b),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
  y+=joints.bob;z+=joints.surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
  return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
 }
 function renderBird(){
  const b=bird,P=pigeon.rows,{bob,surge,squirm,squat,girth,spin,reach}=birdMoves(b),bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod;
- const sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ const yaw=noseYaw(b),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
  const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;},t=elapsed;
  const rump=(squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0)+.17*squat,side=squirm*.016*Math.sin(t*47),lift=squirm*.01*Math.sin(t*41+1); // in a cramp (rumpBend in game.js), or squatting to poop
  const angle=Math.hypot(spin[0],spin[1],spin[2]),ux=spin[0]/(angle||1),uy=spin[1]/(angle||1),uz=spin[2]/(angle||1);
@@ -272,7 +273,7 @@ function renderBird(){
 }
 // ---- What is written and put up in the picture itself. Everything that comes back frame after frame (letters, the small signs over the targets) is
 // drawn once into a small picture of its own and after that only stamped out: outlined text is among the most expensive things a 2D canvas draws.
-const signCol={bla:'#15458c',vit:'#f7f7f2',gul:'#ffce1f',rod:'#c9202b',svart:'#14171b',natt:'rgba(10,19,38,.62)'};
+const signCol={bla:'#15458c',gron:'#006a45',orange:'#ff9421',vit:'#f7f7f2',gul:'#ffce1f',rod:'#c9202b',svart:'#14171b',natt:'rgba(10,19,38,.62)'};
 const signFont=(px,weight=740)=>weight+' '+px+'px Skylt,"Arial Narrow",system-ui,sans-serif';
 const textCache=new Map();
 function sprite(key,cw,ch,draw,more){
@@ -306,15 +307,15 @@ function printIcon(g,id,x,y,size,ink2){
  g.restore();
 }
 function boxPath(g,x,y,w,h,r){g.beginPath();(g.roundRect||g.rect).call(g,x,y,w,h,r);}
-// A plate with a line of text, blue, white or yellow (kind); icon: a picture before the words. Its size is sp.w and sp.h, with room for a shadow (sp.m) round it.
+// A plate with a line of text, blue, green, white, yellow or orange (kind); icon: a picture before the words. Its size is sp.w and sp.h, with room for a shadow (sp.m) round it.
 function plate(str,px,kind='bla',icon=''){
  const key='plate|'+str+'|'+px+'|'+kind+'|'+icon,sp=textCache.get(key);if(sp)return sp;
- ctx.font=signFont(px,kind==='bla'?660:740);const pic=icon?px*1.35:0,pad=px*.66,h=Math.round(px*1.9),w=Math.round(ctx.measureText(str).width+2*pad+pic),m=4,col=kind==='bla'?signCol.vit:signCol.svart;
+ const light=kind==='bla'||kind==='gron';ctx.font=signFont(px,light?660:740);const pic=icon?px*1.35:0,pad=px*.66,h=Math.round(px*1.9),w=Math.round(ctx.measureText(str).width+2*pad+pic),m=4,col=light?signCol.vit:signCol.svart;
  return sprite(key,w+2*m,h+2*m,g=>{
   g.shadowColor='rgba(10,19,38,.5)';g.shadowBlur=3*ink;g.shadowOffsetY=ink;g.fillStyle=signCol[kind];boxPath(g,m,m,w,h,px*.34);g.fill();g.shadowColor='transparent';
   g.lineWidth=Math.max(1.2,px*.085);g.strokeStyle=kind==='gul'?signCol.rod:col;boxPath(g,m+px*.15,m+px*.15,w-px*.3,h-px*.3,px*.22);g.stroke();
   if(icon)printIcon(g,icon,m+pad*.8,m+(h-px*1.1)/2,px*1.1,col);
-  g.font=signFont(px,kind==='bla'?660:740);g.textBaseline='alphabetic';g.fillStyle=col;g.fillText(str,m+pad+pic,m+h/2+px*.355);
+  g.font=signFont(px,light?660:740);g.textBaseline='alphabetic';g.fillStyle=col;g.fillText(str,m+pad+pic,m+h/2+px*.355);
  },{w,h,m});
 }
 const stamp=(sp,x,y,k=1)=>ctx.drawImage(sp.c,x-sp.cw*k/2,y-sp.ch*k/2,sp.cw*k,sp.ch*k); // with its middle in x,y
@@ -436,16 +437,17 @@ function wantedSign(fill){
  $('stars').innerHTML=(wanted?'<svg class="kladd" viewBox="0 0 190 56" preserveAspectRatio="none">'+signSplats.slice(0,wanted).map(([x,y,r,run],k)=>splatter(x*1.9,y*.56,r,k+3,run)).join('')+'</svg>':'')+
   Array.from({length:maxWanted},(_,i)=>starSign(i<wanted?1:i===wanted?fill/100:0,wanted?'#14171b':'#f7f7f2')).join('');
 }
-// The big words. icon: what is printed before the word; the signs of danger find theirs by the word. --n is how many letters' heights wide all of it is:
+// The big words, on a sign of any colour (blue if none is said). icon: what is printed before the word; the signs of danger find theirs by the word. --n is how many letters' heights wide all of it is:
 // a long word is written smaller (see #feedback in style.css). Whoever is wanted has already been at the sign.
 const bigIcon={HÖKEN:'hok','HÖKEN SLOG TILL':'hok',STRIDSVAGNAR:'vagn',POLISHELIKOPTERN:'heli',INSNÄRJD:'nat','AJ!':'utrop'};
-function bigSign(title,sub,yellow,icon){
+function bigSign(title,sub,colour,icon){
+ const yellow=colour==='gul',thick=yellow||colour==='orange';
  asideIdle=true; // (see stepAside)
- const el=$('feedback'),look='<p class="skylt luft'+(yellow?' gul':'')+' ',danger=bigIcon[title];
+ const el=$('feedback'),look='<p class="skylt luft'+(colour&&' '+colour)+' ',danger=bigIcon[title];
  const pic=icon==='stars'?'<svg class="kladd" viewBox="0 0 120 112">'+splatter(86,27,29,wanted+2,1)+'</svg><span class="stj">'+starSign(1).repeat(wanted)+'</span>':
-  icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon)+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
+  icon==='slut'?'<span class="rund">'+roundSign('duva',{size:62,over:true})+'</span>':icon?'<span class="rund">'+roundSign(icon,colour==='orange'?{field:'#14171b'}:{})+'</span>':danger?'<span class="tri">'+triSign(danger,50)+'</span>':'';
  el.innerHTML='<div>'+look+'ord'+(pic?'':' utan')+(/[ÅÄÖ]/.test(title)?' prick':'')+'">'+pic+'<span>'+title+'</span></p>'+(sub?look+'under">'+sub+'</p>':'')+'</div>';
- ctx.font=(yellow?820:700)+' 100px Skylt';el.style.setProperty('--n',(ctx.measureText(title).width/100-.01*title.length+(yellow?1.03:pic?.71:.82)+(icon==='stars'?.185+.715*wanted:pic?1.25:0)+.05).toFixed(3));
+ ctx.font=(thick?820:700)+' 100px Skylt';el.style.setProperty('--n',(ctx.measureText(title).width/100-.01*title.length+(yellow?1.03:pic?.71:.82)+(icon==='stars'?.185+.715*wanted:pic?1.25:0)+.05).toFixed(3));
  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
 }
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
@@ -454,7 +456,7 @@ function poopGauge(playing){
  const hot=playing&&chiliOn(),face=(touchMode?'knapp':'skylt')+(hot?' chili':emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliTime:tank)*80)/80,el=$(touchMode?'t-fire':'tank');
  if(face!==gaugeFace){
   gaugeFace=face;gaugeLeft=-1;const word=touchMode&&!emptyTank?'BAJSA':'',o={rim:.999,w:touchMode?7.5:8,text:word,size:word?47:58,y:word?-12.5:0};
-  el.innerHTML=roundSign(hot?'chili':'duva',emptyTank&&!hot?{...o,size:62,over:true}:o);
+  el.innerHTML=roundSign(hot?'chili':'duva',hot?{...o,field:'#e8720c'}:emptyTank?{...o,size:62,over:true}:o);
  }
  if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(touchMode?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
 }
@@ -1088,7 +1090,7 @@ function render(dt=1/60){
   }
   // Streaks at the edges of the picture sell the speed of a dive.
   // Fast level flight (speed carried out of a dive) keeps a few thinner lines going.
-  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=oldFlight?Math.max(bird.fold*clamp((airspeed-12)/36,0,1),.5*clamp((airspeed-22)/20,0,1)):rushNow()*(.6+.4*Math.max(bird.tuck,bird.boost||0));
+  const airspeed=Math.hypot(forwardSpeed(),bird.vy),rush=rushNow()*(.6+.4*Math.max(bird.tuck,bird.boost||0));
   if(rush>.12){
    ctx.save();ctx.translate(...windFrom());ctx.strokeStyle='#fff';ctx.lineCap='round';const reach=Math.hypot(width,height)/2;
    for(let i=0;i<36;i++){

@@ -56,6 +56,16 @@ test('the ground: held down it is over at every height and speed, let go or pull
  for(const k of ['ArrowUp','ShiftLeft+ArrowUp'])for(const y of [10,21,45,75])for(const v of [8,14,30]){const what=k+' from '+y+' m at '+v+': ';
   if(fall(y,v,k.split('+'),99,[])!=='ground')return what+'held, and nothing happened';if(y>10&&fall(y,v,k.split('+'),.5,[])!=='ground')return what+'let go much too late, and nothing happened';if(y>21||y>10&&v<30)for(const then of [[],['ArrowDown']])if(fall(y,v,k.split('+'),.1,then))return what+(then.length?'pulled up':'let go')+' in time, and it was over all the same';}
  for(const y of [2,5,20])for(const v of [6,14,35])for(const k of [[],['ShiftLeft']])if(fall(y,v,k,99,k))return (k[0]||'hands off')+' from '+y+' m at '+v;});
+test('a turn: the bird leans first and its weight comes after, more so the faster it goes; it costs speed, and it slides on when the player lets go',()=>{
+ const turn=v=>{const G=load({root,seed:3}),fast=v>20?['ShiftLeft']:[];G.start();G.eval(open+'bird.y=60;bird.speed='+v);for(let i=0;i<(v>20?70:20);i++)G.step({keys:fast});
+  const a0=G.eval('bird.angle'),v0=G.eval('bird.speed'),out={};let i=0;for(;i<300&&G.eval('bird.angle')-a0<Math.PI/2;i++){G.step({keys:[...fast,'ArrowRight']});if(i===8){out.bank=G.eval('bird.bank')*57.3;out.early=(G.eval('bird.angle')-a0)*57.3;out.nose=G.eval('bird.crab')*57.3;}}
+  out.secs=i/60;out.lost=v0-G.eval('bird.speed');const a1=G.eval('bird.angle');for(let k=0;k<60;k++)G.step({keys:fast});out.on=(G.eval('bird.angle')-a1)*57.3;return out;};
+ const slow=turn(14),fast=turn(28),say=q=>JSON.stringify(q,(k,x)=>typeof x==='number'?+x.toFixed(1):x);
+ if(slow.bank<12||slow.nose<2)return 'nothing is seen to happen in the first moment: '+say(slow);
+ if(fast.early>4||fast.secs<1.35*slow.secs||fast.secs>2.6)return 'the weight is not there: '+say(slow)+' '+say(fast);
+ if(fast.lost<2.5||slow.lost>1)return 'what it costs: '+say(slow)+' '+say(fast);
+ if(slow.on<8||fast.on<10)return 'stops dead: '+say(slow)+' '+say(fast);});
+test('the flights to compare on the test site all fly, and only the first is what players get',()=>{for(const k of [0,1,2]){const G=load({root,seed:4});G.start();if(G.eval('flightTry')!==0)return 'starts with another';G.eval(open+'flightTry='+k+';bird.y=40');for(let i=0;i<900;i++){G.step({keys:i%200<60?['ArrowRight']:i%200<90?['ArrowDown']:i%200<150?['ShiftLeft']:[]});if(!G.eval('[bird.x,bird.y,bird.speed,bird.bank,bird.crab,bird.lift].every(Number.isFinite)'))return 'flight '+k+' breaks after '+i+' pictures';}}});
 test('speed mode: twice as fast within a second, hardly lower, and back to normal in a few seconds',()=>{const G=load({root,seed:3});G.start();G.eval(open+'traffic=()=>{cars.length=0;};updateThreats=()=>{};bird.y=30;bird.speed=14');
  for(let i=0;i<60;i++){G.step({keys:['ShiftLeft'],dt:1/60});if(i===29&&G.eval('bird.speed')<22)return 'only '+G.eval('bird.speed').toFixed(1)+' m/s after half a second';}const [v,y]=G.eval('[bird.speed,bird.y]');if(v<26||y<27)return v.toFixed(1)+' m/s at '+y.toFixed(1)+' m';
  for(let i=0;i<240;i++)G.step({keys:[],dt:1/60});return G.eval('bird.speed')<20?'':'still '+G.eval('bird.speed').toFixed(1)+' m/s four seconds later';});

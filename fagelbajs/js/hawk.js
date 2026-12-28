@@ -88,8 +88,8 @@ function lastChance(h,b,dt,T){
  const turn=(b.askTurn||0)-h.s0,rise=(b.askUp||0)-h.u0,quick=1-Math.exp(-dt*34);
  if(Math.abs(turn)>.6&&!h.jx)h.jx=Math.sign(turn)*.01;
  if(Math.abs(rise)>.6&&!h.jy)h.jy=Math.sign(rise)*.01;
- if(h.jx){h.jx+=(Math.sign(h.jx)*15-h.jx)*quick;const x=b.x+Math.cos(b.angle)*h.jx*dt,z=b.z-Math.sin(b.angle)*h.jx*dt;if(!solid(x,b.y,z,.7)){b.x=x;b.z=z;}if(!oldFlight)b.vb+=h.jx*.055;}
- if(h.jy){h.jy+=(Math.sign(h.jy)*12-h.jy)*quick;if(h.jy>0||b.y-groundUnder(b,3)>4.5)b.y+=h.jy*dt;if(!oldFlight)b.vp+=h.jy*.03;}
+ if(h.jx){h.jx+=(Math.sign(h.jx)*15-h.jx)*quick;const x=b.x+Math.cos(b.angle)*h.jx*dt,z=b.z-Math.sin(b.angle)*h.jx*dt;if(!solid(x,b.y,z,.7)){b.x=x;b.z=z;}b.vb+=h.jx*.055;}
+ if(h.jy){h.jy+=(Math.sign(h.jy)*12-h.jy)*quick;if(h.jy>0||b.y-groundUnder(b,3)>4.5)b.y+=h.jy*dt;b.vp+=h.jy*.03;}
 }
 // It hits. n: which way it was going, seen from the bird.
 function strike(h,b,n){
@@ -134,7 +134,7 @@ function mauled(b,dt){
   const room=b.y-groundUnder(b,5)-3.3,press=Math.sin(Math.PI*Math.min(1,(1-g)*1.05))**.7;
   b.y-=Math.min(8,Math.max(0,room)*1.8)*press*dt;b.speed+=(Math.max(9.5,b.speed*.55)-b.speed)*(1-Math.exp(-dt*3.2));
  }
- const roll=g*Math.min(1,(1-g)*5+.45);if(!oldFlight){b.vb+=b.rolled*(1.05*roll)+w*(.42*Math.sin(t*23)+.2*Math.sin(t*37));b.vp+=-.34*roll+w*.2*Math.sin(t*19+1);} // (the old flight adds these up)
+ const roll=g*Math.min(1,(1-g)*5+.45);b.vb+=b.rolled*(1.05*roll)+w*(.42*Math.sin(t*23)+.2*Math.sin(t*37));b.vp+=-.34*roll+w*.2*Math.sin(t*19+1);
  b.effort=Math.max(b.effort,Math.min(1,w*1.6));b.fold=Math.min(b.fold,1-w);b.stumble=w*stumbleTime; // (b.stumble is what the pigeon's own look goes by)
 }
 // ---- The last feather: it does not let go. It presses the bird down, gets the weight up with heavy strokes and is off over the roofs with it.

@@ -84,7 +84,7 @@ function checkGoals(){ // four times a second, and once more at the end
   [523,659,784,1047].forEach((f,k)=>tone(f,f*1.01,k>2?.32:.13,'triangle',.07,k*.085));
   if(levelNow().l>was)levelNews=levelNow().l;
  }
- if(levelNews&&state==='play'&&elapsed>bannerUntil+.2){const L=levelNow();banner('Nivå '+L.l,levelTitles.some(t=>t[0]===L.l)?L.title:L.cost+' uppdrag till nästa','',2.6);levelNews=0;}
+ if(levelNews&&state==='play'&&elapsed>bannerUntil+.2){const L=levelNow();banner('Nivå '+L.l,levelTitles.some(t=>t[0]===L.l)?L.title:L.cost+' uppdrag till nästa','way',2.6);levelNews=0;}
  if(elapsed<goalUntil)return;
  let top=-1; // the one that is closest, but the one that is already there gets a little extra: no flickering back and forth
  const was=goalShown;for(const [i,m] of goals.now.entries()){if(m.done)continue;const share=goalSum(m,i)/m.n+(i===was?.12:0);if(share>top){top=share;goalShown=i;}}
@@ -118,7 +118,7 @@ function goalHud(playing){
 // ---- On the signs and the ticket. A mission is a row with a box to cross on the ticket, and a bus line with stops at the pause, where the pigeon is the bus.
 const goalRow=(m,i)=>tickBox(m.done)+goalText(m,i)+'<span class="tn">'+goalCount(m,i)+'</span>';
 const goalStop=(m,i)=>'<li><p><span>'+goalText(m,i)+'</span><span class="tn">'+goalCount(m,i)+'</span></p>'+busLine(m.n<=6?m.n:5,goalSum(m,i)/m.n,true)+'</li>';
-const busStop=()=>'<div class="hallplats"><h2 class="skylt lyse tavelhuvud">Uppdrag<small>Nästa avgång: när du vill</small></h2><ul class="skylt vit lyse tavla">'+goals.now.map(goalStop).join('')+'</ul></div>';
+const busStop=()=>'<div class="hallplats"><h2 class="skylt gron lyse tavelhuvud">Uppdrag<small>Nästa avgång: när du vill</small></h2><ul class="skylt vit lyse tavla">'+goals.now.map(goalStop).join('')+'</ul></div>';
 // The level as a line to the next one, and the three missions. ended: what endGoals() returned, on the ticket: the missions that were done are crossed first, and then give way to the new ones.
 function goalPanel(ended){
  const L=levelNow();

@@ -254,8 +254,10 @@ function featList(){
 let bannerOn=false,popups=[],feed=[],bubbles=[],splash=[],marker=-9,markerGold=false,bannerUntil=0,lastDrop=-9,lastBubble=-9;
 const wantedNote=['','Allmänheten får kasta frukt','Fler kastar. Även skor','Hök utsänd. Nät är tillåtet','Höken jobbar övertid','Stridsvagnar. Kommunen beklagar'];
 const shouts=['USCH!','ÄSCH!','MEN VA?!','MIN FRISYR!','FY BUBBLAN!','NEEEJ!','MITT I NYLLET!','BLÄ!','DUVJÄKEL!','INTE IGEN!'];
-// A big word is a sign that grows out of the wanted sign, with a small plate under it (bigSign in render.js). kind: 'alert' and 'hurt' are yellow with a red edge, all else is blue.
-function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,kind==='alert'||kind==='hurt',icon);bannerUntil=elapsed+time;bannerOn=true;}
+// A big word is a sign that grows out of the wanted sign, with a small plate under it (bigSign in render.js). kind: 'alert' and 'hurt' are yellow with a red edge, 'fest' orange (here for a while),
+// 'stop' red, 'way' green (the missions), all else is blue.
+const bannerSign={alert:'gul',hurt:'gul',fest:'orange',stop:'stopp',way:'gron'};
+function banner(title,sub='',kind='',time=2.2,icon=''){bigSign(title,sub,bannerSign[kind]||'',icon);bannerUntil=elapsed+time;bannerOn=true;}
 const plain=label=>label===label.toUpperCase()?label[0]+label.slice(1).toLowerCase():label; // KULTURSKYMF is written Kulturskymf on a sign
 function feedLine(label,amount=0){feed.unshift({label:plain(label.replace(/!+$/,'')),amount,t:elapsed});if(feed.length>5)feed.length=5;}
 function bubble(x,y,z,text){if(elapsed-lastBubble<.2)return;lastBubble=elapsed;bubbles.push({x,y,z,text,t:elapsed});if(bubbles.length>8)bubbles.shift();}
@@ -269,7 +271,7 @@ function chiliGrown(b){return b.chili?clamp(Math.min(elapsed-chiliBack,elapsed-(
 function chiliAt(b){return chiliGrown(b)>0?b.chili:null;}
 function eatChili(b){
  chiliEaten.set(b.key,elapsed);chiliUntil=elapsed+chiliTime;chiliBack=chiliUntil+30;run.chilis++;stats.chilis=(stats.chilis||0)+1;saveStats();tank=1;emptyTank=false;refillWait=0;
- banner('CHILI','Magen har företräde i '+chiliTime+' sekunder','',2.8,'chili');feedLine('CHILI');
+ banner('CHILI','Magen har företräde i '+chiliTime+' sekunder','fest',2.8,'chili');feedLine('CHILI');
  chiliBite();shake=Math.max(shake,.5);checkFeats();
 }
 // The rump as the chili bends and shakes it: a point of the bird's own shape (see birdPoint) behind the wings is swung
@@ -359,7 +361,7 @@ const viewNames=['bakom','ovanifrån','duvans ögon'];
 function view(){if(state==='crash')return;camView=[2,0,1][camView];rig=null;save.put('view',camView);}
 // A point on the bird, in the same body frame the renderer uses (x right, y up, z towards the beak).
 function birdPoint([x,y,z]){
- const b=bird,bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(b.angle),cy=Math.cos(b.angle),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ const b=bird,yaw=noseYaw(b),bank=(b.vb??b.bank)*1.02,pitch=flightPitch(),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
  const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
  return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
 }
@@ -430,7 +432,7 @@ function drop(){
  }
  p.big=big;p.r=(big?.19:.055+.05*hash(n,2,6))*(hot?1.3:1);p.dark=n%4===0;p.hot=hot;
  p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>23;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;drops.push(p);cooldown+=hot?.033:.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
- if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','',1.6,'slut');}
+ if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','stop',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
 }
@@ -453,7 +455,7 @@ function simulate(dt){
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
  const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;
  const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed};
- const from=[b.x,b.y,b.z];if(oldFlight)flyOld(b,dt,orders);else flyBird(b,dt,orders);
+ const from=[b.x,b.y,b.z];flyBird(b,dt,orders);
  if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
  if(b.moult>0)moult(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*3));

@@ -25,7 +25,7 @@ function startEvent(){
  cands.sort((a,b)=>b[2]-a[2]);const [i,j]=cands[0],keys=Object.keys(eventKinds).filter(k=>k!==lastKind),kind=keys[Math.floor(Math.random()*keys.length)];lastKind=kind; // random, but never the same kind twice in a row
  const e={kind,i,j,x:i*tile+21,z:j*tile+21,left:kind==='bilsalong'?40:48,age:0,hits:0,serial:++eventSerial,done:false,...eventKinds[kind]};
  events.push(e);shadowDirty=true; // its tables and stalls go, and so do their shadows
- banner(e.title,'<i>'+e.note+' </i>'+e.goal+' träffar ger '+e.bonus+' poäng','',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);
+ banner(e.title,'<i>'+e.note+' </i>'+e.goal+' träffar ger '+e.bonus+' poäng','fest',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);
  return true;
 }
 // Is any part of this square on screen and near enough to make out? Far away the haze hides it.
@@ -53,7 +53,7 @@ function eventHit(id){
  e.hits++;
  if(e.hits>=e.goal){
   e.done=true;e.left=Math.min(e.left,5);run.events++;stats.events++;saveStats();addPoints(e.bonus);feedLine(e.name+' klarad',e.bonus);
-  banner('+'+e.bonus,e.name+' ställs in på grund av duva','',2.4);tone(660,990,.12,'triangle',.08);tone(990,1320,.25,'triangle',.08,.12);
+  banner('+'+e.bonus,e.name+' ställs in på grund av duva','fest',2.4);tone(660,990,.12,'triangle',.08);tone(990,1320,.25,'triangle',.08,.12);
   popups.push({x:e.x,y:8,z:e.z,text:'+'+e.bonus,t:elapsed,gold:true});
  }
 }
@@ -134,7 +134,7 @@ function hudOf(e,row){
  if(e.age>=12)return; // after that you have to remember where it was
  const v=cameraPoint([e.x,4,e.z]),far=Math.round(Math.hypot(e.x-bird.x,e.z-bird.z)/10)*10,m=v[2]>.6&&screen(v),seen=m&&m[0]>40&&m[0]<width-40&&m[1]>fromEdge()&&m[1]<height-60,u=Math.max(.9,ui.u);
  if(seen){ // on a post over the square itself
-  if(far<30)return;const sp=plate(e.name+' '+far+' m',Math.round(16*u)),y=Math.max(m[1]-20*u,extraRows&&m[0]-sp.w/2<240*u&&ui.form!=='pc'?fromEdge()+(34*extraRows+(ui.form==='tall'?24:14))*u:0);ctx.beginPath();ctx.moveTo(m[0],y+sp.h/2);ctx.lineTo(m[0],m[1]+16*u);ctx.lineWidth=6*u;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();stamp(sp,m[0],y);return;
+  if(far<30)return;const sp=plate(e.name+' '+far+' m',Math.round(16*u),'orange'),y=Math.max(m[1]-20*u,extraRows&&m[0]-sp.w/2<240*u&&ui.form!=='pc'?fromEdge()+(34*extraRows+(ui.form==='tall'?24:14))*u:0);ctx.beginPath();ctx.moveTo(m[0],y+sp.h/2);ctx.lineTo(m[0],m[1]+16*u);ctx.lineWidth=6*u;ctx.strokeStyle=signCol.natt;ctx.stroke();ctx.lineWidth=3*u;ctx.strokeStyle='#fff';ctx.stroke();stamp(sp,m[0],y);return;
  }
  // Otherwise a signpost at the edge it is behind, clear of the bird, the thumbs and the list of hits, and turned towards it.
  const l=Math.hypot(v[0],v[1])||1,dx=(v[2]<0?-1:1)*v[0]/l,dy=-(v[2]<0?-1:1)*v[1]/l,left=dx<0,f=ui.form,sp=signpost(e.name+' '+far+' m',Math.round((f==='pc'?21:16)*u),left);
@@ -144,10 +144,10 @@ function hudOf(e,row){
 // The arrow shaped sign on the 2D layer: it points to the left or the right, and is turned from there to where the thing is.
 function signpost(str,px,left){
  const key='pil|'+str+'|'+px+'|'+left,sp=textCache.get(key);if(sp)return sp;
- ctx.font=signFont(px,660);const w=ctx.measureText(str).width+px*2.5,h=px*1.9,m=4;
+ ctx.font=signFont(px,740);const w=ctx.measureText(str).width+px*2.5,h=px*1.9,m=4;
  return sprite(key,w+2*m,h+2*m,g=>{
   const arrow=o=>{const X=x=>m+(left?w-x:x);g.beginPath();g.moveTo(X(o),m+o);g.lineTo(X(w-h*.42-o*.4),m+o);g.lineTo(X(w-o*1.3),m+h/2);g.lineTo(X(w-h*.42-o*.4),m+h-o);g.lineTo(X(o),m+h-o);g.closePath();};
-  g.shadowColor='rgba(10,19,38,.5)';g.shadowBlur=3*ink;arrow(2);g.fillStyle=g.strokeStyle=signCol.bla;g.lineWidth=4;g.fill();g.stroke();g.shadowColor='transparent';
-  arrow(px*.17);g.lineWidth=px*.085;g.strokeStyle=signCol.vit;g.stroke();g.font=signFont(px,660);g.fillStyle=signCol.vit;g.fillText(str,m+px*(left?1.35:.75),m+h/2+px*.355);
+  g.shadowColor='rgba(10,19,38,.5)';g.shadowBlur=3*ink;arrow(2);g.fillStyle=g.strokeStyle=signCol.orange;g.lineWidth=4;g.fill();g.stroke();g.shadowColor='transparent';
+  arrow(px*.17);g.lineWidth=px*.085;g.strokeStyle=signCol.svart;g.stroke();g.font=signFont(px,740);g.fillStyle=signCol.svart;g.fillText(str,m+px*(left?1.35:.75),m+h/2+px*.355);
  },{w,h,m});
 }

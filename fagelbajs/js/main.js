@@ -238,7 +238,7 @@ function pickTip(){
  // Steering and diving are only mentioned to someone who has flown eight seconds without trying them, once a flight, for seven seconds at most.
  const unknown=what=>!L[what]&&elapsed>=8&&elapsed-(L.told[what]??=elapsed)<7;
  if(L.hit!==undefined&&elapsed-L.hit<5)return flights<2&&elapsed>goalIntro?'goal':'';
- if(bird.path<-.3&&!oldFlight)L.falls??=elapsed;
+ if(bird.path<-.3)L.falls??=elapsed;
  if(elapsed-L.falls<4)return 'ground'; // the first way down of a flight
  if(unknown('steer'))return 'steer';
  if(L.hit===undefined)return elapsed>=.5?'fire':'';

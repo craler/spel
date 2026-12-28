@@ -4,12 +4,12 @@
 // What has to be remembered from one picture to the next lies as plain numbers on the bird itself (restMoves): the replay copies the bird number by number.
 const restMoves=()=>({
  beating:0,flap:0,depth:.5,left:0,calm:0,air:0, // the beat: is it on, how much of it shows (0 the glide, 1 the whole stroke), how deep, how many strokes are left at least, how long it has glided, its own clock
- swept:0,pinned:0,rolling:0,panic:0,hard:0,heavy:0, // how far speed has drawn the hands in, the net the wings, how it rolls just now, how wildly it beats, how hard it climbs or brakes, and that it has just carried a lot
+ swept:0,pinned:0,rolling:0,drive:0,panic:0,hard:0,heavy:0, // how far speed has drawn the hands in, the net the wings, how the wings wring the body over just now (first into a turn, and the other way to stop it), how hard they drive it forwards, how wildly it beats, how hard it climbs or brakes, and that it has just carried a lot
  ...restBody()});
 // Once for every step of the flight: the beat goes on, and whatever follows after with a delay of its own.
 function movePigeon(b,dt){
  const net=b.snare>0,hit=b.stumble>0,shut=Math.max(b.tuck,net?1:0),br=b.brake||0,load=clamp(((b.pull??1)-1.15)/1.2,0,1),to=(v,at,rate)=>v+(at-v)*(1-Math.exp(-rate*dt));
- b.air+=dt;b.pinned=to(b.pinned,+net,net?16:7);b.rolling=to(b.rolling,clamp((b.rollRate||0)/4.5,-1,1),14);b.panic=to(b.panic,hit?1:.6*(b.squirm||0),hit?30:6);b.hard=to(b.hard,clamp(Math.max(b.climb||0,br),0,1),14);
+ b.air+=dt;b.pinned=to(b.pinned,+net,net?16:7);b.rolling=to(b.rolling,clamp(1.2*(b.wring||0),-1,1),18);b.drive=to(b.drive,clamp((b.push||0)/30,0,1),12);b.panic=to(b.panic,hit?1:.6*(b.squirm||0),hit?30:6);b.hard=to(b.hard,clamp(Math.max(b.climb||0,br),0,1),14);
  b.swept=to(b.swept,ramp(b.speed,11,31)*(1-load)*(1-br),load>.4?13:5);
  // What the flight asks for: beats as long as it pushes or brakes. Chili gives it no rest. In a long level glide it puts in a few in between, as a pigeon does, and a few big ones when a hard pull lets go.
  const n=Math.floor(wingPhase/tau),mad=(b.squirm||0)>.3,work=hit||mad||br>.15||(b.beating?b.effort>.36:b.effort>.4);
@@ -81,7 +81,7 @@ const wander=(t,seed)=>{const i=Math.floor(t);return 2*mix(hash(i,seed,77),hash(
 function moveBody(b,dt,flow,idle){
  const br=b.brake||0,fl=b.fold,v=b.speed,net=b.snare>0,power=b.flap*b.depth,hard=clamp(Math.max(b.climb||0,br),0,1),quick=ramp(v,12,20),lean=b.vb??b.bank,strain=clamp((b.pull??1)-1,-.6,4);
  b.age+=dt;
- b.heave+=(power*(.026+.024*hard)*(1-.5*quick)*(1-fl)-b.heave)*ease(9,dt);idle?follow(b,'sag','sagV',b.beating?-.07:.06,2.4,.7,dt):follow(b,'sag','sagV',.016*strain,13,.5,dt);
+ b.heave+=(power*(.026+.02*hard+.013*b.drive)*(1-.4*quick)*(1-fl)-b.heave)*ease(9,dt);idle?follow(b,'sag','sagV',b.beating?-.07:.06,2.4,.7,dt):follow(b,'sag','sagV',.016*strain,13,.5,dt);
  // The poop is an effort: the rump goes down, more the longer it lasts, and afterwards the tail is shaken.
  if(flow){b.flow+=dt;b.dry=0;}else{if(!b.dry)b.wag=Math.min(1,.3+b.flow);b.dry+=dt;if(b.dry>.3)b.flow=0;}
  b.squat+=((flow?Math.min(1,.4+1.1*b.flow):0)-b.squat)*ease(flow?16:7,dt);b.wag=Math.max(0,b.wag-dt*2.4);
@@ -151,13 +151,13 @@ function bodyMoves(b){
  // The body is lifted, and pushed forwards, while the wings go down, a little after them; it sinks as they go up; and it noses up at the top of the stroke and down at the bottom.
  const h=on*b.heave;
  J.bob=-h*Math.cos(tau*(beat-.17))-on*b.sag+.004*fast*Math.sin(t*113)+squirm*.012*Math.sin(elapsed*43);
- J.surge=-.4*h*Math.cos(tau*(beat-.08));J.nod=1.1*h*Math.cos(tau*(beat-.04))+.005*fast*Math.sin(t*97+1);J.roll=.012*fast*Math.sin(t*83);
+ J.surge=-(.45+.85*(b.drive||0))*h*Math.cos(tau*(beat-.08));J.nod=1.1*h*Math.cos(tau*(beat-.04))+.005*fast*Math.sin(t*97+1);J.roll=.012*fast*Math.sin(t*83);
  if(b.idle&&on){J.roll+=.08*wander(t*.45,5);J.nod+=.05*wander(t*.4,6);} // rocking on the air
  J.girth=.6*h*Math.sin(tau*(beat-.05))-.06*drop;
  // The head is the calm point: level with the horizon whatever the body does, up to where the neck can turn no further.
  const bank=(b.vb??b.bank)*1.02+J.roll,pitch=(b.vp??flightPitch())+J.nod,own=camView===2&&b===bird&&!b.idle,over=own?.5*bank:Math.sign(bank)*Math.max(0,Math.abs(bank)-1.13);
  let m00,m01,m02,m10,m11,m12,m20,m21,m22;
- {const a=mix(crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):0,own?clamp(b.lookYaw,-.5,1.3):b.lookYaw,live), // own: in its own eyes' view the camera rolls with the body, right by the left cheek: the head goes along half the way, and the beak must not come through it
+ {const a=mix(crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):0,own?clamp(b.lookYaw-(b.crab||0),-.5,1.3):b.lookYaw-(b.crab||0),live), // own: in its own eyes' view the camera rolls with the body, right by the left cheek: the head goes along half the way, and the beak must not come through it
   q=mix(-.5,b.lookPitch,live),r=live*(b.lookRoll+over); // live: in a crash it lets go of all that, and the head lolls
   const ca=Math.cos(a),sa=Math.sin(a),cq=Math.cos(q),sq=Math.sin(q),cr=Math.cos(r),sr=Math.sin(r),p=live*pitch,l=live*bank,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l),sl=Math.sin(l);
   const a10=-cq*sr,a11=cq*cr,a12=sq,a20=ca*sq*sr-sa*cr,a21=-sa*sr-ca*sq*cr,a22=ca*cq,b10=cp*a10-sp*a20,b11=cp*a11-sp*a21,b12=cp*a12-sp*a22,b00=ca*cr+sa*sq*sr,b01=ca*sr-sa*sq*cr,b02=sa*cq;
@@ -193,7 +193,7 @@ function wingMoves(b){
   const inner=Math.max(0,roll*side),outer=Math.max(0,-roll*side),own=.03*(unlike(n,3+k)*2-1)+wild*.35*(unlike(n,9+k)*2-1),pp=p+wild*.16*side*(unlike(n,13)-.5);
   // Folded away: steering in a dive opens one of them a little, and now and then one twitches by itself; in a net both jerk against it.
   const jerk=pin*tug(t*3.7+.45*k,k),twitch=clamp(.5*inner+1.3*Math.max(0,drift(t*2.2,5+k)-.5),0,1)*(1-pin),shut=Math.max(b.tuck*(1-.17*twitch),pin*(.97-.42*jerk)),open=1-shut;
-  const A=mix(.62,1.24,clamp((b.depth-.45)/.5,0,1))*(1+own+.2*outer-.15*inner)*open,C=swing(pp,0),S=Math.sin(Math.PI*pp),dn=Math.max(0,S),up=Math.max(0,-S);
+  const A=mix(.62,1.24,clamp((b.depth-.45)/.5,0,1))*(1+own+.32*outer-.26*inner)*open,C=swing(pp,0),S=Math.sin(Math.PI*pp),dn=Math.max(0,S),up=Math.max(0,-S);
   // Gliding: a little above level, a V on a gentle way down, trimmed all the time; the load bends the wing up from the wrist and out.
   const trim=calm*open*(.040*drift(t*2.3,3+k)+.020*drift(t*5.1,7+k)),glide=.12+.36*vee+trim+calm*.014*drift(t*1.7,1),load=strain*open*(1-.5*wild);
   const mid=.10+.05*slow,arm=mix(glide,mid+A*C,flap),hand=mix(glide-.05+.05*vee+trim*.6,mid-.03+A*1.04*swing(pp,.13),flap),tip=mix(glide-.03+.10*vee+trim*1.5,mid+A*1.06*swing(pp,.27),flap);

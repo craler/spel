@@ -71,7 +71,7 @@ function wingBeat(depth=.8){ // a light, quick rustle in level flight, a full de
 function windLevel(){
  if(!wind)return;
  const rush=clamp((Math.hypot(bird.vy,forwardSpeed())-8)/45,.12,1);
- const v=state==='play'?Math.max(bird.tuck*rush,bird.steep*(.17+.42*rush),oldFlight?0:(.6+.3*(bird.boost||0))*rushNow()):0; // the wind follows the speed, also after the dive
+ const v=state==='play'?Math.max(bird.tuck*rush,bird.steep*(.17+.42*rush),(.6+.3*(bird.boost||0))*rushNow()):0; // the wind follows the speed, also after the dive
  setParam(wind.gain.gain,v*.145*vol.vind,.1);
  setParam(wind.filter.frequency,280+v*1900,.13);
 }

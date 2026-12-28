@@ -599,7 +599,7 @@ if(testSite){const b=document.createElement('button');b.className='skylt lyse';b
  st.onpointermove=e=>{if(!from)return;W.yaw-=(e.clientX-from[0])*.011;W.tilt=clamp(W.tilt+(e.clientY-from[1])*.007,-.45,1.1);from=[e.clientX,e.clientY];W.lastDrag=performance.now()/1000;};
  st.onpointerup=st.onpointercancel=()=>{from=null;st.classList.remove('held');};}
 addEventListener('resize',()=>{W.box=null;if(wardrobeOpen())requestAnimationFrame(()=>{W.box=null;drawWardrobeUI();showPicked();});}); // (after fit() has said which of the three pictures it is now)
-if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.textContent='Garderob';$('nav').prepend(b);markNav();}
+if(looksLive){const b=document.createElement('button');b.dataset.view='looks';b.innerHTML='<i class="ruta brun">'+signIcon('huvud')+'</i>Garderob';$('nav').prepend(b);markNav();}
 // The arrow in the ticket opens the wardrobe with that thing on.
 addEventListener('click',e=>{const b=e.target.closest?.('[data-prova]');if(b)W.first=b.dataset.prova;},true);
 // What has been earned since last time: said once on the ticket, and marked as new in the wardrobe until it has been looked at.
