@@ -655,6 +655,8 @@ vec3 built(vec3 c,vec3 n,vec3 v,vec3 dl,float open){
  if(is==9)return c*(.55+1.6*uGlow);
  if(is==8)return litBy(c,n,vW,0.,60.,open)+c*uSunCol*(.35*max(-dot(n,uSun),0.)*sunAt(vW,-n)*step(0.,-dot(n,uSun))); // the sun through a sail
 #if LEVEL==2
+ float u=vL.x+vL.z,fu=dl.x+dl.z; // (along whichever side this is)
+ if(n.y<.5){if(is==5)c*=1.-.32*band(u/.29,.5,fu/.29);else if(is==3){float row=floor(vL.y/.44);c*=1.-.35*max(band(vL.y/.44,.07,dl.y/.44),band(u/.92+.5*mod(row,2.),.035,fu/.92));}}
  return litBy(is==1?c+uSkyCol*.12*max(n.y+.4,0.):c,n,vW,is==1||is==11?.5:0.,60.,open);
 #else
  if(is==1){vec3 r=reflect(-v,n);
