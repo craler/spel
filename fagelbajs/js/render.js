@@ -353,6 +353,7 @@ function layRing(x,y,z,yaw,w,l){
  return c;
 }
 function strokeRing(out,col,w){ // out: so many pixels outside its edge
+ if(!w&&ringX.some(x=>x!==x))return; // part of it is behind the camera (low down, through the bird's own eyes): there is nothing to fill
  const c=ringMid;ctx.beginPath();let on=false;
  for(let i=0;i<=32;i++){
   if(ringX[i]!==ringX[i]){on=false;continue;}

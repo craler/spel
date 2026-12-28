@@ -99,9 +99,9 @@ function flyBird(b,dt,input){
 }
 function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  const g=gravity,v=b.speed,brake=b.brake||0,over=Math.max(0,v-F.cruise);
- // Shift: speed. The wings only fold all the way when it goes steeply down as well.
+ // Shift: speed. The wings only fold all the way for as long as it is steered down as well: they have to be open to pull out again.
  b.boost+=((dive?1:0)-b.boost)*ease(dive?14:7,dt);if(dive||b.squirm>.3)b.spent=1;else b.spent*=Math.exp(-dt*.3);
- const plunge=dive?Math.max(ramp(-pitch,.2,.7),ramp(-b.path,.42,.75)):0;b.tuck+=(plunge-b.tuck)*ease(plunge>b.tuck?F.tuckIn:F.tuckOut,dt);
+ const plunge=dive?ramp(-pitch,.2,.7):0;b.tuck+=(plunge-b.tuck)*ease(plunge>b.tuck?F.tuckIn:F.tuckOut,dt);
  const open=1-b.tuck;
  // -- Left and right. The bird cannot turn: it can only lean, and then the lift of its wings, which points out of its back, pulls it round.
  // The stick asks for a turn, the turn needs a bank, and the wings have to twist the body over to it, against its own weight.
