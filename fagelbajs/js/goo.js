@@ -48,9 +48,10 @@ void main(){
 // ---- How poop answers the light, wherever it lies.
 const GOO_PAL=`
 uniform vec3 uPal[12];uniform vec4 uGoo; // the colours, six for every day and six for after a chili; how many of each, 1 for metal, -1 with bits in it and -2 in bands, how much it shines by itself
-vec3 pal(float k,float hot){return uPal[int(mod(k,hot>.5?uGoo.y:uGoo.x)+(hot>.5?6.:0.)+.5)];}
+vec3 pal(float k,float hot){if(hot>.1&&hot<.5)return mix(vec3(.88,.50,.10),vec3(.93,.74,.34),fract(k*.37)); // cheese
+ return uPal[int(mod(k,hot>.5?uGoo.y:uGoo.x)+(hot>.5?6.:0.)+.5)];}
 // The colour of a stain, e inside its rim: one colour all over, but the rainbow goes through all of its own on the way in.
-vec3 ringed(vec3 c,float k,float e,float hot){if(uGoo.z>-1.5||hot>.5)return c;k+=max(e,0.)*24.;return mix(pal(floor(k),0.),pal(floor(k)+1.,0.),smoothstep(.15,.85,fract(k)));}
+vec3 ringed(vec3 c,float k,float e,float hot){if(uGoo.z>-1.5||hot>.1)return c;k+=max(e,0.)*24.;return mix(pal(floor(k),0.),pal(floor(k)+1.,0.),smoothstep(.15,.85,fract(k)));}
 `;
 const GOO_LIGHT=GOO_PAL+`
 #define SOLID .998 // all of this is laid over the picture, with its edges blended. Never quite 1: in Ultra a full alpha is taken for something else, see program()
@@ -121,7 +122,7 @@ precision highp float;
 in vec3 vW,vN,vL;flat in vec4 vHit,vHow;out vec4 o;uniform sampler2D uSplat;uniform float uNow; // vHit: where on the thing, which way it flew, and which shape. vHow: when, half its width, how high the thing is, and which way it is turned
 ${LIGHT}${GOO_LIGHT}
 void main(){
- float age=max(uNow-vHow.x,0.),dry=smoothstep(8.,40.,age),s=sin(vHit.z),c=cos(vHit.z),k=mod(vHit.w,16.),seed=floor(vHit.w/32.),hot=step(4096.,vHit.w);
+ float age=max(uNow-vHow.x,0.),dry=smoothstep(8.,40.,age),s=sin(vHit.z),c=cos(vHit.z),k=mod(vHit.w,16.),seed=floor(vHit.w/32.),hot=vHit.w>=8192.?.25:step(4096.,vHit.w);
  vec2 q=(vL.xz-vHit.xy)/vHow.y,p=vec2(q.x*s+q.y*c,q.x*c-q.y*s)/(1.-.72*exp(-age*15.));if(mod(vHit.w,32.)>15.5)p.y=-p.y;
  vec4 t=texture(uSplat,(vec2(mod(k,4.),floor(k*.25))+.5+.485*clamp(p,-1.,1.))*.25);vec2 g=t.gb*2.-1.;if(mod(vHit.w,32.)>15.5)g.y=-g.y;
  vec3 n=normalize(vN),v=normalize(uEye-vW);if(dot(n,v)<0.)n=-n;float down=max(vHow.z-vL.y,0.)/vHow.y,steep=1.-max(n.y,0.),run=vnoise(q*11.+seed*7.),e=(t.r-.5)*.25;
@@ -259,7 +260,7 @@ let stainList=null,stainFirst=null;
 function layStain(s){ // the shape for how it came in, how large it is, and where the roof or the wall it lies on ends
  const r=new Float32Array(16),wall=s.wall!==undefined,run=s.run,k=Math.floor(s.seed*7919)%8+(run>.62?8:0),q=s.r*(1.42+.3*hash(s.seed,2,8));
  r.set([s.x,s.y,s.z,s.dir+(hash(s.seed,3,3)-.5)*(run>.62?.3:.9),q*(1+.18*Math.min(run,1.2)),q*(1-.12*Math.min(run,1.2)),s.t,k+(hash(s.seed,4,1)<.5?16:0),
-  (s.n%30+.5)/97,+!!s.hot,wall?s.wall:99,wall?Math.min(s.drip,s.y-.1):s.lay&&(s.lay[0]||s.lay[1])?Math.round((clamp(s.lay[0],-1.9,1.9)+2)*200)*1000+Math.round((clamp(s.lay[1],-1.9,1.9)+2)*200):0,-1e6,1e6,-1e6,1e6]);
+  (s.n%30+.5)/97,+(s.hot||0),wall?s.wall:99,wall?Math.min(s.drip,s.y-.1):s.lay&&(s.lay[0]||s.lay[1])?Math.round((clamp(s.lay[0],-1.9,1.9)+2)*200)*1000+Math.round((clamp(s.lay[1],-1.9,1.9)+2)*200):0,-1e6,1e6,-1e6,1e6]);
  if(s.lay?.edge)r.set(s.lay.edge,12);
  else if(s.y>.3){
   const sn=wall?Math.sin(s.wall):0,cs=wall?Math.cos(s.wall):0;
@@ -292,7 +293,7 @@ function coat(m,size,top,x,z,dir,n,t,hot,inst=m.inst,from=(m.n-1)*ISTRIDE){
  if(t>elapsed)return; // the replay is back before the hit
  const c=m.coat??=newCoat(m);if((c.n+1)*19>c.inst.length){const g=new Float32Array(c.inst.length*2);g.set(c.inst);c.inst=g;}
  const d=c.inst,o=c.n++*19,r=Math.floor(hash(n,7,3)*32);for(let k=0;k<ISTRIDE;k++)d[o+k]=inst[from+k];
- d[o+7]=t;d[o+8]=size;d[o+9]=top;d[o+15]=x+(hash(n,8,3)-.5)*.35*size;d[o+16]=z+(hash(n,8,4)-.5)*.35*size;d[o+17]=dir;d[o+18]=r+32*(n%30)+(hot?4096:0);
+ d[o+7]=t;d[o+8]=size;d[o+9]=top;d[o+15]=x+(hash(n,8,3)-.5)*.35*size;d[o+16]=z+(hash(n,8,4)-.5)*.35*size;d[o+17]=dir;d[o+18]=r+32*(n%30)+(hot===CHEESE?8192:hot?4096:0);
 }
 const gooCoats={clear(){for(const c of coats)c.n=0;},upload(){for(const c of coats)if(c.n){gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,c.inst.subarray(0,c.n*19),gl.DYNAMIC_DRAW);}},draw(){
   let any=false;for(const c of coats)if(c.n){
@@ -303,7 +304,7 @@ const gooCoats={clear(){for(const c of coats)c.n=0;},upload(){for(const c of coa
 function jet(ax,ay,az,an,bx,by,bz,bn,x,y,z,r,k,long,hot,solid){const o=jetRows.room(),d=jetRows.data;d[o]=ax;d[o+1]=ay;d[o+2]=az;d[o+3]=an;d[o+4]=bx;d[o+5]=by;d[o+6]=bz;d[o+7]=bn;d[o+8]=x;d[o+9]=y;d[o+10]=z;d[o+11]=r;d[o+12]=k;d[o+13]=long;d[o+14]=hot;d[o+15]=solid;}
 // A drop on its own, drawn out along u,v,w.
 function droplet(x,y,z,u,v,w,r,long,k,hot=0,solid=1){const l=r*long/(Math.hypot(u,v,w)||1);jet(x-u*l,y-v*l,z-w*l,0,x+u*l,y+v*l,z+w*l,0,x,y,z,r,k,long,hot,solid);}
-const snapAge=d=>(.5+.4*hash(d.seed,6,2))*(d.hot?.5:1); // how old the jet is when it breaks between a drop and the one before it
+const snapAge=d=>(.5+.4*hash(d.seed,6,2))*(d.hot===CHEESE?2.6:d.hot?.5:1); // how old the jet is when it breaks between a drop and the one before it
 let spine=new Float32Array(7*256); // for every drop: where it is, where it is drawn, and how thick it is
 const linked=(i,n)=>i>0&&i<n&&drops[i-1].age-drops[i].age<.1; // it came right after the one before it
 // One end of the ribbon of drop i, at `at` in the row: half-way to its neighbour j, or, when the jet has snapped there, a tail that shrinks back.
@@ -316,16 +317,16 @@ function jetEnd(at,i,j,r){
 function buildJets(){
  jetRows.n=0;const n=drops.length,vent=n&&drops[n-1].age<.09?ventPoint():null;if(spine.length<n*7)spine=new Float32Array(n*14);
  for(const m of mist){const a=1-m.age/m.life;
-  if(m.hot&&m.n%2){const r=.07+.3*(1-a);droplet(m.x,m.y+m.age*m.age*3,m.z,0,1,0,r,1,m.n,2,.3*a*Math.min(1,m.age*8));continue;}
-  droplet(m.x,m.y,m.z,m.vx*.3,m.vy,m.vz*.3,(.008+.02*hash(m.life,3,1))*(.4+.6*a),1.5,m.n,+!!m.hot);}
+  if(m.hot===true&&m.n%2){const r=.07+.3*(1-a);droplet(m.x,m.y+m.age*m.age*3,m.z,0,1,0,r,1,m.n,2,.3*a*Math.min(1,m.age*8));continue;}
+  droplet(m.x,m.y,m.z,m.vx*.3,m.vy,m.vz*.3,(.008+.02*hash(m.life,3,1))*(.4+.6*a),1.5,m.n,+(m.hot||0));}
  for(let i=0,o=0;i<n;i++,o+=7){const d=drops[i],t=d.age; // it comes out thin, and gathers into drops on the way down
-  spine[o]=spine[o+3]=d.x+d.vx*t;spine[o+1]=spine[o+4]=d.y+d.vy*t-gravity*t*t/2;spine[o+2]=spine[o+5]=d.z+d.vz*t;spine[o+6]=d.r*(d.big?1:(.85+.7*hash(d.seed,9,9))*Math.min(1,.62+.55*t));}
+  spine[o]=spine[o+3]=d.x+d.vx*t;spine[o+1]=spine[o+4]=d.y+d.vy*t-gravity*t*t/2;spine[o+2]=spine[o+5]=d.z+d.vz*t;spine[o+6]=d.r*(d.lump?Math.min(1,.45+.75*t):d.big?1:(.85+.7*hash(d.seed,9,9))*Math.min(1,.62+.55*t));}
  for(let i=0,o=0;i<n;i++,o+=7){ // for as long as it hangs together it runs smoothly through the drops
   const w=.6*Math.max(0,1-drops[i].age/.8);if(!w||!linked(i,n)||(!linked(i+1,n)&&!(i===n-1&&vent)))continue;
   for(let c=0;c<3;c++)spine[o+3+c]+=w*((spine[o-7+c]+(i===n-1?vent[c]:spine[o+7+c]))/2-spine[o+c]);}
  for(let i=0,s=0;i<n;i++,s+=7){
   const d=drops[i],x=spine[s+3],y=spine[s+4],z=spine[s+5],vy=d.vy-gravity*d.age,old=clamp((d.age-.35)/.8,0,1),loose=Math.min(1,d.age/.6),v=Math.hypot(d.vx*old,vy,d.vz*old)||1,ux=d.vx*old/v,uy=vy/v,uz=d.vz*old/v; // it points the way it falls
-  const wob=1+(d.big?.16:.1)*Math.sin(d.age*(d.big?17:26)+d.seed)*Math.min(1,d.age*3),r=spine[s+6]*wob,long=(d.big?1+.7*(1-loose):1.25+clamp(v*.02,0,.6)+2.1*(1-loose))/wob/wob,l=r*long,back=linked(i+1,n),hot=+!!d.hot;
+  const wob=1+(d.big?.16:.1)*Math.sin(d.age*(d.big?17:26)+d.seed)*Math.min(1,d.age*3),r=spine[s+6]*wob,long=(d.big?1+.7*(1-loose):1.25+clamp(v*.02,0,.6)+2.1*(1-loose))/wob/wob,l=r*long,back=linked(i+1,n),hot=+(d.hot||0);
   jet(x+ux*l,y+uy*l,z+uz*l,0,x-ux*l,y-uy*l,z-uz*l,0,x,y,z,r,d.seed,long,hot,1);
   const o=(jetRows.n-1)*16;if(linked(i,n))jetEnd(o,i,i-1,r);
   if(back)jetEnd(o+4,i,i+1,r);else if(i===n-1&&vent){const D=jetRows.data;D[o+4]=vent[0];D[o+5]=vent[1];D[o+6]=vent[2];D[o+7]=Math.min(.045,r*.92);}
@@ -334,7 +335,7 @@ function buildJets(){
  }
  for(const s of splash){ // a drop that is thrown up drags a thread after it, that lets go and is drawn in
   const a=1-s.age/s.life,r=s.r*(.5+.5*a),lag=Math.min(s.age,.11)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
-  jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*(.45+.4*hash(s.n,6,6)),s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
+  jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*(.45+.4*hash(s.n,6,6)),s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+(s.hot||0),1);}
  if(bird.gush>.03&&!crash)afterburn(bird);
  for(const f of flames)jetFlame(...f);flames.length=0;
 }
@@ -342,7 +343,7 @@ function buildJets(){
 function afterburn(b){
  const g=b.gush*b.squirm,v=ventPoint(),n=gfx<2?17:10,run=elapsed*14,first=Math.floor(run),len=.4+1.9*g;
  let i=drops.length-1,ax=v[0],ay=v[1],az=v[2],gone=0,dx=0,dy=0,dz=0,l=0;
- const next=()=>{for(;i>=0&&drops[i].hot;){const o=i--*7;dx=spine[o+3]-ax;dy=spine[o+4]-ay;dz=spine[o+5]-az;l=Math.hypot(dx,dy,dz);if(l>.02&&l<3)return true;}return false;};
+ const next=()=>{for(;i>=0&&drops[i].hot===true;){const o=i--*7;dx=spine[o+3]-ax;dy=spine[o+4]-ay;dz=spine[o+5]-az;l=Math.hypot(dx,dy,dz);if(l>.02&&l<3)return true;}return false;};
  if(!next())return;
  const row=[];
  for(let k=0;k<n;k++){const at=(k+run-first)/n,d=len*at*(.55+.45*at);

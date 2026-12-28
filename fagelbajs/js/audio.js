@@ -152,6 +152,11 @@ function gushBlast(g){
  const f=120-45*g;tone(f,f*.42,.35+.35*g,'sawtooth',.06+.08*g);tone(f*1.5,f*.7,.22+.2*g,'square',.03+.03*g,.03);
  burst({type:'bandpass',from:240,to:1500,q:.8,gain:.3+.3*g,attack:.04,dur:.45+.4*g});burst({from:900+500*g,to:120,gain:.2+.25*g,attack:.01,dur:.4+.3*g});
 }
+// Food: two pecks and a gulp. A lump: a deep plop on the way out, and a slap that is felt when it lands. Cheese: a rubber band that will not let go.
+function munch(){for(const t of [0,.09,.17])burst({type:'bandpass',from:2100-600*t,to:700,q:1.6,gain:.34,dur:.05,delay:t});tone(330,140,.16,'sine',.12,.26);tone(660,990,.1,'triangle',.05,.34);tone(880,1320,.14,'triangle',.05,.42);}
+function lumpDrop(){tone(210,52,.3,'sine',.3);burst({type:'bandpass',from:700,to:170,q:2,gain:.4,dur:.2});}
+function lumpSplat(x,y,z){const v=clamp(1.3-Math.hypot(x-bird.x,y-bird.y,z-bird.z)/75,.2,1);tone(120,38,.34,'sine',.36*v);burst({from:1900,to:120,gain:.8*v,attack:.004,dur:.34});burst({type:'bandpass',from:900,to:300,q:1.4,gain:.4*v,attack:.02,dur:.45,delay:.05});for(let k=0;k<4;k++)burst({from:1500+900*Math.random(),to:240,gain:.2*v,dur:.09,delay:.12+.09*k+.05*Math.random()});}
+function unstick(){tone(180,520,.16,'triangle',.07);tone(540,160,.12,'triangle',.06,.17);burst({type:'bandpass',from:600,to:1700,q:3,gain:.2,dur:.14});}
 function gutGrowl(){const f=48+30*Math.random();tone(f,f*.6,.28+.2*Math.random(),'sawtooth',.07);burst({type:'bandpass',from:160,to:70,q:5,gain:.16,dur:.3});}
 function crunch(){burst({from:2400,to:160,gain:.55,dur:.34});burst({type:'bandpass',from:1800,to:700,q:6,gain:.34,dur:.2,delay:.02});tone(310,63,.26,'sawtooth',.045);}
 // ---- The hawk's blow. All of it follows the hawk's volume slider (hawkVol undoes the one that burst() and tone() follow).

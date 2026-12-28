@@ -422,10 +422,10 @@ function bigSign(title,sub,colour,icon){
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
 let gaugeFace='',gaugeLeft=-1;
 function poopGauge(playing){
- const hot=playing&&chiliOn(),face=(touchMode?'knapp':'skylt')+(hot?' chili':emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliFor:tank)*80)/80,el=$(touchMode?'t-fire':'tank');
+ const hot=playing&&chiliOn(),ate=playing&&mealNow(),face=(touchMode?'knapp':'skylt')+(hot?' chili':ate?' '+ate:emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliFor:ate?mealLeft():tank)*80)/80,el=$(touchMode?'t-fire':'tank');
  if(face!==gaugeFace){
   gaugeFace=face;gaugeLeft=-1;const word=touchMode&&!emptyTank?'BAJSA':'',o={rim:.999,w:touchMode?7.5:8,text:word,size:word?47:58,y:word?-12.5:0};
-  el.innerHTML=roundSign(hot?'chili':'duva',hot?{...o,field:'#e8720c'}:emptyTank?{...o,size:62,over:true}:o);
+  el.innerHTML=roundSign(hot?'chili':ate||'duva',hot?{...o,field:'#e8720c'}:ate?{...o,field:'#006a45'}:emptyTank?{...o,size:62,over:true}:o);
  }
  if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(touchMode?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
 }
@@ -476,7 +476,7 @@ const M={
  // Street furniture (props.js), and a plain version of each for the faster levels.
  lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bed:bedMesh(),kerb:kerbMesh(),bikes:bikesMesh(),
  plain:{lamp:lampMesh(1),table:tableMesh(1),stall:stallMesh(1),bench:benchMesh(1),statue:statueMesh(1),bed:bedMesh(1),kerb:kerbMesh(1)},
- chili:chiliMesh(),
+ chili:chiliMesh(),food:foodMeshes(),
  dome:(()=>{const m=new Mesh();for(let j=0;j<3;j++)for(let i=0;i<9;i++){const q=(a,b)=>{const t=a*tau/9,u=b*Math.PI/6,n=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)];return [n,n];};
   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];for(const k of [0,1,2,0,2,3])m.v(c[k][0],c[k][1],WHITE,1);}return m.build();})(),
 };
@@ -528,7 +528,7 @@ function splatMesh(upright,simple){
 }
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
-const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.chili,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
+const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.chili,...Object.values(M.food),M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
 forgeFest();forgePlaces(); // the models of the districts add themselves to both lists (places.js)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
@@ -696,6 +696,8 @@ function buildMoving(){
   if(!held)for(let i=1;i<4;i++){const q=.09*(1-i/4);M.dot.add(x-o.vx*i*.03,y-o.vy*i*.03,z-o.vz*i*.03,0,q,q,q,splatCol,gooMat);}
  }
  netting.fill(); // the nets: net.js
+ // Something to eat (food.js). It flies up to the beak when it is snapped up.
+ for(const f of foods)if(inView(f.x,f.y,f.z,2)){const t=f.got?clamp((elapsed-f.got)/.2,0,1):0,k=1.75*(1-.8*t),q=t&&birdPoint([0,.2,.4]);M.food[f.kind].add(t?mix(f.x,q[0],t):f.x,t?mix(f.y,q[1],t):f.y+.02,t?mix(f.z,q[2],t):f.z,f.yaw+t*5,k,k,k);}
  // The chili that waits somewhere: big, glossy, turning slowly and bobbing, with three sparks circling it.
  if(chili&&inView(chili.x,chili.y,chili.z,3)){
   const c=chili,t=elapsed,low=c.kind==='bro'?.2:.45,y=c.y+low*Math.sin(t*2.1),k=1.25*chiliSize(c)**.5;
@@ -946,7 +948,7 @@ function showWarning(){
  }else if(!warnNow&&warnShown&&(state!=='play'||elapsed<=bannerUntil||elapsed-warnedAt>.25&&elapsed-warnSince>.8||elapsed<warnSince)){warnShown='';el.classList.remove('on');}
  warnNow='';
 }
-const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,placeMeshes.rowing,M.chili,...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
+const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,placeMeshes.rowing,M.chili,...Object.values(M.food),...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,pigeon,hawkBird,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();
@@ -1023,6 +1025,8 @@ function render(dt=1/60){
   const target=willHit(p,tt,R);
   const centre=drawAim(p,tt,aim,R,target);tankBar();if(centre)drawHitmarker(centre);
   drawWorldText();drawFeed();drawEventHud();
+  {let best=null,least=120;if(!meal)for(const f of foods){const far=Math.hypot(f.x-bird.x,f.z-bird.z);if(!f.got&&far<least&&far>7){least=far;best=f;}} // the nearest food, for a bird that has not just eaten
+   const m=best&&point([best.x,best.y+1.5,best.z]);if(m){ctx.globalAlpha=clamp((120-least)/25,0,1);putPost(postSign(best.kind),m[0],m[1],(.62+.35*clamp(1-least/110,0,1))*Math.max(.85,ui.u));ctx.globalAlpha=1;}}
   if(chili){ // it gets a sign too, so that it can be found from far away: round and blue, eat it. It blinks when it is about to go
    const c=chili,far=Math.hypot(c.x-bird.x,c.z-bird.z),m=far<260&&far>14&&point([c.x,c.y+1.6,c.z]);
    if(m){ctx.globalAlpha=clamp((260-far)/40,0,1)*chiliSize(c)*(c.left<8?.65+.35*Math.sin(elapsed*9):1);putPost(postSign('chili'),m[0],m[1],(.75+.45*clamp(1-far/160,0,1))*Math.max(.85,ui.u));ctx.globalAlpha=1;}

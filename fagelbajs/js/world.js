@@ -315,13 +315,14 @@ function recharge(dt,pressed){
   if(refillWait<=0){tank=Math.min(1,tank+dt*.26);if(tank>=.25)emptyTank=false;}
  }
 }
-// Fresh droppings on the ground are slippery: cars spin out on a big patch, people on a small one.
+// Fresh droppings on the ground are slippery: cars spin out on a big patch, people on a small one. With pizza cheese in them they are glue instead: they last longer, and a single one is enough.
+const stuckSays=['MIN SKO!','JAG SITTER FAST!','ÄR DET OST?!','SLÄPP!','INTE NYA SKORNA!'];
 function slips(){
  // The fresh puddles on the ground go into 2 m squares, so that each car and person only looks at the few beside it.
  const cells=new Map(),cellKey=(gx,gz)=>(gx+50000)*100000+gz+50000;let fresh=0;
  for(const s of stains){
-  if(s.used||s.wall!==undefined||s.y>=.3||elapsed-s.t>=25)continue;
-  const key=cellKey(Math.floor(s.x/2),Math.floor(s.z/2));let l=cells.get(key);if(!l)cells.set(key,l=[]);l.push(s);fresh++;
+  if(s.used||s.wall!==undefined||s.y>=.3||elapsed-s.t>=(s.sticky?45:25))continue;
+  const key=cellKey(Math.floor(s.x/2),Math.floor(s.z/2));let l=cells.get(key);if(!l)cells.set(key,l=[]);l.push(s);fresh+=s.sticky?2:1;
  }
  if(fresh<2)return;
  const near=(x,z,r)=>{
@@ -333,13 +334,14 @@ function slips(){
  };
  for(const c of cars){
   if(c.parked||wrecks.has(c.id))continue;
-  const patch=near(c.x,c.z,1.8);if(patch.length<6)continue;
+  const patch=near(c.x,c.z,1.8),glue=patch.filter(s=>s.sticky).length>1;if(patch.length<6&&!glue)continue;
   for(const s of patch)s.used=true;
-  crashCar(c);carsHit++;run.carSlips++;award(20,'BAJSHALKA',null,0,[c.x,2.5,c.z]);bubble(c.x,2.3,c.z,'JAG HALKAR!');
+  crashCar(c);carsHit++;run.carSlips++;run.stuck+=+glue;award(glue?25:20,glue?'FASTKLISTRAD BIL':'BAJSHALKA',null,0,[c.x,2.5,c.z]);bubble(c.x,2.3,c.z,glue?'DEN SITTER FAST!':'JAG HALKAR!');if(glue)unstick();
  }
  for(const h of people){
   if(h.fixed||h.event||h.y>.1||scored.has(h.id))continue; // (not on a bridge)
-  const patch=near(h.x,h.z,.9);if(patch.length<2)continue;
+  const patch=near(h.x,h.z,.9),glue=patch.some(s=>s.sticky);if(patch.length<2&&!glue)continue;
+  if(glue){for(const s of patch)s.used=true;scored.add(h.id);fallen.set(h.id,elapsed);run.people++;run.stuck++;award(10,'FASTNADE',null,0,[h.x,2.4,h.z]);bubble(h.x,2.1,h.z,stuckSays[run.stuck%stuckSays.length]);unstick();continue;}
   for(const s of patch)s.used=true;
   scored.add(h.id);fallen.set(h.id,elapsed);hits++;run.people++;feedLine('HALKADE',5);addPoints(5);
   popups.push({x:h.x,y:2.2,z:h.z,text:'+5',t:elapsed});bubble(h.x,2.1,h.z,'HOPPSAN!');yelp();

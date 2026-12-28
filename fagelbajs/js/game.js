@@ -237,6 +237,8 @@ const feats=[
  ['max','Maxkaos','Nå fem stjärnor',()=>wanted>=5],
  ['tank','Pansarknäckare','Slå ut en stridsvagn',()=>run.tanks>=1],
  ['chili','Eldmage','Ät en chili',()=>run.chilis>=1],
+ ['food','Allätare','Ät smulor, korv och pizza på en flygning',()=>run.menu===7],
+ ['stuck','Klistermärket','Få fem att fastna i pizzabajs på en flygning',()=>run.stuck>=5],
 ];
 let done=new Set();try{done=new Set(save.json('feats',[]));}catch{}
 function checkFeats(){
@@ -317,7 +319,7 @@ function award(base,label,p,targetY=0,pos){
  addPoints(amount);
 }
 function reset(){
- resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0};resetChili();lag.clear();plume=[];tanks=[];tankWait=0;
+ resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0,food:0,menu:0,stuck:0};resetChili();resetFood();lag.clear();plume=[];tanks=[];tankWait=0;
  popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;bannerOn=false;$('feedback').classList.remove('on');wrecks.clear();cars=[];
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
@@ -359,7 +361,7 @@ function payload(){
  return {x,y,z,vx:Math.sin(b.angle)*v+Math.cos(b.angle)*sling,vz:Math.cos(b.angle)*v-Math.sin(b.angle)*sling,vy:b.vy-dropPush-jet*Math.sin(a)};
 }
 // Climbing scatters the spray, diving packs it tight: the hit area follows the bird's vertical speed. On chili it goes everywhere.
-function spreadNow(){return clamp(1+bird.vy*.011,.74,1.26)*(1+(bird.squirm||0)*(.6+.7*(bird.gush||0)));}
+function spreadNow(){return (mealNow()?foodKinds[meal.kind].wide:1)*clamp(1+bird.vy*.011,.74,1.26)*(1+(bird.squirm||0)*(.6+.7*(bird.gush||0)));}
 function at(p,t){return [p.x+p.vx*t,p.y+p.vy*t-gravity*t*t/2,p.z+p.vz*t];}
 function flightTime(p,level){
  const discriminant=p.vy*p.vy+2*gravity*(p.y-level);
@@ -420,6 +422,28 @@ function follow(p,dt){
  const go=c.stopped?0:c.speed*left,[x,,z]=at(p,t),X=x-Math.sin(c.yaw)*go,Z=z-Math.cos(c.yaw)*go,[rx,rz]=onRoof(c,X,Z),ex=rx-X,ez=rz-Z,e=Math.hypot(ex,ez);if(e<.3)return;
  const v=Math.min(e/left,dt*14,2.6-p.bent);if(v<=0)return;p.bent+=v;p.vx+=ex/e*v;p.x-=ex/e*v*p.age;p.vz+=ez/e*v;p.z-=ez/e*v*p.age;
 }
+// Somebody is hit, whether by a drop on the head or by a lump that lands beside them.
+function soilPerson(h,p){
+ if(h.umb){brokeUmb.add(h.id);feedLine('PARAPLYET TOG SMÄLLEN');bubble(h.x,h.y+2.7,h.z,'HA! MISS!');splashAt(h.x,h.y+2.4,h.z,5,p);splat(h.x,h.y,h.z);return;}
+ scored.add(h.id);fallen.set(h.id,elapsed);run.people++;if(h.label==='BRÖLLOPSKAOS')run.wedding++;if(/^BRÖLLOP/.test(h.label))run.guests++;yelp();eventHit(h.id,h.x,h.z,h.label);
+ award(h.base||10,h.label||'SPLATT',p,h.y,[h.x,h.y+2.4,h.z]);
+ bubble(h.x,h.y+2.1,h.z,h.shout||shouts[Math.floor(Math.random()*shouts.length)]);
+ splashAt(h.x,h.y+1.8,h.z,6,p);splat(h.x,h.y,h.z,true);
+}
+function killTank(t,p){t.dead=0;run.tanks++;crunch();shake=Math.max(shake,.6);award(150,'STRIDSVAGN UTSLAGEN',p,0,[t.x,4,t.z]);bubble(t.x,3.6,t.z,'VI SER INGET!');}
+function soilCar(c,x,z,p){
+ if(!alarms.has(c.id)&&!wrecks.has(c.id))c.mess=[];
+ if(c.mess?.length<3)soil(c,c.mess,x,z,p,c.bus?.9:.5,c.bus?4.5:1.5);
+ if(c.parked){ // a parked car cannot crash, but its alarm goes off
+  if(!alarms.has(c.id)){alarms.set(c.id,elapsed);run.alarms++;
+   if(c.show){award(c.gem?120:60,c.gem?'DRÖMBILEN':'BILSALONGEN',p,0,[c.x,2.9,c.z]);bubble(c.x,2.7,c.z,c.gem?'INTE DEN!':'NYPOLERAD!');eventHit(c.id,c.x,c.z);}
+   else award(5,'BILLARM',p,0,[c.x,2.5,c.z]);}
+ }else if(!wrecks.has(c.id)){
+  crashCar(c);carsHit++;run.buses+=+!!c.bus;run.cabs+=+!!c.cab;award(c.bus?40:c.cab?50:25,c.bus?'KOLLEKTIVTRAFIK':c.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[c.x,c.y+(c.bus?4:2.5),c.z]);
+  bubble(c.x,c.y+(c.bus?3.8:2.3),c.z,c.bus?'ALLA AV!':c.cab?'MIN FRISYR!':'MIN LACK!');
+ }
+ const [rx,rz]=onRoof(c,x,z);splashAt(rx,c.y+roofOf(c),rz,p.big?9:4,p);splat(x,c.y+1.5,z);
+}
 function drop(){
  if(cooldown>0||emptyTank||tank+1e-8<1/60)return;
  const p=payload(),n=++sprayCount,hot=chiliOn(),g=hot?bird.gush:0,big=elapsed-lastDrop>.3||hot&&bird.spurt>0;lastDrop=elapsed;bird.spurt=0;
@@ -428,10 +452,11 @@ function drop(){
   p.vx+=Math.cos(bird.angle)*lateral+Math.cos(fan)*wide;p.vz+=-Math.sin(bird.angle)*lateral+Math.sin(fan)*wide;p.vy+=.32*Math.sin(n*1.4);
  }
  p.big=big;p.r=big?.19+.05*g:(.055+.05*hash(n,2,6))*(hot?1.15+.75*g:1);p.dark=n%4===0;p.hot=hot;p.gush=g;
+ if(!hot&&!mealDrop(p,n))return;
  p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>FLIGHT.quick;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;p.cross=crossUnder(p,p.end);drops.push(p);cooldown+=hot?mix(.055,.027,g):.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
  if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','stop',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
-  mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
+  mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot:p.hot,n:n*2+k});}
 }
 function simulate(dt){
  const b=bird,held=(...codes)=>codes.some(c=>keys.has(c)),button=held('ShiftLeft','ShiftRight');
@@ -480,16 +505,16 @@ function simulate(dt){
  elapsed+=dt;shield=Math.max(0,shield-dt);if(comboTime>0&&(comboTime-=dt)<=0)combo=0;cooldown=spraying?Math.max(-dt,cooldown-dt):Math.max(0,cooldown-dt);recharge(dt,spraying);movePigeon(b,dt);
  if(b.flap>.4&&Math.floor(wingPhase/tau)>wingCycle)wingBeat(b.depth); // heard as the wings come down, the deeper the louder
  // Chili: grab one by flying through it; while it burns the tank stays full, the gut growls and the picture trembles.
- updateChili(dt);
+ updateChili(dt);updateFood(dt);
  squeeze(b,dt,hot);
  if(hot){tank=1;emptyTank=false;shake=Math.max(shake,.1);if(elapsed>growlAt){growlAt=elapsed+.35+.5*Math.random();gutGrowl();}}
  else if(b.wasHot){banner('PUH','Magen åter i normal drift','',1.8);tone(520,170,.45,'sine',.05);}
  b.wasHot=hot;
- if(spraying)drop();
+ if(spraying)drop();else if(meal)meal.ready=true;
  crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length)updatePlume(dt);updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
  const floating=balloons(),duvor=giants();
  drops=drops.filter(p=>{
-  const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;if(p.lock)follow(p,dt);
+  const prev=p.age;p.age+=dt;const end=p.end;splashHot=p.hot||false;if(p.lock)follow(p,dt);
   const [x0,y0,z0]=at(p,prev),[x1,y1,z1]=at(p,Math.min(end,p.age));
   for(const q of floating)if(Math.hypot(x1-q.x,y1-q.y-7,z1-q.z)<5.7){
    if(!scored.has(q.id)){scored.add(q.id);award(80,'LUFTFARTSHINDER',p,q.y+12,[q.x,q.y+14,q.z]);bubble(q.x,q.y+1.6,q.z,'VI SJUNKER!');splat(x1,y1,z1,true);}
@@ -502,60 +527,41 @@ function simulate(dt){
   if(p.cross&&p.age>=p.cross.at){const q=p.cross;p.cross=null; // blasphemy: the cross on a church
    if(!scored.has(q.id)){scored.add(q.id);run.cross++;churchBell();award(100,'HÄDELSE',p,q.y,[q.x,q.y+3.2*q.k,q.z]);bubble(q.x,q.y+2.6*q.k,q.z,'GUD SÅG DET DÄR!');splashAt(q.x,q.y+1.6*q.k,q.z,8,p);splat(q.x,q.y,q.z,true);return false;}
   }
-  if(y1<y0){
+  if(y1<y0&&!p.lump){
    const victim=people.find(h=>{
     const head=h.y+1.8;if(head>y0||head<y1||scored.has(h.id))return false;
     const f=(y0-head)/(y0-y1);return Math.hypot(h.x-mix(x0,x1,f),h.z-mix(z0,z1,f))<hitRadius(p.alt-head)*p.spread+(p.big?.4:0);
    });
-   if(victim&&victim.umb){
-    brokeUmb.add(victim.id);feedLine('PARAPLYET TOG SMÄLLEN');bubble(victim.x,victim.y+2.7,victim.z,'HA! MISS!');
-    splashAt(victim.x,victim.y+2.4,victim.z,5,p);splat(victim.x,victim.y,victim.z);return false;
-   }
-   if(victim){
-    scored.add(victim.id);fallen.set(victim.id,elapsed);run.people++;if(victim.label==='BRÖLLOPSKAOS')run.wedding++;if(/^BRÖLLOP/.test(victim.label))run.guests++;yelp();eventHit(victim.id,victim.x,victim.z,victim.label);
-    award(victim.base||10,victim.label||'SPLATT',p,victim.y,[victim.x,victim.y+2.4,victim.z]);
-    bubble(victim.x,victim.y+2.1,victim.z,victim.shout||shouts[Math.floor(Math.random()*shouts.length)]);
-    splashAt(victim.x,victim.y+1.8,victim.z,6,p);splat(victim.x,victim.y,victim.z,true);return false;
-   }
+   if(victim){soilPerson(victim,p);return false;}
   }
   const wide=hitRadius(p.alt-1.5)*p.spread,extra=wide-1.65,tankTime=flightTime(p,2.4);
-  if(tankTime>=0&&tankTime<=end&&prev<=tankTime&&p.age>=tankTime){
+  if(!p.lump&&tankTime>=0&&tankTime<=end&&prev<=tankTime&&p.age>=tankTime){
    const [x,,z]=at(p,tankTime),tank=tanks.find(t=>t.hp>0&&tankContact(t,x,2.3,z,extra));
    if(tank){ // armour shrugs off a few drops; it takes a proper soaking
     const rx=x-tank.x,rz=z-tank.z,ts=Math.sin(tank.turret),tc=Math.cos(tank.turret),up=Math.abs(rx*tc-rz*ts)<1.45&&Math.abs(rx*ts+rz*tc+.55)<2.05; // on the turret, which turns on its own (this only says where the goo is drawn)
     tank.hp--;soil(up?{x:tank.x,z:tank.z,yaw:tank.turret}:tank,tank.splats,x,z,p,up?1.1:1.5,up?1.9:2.9);tank.splats.at(-1).up=up;splashAt(x,2.4,z,3,p);splat(x,2.4,z);
-    if(tank.hp<=0){tank.dead=0;run.tanks++;crunch();shake=Math.max(shake,.6);award(150,'STRIDSVAGN UTSLAGEN',p,0,[tank.x,4,tank.z]);bubble(tank.x,3.6,tank.z,'VI SER INGET!');}
+    if(tank.hp<=0)killTank(tank,p);
     else if(tank.hp%4===0)award(5,'PANSARTRÄFF',p,0,[tank.x,3.6,tank.z]);
     return false;
    }
   }
-  for(const top of [...carTops,-1]){ // the roof of a bus first; last those up on a bridge, each at its own height
+  if(!p.lump)for(const top of [...carTops,-1]){ // the roof of a bus first; last those up on a bridge, each at its own height
    let t=flightTime(p,top),x,z,vehicle=null;
    if(top<0)for(const c of cars){if(!(c.y>.2))continue;t=flightTime(p,roofOf(c)+c.y);if(t<0||t>end||prev>t||p.age<t)continue;[x,,z]=at(p,t);if(carContact(c,x,c.y+1,z,carEdge(wide))){vehicle=c;break;}}
    else{if(t<0||t>end||prev>t||p.age<t)continue;[x,,z]=at(p,t);vehicle=cars.find(c=>(top<2||c.bus)&&!(c.y>.2)&&carContact(c,x,top-.01,z,carEdge(wide)));}
    if(vehicle){
-    if(!alarms.has(vehicle.id)&&!wrecks.has(vehicle.id))vehicle.mess=[];
-    if(vehicle.mess?.length<3)soil(vehicle,vehicle.mess,x,z,p,vehicle.bus?.9:.5,vehicle.bus?4.5:1.5);
-    if(vehicle.parked){ // a parked car cannot crash, but its alarm goes off
-     if(!alarms.has(vehicle.id)){alarms.set(vehicle.id,elapsed);run.alarms++;
-      if(vehicle.show){award(vehicle.gem?120:60,vehicle.gem?'DRÖMBILEN':'BILSALONGEN',p,0,[vehicle.x,2.9,vehicle.z]);bubble(vehicle.x,2.7,vehicle.z,vehicle.gem?'INTE DEN!':'NYPOLERAD!');eventHit(vehicle.id,vehicle.x,vehicle.z);}
-      else award(5,'BILLARM',p,0,[vehicle.x,2.5,vehicle.z]);}
-    }else if(!wrecks.has(vehicle.id)){
-     crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'KOLLEKTIVTRAFIK':vehicle.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.y+(vehicle.bus?4:2.5),vehicle.z]);
-     bubble(vehicle.x,vehicle.y+(vehicle.bus?3.8:2.3),vehicle.z,vehicle.bus?'ALLA AV!':vehicle.cab?'MIN FRISYR!':'MIN LACK!');
-    }
-    const [rx,rz]=onRoof(vehicle,x,z);splashAt(rx,vehicle.y+roofOf(vehicle),rz,p.big?9:4,p);splat(x,vehicle.y+1.5,z);return false;
+    soilCar(vehicle,x,z,p);return false;
    }
   }
   if(p.age>=end){
-   const [x,y,z]=at(p,end),fall=clamp(p.alt-y,0,80),stain={x,y,z,t:elapsed,seed:hash(p.seed,3,1),r:(p.big?1.15:.55)*(1+.011*fall)*(p.hot?1.2+.7*p.gush:1),hot:p.hot,n:p.seed,
+   const [x,y,z]=at(p,end),fall=clamp(p.alt-y,0,80),stain={x,y,z,t:elapsed,seed:hash(p.seed,3,1),r:(p.big?1.15:.55)*(1+.011*fall)*(p.hot?1.2+.7*p.gush:1)*(p.lump?2.1:1),hot:p.hot,n:p.seed,
     dir:Math.atan2(p.vx,p.vz),run:Math.hypot(p.vx,p.vz)/Math.abs(p.vy-gravity*end)}; // the way it flew, and how flat it came in
    const wet=y<-.5&&overWater(x,z),wall=y>.3?wallAt(x,y,z):null;stain.lay=wall?flatLay:layAt(x,y,z);
    if(wall){ // on a wall it sticks, then runs
     stain.x=wall.x;stain.z=wall.z;stain.wall=wall.yaw;stain.drip=.3+1.9*hash(p.seed,5,2);
     splashAt(wall.x,y,wall.z,p.big?5:2,p,Math.sin(wall.yaw),Math.cos(wall.yaw));
    }else splashAt(x,y,z,p.big?7:3,p);
-   if(!wet&&stain.lay)stains.push(stain);splat(x,y,z,p.big); // nothing sticks to water
+   if(p.sticky)stain.sticky=true;if(!wet&&stain.lay)stains.push(stain);if(p.lump)lumpLands(p,x,y,z);else splat(x,y,z,p.big); // nothing sticks to water
    const sq=block(Math.floor(x/tile),Math.floor(z/tile));
    if(sq.statue&&y>.5&&!scored.has('st'+sq.key)&&Math.hypot(x-sq.statue[0],z-sq.statue[1])<1.9+extra){scored.add('st'+sq.key);run.statue++;award(40,'KULTURSKYMF',p,0,[sq.statue[0],6.4,sq.statue[1]]);}
    return false;

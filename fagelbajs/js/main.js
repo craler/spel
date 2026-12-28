@@ -54,7 +54,8 @@ const views={
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
   rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>I nät faller du fort.</b> Håll upp nosen direkt.')+
-  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> dyker upp lite var som helst, en i taget och inte länge. Ät den: tio sekunders raketbajs. Är den svår att nå räcker den längre.')+'</ul>'],
+  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> dyker upp lite var som helst, en i taget och inte länge. Ät den: tio sekunders raketbajs. Är den svår att nå räcker den längre.')+
+  rule(rulePlate(signIcon('korv'),'vit'),'<b>Ät det folk tappar.</b> Svep lågt över det. Smulor sprider, korv ger tre stora klumpar och pizza gör att folk fastnar.')+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own

@@ -43,14 +43,14 @@ function keepWorld(){
  const was={state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
   events,eventSerial,lastEventAt,eventGap,lastKind,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
   wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
-  chili:chili&&{...chili},chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats};
+  foods:foods.map(f=>({...f})),foodNext,foodWas,meal:meal&&{...meal},chili:chili&&{...chili},chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats};
  const maps=[fallen,wrecks,alarms,lag,carPool,blockCache,boatPool].map(m=>[m,[...m]]),umb=[...brokeUmb],stick={...stickInput};
  people=[];cars=[];boats=[];boatPool.clear();crashVoice=null;scored=new Set();stats={...stats};goals=JSON.parse(JSON.stringify(goals));stickInput.x=stickInput.y=0;stickInput.on=false;
  return ()=>{
   ({state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
    events,eventSerial,lastEventAt,eventGap,lastKind,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
    wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
-   chili,chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats}=was);
+   foods,foodNext,foodWas,meal,chili,chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats}=was);
   for(const [m,list] of maps){m.clear();for(const [k,v] of list)m.set(k,v);}
   brokeUmb.clear();for(const id of umb)brokeUmb.add(id);keys.clear();Object.assign(stickInput,stick);
  };
