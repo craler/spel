@@ -59,7 +59,7 @@ class Mesh{
  tri(a,b,c,col,t,part,piv){
   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx],l=Math.hypot(...n)||1;n[0]/=l;n[1]/=l;n[2]/=l;
-  this.v(a,n,col,t,part,piv);this.v(b,n,col,t,part,piv);this.v(c,n,col,t,part,piv);
+  this.v(a,n,col,t,part,piv);this.v(b,n,col,t,part,piv);this.v(c,n,col,t,part,piv);return this;
  }
  quad(a,b,c,d,col,t,part,piv){this.tri(a,b,c,col,t,part,piv);this.tri(a,c,d,col,t,part,piv);return this;}
  // Box with optional taper of the top face towards its centre.
@@ -372,7 +372,7 @@ function drawFrame(casters,scene,decals){
   // Buildings hide their inside faces, so a camera that ends up inside one sees straight through it.
   if(m.cull){gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);m.draw();gl.disable(gl.CULL_FACE);}else m.draw();
  }
- drawTrees();
+ drawTrees();drawPosters(); // (fest.js)
  // Ground, and the water that is seen only through the hole of the canal.
  gl.bindVertexArray(quadVao);
  lightUniforms(progGround);bindGround();gl.uniform4f(progGround.u.uCentre,camera.x,0,camera.z,0);

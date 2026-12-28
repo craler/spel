@@ -967,7 +967,7 @@ void main(){
  ivec4 plan=ivec4(texture(uCity,(cell+.5)/64.)*255.+.5);                                                                 // what stands here, where the river goes on, which district, which sort of park
  float px=max(fw.x,fw.y),type=float(plan.r),gloss=0.,joint=0.; // gloss: 0 matt, 1 wet
  if(uCentre.w>.5){if(uCentre.w<1.5)q.y=21.;else q.x=21.;type=0.;} // on a bridge the street goes on as in the middle of a block
- else if(plan.r==4){int a=q.x<8.?0:q.x>34.?2:1,b=q.y<8.?0:q.y>34.?2:1;if((a==1&&b==1)||(plan.g&(b==1?(a==0?1:2):a==1?(b==0?4:8):b==0?(a==0?16:32):(a==0?64:128)))!=0)discard;} // the river
+ else if(plan.r==4){int a=q.x<8.1?0:q.x>33.9?2:1,b=q.y<8.1?0:q.y>33.9?2:1;if((a==1&&b==1)||(plan.g&(b==1?(a==0?1:2):a==1?(b==0?4:8):b==0?(a==0?16:32):(a==0?64:128)))!=0)discard;} // the river (the ground reaches a hand's width in under the ends of the bridges, or a hair of what is below would show)
  bool rx=q.x<5.||q.x>37.,rz=q.y<5.||q.y>37.;vec3 c;
  int zone=plan.b,street=uCentre.w>.5?0:int(texture(uCity,(vec2(rx?floor(p.x/42.+.5):cell.x,rz?floor(p.y/42.+.5):cell.y)+.5)/64.).b*255.+.5); // (both halves of a street are paved alike)
  // The picture of what the ground is made of (groundPicture in props.js) at three sizes: g as it is, d for what shows close by, w for what varies from street to street.

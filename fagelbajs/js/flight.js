@@ -93,7 +93,7 @@ function groundUnder(b,ahead){
   const low=groundAt(x,z,b.y);if(low>top)top=low;
   for(const o of q.blds){const [a,e,w,l]=o;if(x>a-.5&&x<a+w+.5&&z>e-.5&&z<e+l+.5){const h=roofTop(o,x,z);if(h<b.y-.3&&h>top)top=h;}}
   for(const [a,e,w,l,,h] of q.air)if(h<b.y-.3&&h>top&&x>a-.5&&x<a+w+.5&&z>e-.5&&z<e+l+.5)top=h;
-  for(const [tx,tz,size,seed] of q.trees){const r=2.05*size+.9,d2=(x-tx)**2+(z-tz)**2;if(d2>=r*r)continue;
+  for(const [tx,tz,size,seed] of treesOf(q)){const r=2.05*size+.9,d2=(x-tx)**2+(z-tz)**2;if(d2>=r*r)continue;
    const h=4.3*size*(.9+.25*seed)+Math.sqrt(r*r-d2)-.9;if(h<b.y-.3&&h>top)top=h;}
  }
  return top;

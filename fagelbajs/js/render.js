@@ -564,7 +564,7 @@ function splatMesh(upright,simple){
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
 const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.boat,M.chili,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
-forgePlaces(); // the models of the districts add themselves to both lists (places.js)
+forgeFest();forgePlaces(); // the models of the districts add themselves to both lists (places.js)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
 const fr={kx:1,nx:1,ku:1,nu:1,kd:1,nd:1};
@@ -639,7 +639,7 @@ function fillStatics(keep){
  for(const m of statics)m.n=0;for(const m of trees)m.n=0;
  for(const g of visBlocks){
   dressed(g,keep!==blockInView);
-  if(g.d<sight.trees)appendTrees(g.tree);
+  if(g.d<sight.trees&&!onEventSquare(g.i,g.j))appendTrees(g.tree);
   if(g.d<sight.lamps)appendInst(F.lamp,g.lamp);
   const near=g.d<sight.small;
   if(!onEventSquare(g.i,g.j)){appendInst(F.table,g.table);appendInst(F.stall,g.stall);if(near)appendInst(F.bed,g.bed);}
@@ -683,13 +683,13 @@ function buildMoving(){
   const away=(h.x-camera.x)**2+(h.z-camera.z)**2+(h.y-camera.y)**2,fit=outfit(h);
   const down=scored.has(h.id),size=.93+.14*hash(h.phase,3,7),since=down?elapsed-fallen.get(h.id):0;
   // A hit knocks them flat. After a few seconds they get up again, turn to the bird and shake a fist.
-  const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=t*t*Math.PI*.49,angry=down&&since>5.2;
+  const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=h.lies?1.5:t*t*Math.PI*.49,angry=down&&since>5.2;
   const stride=down?0:h.dance?.35:h.fixed?0:h.running?.95:.55,pace=h.dance?h.dance:h.running?11:6.2,walks=!down&&!h.running&&fit.prop&&away<far2;
-  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):walks&&fit.prop===2?.16:0;
+  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):h.dance&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):h.brass?.42:walks&&fit.prop===2?.16:0;
   if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
   else if(away<1600&&!down&&!h.seat){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,h.yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
-  const code=h.umb&&!down?fit.code|1<<21:fit.code,walk=elapsed*pace+h.phase,body=M.people[away<near2?0:away<far2?1:2];
+  const code=(h.umb||h.card||h.horn)&&!down?fit.code|1<<21:fit.code,walk=elapsed*pace+h.phase,body=M.people[away<near2?0:away<far2?1:2];
   body.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
   if(!fastest&&away<(fast?far2:12100))M.peopleShade.add(h.x,h.y+.13*t,h.z,h.yaw,size,size,size,fit.c,code,walk,stride,lean,arms);
   if(down)coat(body,.64,1.84,0,.02,h.phase*7,Math.floor(h.phase*997),fallen.get(h.id),false); // over the head and shoulders
@@ -1025,7 +1025,7 @@ function showWarning(){
  }else if(!warnNow&&warnShown&&(state!=='play'||elapsed<=bannerUntil||elapsed-warnedAt>.25&&elapsed-warnSince>.8||elapsed<warnSince)){warnShown='';el.classList.remove('on');}
  warnNow='';
 }
-const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,M.boat,M.chili,pigeonShade,dyn,omen,goo,...extraBatches];
+const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,M.boat,M.chili,...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,pigeon,hawkBird,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();
@@ -1046,7 +1046,7 @@ function replayShot(clip,f,angle){
 function replayAngle(clip){
  const a=Math.atan2(clip.dir[0],clip.dir[1]),F=[.8,.5,.3,.15,0].map(t=>clip.frames.find(q=>q.elapsed>=clip.at-t)||clip.frames.at(-1));let best=null;
  const smoky=clip.frames.at(-1).cars.some(c=>c.wrecked&&Math.hypot(c.x-clip.pos[0],c.z-clip.pos[2])<14); // the smoke drifts one way (see smokeColumn), and from there nothing else would show
- const inWay=(x,y,z)=>solid(x,y,z,.4)||block(Math.floor(x/tile),Math.floor(z/tile)).trees.some(([tx,tz,s,seed])=>Math.hypot(x-tx,y-4.3*s*(.9+.25*seed),z-tz)<2.2*s);
+ const inWay=(x,y,z)=>solid(x,y,z,.4)||treesOf(block(Math.floor(x/tile),Math.floor(z/tile))).some(([tx,tz,s,seed])=>Math.hypot(x-tx,y-4.3*s*(.9+.25*seed),z-tz)<2.2*s);
  for(const turn of [1.57,-1.57,1.1,-1.1,2.1,-2.1,.6,-.6,2.6,-2.6]){
   let n=smoky&&Math.sin(a+turn)*.93+Math.cos(a+turn)*.37>.6?4:0;for(const f of F){const c=replayShot(clip,f,a+turn);for(let i=0;i<10;i++)if(inWay(mix(c.x,c.look[0],i/10),mix(c.y,c.look[1],i/10),mix(c.z,c.look[2],i/10)))n++;}
   if(!best||n<best.n)best={n,angle:a+turn};if(!n)break;
@@ -1119,7 +1119,7 @@ function render(dt=1/60){
  if(!playing)for(const n of [0,1])extra('fest'+n,'');
  // Sound and mood that follow the frame.
  windLevel();
- if(sound){whistle(playing?bird.tuck*clamp((Math.hypot(forwardSpeed(),bird.vy)-14)/38,0,1):0);sprayVoice(playing&&elapsed-lastDrop<.09);dread(playing&&hawk?hawk.dread:0);rotorSound(playing&&heli?clamp(1-Math.hypot(bird.x-heli.x,bird.y-heli.y,bird.z-heli.z)/150,0,1):0);ambience(playing,dt);carEngines(playing);
+ if(sound){whistle(playing?bird.tuck*clamp((Math.hypot(forwardSpeed(),bird.vy)-14)/38,0,1):0);sprayVoice(playing&&elapsed-lastDrop<.09);dread(playing&&hawk?hawk.dread:0);rotorSound(playing&&heli?clamp(1-Math.hypot(bird.x-heli.x,bird.y-heli.y,bird.z-heli.z)/150,0,1):0);ambience(playing,dt);eventSound(playing);carEngines(playing);
   // The nearest ringing car alarm: horn on, horn off, quieter and duller with distance.
   let horn=0;
   if(playing)for(const c of cars){const since=elapsed-(alarms.get(c.id)??-99);

@@ -28,7 +28,7 @@ const goalKinds={
  hawk:[()=>'Få höken att missa','höken',()=>run.dodges],
  pile:[()=>'Orsaka en kedjekrock','kedjekrocken',()=>+(run.chain>1)],
  chili:[()=>'Ät en röd chili','chilin',()=>run.chilis],
- event:[()=>'Klara en fest på ett torg','festen',()=>run.events],
+ event:[()=>'Klara en händelse på stan','festen',()=>run.events],
  tank:[()=>'Slå ut en stridsvagn','stridsvagnen',()=>run.tanks],
 };
 const isGoal=k=>Array.isArray(goalKinds[k]);

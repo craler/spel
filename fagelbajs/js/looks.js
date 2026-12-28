@@ -12,7 +12,7 @@ function saveStats(){try{localStorage.setItem('fagelbajs.stats',JSON.stringify(s
 const lookList=[
  {id:'keps',name:'Röd keps',slot:'head',rarity:1,about:'Upphittad på en bänk. Luktar varmkorv.',need:'Flyg en gång',have:()=>[Math.min(flights,1),1]},
  {id:'mossa',name:'Stickad mössa',slot:'head',rarity:1,about:'Stickad av någons mormor. Hon vill veta om duvan fryser.',need:'Träffa 50 fotgängare totalt',have:()=>[stats.hits||0,50]},
- {id:'party',name:'Partyhatt',slot:'head',rarity:2,about:'Kvarglömd på ett kalas. Tårtan är också borta.',need:'Klara en händelse på torget',have:()=>[Math.min(stats.events,1),1]},
+ {id:'party',name:'Partyhatt',slot:'head',rarity:2,about:'Kvarglömd på ett kalas. Tårtan är också borta.',need:'Klara en händelse på stan',have:()=>[Math.min(stats.events,1),1]},
  {id:'kock',name:'Kockmössa',slot:'head',rarity:2,about:'Köket har saknat den sedan soppan i tisdags.',need:'Ät tre chili',have:()=>[Math.min(stats.chilis||0,3),3]},
  {id:'pannband',name:'Ninjapannband',slot:'head',rarity:3,about:'Ingen såg vem som tappade det. Troligen en ninja.',need:'Bedriften Kombokung (kombo ×8)',have:()=>[+done.has('combo'),1]},
  {id:'cowboy',name:'Cowboyhatt',slot:'head',rarity:3,about:'Inlämnad av en häst.',need:'Krocka 50 bilar totalt',have:()=>[stats.cars||0,50]},
@@ -26,7 +26,7 @@ const lookList=[
  {id:'monokel',name:'Monokel',slot:'eyes',rarity:4,about:'Andra halvan av glasögonen har inte hittats.',need:'Nå fyra stjärnor',have:()=>[Math.min(stats.maxStars,4),4]},
  {id:'halsduk',name:'Halsduk',slot:'neck',rarity:2,about:'Fastnade i en rulltrappa. Rulltrappan mår bra.',need:'1 000 poäng totalt',have:()=>[stats.total,1000]},
  {id:'fluga',name:'Fluga',slot:'neck',rarity:2,about:'Inskriven som insekt. Felet är rättat.',need:'Bedriften Kulturfiende (pricka statyn)',have:()=>[+done.has('statue'),1]},
- {id:'slips',name:'Slips',slot:'neck',rarity:3,about:'Från ett kontor. Luktar måndag.',need:'Klara fem händelser på torget',have:()=>[Math.min(stats.events,5),5]},
+ {id:'slips',name:'Slips',slot:'neck',rarity:3,about:'Från ett kontor. Luktar måndag.',need:'Klara fem händelser på stan',have:()=>[Math.min(stats.events,5),5]},
  {id:'kedja',name:'Guldkedja',slot:'neck',rarity:4,about:'Väger mer än duvan. Duvan säger att det är lugnt.',need:'5 000 poäng totalt',have:()=>[stats.total,5000]},
  {id:'ryggsack',name:'Ryggsäck',slot:'back',rarity:2,about:'Innehåller en banan från i våras.',need:'Bedriften Plåtskadan (fem bilar på en flygning)',have:()=>[+done.has('cars'),1]},
  {id:'mantel',name:'Röd mantel',slot:'back',rarity:4,about:'Hjälten vill vara anonym och fryser.',need:'Flyg tio gånger',have:()=>[Math.min(flights,10),10]},

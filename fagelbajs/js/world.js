@@ -228,6 +228,7 @@ function traffic(){
     const c=carFor(across,lane,n);if(wrecks.has(c.id))continue;
     const along=n*spacing+offset+c.jitter-direction*(lag.get(c.id)||0),side=lane*tile+direction*1.45;
     c.along=along;c.x=across?along:side;c.z=across?side:along;c.yaw=(across?Math.PI/2:0)+(direction<0?Math.PI:0);c.speed=Math.abs(speed)*trafficFactor;
+    if(events.length&&givesWay(c))continue; // a parade has the lane (events.js)
     onDeck(c);cars.push(c);
    }
   }
@@ -241,7 +242,7 @@ function traffic(){
  eventCars();
  // Drivers brake: a car stops behind a wreck or a stopped car, and gives way to cross traffic already in the junction.
  // Once the way is clear it drives a little faster until it is back in its place. Only a car that had no room to stop crashes.
- const moving=cars.filter(c=>!c.parked),blockers=[...moving,...wrecks.values()];
+ const moving=cars.filter(c=>!c.parked),blockers=[...moving,...wrecks.values(),...eventBlocks()];
  // Only vehicles in the neighbouring 14 m squares can be in the way, so each car checks those instead of all of them.
  // (Any one vehicle in the way is enough to stop, so the order they are looked at in makes no difference.)
  const grid=new Map(),cellKey=(gx,gz)=>(gx+50000)*100000+gz+50000;

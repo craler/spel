@@ -7,7 +7,7 @@ function bridgeFrame(b){
  if(bridgeFrames[b.kind])return bridgeFrames[b.kind];
  const out=[],L=b.long,rise=u=>deckRise(b,u),add=(x0,y0,u0,x1,y1,u1,r)=>out.push([x0,y0,u0,x1,y1,u1,r]);
  if(b.kind===1){ // a bow on either side of the road, that carries it by hangers
-  const n=10,top=u=>.35+6.2*Math.sin(Math.PI*u/L)**.8+rise(u)*.4;
+  const n=10,top=u=>.35+6.2*Math.max(0,Math.sin(Math.PI*u/L))**.8+rise(u)*.4;
   for(const x of [-5.3,5.3]){for(let k=0;k<n;k++){const a=k/n*L,c=(k+1)/n*L;add(x,top(a),a,x,top(c),c,.27);if(k)add(x,rise(a),a,x,top(a),a,.055);}}
   for(const k of [3,4,5,6,7]){const u=k/n*L;add(-5.3,top(u),u,5.3,top(u),u,.13);}
  }else if(b.kind===2){ // two towers like an A, with stays straight down to the road

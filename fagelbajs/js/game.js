@@ -82,7 +82,7 @@ function finish(heading,cause,action,now){
 }
 const crashCause=c=>c.cause?c.cause:c.thrown?'Träffad av frukt.':c.vehicle?'Bilen vann.':c.ground?'Marken vann.':'Huset vann.';
 // What is said about it while the head of the ticket is large. On the ticket there is only room for the cause.
-const crashNote={'Floden vann.':'Duvor är inte änder.','Kanalen vann.':'Duvor är inte änder.','Bron vann.':'Den går över. Du gick emot.','Kajen vann.':'Den har stått där sedan 1700-talet.','Sightseeingbåten vann.':'Biljetten kostar 240 kronor.','Pråmen vann.':'Den väjer inte.','Ekan vann.':'Två åror mot två vingar.','Motorbåten vann.':'Den hade högerregeln.','Segelbåten vann.':'Skeppet kommer lastat. Med dig.','Flaggstången vann.':'Flaggan vajar på halv stång.','Fontänen vann.':'Ett bad var ändå på tiden.','Grillen vann.':'Fågel stod inte på menyn. Förrän nu.','Klätterställningen vann.':'Åldersgräns: 3 till 12 år.','Lastbilen vann.':'Den skulle bara lossa.','Målställningen vann.':'Stolpe ut.','Målnätet vann.':'Mål!','Studsmattan vann.':'En i taget, står det.','Torkvindan vann.':'Du snurrade klart.','Tvätten vann.':'Den får gå i maskinen en gång till.',
+const crashNote={'Floden vann.':'Duvor är inte änder.','Kanalen vann.':'Duvor är inte änder.','Bron vann.':'Den går över. Du gick emot.','Kajen vann.':'Den har stått där sedan 1700-talet.','Sightseeingbåten vann.':'Biljetten kostar 240 kronor.','Pråmen vann.':'Den väjer inte.','Ballongduvan vann.':'Du mötte dig själv i dörren.','Mixerbordet vann.':'Nu blev det rundgång.','Portalen vann.':'Fram till den gick det bra.','Ekan vann.':'Två åror mot två vingar.','Motorbåten vann.':'Den hade högerregeln.','Segelbåten vann.':'Skeppet kommer lastat. Med dig.','Flaggstången vann.':'Flaggan vajar på halv stång.','Fontänen vann.':'Ett bad var ändå på tiden.','Grillen vann.':'Fågel stod inte på menyn. Förrän nu.','Klätterställningen vann.':'Åldersgräns: 3 till 12 år.','Lastbilen vann.':'Den skulle bara lossa.','Målställningen vann.':'Stolpe ut.','Målnätet vann.':'Mål!','Studsmattan vann.':'En i taget, står det.','Torkvindan vann.':'Du snurrade klart.','Tvätten vann.':'Den får gå i maskinen en gång till.',
  'Containern vann.':'Innehåll: ännu fler containrar.','Silon vann.':'Full med fågelfrö. Tyvärr.','Kyrktornet vann.':'Högre makter ingrep.','Tv-tornet vann.':'Direktsänt.','Antennen vann.':'Bilden blev lite sämre i hela stan.','Vattentornet vann.':'Det rubbades inte.','Kranen vann.':'Den lyfte inte ett finger.','Pariserhjulet vann.':'Ett varv till?','Marken vann.':'Den låg där hela tiden.','Nätet vann.':'Kommunen vill ha tillbaka det.','Huset vann.':'Det stod helt stilla.','Bilen vann.':'Den hade företräde.','Trädet vann.':'Det var där först.','Träffad av frukt.':'Fem om dagen räcker.','Stridsvagnen vann.':'Ingen är förvånad.','Luftballongen vann.':'Den kör i 9 km/h.','Höken tog dig.':'Den tackar för maten.','Helikoptern vann.':'Den har motor.',
  'Statyn vann.':'Äntligen hämnd.','Lyktstolpen vann.':'Den lyser av skadeglädje.','Parasollet vann.':'Det skyddar mot allt från ovan.','Fikabordet vann.':'Bullen klarade sig.','Torgståndet vann.':'Tomaterna är på extrapris.','Bänken vann.':'Den satt kvar.',
  'Papperskorgen vann.':'Du räknas som matavfall.','Pollaren vann.':'Den stoppar bilar också.','Cyklarna vann.':'Ingen av dem hade lyse.','Elskåpet vann.':'Det var en stöt.','Brevlådan vann.':'Du töms vardagar klockan 18.','P-automaten vann.':'Tiden har gått ut.',
@@ -126,7 +126,7 @@ function record(){
   people:people.filter(h=>near(h,70)).map(h=>({...h,down:scored.has(h.id),fell:fallen.get(h.id)})),
   cars:cars.filter(c=>near(c,90)).map(c=>({...c,wrecked:wrecks.has(c.id),alarm:alarms.get(c.id)})),
   stains:stains.filter(s=>near(s,70)),popups:popups.slice(),bubbles:bubbles.slice(),thrown:thrown.map(o=>({...o})),
-  hawk:hawk&&{...hawk},heli:heli&&{...heli,beam:heli.beam.slice()},tanks:tanks.map(t=>({...t}))});
+  hawk:hawk&&{...hawk},heli:heli&&{...heli,beam:heli.beam.slice()},tanks:tanks.map(t=>({...t})),events:events.map(e=>({...e}))});
  const keep=killPending?killPending.at-2.2:elapsed-2.2;
  while(replay.length&&replay[0].elapsed<keep)replay.shift();
  if(killPending&&elapsed-killPending.at>=1.1)closeClip();
@@ -134,14 +134,14 @@ function record(){
 function closeClip(){if(killPending&&replay.length>5){killClip={...killPending,frames:replay.slice()};}killPending=null;}
 // Draw with the world as it was in a recorded frame, then put everything back.
 function withSnapshot(f,draw){
- const saved={bird,elapsed,wingPhase,drops,splash,people,cars,stains,popups,bubbles,thrown,hawk,heli,tanks,crash,mist,plume,scored,
+ const saved={bird,elapsed,wingPhase,drops,splash,people,cars,stains,popups,bubbles,thrown,hawk,heli,tanks,events,crash,mist,plume,scored,
   fallen:new Map(fallen),wrecks:new Map(wrecks),alarms:new Map(alarms),camera,scale};
  bird=f.bird;elapsed=f.elapsed;wingPhase=f.wingPhase;drops=f.drops;splash=f.splash;people=f.people;cars=f.cars;stains=f.stains;popups=f.popups;bubbles=f.bubbles;
- thrown=f.thrown;hawk=f.hawk;heli=f.heli;tanks=f.tanks;crash=null;mist=[];plume=[];
+ thrown=f.thrown;hawk=f.hawk;heli=f.heli;tanks=f.tanks;events=f.events;crash=null;mist=[];plume=[];
  scored=new Set(f.people.filter(h=>h.down).map(h=>h.id));fallen.clear();for(const h of f.people)if(h.fell!==undefined)fallen.set(h.id,h.fell);
  wrecks.clear();alarms.clear();for(const c of f.cars){if(c.wrecked)wrecks.set(c.id,c);if(c.alarm!==undefined)alarms.set(c.id,c.alarm);}
  try{draw();}finally{
-  ({bird,elapsed,wingPhase,drops,splash,people,cars,stains,popups,bubbles,thrown,hawk,heli,tanks,crash,mist,plume,scored,camera,scale}=saved);
+  ({bird,elapsed,wingPhase,drops,splash,people,cars,stains,popups,bubbles,thrown,hawk,heli,tanks,events,crash,mist,plume,scored,camera,scale}=saved);
   for(const [m,src] of [[fallen,saved.fallen],[wrecks,saved.wrecks],[alarms,saved.alarms]]){m.clear();for(const [k,v] of src)m.set(k,v);}
  }
 }
@@ -310,6 +310,12 @@ function splashAt(x,y,z,n,p,nx=0,nz=0){
  for(let k=0;k<n;k++){const i=p.seed*31+k,r=hash(i,1,4),a=(k+hash(i,2,4))/n*tau,up=hash(i,3,4),s=(1.2+2.6*r)*(1.3-.7*up)*hard,on=.1+.3*hash(i,4,4),c=Math.cos(a),q=Math.sin(a);
   splash.push({hot:splashHot,x:x+c*wide,y:y+.05,z:z+q*wide,vx:c*s+nx*2.5+p.vx*on*(1-Math.abs(nx)),vy:(1.4+3.6*up)*hard,vz:q*s+nz*2.5+p.vz*on*(1-Math.abs(nz)),age:0,life:.35+.35*r,r:(p.big?.035:.02)+.055*hash(i,5,4)**3,n:p.seed+k});}
  if(splash.length>260)splash.splice(0,splash.length-260);
+}
+// Into the water: a crown of drops, a column out of the middle of it, and the sound of a belly flop.
+function plunge(b){
+ for(let k=0;k<(gfx?60:130);k++){const a=Math.random()*tau,mid=k%4===0,s=mid?.7*Math.random():1.6+2.6*Math.random(),up=mid?5+4.5*Math.random():2.4+3.4*Math.random();
+  splash.push({hot:false,x:b.x+Math.cos(a)*.3,y:WATER+.06,z:b.z+Math.sin(a)*.3,vx:Math.cos(a)*s,vy:up,vz:Math.sin(a)*s,age:0,life:.7+.7*Math.random(),r:.014+.04*Math.random()**2,n:k});}
+ burst({from:1500,to:160,gain:.75,attack:.006,dur:.42});burst({type:'bandpass',from:3600,to:1300,q:.7,gain:.4,attack:.03,dur:.75,delay:.05});for(let k=0;k<5;k++)tone(300+260*Math.random(),620+300*Math.random(),.07,'sine',.05,.28+.11*k);
 }
 // Notes where on a car or a tank a drop has landed, in the thing's own directions, so that the goo goes with it (coat() in goo.js).
 function soil(c,list,x,z,p,wide,long){
@@ -484,7 +490,7 @@ function simulate(dt){
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*(hot?7:3)));
  trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
  if(solid(b.x,b.y,b.z,.28)&&touch(contact(.28)||{n:[0,1,0]}))return;
- for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of block(i,j).trees){
+ for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of treesOf(block(i,j))){
   const dx=b.x-tx,dz=b.z-tz;if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;
   const cy=4.3*s*(.9+.25*seed),d=Math.hypot(dx,b.y-cy,dz)||1; // the crown is roughly a ball; the trunk a post
   if(d<2.05*s+.2||(Math.hypot(dx,dz)<.3*s+.25&&b.y<2.6*s)){if(touch({n:[dx/d,(b.y-cy)/d,dz/d],depth:.1,cause:'Trädet vann.'},1.5))return;break;}
@@ -514,13 +520,17 @@ function simulate(dt){
  b.wasHot=hot;
  if(spraying)drop();
  crowdTime+=dt;if(!halfStep){gather(crowdTime);crowdTime=0;}updateMist(dt);updateSplash(dt);if(plume.length)updatePlume(dt);updateThreats(dt);updateHawk(dt);updateHeli(dt);updateEvent(dt);updateTanks(dt);if(state!=='play')return;
- const floating=balloons();
+ const floating=balloons(),duvor=giants();
  drops=drops.filter(p=>{
   const prev=p.age;p.age+=dt;const end=p.end;splashHot=!!p.hot;if(p.lock)follow(p,dt);
   const [x0,y0,z0]=at(p,prev),[x1,y1,z1]=at(p,Math.min(end,p.age));
   for(const q of floating)if(Math.hypot(x1-q.x,y1-q.y-7,z1-q.z)<5.7){
    if(!scored.has(q.id)){scored.add(q.id);award(80,'LUFTFARTSHINDER',p,q.y+12,[q.x,q.y+14,q.z]);bubble(q.x,q.y+1.6,q.z,'VI SJUNKER!');splat(x1,y1,z1,true);}
    return false;
+  }
+  for(const q of duvor){const s=Math.sin(q.yaw),c=Math.cos(q.yaw),dx=x1-q.x,dz=z1-q.z,u=dx*c-dz*s,v=dx*s+dz*c;if(Math.abs(y1-q.y)>4||(u/2.1)**2+((y1-q.y)/2.1)**2+(v/3.7)**2>1)continue; // on the big balloon of the parade
+   if(!scored.has(q.id)){scored.add(q.id);award(100,'BALLONGDUVAN',p,q.y+2,[q.x,q.y+4,q.z]);bubble(q.x,q.y+2.4,q.z,'DEN SER UT SOM DU!');eventHit(q.id,q.x,q.z);}
+   q.e.mess??=[];if(q.e.mess.length<5)q.e.mess.push({u,v,seed:p.seed,t:elapsed,r:p.big?1.1:.7});splashAt(x1,y1,z1,p.big?6:3,p);splat(x1,y1,z1,true);return false;
   }
   if(y1<y0){
    const victim=people.find(h=>{
@@ -532,7 +542,7 @@ function simulate(dt){
     splashAt(victim.x,victim.y+2.4,victim.z,5,p);splat(victim.x,victim.y,victim.z);return false;
    }
    if(victim){
-    scored.add(victim.id);fallen.set(victim.id,elapsed);run.people++;if(victim.label==='BRÖLLOPSKAOS')run.wedding++;if(/^BRÖLLOP/.test(victim.label))run.guests++;yelp();eventHit(victim.id);
+    scored.add(victim.id);fallen.set(victim.id,elapsed);run.people++;if(victim.label==='BRÖLLOPSKAOS')run.wedding++;if(/^BRÖLLOP/.test(victim.label))run.guests++;yelp();eventHit(victim.id,victim.x,victim.z,victim.label);
     award(victim.base||10,victim.label||'SPLATT',p,victim.y,[victim.x,victim.y+2.4,victim.z]);
     bubble(victim.x,victim.y+2.1,victim.z,victim.shout||shouts[Math.floor(Math.random()*shouts.length)]);
     splashAt(victim.x,victim.y+1.8,victim.z,6,p);splat(victim.x,victim.y,victim.z,true);return false;
@@ -558,7 +568,7 @@ function simulate(dt){
     if(vehicle.mess?.length<3)soil(vehicle,vehicle.mess,x,z,p,vehicle.bus?.9:.5,vehicle.bus?4.5:1.5);
     if(vehicle.parked){ // a parked car cannot crash, but its alarm goes off
      if(!alarms.has(vehicle.id)){alarms.set(vehicle.id,elapsed);run.alarms++;
-      if(vehicle.show){award(60,'BILSALONGEN',p,0,[vehicle.x,2.5,vehicle.z]);bubble(vehicle.x,2.3,vehicle.z,'NYPOLERAD!');eventHit(vehicle.id);}
+      if(vehicle.show){award(vehicle.gem?120:60,vehicle.gem?'DRÖMBILEN':'BILSALONGEN',p,0,[vehicle.x,2.9,vehicle.z]);bubble(vehicle.x,2.7,vehicle.z,vehicle.gem?'INTE DEN!':'NYPOLERAD!');eventHit(vehicle.id,vehicle.x,vehicle.z);}
       else award(5,'BILLARM',p,0,[vehicle.x,2.5,vehicle.z]);}
     }else if(!wrecks.has(vehicle.id)){
      crashCar(vehicle);carsHit++;run.buses+=+!!vehicle.bus;run.cabs+=+!!vehicle.cab;award(vehicle.bus?40:vehicle.cab?50:25,vehicle.bus?'KOLLEKTIVTRAFIK':vehicle.cab?'ÖPPEN SUFFLETT':'PLÅTSMÄLL',p,0,[vehicle.x,vehicle.y+(vehicle.bus?4:2.5),vehicle.z]);
@@ -691,6 +701,7 @@ function startCrash(surface=contact(.28)){
  if(!rig||camView===2){rig=null;setCamera(1/60);}
  slowmo=.7;shake=1.2; // a beat of slow motion on impact, and a cloud of feathers
  if(surface.hawk){blow(surface.n,1);slowDown(.3,.7);crash.haul={t:0,y:b.y,v:speed,turn:-.45*b.rolled,next:0,cried:false};crash.spin=crash.rollSpeed=0;}else{shed(34,4);bounce(surface,true);}
+ if(surface.water)plunge(b);
  state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
 }
 // A wingtip hitting pavement or a facade kicks the wrist and the shoulder
@@ -719,7 +730,7 @@ function crashView(c,dt){
  for(const [i,v] of place(q.yaw,q.pitch,far).entries()){const axis='xyz'[i];camera[axis]=mix(camera[axis],v,k);}
 }
 function advanceCrash(dt){
- updatePlume(dt);
+ updatePlume(dt);if(splash.length)updateSplash(dt*.5);
  const c=crash;
  c.age+=dt;
  // Wall clock controls the titles; gravity and the loose joints use slowed time.

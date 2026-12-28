@@ -140,7 +140,7 @@ function mauled(b,dt){
 // ---- The last feather: it does not let go. It presses the bird down, gets the weight up with heavy strokes and is off over the roofs with it.
 function haul(c,dt){
  const b=bird,h=hawk,q=c.haul,s=Math.sin(b.angle),z=Math.cos(b.angle),t=dt*.68,ease=r=>1-Math.exp(-t*r);q.t+=t;if(q.t>7)return;
- let roof=0;for(const ahead of [3,9,16]){const px=b.x+s*ahead,pz=b.z+z*ahead;for(const [x,y,w,d,top] of buildings(Math.floor(px/tile),Math.floor(pz/tile)))if(px>x-2&&px<x+w+2&&pz>y-2&&pz<y+d+2)roof=Math.max(roof,top);}
+ let roof=0;for(const ahead of [3,9,16]){const px=b.x+s*ahead,pz=b.z+z*ahead;for(const o of buildings(Math.floor(px/tile),Math.floor(pz/tile))){const [x,y,w,d]=o;if(px>x-2&&px<x+w+2&&pz>y-2&&pz<y+d+2)roof=Math.max(roof,o[4]+(o[8]||0));}}
  const goal=Math.max(roof+4,q.y+7),up=q.t<.42?-3.2:clamp((goal-b.y)*1.1,1.6,roof+3>b.y?11:5),v=mix(q.v,roof+1.5>b.y?3.5:11,clamp(q.t/.5,0,1));
  c.velocity[1]+=(up-c.velocity[1])*ease(4.5);c.velocity[0]=s*v;c.velocity[2]=z*v;
  const beat=1+.35*Math.sin(h.flap+.6);

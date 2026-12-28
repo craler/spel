@@ -270,7 +270,7 @@ function fit(){
 }
 onresize=fit;fit();
 // The letters come with the page like everything else. What the 2D layer wrote before they were there is written again.
-if(document.fonts?.load)Promise.all(['700 20px Skylt','600 20px Blankett'].map(f=>document.fonts.load(f))).then(()=>{textCache.clear();pausedDrawn=false;},()=>{});
+if(document.fonts?.load)Promise.all(['700 20px Skylt','600 20px Blankett'].map(f=>document.fonts.load(f))).then(()=>{setTimeout(warmPosters,1200);textCache.clear();pausedDrawn=false;},()=>{});
 reset();gather();traffic();let prev=0;
 applyLook();
 muted=save.text('muted')==='yes';camView=save.num('view',0,viewNames.length-1);setAudio();
@@ -305,7 +305,7 @@ function keepPace(real,now){
   if(ultra){if(pace.clock>3&&pace.rough>2){noUltra();setAuto(0);pace.clock=pace.calm=0;}return;}
   // Too slow: go straight to the lightest graphics. If that helps, the levels above are tried one at a time once things are calm.
   if(pace.clock>4&&slow&&gfx<2){pace.trial={down:true,before:frameTime,from:gfx};pace.clock=0;setAuto(2);return;}
-  if(pace.calm>11&&gfx>0&&!pace.triedUp.has(gfx-1))warmLevel(gfx-1); // (its shaders are ready by the time they are needed)
+  if(pace.calm>11&&gfx>0&&!pace.triedUp.has(gfx-1)){warmLevel(gfx-1);posterProgram(gfx-1);} // (its shaders are ready by the time they are needed)
   if(pace.calm>15&&gfx>0&&!pace.triedUp.has(gfx-1)&&ceilingAllows(gfx-1)){pace.triedUp.add(gfx-1);pace.trial={down:false,from:gfx,to:gfx-1};pace.clock=0;pace.calm=0;setAuto(gfx-1);return;}
   if(!gfx&&pace.calm>18&&strong&&!pace.triedUp.has(-1)&&ceilingAllows(-1)&&canUltra()){if(pace.calm<26)post.warm();else{pace.triedUp.add(-1);pace.clock=pace.rough=0;setAuto(-1);}return;}
   if(gfx<2)return; // the resolution is only touched once the graphics level cannot go any lower
@@ -344,7 +344,7 @@ function frame(now){
  if(state==='end'&&killClip&&!previewLooks())renderReplay(real);else render(dt);showTips();keysUsed();
 }
 requestAnimationFrame(frame);
-if(quality==='auto'&&gfx<2)setTimeout(()=>warmLevel(2),1500); // should it turn out too heavy, the lightest graphics are there at once, without a hitch
+if(quality==='auto'&&gfx<2)setTimeout(()=>{warmLevel(2);posterProgram(2);},1500); // should it turn out too heavy, the lightest graphics are there at once, without a hitch
 
 // ---- Ljudnivåer: one slider per kind of sound. Moving one plays an example of it.
 function volLine(){return volKinds.map(([k])=>k+' '+Math.round(vol[k]*100)).join(' · ');}

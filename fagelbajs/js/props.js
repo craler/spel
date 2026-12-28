@@ -265,7 +265,8 @@ const thingKinds={ // [soft, what the ticket says]
  bench:[1.35,'Bänken vann.'],bin:[1.35,'Papperskorgen vann.'],bollard:[1.35,'Pollaren vann.'],bikes:[1.7,'Cyklarna vann.'],cabinet:[1.2,'Elskåpet vann.'],letters:[1.35,'Brevlådan vann.'],meter:[1.35,'P-automaten vann.'],
  bed:[2,'Blomlådan vann.'],hedge:[2.4,'Häcken vann.'],chimney:[1.1,'Skorstenen vann.'],machine:[1.2,'Fläkten vann.'],vent:[1.4,'Fläkten vann.'],aerial:[1.8,'Antennen vann.'],rail:[1.35,'Takterrassen vann.'],
  balcony:[1.25,'Balkongen vann.'],bay:[1.1,'Burspråket vann.'],awning:[3,'Markisen vann.',true],stage:[1.1,'Scenen vann.'],truss:[1.35,'Scenen vann.'],
- goal:[1.35,'Målställningen vann.'],net:[3,'Målnätet vann.',true],play:[1.35,'Klätterställningen vann.'],jump:[9,'Studsmattan vann.',true],grill:[1.35,'Grillen vann.'],flag:[1.5,'Flaggstången vann.'],dryer:[1.35,'Torkvindan vann.'],cloth:[3,'Tvätten vann.',true],truck:[1.1,'Lastbilen vann.'],fountain:[1.35,'Fontänen vann.']};
+ goal:[1.35,'Målställningen vann.'],net:[3,'Målnätet vann.',true],play:[1.35,'Klätterställningen vann.'],jump:[9,'Studsmattan vann.',true],grill:[1.35,'Grillen vann.'],flag:[1.5,'Flaggstången vann.'],dryer:[1.35,'Torkvindan vann.'],cloth:[3,'Tvätten vann.',true],truck:[1.1,'Lastbilen vann.'],fountain:[1.35,'Fontänen vann.'],
+ puff:[9,'Ballongduvan vann.',true],desk:[1.35,'Mixerbordet vann.'],portal:[1.35,'Portalen vann.']}; // (what comes with an event: eventThings in events.js)
 const thingCache=new WeakMap();
 function thingsIn(b){
  let q=thingCache.get(b);if(q&&q.gfx===gfx)return q;
@@ -305,14 +306,6 @@ function thingsIn(b){
  q={gfx,all,street,roof};thingCache.set(b,q);return q;
 }
 const lampYaw=[.8,-.8,2.4,-2.4];
-// The concert's stage (propsOf in events.js): the floor, the roof, the four legs, the loudspeakers and the cloth at the back.
-function stageThings(e){
- if(e.kind!=='konsert')return [];
- if(!e.things){const z=e.z-13.5,out=[],box=(kind,x,z,w,d,y0,y1)=>{const [soft,cause]=thingKinds[kind];out.push({kind,x,z,s:0,c:1,w,d,y0,y1,sag:0,soft,cause,cloth:false,far:Math.hypot(w,d)});};
-  box('stage',e.x,z,5.5,2.75,0,1.2);box('stage',e.x,z,5.5,2.75,6,6.3);box('stage',e.x,z-2.7,4.5,.06,4.2,6);
-  for(const s of [-5.3,5.3]){for(const v of [-2.5,2.5])box('truss',e.x+s,z+v,.13,.13,0,6);box('stage',e.x+s*1.12,z+1.8,.6,.5,0,2.6);}e.things=out;}
- return e.things;
-}
 // Where a ball of radius r at x,y,z touches o: which way it is pushed off and how deep it is in. null: not at all.
 function thingContact(o,x,y,z,r){
  const dx=x-o.x,dz=z-o.z,far=o.far+r;if(y>o.y1+r||y<o.y0-r||dx>far||dx<-far||dz>far||dz<-far)return null;
@@ -333,7 +326,7 @@ function thingContact(o,x,y,z,r){
 // The small thing that the bird is in, on its way from its last place to x,y,z: a post is thinner than the bird flies in one step.
 function thingAt(x,y,z,r,x0=x,y0=y,z0=z){
  const b=block(Math.floor(x/tile),Math.floor(z/tile)),q=thingsIn(b),busy=onEventSquare(b.i,b.j),steps=Math.max(1,Math.ceil(Math.hypot(x-x0,y-y0,z-z0)/.25));
- const lists=[q.street,q.roof];if(!busy)lists.push(q.all);else for(const e of events)lists.push(stageThings(e));
+ const lists=[q.street,q.roof];if(!busy)lists.push(q.all);for(const e of events)if(Math.abs(e.x-x)<120&&Math.abs(e.z-z)<120)lists.push(eventThings(e));
  const low=Math.min(y,y0)-r;
  for(let k=1;k<=steps;k++){const t=k/steps,X=x0+(x-x0)*t,Y=y0+(y-y0)*t,Z=z0+(z-z0)*t;
   for(const list of lists)if(!(list.top<low))for(const o of list){const hit=thingContact(o,X,Y,Z,r);if(hit)return hit;}}

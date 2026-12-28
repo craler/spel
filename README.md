@@ -60,9 +60,12 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | --- | --- |
 | `js/core.js` | Hjälpfunktioner och delat speltillstånd |
 | `js/audio.js` | Ljud: syntade toner och `audio/samples.mp3` (krasch + vingslag) |
-| `js/city.js` | Stadens kvarter: hus, parker, torg, mat, staty, bröllop |
+| `js/plan.js` | Stadsplanen: vilka stadsdelar som ligger var, flodens väg, broarna, vägen under hjulen (`groundAt`, `deckAt`) och hur trafiken vänder vid kajerna |
+| `js/city.js` | Stadens kvarter: hus, parker, torg, mat, staty, bröllop, byggda efter planen |
 | `js/world.js` | Fotgängare, trafik och kedjekrockar, höken, stridsvagnar, polishelikoptern |
-| `js/events.js` | Händelser på torgen: konsert, parad och bilsalong |
+| `js/events.js` | Händelser på stan: demonstration, konsert, parad, bilsalong och stadslopp. Vad som händer, vem som gör vad och musiken |
+| `js/fest.js` | Hur händelserna ser ut: scen, plakat, banderoller, ballongduva, konfetti |
+| `js/places.js` | Broar, landmärken, hamnen och båtarna: vad man kan krocka med och hur det ser ut |
 | `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
@@ -97,8 +100,10 @@ Bra att veta:
 - Pekskärmens spak är analog med dödzon och mjuk kurva (`steer()` i `main.js`).
 - Hökens skugga är en egen platt siluett som bara ritas i skuggkartan (`hawkShadow()` i `render.js`).
 - Fyra tider på dygnet (`skies` i `gl.js`), en ny för varje flygning. Natten är borttagen men koden för den finns kvar (`night` i himlen, `nightLights()` i `render.js`). Fönsterputsarna är avstängda (`b.cleaner` i `city.js`), och en femtedel av fotgängarna är borttagna (`gather()` i `world.js`).
-- Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad konsert, parad eller bilsalong på ett torg framåt, minst 220 m från andra pågående händelser (högst två åt gången). En pil visar vägen de första 12 sekunderna, och tillräckligt många träffar innan tiden går ut ger en stor bonus.
-- Stridsvagnar (bromsar, svänger på stället, rekyl) finns i `updateTanks()` (`world.js`), näten i `updateThreats()` (`game.js`) och `drawNet()`/`drawSnare()` (`render.js`).
+- Staden (`plan.js`): 64 × 64 kvarter som läggs ut av en plan och sedan upprepas. Planen är alltid densamma, så att den som spelar kan lära sig hitta. Stadsdelar (`ZONE`): Innerstaden, Gamla stan, City, Miljonprogrammet, Villastaden, Hamnen och Storparken, med egna hus, färger, torg och landmärken. Kvarteren i `city.js` slumpas ur stadsdelens egna sorter. Testet på hashen i `test/run.js` larmar om någon råkar ändra staden.
+- Floden går genom staden med kajer, sjöar och 76 broar i fyra slag (`bridges`, `kind` 0 stenvalv, 1 stålbåge, 2 snedkabel, 3 hängbro). Allt som står på marken frågar `groundAt(x,z)` hur högt den ligger, och allt över vägen byggs ur `bridgeFrame()`, som både ritas och krockas med. Gator som slutar vid en kaj vänder trafiken i `laneRoute()`.
+- Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad händelse framåt, utom synhåll och minst 220 m från andra pågående (högst två åt gången). `eventKinds` säger hur många träffar som krävs, hur lång tid det tar och vad det ger. Tågen går på gatan (`march()`), och bilarna väntar på dem (`eventBlocks()`, `givesWay()`). De som träffas blir liggande, grannarna hoppar undan, och när målet är nått springer resten därifrån. En pil visar vägen de första 12 sekunderna. `startEvent('konsert')` i konsolen startar en viss sort.
+- Stridsvagnar (bromsar, svänger på stället, rekyl) finns i `updateTanks()` (`world.js`), näten i `updateThreats()` (`game.js`) och `drawNet()`/`drawSnare()` (`render.js`). Hur hårt nätet håller står i `FLIGHT` (`netHold`, `netBig`, `netLimp`, `netWeak`): i nätet går det bara nedåt, och efteråt är vingarna svaga en stund.
 - Bedrifter sparas i webbläsaren (`feats` i `game.js`), liksom rekord och antal flygningar.
 - Affischen `poster-v2.jpg` (den förra finns kvar som `poster.jpg`) visas på startsidan.
 - Chili (`b.chili` i `city.js`, `eatChili()` i `game.js`, `chiliMesh()` i `render.js`): svävar över ungefär vart trettionde kvarter. Den som flyger in i den får tio sekunders obegränsat

@@ -106,7 +106,7 @@ const airflow=(()=>{
   }
  }
  function street(dt){
-  const b=bird,low=(1-ramp(b.y-(b.land||0),2.4,6.5))*ramp(b.speed,17,30)*(b.land<.3?1:0)*(block(Math.floor(b.x/tile),Math.floor(b.z/tile)).type===3?0:1),l=wake[0];
+  const b=bird,low=(1-ramp(b.y-(b.land||0),2.4,6.5))*ramp(b.speed,17,30)*(b.land<.3?1:0)*(overWater(b.x,b.z)?0:1),l=wake[0];
   for(const q of wake)q.age+=dt;while(wake.length&&wake.at(-1).age>.9)wake.pop();if(l&&Math.hypot(b.x-l.x,b.z-l.z)>9)wake.length=0;
   if((low>.02||wake.length)&&(!l||Math.hypot(b.x-l.x,b.z-l.z)>.8)){wake.unshift({x:b.x,z:b.z,rx:Math.cos(b.angle),rz:-Math.sin(b.angle),s:low,age:0,u:(l?l.u:0)+.8});if(wake.length>30)wake.pop();}
   if(wake.length<2)return;
