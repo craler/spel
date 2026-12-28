@@ -387,7 +387,7 @@ function birdPoint([x,y,z]){
 // swing of the bird's rump, so the sight swings out of the turn too.
 const dropPush=10; // how fast it is pressed out, m/s downwards: this and not the fall is what makes a hit come soon after the key
 function payload(){
- const b=bird,[x,y,z]=ventPoint(),sling=clamp(-(b.turn||0)*forwardSpeed()*.21,-6,6),jet=(b.squirm||0)*(8+5*(b.gush||0)),a=jet?clamp(flightPitch()+rumpDown(b),-.4,1.8):0,v=forwardSpeed()-jet*Math.cos(a); // on chili it is shot out the way the rump points
+ const b=bird,[x,y,z]=ventPoint(),sling=clamp(-(b.turn||0)*forwardSpeed()*.21,-6,6),jet=(b.squirm||0)*(8+5*(b.gush||0)),a=jet?clamp(flightPitch()+rumpDown(b),-.4,.95):0,v=forwardSpeed()-jet*Math.cos(a); // on chili it is shot out the way the rump points, but always backwards too: it is what drives the bird
  return {x,y,z,vx:Math.sin(b.angle)*v+Math.cos(b.angle)*sling,vz:Math.cos(b.angle)*v-Math.sin(b.angle)*sling,vy:b.vy-dropPush-jet*Math.sin(a)};
 }
 // Climbing scatters the spray, diving packs it tight: the hit area follows the bird's vertical speed. On chili it goes everywhere.

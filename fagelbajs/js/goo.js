@@ -318,11 +318,21 @@ function buildJets(){
   jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*(.45+.4*hash(s.n,6,6)),s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
  if(bird.gush>.03&&!crash)afterburn(bird);
 }
-// On chili: fire round the jet, from the vent and the way the poop goes, as long and as hot as the squeeze is hard. Puffs that move along it, grow and go out.
+// On chili: fire round the jet, from the vent and down along the drops that have just left it, as long and as hot as the squeeze is hard. Puffs that move along it, grow and go out.
 function afterburn(b){
- const g=b.gush*b.squirm,p=payload(),v=forwardSpeed(),u=p.vx-Math.sin(b.angle)*v,q=p.vz-Math.cos(b.angle)*v,w=p.vy-b.vy,l=Math.hypot(u,w,q)||1,n=gfx<2?15:9,run=elapsed*14,first=Math.floor(run),len=.35+1.75*g;
- for(let k=n-1;k>=0;k--){const at=(k+run-first)/n,d=len*at*(.55+.45*at),id=first-k,wide=.025+.1*g*at+.05*g,off=.09*at*g;
-  droplet(p.x+u/l*d+off*(hash(id,1,8)-.5),p.y+w/l*d+off*(hash(id,2,8)-.5),p.z+q/l*d+off*(hash(id,3,8)-.5),u,w,q,wide*(.8+.5*hash(id,4,8)),1.7-.5*at,hash(id,5,8)*9,3+.999*clamp(1.12-1.15*at+.2*(g-.6),0,1),(1-at*at)*(.35+.55*g));}
+ const g=b.gush*b.squirm,v=ventPoint(),n=gfx<2?17:10,run=elapsed*14,first=Math.floor(run),len=.4+1.9*g;
+ let i=drops.length-1,ax=v[0],ay=v[1],az=v[2],gone=0,dx=0,dy=0,dz=0,l=0;
+ const next=()=>{for(;i>=0&&drops[i].hot;){const o=i--*7;dx=spine[o+3]-ax;dy=spine[o+4]-ay;dz=spine[o+5]-az;l=Math.hypot(dx,dy,dz);if(l>.02&&l<3)return true;}return false;};
+ if(!next())return;
+ const row=[];
+ for(let k=0;k<n;k++){const at=(k+run-first)/n,d=len*at*(.55+.45*at);
+  while(d>gone+l){gone+=l;ax+=dx;ay+=dy;az+=dz;if(!next())return burn(row,b,g);}
+  row.push([(d-gone)/l,ax,ay,az,dx,dy,dz,l,at,first-k]);}
+ burn(row,b,g);
+}
+function burn(row,b,g){
+ for(let k=row.length-1;k>=0;k--){const [f,x,y,z,dx,dy,dz,l,at,id]=row[k],wide=.03+.13*g*at+.055*g,off=.12*at*g;
+  droplet(x+dx*f+off*(hash(id,1,8)-.5),y+dy*f+off*(hash(id,2,8)-.5),z+dz*f+off*(hash(id,3,8)-.5),dx/l,dy/l,dz/l,wide*(.8+.5*hash(id,4,8)),1.7-.5*at,hash(id,5,8)*9,3+.999*clamp(1.12-1.15*at+.2*(g-.6),0,1),(1-at*at)*(.35+.55*g));}
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){
   if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);jetRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};
