@@ -317,6 +317,7 @@ function buildJets(){
   const a=1-s.age/s.life,r=s.r*(.5+.5*a),lag=Math.min(s.age,.11)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
   jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*(.45+.4*hash(s.n,6,6)),s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
  if(bird.gush>.03&&!crash)afterburn(bird);
+ for(const f of flames)jetFlame(...f);flames.length=0;
 }
 // On chili: fire round the jet, from the vent and down along the drops that have just left it, as long and as hot as the squeeze is hard. Puffs that move along it, grow and go out.
 function afterburn(b){
@@ -329,6 +330,13 @@ function afterburn(b){
   while(d>gone+l){gone+=l;ax+=dx;ay+=dy;az+=dz;if(!next())return burn(row,b,g);}
   row.push([(d-gone)/l,ax,ay,az,dx,dy,dz,l,at,first-k]);}
  burn(row,b,g);
+}
+// The jetpack: the same fire from a nozzle at p towards q.
+const flames=[];
+function jetFlame(p,q,g){
+ const dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],l=Math.hypot(dx,dy,dz)||1,n=gfx<2?9:6,run=performance.now()/1000*19,first=Math.floor(run);
+ for(let k=n-1;k>=0;k--){const at=(k+run-first)/n,f=at*(.55+.45*at)*(.85+.3*hash(first-k,1,9)),off=.035*at,id=first-k;
+  droplet(p[0]+dx*f+off*(hash(id,2,9)-.5),p[1]+dy*f+off*(hash(id,3,9)-.5),p[2]+dz*f+off*(hash(id,4,9)-.5),dx/l,dy/l,dz/l,.044-.016*at,1.9,hash(id,5,9)*9,3+.999*clamp(.8-.62*at,0,1),(1-at**3)*(.55+.25*g));}
 }
 function burn(row,b,g){
  for(let k=row.length-1;k>=0;k--){const [f,x,y,z,dx,dy,dz,l,at,id]=row[k],wide=.03+.13*g*at+.055*g,off=.12*at*g;

@@ -479,11 +479,9 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
  if(back==='ryggsack')rigid('ryggsack',into,0,buildBackpack);
  if(back==='jetpack'){
   rigid('jetpack',into,0,buildJetpack);
-  // the flames: longer the faster the bird flies, flickering, white-hot at the nozzle; a wider faint one is the light round them
-  const t=performance.now()/1000,power=clamp(Math.hypot(forwardSpeed(),bird.vy)/30,.35,1.2),S=lookDetail()<1?liveFar:live,white=rgb('#fff6d8'),yellow=rgb('#ffd24a'),orange=rgb('#ff7a1f');
-  for(const s of [-1,1]){const len=(.16+.16*power)*(1+.18*Math.sin(t*41+s)+.1*Math.sin(t*67+2*s)),f=jetNozzle(s),path=[];
-   for(let k=0;k<=5;k++)path.push(toBody(onBack([f[0],f[1],f[2]-len*k/5])));
-   S.tube(path,q=>.027*(1-q)**.8+.002,(j)=>j<2?white:j<4?yellow:orange,aglow,8);S.tube(path,q=>.06*(1-q*.8),[.02,.008,.001],glow,6);}
+  // the flames: longer the faster the bird flies (see burn in goo.js)
+  const power=clamp(Math.hypot(forwardSpeed(),bird.vy)/30,.35,1.2);flames.length=0;
+  for(const k of [-1,1]){const f=jetNozzle(k);flames.push([toBody(onBack(f)),toBody(onBack([f[0],f[1],f[2]-.24-.3*power])),power]);}
  }
  if(neck==='halsduk'){
   rigid('halsduk',into,undefined,buildScarf);
