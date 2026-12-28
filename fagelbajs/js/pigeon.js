@@ -92,7 +92,7 @@ function moveBody(b,dt,flow,idle){
  follow(b,'tailTilt','tailTiltV',clamp(.085*(b.rollRate||0),-.5,.5)*(1-.6*fl)+.16*lean,17,.6,dt);
  // The legs: up in the belly feathers in fast flight, just showing in slow flight, forwards and down on the brake. They are heavy and dangle.
  const hit=b.stumble>stumbleTime*.65;
- follow(b,'legs','legsV',(net?.9+.25*Math.sin(b.age*9):hit?1.2:-.46+(.65*(1-ramp(v,8,13))+.3*(b.climb||0)*power)*(1-fl)+1.25*ease01(br*1.4))+.05*clamp(strain,0,4)*br,hit?26:9.5,.38,dt);
+ follow(b,'legs','legsV',(net?.9+.25*Math.sin(b.age*9):hit?1.2:-.46+(.65*(1-ramp(v,8,13))+.3*(b.climb||0)*power)*(1-fl)+1.25*ease01(br*1.4))+.05*clamp(strain,0,4)*br+(b.squirm||0)*(1.05+.35*Math.sin(b.age*11)),hit?26:9.5,.38,dt);
  lookAround(b,dt,flow,idle);
 }
 // Where the pigeon looks. The head holds its gaze still in the world while the body turns under it, and then jumps, in about a tenth of a second, to the next thing: in a turn ahead of
@@ -170,10 +170,10 @@ function bodyMoves(b){
  const R=J.reach,cb=Math.cos(bank),sb=Math.sin(bank),z=.26*J.nod,far=on*(1-m22);
  R[0]=.93*z*sb-.03*on*m02;R[1]=-.93*(z*cb+J.bob+on*b.sag)-.042*drop-.012*strain+.03*far+.015*br;R[2]=.93*(.25*cb*J.nod-J.surge)-.03*drop-.01*strain+.035*far+.055*br;
  const lid=clamp(b.lid??1,0,1),film=clamp(b.film??1,0,1);J.film=crash?0:Math.min(1,film/.35,(1-film)/.5);J.lid=crash?0:Math.max(lid<.3?lid/.3:lid<.45?1:(1-lid)/.55,.3*b.squat*ramp(b.flow,.4,.8));
- J.legs=crash?mix(1.5+.4*Math.sin(crash.age*5),b.legs,live):b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3));
+ J.legs=crash?mix(1.5+.4*Math.sin(crash.age*5),b.legs,live):b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3)+.55*squirm*Math.sin(t*23));
  // The tail makes small corrections all the time in a glide, trembles in fast air, and is lifted out of the way of the poop.
  const T=J.tail,trim=calm*wander(t*1.9,1),trim2=calm*wander(t*1.3,2),wag=on*.17*b.wag*Math.sin(t*66);
- T[0]=clamp(mix(.35,b.tailWide,live)+.035*trim2+.12*squat,.03,1.1);T[1]=live*b.tailLow+.03*trim2-.42*squat+.012*fast*Math.sin(t*109);T[2]=live*b.tailTilt+.09*trim+.02*fast*Math.sin(t*127+2)+.4*wag;
+ T[0]=clamp(mix(.35,b.tailWide,live)+.035*trim2+.12*squat,.03,1.1);T[1]=live*b.tailLow+.03*trim2-.42*squat-squirm*(.35+.3*(b.gush||0))+.012*fast*Math.sin(t*109);T[2]=live*b.tailTilt+.09*trim+.02*fast*Math.sin(t*127+2)+.4*wag;
  T[3]=.05*trim-.12*on*b.tailTilt+wag+.012*fast*Math.sin(t*91);T[4]=clamp(.35*lean+.8*on*b.tailTilt+.12*trim2,-.45,.45);
 }
 

@@ -146,6 +146,12 @@ function hitTick(strong,pitch=1){
 }
 // Chili: a crisp bite and a rising yelp when it is eaten, and the gut growling for as long as it burns.
 function chiliBite(){burst({type:'bandpass',from:2600,to:900,q:2,gain:.4,dur:.09});burst({type:'highpass',from:3000,to:6000,gain:.16,attack:.05,dur:.7,delay:.08});tone(300,900,.35,'sawtooth',.05,.05);tone(450,1350,.3,'triangle',.05,.12);}
+// Every squeeze is heard: a long wet one, deeper the harder it is, with a rocket behind it.
+function gushBlast(g){
+ if(sfx.poop1&&!muted)play('poop'+(1+Math.floor(Math.random()*4)),.55+.4*g,.78-.24*g+.08*Math.random());
+ const f=120-45*g;tone(f,f*.42,.35+.35*g,'sawtooth',.06+.08*g);tone(f*1.5,f*.7,.22+.2*g,'square',.03+.03*g,.03);
+ burst({type:'bandpass',from:240,to:1500,q:.8,gain:.3+.3*g,attack:.04,dur:.45+.4*g});burst({from:900+500*g,to:120,gain:.2+.25*g,attack:.01,dur:.4+.3*g});
+}
 function gutGrowl(){const f=48+30*Math.random();tone(f,f*.6,.28+.2*Math.random(),'sawtooth',.07);burst({type:'bandpass',from:160,to:70,q:5,gain:.16,dur:.3});}
 function crunch(){burst({from:2400,to:160,gain:.55,dur:.34});burst({type:'bandpass',from:1800,to:700,q:6,gain:.34,dur:.2,delay:.02});tone(310,63,.26,'sawtooth',.045);}
 // ---- The hawk's blow. All of it follows the hawk's volume slider (hawkVol undoes the one that burst() and tone() follow).

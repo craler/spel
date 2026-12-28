@@ -23,7 +23,7 @@ Inget är mätt på en riktig iPhone eller Chromebook, och ingen människa har f
 
 Kvar: Jonas och sonen provflyger, sedan trimmas värdena i tabellen `FLIGHT` i `js/flight.js`.
 Allt nedan ställs in efter flygningen, så den måste kännas rätt först.
-När den godkänns tas den gamla flygningen bort. Höken och näten träffar oftare i den nya flygningen och behöver ställas om.
+Den nya är godkänd (28 dec) och den gamla borttagen. Höken och näten träffar oftare i den nya flygningen och behöver ställas om.
 
 ## Steg 2. Se och styra flygningen (finns på test)
 
@@ -64,7 +64,7 @@ Kvar:
 - **Siktet:** ringen ligger där bajset landar och blir grön när något träffas. En tunn ring visar vem. Mätaren sitter under duvan.
 - **Träffar på bilar:** bajset faller fortare, träffar taket i stället för mitten av bilen, och ljuden börjar genast. Det som ringen lovar träffar.
 - **Shift är full fart** rakt fram och ger dubbelt. Shift och nosen ner är störtdyk.
-- **Marken och hjälpen:** släpper man för sent är det slut. Duvan väjer mycket mindre för väggar.
+- **Marken och hjälpen:** ingen hjälp alls. Duvan håller den höjd man ger henne, också en meter över gatan, och väjer inte för väggar.
 - **Smågrejer går att krocka med** (`thingsIn` i `js/props.js`): samma listor som ritar dem, så att det som syns är det man slår i. En nivå som inte ritar något räknar det inte heller.
 - **Stridsvagnarna** är nya (`js/tank.js`), liksom duvans huvud, hals och stjärt.
 - **Träden** får samma dis som husen från hög höjd.

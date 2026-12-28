@@ -241,11 +241,12 @@ function bodyPoint([x,y,z]){
  y+=joints.bob;z+=joints.surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
  return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
 }
+const noCramp=[0,0,0];
 function renderBird(){
  const b=bird,P=pigeon.rows,{bob,surge,squirm,squat,girth,spin,reach}=birdMoves(b),bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod;
  const yaw=noseYaw(b),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
  const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;},t=elapsed;
- const rump=(squirm?(.4+.09*Math.sin(t*33)+.05*Math.sin(t*51))*squirm:0)+.17*squat,side=squirm*.016*Math.sin(t*47),lift=squirm*.01*Math.sin(t*41+1); // in a cramp (rumpBend in game.js), or squatting to poop
+ const [cramp,side,lift]=squirm?rumpNow(b):noCramp,rump=cramp+.17*squat; // in a cramp (rumpNow in game.js), or squatting to poop
  const angle=Math.hypot(spin[0],spin[1],spin[2]),ux=spin[0]/(angle||1),uy=spin[1]/(angle||1),uz=spin[2]/(angle||1);
  // A point of the bird to where it is in the world, the same way as BIRD_VS does it. share: how much of the head's movement it takes part in, if that is not given by where it lies.
  function into(x,y,z,out,k,share){
@@ -401,16 +402,17 @@ function goPlate(x,y){
  const u=ui.u,w=50*u,h=24*u;y-=h+4*u;boxPath(ctx,x-w/2,y,w,h,5*u);ctx.fillStyle='#fff';ctx.fill();boxPath(ctx,x-w/2+2*u,y+2*u,w-4*u,h-4*u,3.5*u);ctx.fillStyle=goCol;ctx.fill();
  ctx.fillStyle='#fff';ctx.font=signFont(15*u);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('NU!',x,y+h/2+1*u);
 }
-// How much is left to drop, right under the bird where the eyes already are. It goes away when the bird is full. On chili: how long it burns.
+// How much is left to drop, right under the bird where the eyes already are. It goes away when the bird is full,
+// and on chili, when nothing may cover what happens there: the time that is left of it is seen on the round sign (drawTank).
 let barSeen=-9;
 function tankBar(){
- const hot=chiliOn(),left=clamp(hot?(chiliUntil-elapsed)/chiliTime:tank,0,1);if(hot||emptyTank||tank<.995)barSeen=elapsed;if(barSeen>elapsed)barSeen=-9;
+ if(chiliOn())return;const left=tank;if(emptyTank||tank<.995)barSeen=elapsed;if(barSeen>elapsed)barSeen=-9;
  const a=1-clamp((elapsed-barSeen-.4)/.35,0,1);if(a<=0)return;
  const m=camView===2?null:point([bird.x,bird.y,bird.z]),u=ui.u*(ui.form==='pc'?1.25:1),w=92*u,h=13*u,far=Math.hypot(camera.x-bird.x,camera.y-bird.y,camera.z-bird.z)||1;
- const x=(m?m[0]:width/2)-w/2,y=m?Math.min(height*.8,m[1]+.5*scale/far+7*u):height*.74,low=!hot&&(emptyTank||left<.3),blink=low&&elapsed%.36<.18;
+ const x=(m?m[0]:width/2)-w/2,y=m?Math.min(height*.8,m[1]+.5*scale/far+7*u):height*.74,low=emptyTank||left<.3,blink=low&&elapsed%.36<.18;
  ctx.globalAlpha=a;boxPath(ctx,x-1.5*u,y-1.5*u,w+3*u,h+3*u,(h+3*u)/2);ctx.fillStyle=signCol.natt;ctx.fill();
- boxPath(ctx,x,y,w,h,h/2);ctx.fillStyle='#fff';ctx.fill();boxPath(ctx,x+1.8*u,y+1.8*u,w-3.6*u,h-3.6*u,(h-3.6*u)/2);ctx.fillStyle=hot?'#7a1f12':emptyTank?signCol.rod:signCol.bla;ctx.fill();
- const full=w-8*u,q=h-8*u;boxPath(ctx,x+4*u,y+4*u,Math.max(q,full*left),q,q/2);ctx.fillStyle=hot?(Math.sin(elapsed*20)>0?'#ff7a1a':'#ffb020'):blink?'#fff':low?signCol.gul:'#fff';ctx.fill();ctx.globalAlpha=1;
+ boxPath(ctx,x,y,w,h,h/2);ctx.fillStyle='#fff';ctx.fill();boxPath(ctx,x+1.8*u,y+1.8*u,w-3.6*u,h-3.6*u,(h-3.6*u)/2);ctx.fillStyle=emptyTank?signCol.rod:signCol.bla;ctx.fill();
+ const full=w-8*u,q=h-8*u;boxPath(ctx,x+4*u,y+4*u,Math.max(q,full*left),q,q/2);ctx.fillStyle=blink?'#fff':low?signCol.gul:'#fff';ctx.fill();ctx.globalAlpha=1;
 }
 function drawHitmarker([x,y]){
  const age=elapsed-marker;if(age<0||age>.2)return;
@@ -642,7 +644,7 @@ function drawShadowStatics(M){
 }
 let gooMat=-1; // -1 wet and glossy, -2 polished gold
 const gooShade=['#f3f0e6','#ece6d2','#e0dabd','#f7f5ef','#d8d1b0'].map(rgb);
-const hotShade=['#e8742a','#d9541e','#f0a03a','#c8401c','#e89a2a'].map(rgb); // what comes out after a chili
+const hotShade=['#cc6a20','#a34616','#de9330','#8f3513','#d07c24'].map(rgb); // what comes out after a chili
 // The colour of a drop or a stain: number k of the palette in use (the two palettes need not be equally long).
 const gooColour=(hot,k)=>{const list=hot?hotShade:gooShade;return list[((k%list.length)+list.length)%list.length];};
 // A thick, tapering strand of goo between two points, turned to face the camera and shaded as wet.

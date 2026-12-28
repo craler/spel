@@ -79,9 +79,8 @@ Bra att veta:
 - Ljud: inspelade filer i `audio/` (bajs, splatt vid träff och nedslag, hök, kanonskott, träffmarkör, stadsbrus), resten syntas i `js/audio.js` (vind, vissling, billarm, motorljud från de fyra närmaste bilarna).
 - Ljudnivåer som ändras varje bildruta går via `setParam()` i `audio.js`, som bara skickar verkliga ändringar. Det var det som gjorde spelet hackigt efter en lång paus.
 - Flygningen (`flight.js`): spelaren styr riktningen, farten följer av energin. Höjd blir fart och fart blir höjd, luften och svängar tar lite, och bara vingslag ger ny energi (inget över 20 m/s).
-  Pil upp dyker 54° och planar själv ut 3,5 m över gata, tak och träd. Skift fäller in vingarna och räddar ingen: släpp i tid. Siktets ring blir röd strax innan det är för sent (`late`).
-  Styr man inte viker duvan undan för väggar (`wary`, 0 stänger av). Mer fart kvar efter ett dyk: sänk `d1` och `d2`.
-  Tills vidare ligger den gamla flygningen kvar i `flight-old.js` och går att växla till på testsidan (F eller knappen). När den nya går live tas filen bort, tillsammans med allt som nämner `oldFlight`.
+  Pil upp dyker 54°. Släpper man planar duvan ut mjukt och håller den höjd hon har, hur lågt det än är. Ingenting hjälper henne undan marken eller husen: släpp eller dra upp i tid.
+  Siktets ring blir röd strax innan det är för sent (`late`). Mer fart kvar efter ett dyk: sänk `d1` och `d2`.
 - Kameran (C) växlar mellan bakom, ovanifrån och duvans ögon (`camView`, `setCamera()` i `render.js`).
 - Bajset kommer ur gumpen (`birdPoint()`/`payload()` i `game.js`). En skarp sväng slungar det utåt, och träffytan växer när duvan stiger och krymper i dyk (`spreadNow()`).
 - Så ritas det (`goo.js`): strålen är ett band per droppe som shadern gör runt, med midjor som smalnar och släpper (`buildJets()`). En fläck är en enda ruta där shadern räknar ut form, tjocklek och glans.
@@ -98,7 +97,8 @@ Bra att veta:
 - Bedrifter sparas i webbläsaren (`feats` i `game.js`), liksom rekord och antal flygningar.
 - Affischen `poster.jpg` visas på startsidan.
 - Chili (`b.chili` i `city.js`, `eatChili()` i `game.js`, `chiliMesh()` i `render.js`): svävar över ungefär vart trettionde kvarter. Den som flyger in i den får tio sekunders obegränsat
-  bajs som sprutar av sig självt (bredare, orange, tanken töms inte), och gumpen böjs ner och skakar (`rumpBend()`). Inga chilis finns de första 20 sekunderna
+  bajs som sprutar av sig självt (tanken töms inte) och flyger som en raket på det. Trycket kommer i stötar (`squeeze()` ger `bird.gush`, 0–1): ju hårdare, desto mer fart (`gushTop` i `flight.js`),
+  tjockare stråle, bredare ring och djupare nertryckt gump (`rumpNow()`). Elden runt strålen ritas i `afterburn()` i `goo.js`. Inga chilis finns de första 20 sekunderna
   av en flygning eller den närmaste halvminuten efter att en har gått ur kroppen (`chiliBack`), och den uppätna växer tillbaka efter två minuter (`chiliGrown()`).
 - Garderoben (`looks.js`, `#wardrobe` i `index.html`): en egen skärm med duvan på en scen som går att vrida, flikar per plats (huvud, ögon, hals, rygg, bajs), brickor med
   miniatyrer som renderas från 3D-modellen (`makeThumb()`), sällsynthet och framsteg mot upplåsning. Låsta prylar går att prova men inte bära. Nya upplåsningar visas efter flygningen (`lookNews()`).

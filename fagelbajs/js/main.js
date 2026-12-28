@@ -53,7 +53,7 @@ const views={
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
   rule('<span class="rund">'+numberSign(50)+'</span>','<b>Rund skylt med siffror</b> sitter över det som är värt mer.')+
   rule(rulePlate(signIcon('nat'),'gul'),'<b>I nät faller du fort.</b> Håll upp nosen direkt.')+
-  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> svävar över vissa tak. Ät den: tio sekunder utan botten.')+'</ul>'],
+  rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> svävar över vissa tak. Ät den: tio sekunders raketbajs.')+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -152,9 +152,9 @@ onkeydown=e=>{
  if(!gameKeys.includes(e.code))return;
  e.preventDefault();if(!e.repeat||!keys.has(e.code)&&!overruled.has(e.code))pressKey(e.code);if(e.repeat)return;
  if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyB'&&testSite&&!e.repeat){povCheek=!povCheek;rig=null;feedLine('POV: '+(povCheek?'bredvid kinden':'original'));}
-  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyF'&&testSite)swapFlight();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
+  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
 };
-if(testSite){gameKeys.push('KeyV','KeyB','KeyF');$('flight-swap').hidden=false;$('flight-swap').onclick=()=>{if(state==='play')swapFlight();$('flight-swap').blur();};}
+if(testSite){gameKeys.push('KeyV','KeyB');}
 if(testSite){chaseLabel();$('chase-swap').hidden=false;$('chase-swap').onclick=()=>{if(state==='play')swapCamera();$('chase-swap').blur();};}
 onkeyup=e=>{liftKey(e.code);if(e.code==='Space'&&(state==='play'||e.target===$('go')))e.preventDefault();}; // (the browser itself would press the button on the way up)
 // ---- Touch: the left thumb steers from wherever it lands, the right thumb has one zone with two buttons in it.

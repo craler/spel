@@ -139,7 +139,7 @@ const JET_VS=`#version 300 es
 #define ROOM 1.15
 #endif
 layout(location=0) in vec2 aPos; // which of the seven cuts across, and which side
-layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;layout(location=6) in vec4 iP;layout(location=7) in vec4 iHow; // the two ends, and half the width of the neck there (below 0: a tail that ends there); the drop and its radius; its number, how long it is for its width, hot (2: steam), how solid
+layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;layout(location=6) in vec4 iP;layout(location=7) in vec4 iHow; // the two ends, and half the width of the neck there (below 0: a tail that ends there); the drop and its radius; its number, how long it is for its width, hot (2: steam, 3 to 4: fire, cold to white-hot), how solid
 uniform mat4 uVP;uniform vec3 uEye;uniform float uPx;out vec3 vW;out vec2 vS;flat out vec4 vR,vF;flat out vec3 vEye;out vec3 vSide,vAxis;out float vK;
 void main(){
  vec3 e=normalize(uEye-iP.xyz),mid=(iA.xyz+2.*iP.xyz+iB.xyz)*.25,ax=normalize(iB.xyz-iA.xyz+vec3(0.,1e-5,0.));
@@ -163,6 +163,10 @@ float girth(float s){
 }
 void main(){
  float s=vS.x,px=fwidth(vS.y),R=girth(s),x=vS.y;
+ if(vF.z>2.5){ // fire: it only adds light, but for the soot where it has gone out
+  float r=length(vec2(s/vR.y,x/vR.x)),h=vF.z-3.,puff=max(1.-r*r,0.);puff*=.45+1.1*vnoise(vW.xz*9.+vW.y*7.+vK*3.);h=clamp(h*1.25-r*.45,0.,1.);
+  vec3 c=mix(mix(vec3(.05,.025,.01),vec3(2.2,.42,.03),smoothstep(0.,.35,h)),mix(vec3(3.,1.35,.18),vec3(3.4,3.,2.),smoothstep(.65,1.,h)),smoothstep(.3,.75,h));
+  puff=min(puff*vF.w,1.);o=vec4(tone(c)*puff,puff*mix(.6,.12,smoothstep(0.,.4,h)));return;}
  if(vF.z>1.5){ // steam
   float r=length(vec2(s/vR.y,x/vR.x)),puff=max(1.-r*r,0.);puff*=puff*(.35+1.1*vnoise(vW.xz*3.+vW.y*4.+vK));
   o=vec4(tone(fogged(vec3(.55)*(uSkyCol+uGroundCol*.5+uSunCol*.3),vW)),1.)*min(puff*vF.w,1.);return;}
@@ -312,6 +316,13 @@ function buildJets(){
  for(const s of splash){ // a drop that is thrown up drags a thread after it, that lets go and is drawn in
   const a=1-s.age/s.life,r=s.r*(.5+.5*a),lag=Math.min(s.age,.11)*Math.max(0,1-s.age*3),v=Math.hypot(s.vx,s.vy,s.vz)||1,l=r*1.4/v;
   jet(s.x+s.vx*l,s.y+s.vy*l,s.z+s.vz*l,0,s.x-s.vx*(l+lag),s.y-(s.vy+gravity*lag/2)*(l+lag),s.z-s.vz*(l+lag),-r*(.45+.4*hash(s.n,6,6)),s.x,s.y,s.z,r,s.n,1.15+Math.min(.9,v*.08),+!!s.hot,1);}
+ if(bird.gush>.03&&!crash)afterburn(bird);
+}
+// On chili: fire round the jet, from the vent and the way the poop goes, as long and as hot as the squeeze is hard. Puffs that move along it, grow and go out.
+function afterburn(b){
+ const g=b.gush*b.squirm,p=payload(),v=forwardSpeed(),u=p.vx-Math.sin(b.angle)*v,q=p.vz-Math.cos(b.angle)*v,w=p.vy-b.vy,l=Math.hypot(u,w,q)||1,n=gfx<2?15:9,run=elapsed*14,first=Math.floor(run),len=.35+1.75*g;
+ for(let k=n-1;k>=0;k--){const at=(k+run-first)/n,d=len*at*(.55+.45*at),id=first-k,wide=.025+.1*g*at+.05*g,off=.09*at*g;
+  droplet(p.x+u/l*d+off*(hash(id,1,8)-.5),p.y+w/l*d+off*(hash(id,2,8)-.5),p.z+q/l*d+off*(hash(id,3,8)-.5),u,w,q,wide*(.8+.5*hash(id,4,8)),1.7-.5*at,hash(id,5,8)*9,3+.999*clamp(1.12-1.15*at+.2*(g-.6),0,1),(1-at*at)*(.35+.55*g));}
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){
   if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);jetRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};
