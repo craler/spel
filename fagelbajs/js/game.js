@@ -194,7 +194,7 @@ function updateThreats(dt){
   const flat=Math.hypot(o.x-bird.x,o.z-bird.z),dy=Math.abs(o.y-bird.y);
   if(o.kind==='net'||o.kind==='bignet'){
    o.r=o.kind==='net'?Math.min(1.6,.3+o.age*2.8):Math.min(4.6,1.4+o.age*14);
-   if(Math.hypot(flat,dy)<o.r*(o.kind==='net'?1:.9)){snare(o.kind==='net'?1.4:2.3);return false;}
+   if(Math.hypot(flat,dy)<o.r*(o.kind==='net'?1:.9)){o.caught=true;snare(o.kind==='net'?1.4:2.3);return false;}
    return true;
   }
   if(Math.hypot(flat,dy)<.83){
@@ -447,13 +447,13 @@ function simulate(dt){
  const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?shakeOff:1);steer*=.3;pitch=Math.min(pitch,0);}
  b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
- if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
  if(dive&&!b.wasDiving&&!net){dash(.4*b.fresh);shake=Math.max(shake,.02+.05*b.fresh);}
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
  const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;
  const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed};
  const from=[b.x,b.y,b.z];flyBird(b,dt,orders);
+ if(b.sling>.25&&!b.slung){dash(.15+.45*b.sling);tone(200,520,.3,'sine',.05*b.sling);shake=Math.max(shake,.12*b.sling);}b.slung=b.sling>.12; // thrown out of the dive
  if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
  if(b.moult>0)moult(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*(hot?7:3)));

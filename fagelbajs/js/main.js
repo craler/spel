@@ -47,7 +47,7 @@ const views={
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
-  rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Du faller och får fart, och farten är din tills den tar slut. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
+  rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Snabbaste vägen till full fart. Släpp, och du slungas vidare. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
   rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+

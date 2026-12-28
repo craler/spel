@@ -97,7 +97,7 @@ const airflow=(()=>{
  function knock(dt){
   const b=bird,f=[Math.sin(b.angle)*Math.cos(b.path),Math.sin(b.path),Math.cos(b.angle)*Math.cos(b.path)];
   const ring=(size,life,back)=>rings.push({x:b.x-f[0]*back,y:b.y+.05-f[1]*back,z:b.z-f[2]*back,f,v:b.speed,size,life,age:0,seed:elapsed%7});
-  if(b.kick>.5&&!lastKick)ring(1.5,.42,.2);lastKick=b.kick>.12?1:0;
+  if((b.kick>.5||b.sling>.4)&&!lastKick)ring(1.5,.42,.2);lastKick=b.kick>.12||b.sling>.12?1:0;
   for(let i=rings.length;i-->0;){const q=rings[i];q.age+=dt;if(q.age>q.life){rings.splice(i,1);continue;}
    const t=q.age/q.life,go=q.v*.9*Math.exp(-3.2*q.age)*dt;q.x+=q.f[0]*go;q.y+=q.f[1]*go;q.z+=q.f[2]*go;
    const [fx,fy,fz]=q.f,h=Math.hypot(fx,fz)||1,rx=fz/h,rz=-fx/h,ux=-fy*rz,uy=fz*rx-fx*rz,uz=fy*rx,R=q.size*(1-(1-t)**2.4)+.16,w=q.size*(.07+.16*t),a=1.05*(1-t)**1.4*Math.min(1,t*12),N=gfx<2?40:26;open=false;

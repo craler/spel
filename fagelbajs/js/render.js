@@ -685,7 +685,7 @@ function buildMoving(){
  }
  for(const o of thrown){
   const held=o.windup>0,x=o.x,y=o.y+(held?.5:0),z=o.z,k=held?.75:1.25,turn=o.spin+o.age*9;
-  if(o.kind==='net'||o.kind==='bignet'){if(held)M.ball.add(x,y,z,0,.2,.16,.2,rope);else drawNet(x,y,z,o.r||.3,false,[o.vx,o.vy,o.vz]);continue;}
+  if(o.kind==='net'||o.kind==='bignet')continue; // (net.js)
   if(o.kind==='shell'){M.ball.add(x,y,z,0,.3,.3,.3,rgb('#2a2c2e'),-1);for(let i=1;i<8;i++){const b=i*.013;if(b<o.age)cloud(x-o.vx*b,y-o.vy*b,z-o.vz*b,.2+.09*i,.5*(1-i/8),tankSmoke[4]);}continue;}
   // Recognisable groceries, a size bigger than life, each leaving a short trail so it can be seen coming.
   if(o.kind==='tomato'){M.ball.add(x,y,z,0,.26*k,.23*k,.26*k,rgb('#d8261c'),-1);M.ball.add(x,y+.2*k,z,turn,.12*k,.05*k,.12*k,rgb('#3f8a2c'));}
@@ -695,7 +695,7 @@ function buildMoving(){
   else{M.ball.add(x,y,z,turn,.13*k,.1*k,.3*k,rgb('#6a3f24'));M.ball.add(x,y-.08*k,z,turn,.14*k,.04*k,.32*k,rgb('#1c1a19'));M.ball.add(x-Math.sin(turn)*.2*k,y+.1*k,z-Math.cos(turn)*.2*k,turn,.12*k,.13*k,.12*k,rgb('#6a3f24'));}
   if(!held)for(let i=1;i<4;i++){const q=.09*(1-i/4);M.dot.add(x-o.vx*i*.03,y-o.vy*i*.03,z-o.vz*i*.03,0,q,q,q,splatCol,gooMat);}
  }
- if(bird.snare>0)drawNet(bird.x,bird.y+.25,bird.z,1,true);
+ netting.fill(); // the nets: net.js
  // The chili that waits somewhere: big, glossy, turning slowly and bobbing, with three sparks circling it.
  if(chili&&inView(chili.x,chili.y,chili.z,3)){
   const c=chili,t=elapsed,low=c.kind==='bro'?.2:.45,y=c.y+low*Math.sin(t*2.1),k=1.25*chiliSize(c)**.5;
@@ -848,51 +848,7 @@ function ribbon(p,q,w,col){
  let sx=ay*ez-az*ey,sy=az*ex-ax*ez,sz=ax*ey-ay*ex;const l=w/(Math.hypot(sx,sy,sz)||1);sx*=l;sy*=l;sz*=l;
  dyn.fan([[p[0]-sx,p[1]-sy,p[2]-sz],[p[0]+sx,p[1]+sy,p[2]+sz],[q[0]+sx,q[1]+sy,q[2]+sz],[q[0]-sx,q[1]-sy,q[2]-sz]],col||rope);
 }
-// A net in flight: a diamond mesh with knots, a thicker edge rope and lead weights at the corners,
-// opened like a parachute with the weights leading. It ripples as it flies.
-const knot=rgb('#5e4c30'),snareRope=rgb('#a88a58'),lead=rgb('#2c2f33');
-function drawNet(x,y,z,r,wrap,dir){
- if(wrap)return drawSnare();
- let u=[1,0,0],v=[0,0,1],f=[0,-1,0];
- if(dir){
-  const l=Math.hypot(...dir)||1;f=dir.map(q=>q/l);
-  u=[f[2],0,-f[0]];const ul=Math.hypot(u[0],u[2])||1;u=[u[0]/ul,0,u[2]/ul];
-  v=[f[1]*u[2]-f[2]*u[1],f[2]*u[0]-f[0]*u[2],f[0]*u[1]-f[1]*u[0]];
- }
- const n=r>2?9:6,bag=dir?-.6:.45,rip=elapsed*9+x;
- const at=(i,j)=>{const a=i/n*2-1,b=j/n*2-1,c=(a+b)/2,e=(a-b)/2; // turned 45 degrees: diamonds, corners at the four weights
-  const d=(a*a+b*b)/2-.5,w=.06*r*Math.sin(rip+a*3)*Math.cos(rip*.8+b*3);
-  return [x+(u[0]*c+v[0]*e)*r*1.2-f[0]*(bag*r*d+w),y+(u[1]*c+v[1]*e)*r*1.2-(dir?f[1]:1)*(bag*r*d+w),z+(u[2]*c+v[2]*e)*r*1.2-f[2]*(bag*r*d+w)];};
- const thin=.008+.005*r;
- for(let i=0;i<=n;i++)for(let j=0;j<n;j++){
-  const edge=i===0||i===n;
-  ribbon(at(i,j),at(i,j+1),edge?thin*2.6:thin,rope);ribbon(at(j,i),at(j+1,i),edge?thin*2.6:thin,rope);
- }
- if(r<2.5)for(let i=1;i<n;i++)for(let j=1;j<n;j++){const k=at(i,j),q=thin*1.6;M.ball.add(k[0],k[1],k[2],0,q,q,q,knot);}
- for(const [i,j] of [[0,0],[0,n],[n,0],[n,n]]){const c=at(i,j),q=.08+.04*r;M.ball.add(c[0],c[1],c[2],0,q,q*1.3,q,lead,-1);}
-}
-// Snared: the mesh is pulled tight around the bird's body (the wings are pinned inside it, see renderBird),
-// bunched up under the belly, with the weighted corners hanging below on short lines that trail behind.
-function drawSnare(){
- const b=bird,t=elapsed,M_=11,L_=7,v=forwardSpeed();
- const P=(i,k)=>{
-  const lon=i/M_*tau,lat=-1.25+2.5*k/(L_-1),bulge=1+.07*Math.sin(lon*4+k*2+t*7)+.05*Math.sin(t*13+i);
-  return birdPoint([Math.cos(lat)*Math.cos(lon)*.34*bulge,.11+Math.sin(lat)*.27*bulge+(lat<0?-.06*Math.cos(lon)**2:0),-.2+Math.cos(lat)*Math.sin(lon)*.86*bulge]);
- };
- for(let i=0;i<M_;i++)for(let k=0;k<L_;k++){
-  const p=P(i,k);
-  if(k<L_-1)ribbon(p,P(i,k+1),.0065,snareRope);
-  ribbon(p,P((i+1)%M_,k),.0065,snareRope);
-  if(camView!==2||crash)M.ball.add(p[0],p[1],p[2],0,.011,.011,.011,knot);
- }
- // Four lines from the bottom of the bag down to the weights, swinging and dragged back by the airflow.
- const back=[-Math.sin(b.angle),0,-Math.cos(b.angle)];
- for(let n=0;n<4;n++){
-  const top=P(n*3%M_,0),len=.32+.1*(n%2),swing=.12*Math.sin(t*5+n*1.7),drag=clamp(v/30,.2,1)*.5;
-  const end=[top[0]+back[0]*len*drag+Math.cos(b.angle)*swing,top[1]-len*(1-.4*drag),top[2]+back[2]*len*drag-Math.sin(b.angle)*swing];
-  ribbon(top,end,.008,snareRope);M.ball.add(end[0],end[1],end[2],0,.03,.04,.03,lead,-1);
- }
-}
+const lead=rgb('#2c2f33');
 // What comes flying is put on a warning sign by name: the authorities are thorough.
 const flying={tomato:'Flygande tomat',banana:'Flygande banan',egg:'Flygande ägg',cabbage:'Flygande kålhuvud',shoe:'Flygande sko',net:'Flygande nät',bignet:'Mycket stort nät',shell:'Flygande granat'};
 const fromEdge=()=>touchMode?safeEdge.t+(width>height?62:112)*ui.u:92*ui.u; // the arrows round the middle keep below the signs
