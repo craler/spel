@@ -1078,7 +1078,7 @@ function render(dt=1/60){
  for(const [i,el] of [...$('feathers').children].entries())el.classList.toggle('lost',i>=feathers);
  for(const n of [1,2])$('score').classList.toggle('kvar'+n,feathers===n);
  goalHud(playing);
- const down=bird.fold>.5||bird.vy<-14,diving=down||bird.speed>23,low=bird.y<14;
+ const down=bird.fold>.5||bird.vy<-14,diving=down||bird.speed>FLIGHT.quick,low=bird.y<14;
  extra('combo',playing&&combo>1?clockSign(Math.ceil(clamp(comboTime/2.6,0,1)*13)/13)+'×'+combo:'');
  extra('chip',!playing?'':diving&&low?(down?'×4 Lågt störtdyk':'×4 Låg fartdåre'):diving?(down?'×2 Störtdyk':'×2 Fartdåre'):low?'×2 Lågflyg':bird.y>38.5?'×½ Hög höjd':'');
  if(!playing)for(const n of [0,1])extra('fest'+n,'');

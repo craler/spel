@@ -84,7 +84,8 @@ Bra att veta:
 
 - Ljud: inspelade filer i `audio/` (bajs, splatt vid träff och nedslag, hök, kanonskott, träffmarkör, stadsbrus), resten syntas i `js/audio.js` (vind, vissling, billarm, motorljud från de fyra närmaste bilarna).
 - Ljudnivåer som ändras varje bildruta går via `setParam()` i `audio.js`, som bara skickar verkliga ändringar. Det var det som gjorde spelet hackigt efter en lång paus.
-- Flygningen (`flight.js`): spelaren styr riktningen, farten följer av energin. Höjd blir fart och fart blir höjd, luften och svängar tar lite, och bara vingslag ger ny energi (inget över 20 m/s).
+- Flygningen (`flight.js`): spelaren styr riktningen, farten följer av energin. Höjd blir fart och fart blir höjd, luften och svängar tar lite, och bara vingslag ger ny energi (inget över 25 m/s). Marschfarten är 17,5 m/s (`cruise`), och gränserna runt den i `FLIGHT`, `pigeon.js` och `wind.js` är satta efter den: ändras den mycket ska de följa med.
+  I ett dyk styr duvan med vingarna på glänt (`diveTurn`, `shutTurn`, `shutLean`).
   Pil upp dyker 54°. Släpper man planar duvan ut mjukt och håller den höjd hon har, hur lågt det än är. Ingenting hjälper henne undan marken eller husen: släpp eller dra upp i tid.
   Siktets ring blir röd strax innan det är för sent (`late`). Mer fart kvar efter ett dyk: sänk `d1` och `d2`.
 - Fart kommer bara av höjd. Shift/DYK fäller in vingarna och duvan faller som en kastad sten (`heavier` gör den lite tyngre än så), och med spaken nedåt tar den i lite till, med vingarna öppna eller infällda (`steerDown`, `openDive`, `openFrom`). `rushNow()` (0–1) är hur fort det *känns*: kameran, vinden, ljudet och Ultras kantsudd går efter den.

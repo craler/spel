@@ -51,7 +51,7 @@ const quills={data:new Float32Array(12*plumeMost),n:0,sent:0,made:new WeakMap(),
   const d=this.data;let o=0;
   for(const f of plume){
    if(o>=d.length)break;
-   const calm=1-Math.exp(-f.age*1.6),down=f.y<=.04,k=f.tumble;
+   const calm=1-Math.exp(-f.age*1.6),down=f.lies,k=f.tumble;
    d[o++]=f.x;d[o++]=f.y;d[o++]=f.z;d[o++]=f.len;
    d[o++]=f.held?k[0]:down?0:mix(k[0],.75*Math.sin(f.sway),f.kind===2?calm*.5:calm);d[o++]=f.held?k[1]:down?0:mix(k[1],.25*Math.cos(f.sway),calm);d[o++]=f.heading;d[o++]=f.kind;
    d[o++]=f.shade;d[o++]=Math.min(1,(f.life-f.age)*1.6);d[o++]=f.curl;d[o++]=f.seed;this.n++;

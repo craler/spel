@@ -1103,11 +1103,13 @@ function resetCape(){
  cape.pts=[];for(let j=0;j<cape.rows;j++)for(let i=0;i<cape.cols;i++){const q=capeHem(i),w=bodyPoint([q[0]*(1+j*capeFlare),q[1]+.03,q[2]-j*.075]);cape.pts.push({p:w,o:w.slice()});}
  cape.rest=[];for(let i=0;i<cape.cols-1;i++){const a=capePin(i),b=capePin(i+1);cape.rest.push(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]));}
 }
+// What cloth can lie on under the bird: the street, the road of a bridge or, down in the river, the water.
+const clothFloor=()=>groundAt(bird.x,bird.z,bird.y+.3)+.03;
 function updateCape(dt){
  if(wearing('back')!=='mantel'){cape.pts=null;return;}
  birdMoves(bird);noteBird();const pins=Array.from({length:cape.cols},(_,i)=>capePin(i));
  if(!cape.pts||Math.hypot(...[0,1,2].map(k=>cape.pts[0].p[k]-pins[0][k]))>3+60*dt){resetCape();cape.pins=pins;}
- const C=cape.cols,R=cape.rows,P=cape.pts,seg=.075,h=1/240,speed=Math.hypot(forwardSpeed(),bird.vy),air=airAt(),from=cape.pins||pins;
+ const low=clothFloor(),C=cape.cols,R=cape.rows,P=cape.pts,seg=.075,h=1/240,speed=Math.hypot(forwardSpeed(),bird.vy),air=airAt(),from=cape.pins||pins;
  const side=[pins[C-1][0]-pins[0][0],pins[C-1][1]-pins[0][1],pins[C-1][2]-pins[0][2]],sl=Math.hypot(...side)||1;side[0]/=sl;side[1]/=sl;side[2]/=sl; // across the shoulders
  cape.acc=Math.min(cape.acc+dt,.06);const steps=Math.floor(cape.acc/h);cape.acc-=steps*h;
  const now=performance.now()/1000*5,wind=Math.hypot(air[0],air[2]),diag=cape.rest.map(w=>Array.from({length:R},(_,j)=>Math.hypot(w*(1+j*capeFlare),seg)));
@@ -1129,7 +1131,7 @@ function updateCape(dt){
    for(let j=0;j<R;j++)for(let i=0;i<C;i++){const q=P[j*C+i],w=cape.rest[Math.min(i,C-2)]*(1+j*capeFlare);
     if(i<C-1)link(q,P[j*C+i+1],w);if(j<R-1)link(q,P[(j+1)*C+i],seg);if(j<R-1&&i<C-1)link(q,P[(j+1)*C+i+1],diag[i][j]);if(j<R-2)link(q,P[(j+2)*C+i],seg*2);
     if(it&1&&j&&i<C-2)stiff(q,P[j*C+i+2],w*1.8);}
-   for(let j=1;j<R;j++)for(let i=0;i<C;i++){const q=P[j*C+i];pushOutOfBird(q,.04);if(q.p[1]<.03)q.p[1]=.03;}
+   for(let j=1;j<R;j++)for(let i=0;i<C;i++){const q=P[j*C+i];pushOutOfBird(q,.04);if(q.p[1]<low)q.p[1]=low;}
   }
  }
  cape.pins=pins;
@@ -1194,7 +1196,7 @@ function pushOutOfBird(q,margin){
  p[0]+=mx;p[1]+=my;p[2]+=mz;q.o[0]+=mx*.85;q.o[1]+=my*.85;q.o[2]+=mz*.85;
 }
 function stepChain(ch,pin,seg,dt,speed){
- const n=ch.p.length,h=1/240,air=airAt(),now=performance.now()/1000*5;ch.acc=Math.min(ch.acc+dt,.06);const from=ch.pin||pin;let steps=Math.floor(ch.acc/h);ch.acc-=steps*h;
+ const low=clothFloor(),n=ch.p.length,h=1/240,air=airAt(),now=performance.now()/1000*5;ch.acc=Math.min(ch.acc+dt,.06);const from=ch.pin||pin;let steps=Math.floor(ch.acc/h);ch.acc-=steps*h;
  for(let s=1;s<=steps;s++){const f=s/steps,P=[mix(from[0],pin[0],f),mix(from[1],pin[1],f),mix(from[2],pin[2],f)];
   for(let i=1;i<n;i++){const q=ch.p[i],v=[(q.p[0]-q.o[0])/h,(q.p[1]-q.o[1])/h,(q.p[2]-q.o[2])/h];
    const t=now+i*.45+ch.seed,g=.5+.12*Math.max(speed,Math.hypot(air[0],air[2])),w=[air[0]+g*Math.sin(t),air[1]+g*.7*Math.sin(t*1.3),air[2]+g*Math.cos(t*.9)],k=6;
@@ -1202,7 +1204,7 @@ function stepChain(ch,pin,seg,dt,speed){
   ch.p[0].o=ch.p[0].p;ch.p[0].p=P;
   for(let it=0;it<5;it++){for(let i=0;i<n-1;i++){const a=ch.p[i].p,b=ch.p[i+1].p,dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,c=(l-seg)/l,wa=i===0?0:.5,wb=1-wa;
     a[0]+=dx*c*wa;a[1]+=dy*c*wa;a[2]+=dz*c*wa;b[0]-=dx*c*wb;b[1]-=dy*c*wb;b[2]-=dz*c*wb;}
-   for(let i=1;i<n;i++){pushOutOfBird(ch.p[i],.022);if(ch.p[i].p[1]<.03)ch.p[i].p[1]=.03;}}
+   for(let i=1;i<n;i++){pushOutOfBird(ch.p[i],.022);if(ch.p[i].p[1]<low)ch.p[i].p[1]=low;}}
  }
  ch.pin=pin;
 }

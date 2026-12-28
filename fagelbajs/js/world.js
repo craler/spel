@@ -88,7 +88,7 @@ function moveWalker(h,dt){
   }
   x=r.x;z=r.z;route=r.route;yaw=r.yaw;running=Math.abs(r.v)>.4;
  }
- h.x=x;h.z=z;h.y=h.way?deckAt(x,z)||0:0;h.route=route;h.yaw=yaw;h.hunts=wanted>0;h.running=h.jog?!scored.has(h.id):running;
+ h.x=x;h.z=z;h.y=deckAt(x,z)||0;h.route=route;h.yaw=yaw;h.hunts=wanted>0;h.running=h.jog?!scored.has(h.id):running;
  h.umb=wanted>=3&&h.umbRoll<.3&&!brokeUmb.has(h.id);
 }
 // Those who stay put: café guests, picnickers, the wedding party. Also made once per block.

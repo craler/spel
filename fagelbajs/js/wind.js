@@ -81,7 +81,7 @@ const airflow=(()=>{
  // The air does not follow every beat of the wing: held is where the tip has been lately, seen from the bird, and the trail runs in a smooth curve through what is remembered.
  const held=[null,null],life=.7;
  function trails(dt,rush){
-  const b=bird,g=clamp(((b.pull||1)-1.7)/2.2,0,1)*ramp(b.speed,17,25),s=Math.max(.95*ramp(rush,.5,.95),.8*g)*(1-(b.brake||0)); // at speed, and when the wings carry a lot
+  const b=bird,g=clamp(((b.pull||1)-1.7)/2.2,0,1)*ramp(b.speed,21,30),s=Math.max(.95*ramp(rush,.5,.95),.8*g)*(1-(b.brake||0)); // at speed, and when the wings carry a lot
   for(let k=0;k<2;k++){
    const T=tips[k],tip=wingTip(k),o=[tip[0]-b.x,tip[1]-b.y,tip[2]-b.z],h=held[k]&&dt?held[k]:o;if(dt||!held[k])held[k]=h.map((v,i)=>v+(o[i]-v)*ease(9,dt));
    const now=[b.x+held[k][0],b.y+held[k][1],b.z+held[k][2]],l=T[0],step=l?Math.hypot(now[0]-l[0],now[1]-l[1],now[2]-l[2]):0;for(const q of T)q.age+=dt;while(T.length&&T.at(-1).age>life)T.pop();
@@ -105,7 +105,7 @@ const airflow=(()=>{
   }
  }
  function street(dt){
-  const b=bird,low=(1-ramp(b.y-(b.land||0),2.4,6.5))*ramp(b.speed,17,30)*(b.land<.3?1:0)*(overWater(b.x,b.z)?0:1),l=wake[0];
+  const b=bird,low=(1-ramp(b.y-(b.land||0),2.4,6.5))*ramp(b.speed,21,35)*(b.land<.3?1:0)*(overWater(b.x,b.z)?0:1),l=wake[0];
   for(const q of wake)q.age+=dt;while(wake.length&&wake.at(-1).age>.9)wake.pop();if(l&&Math.hypot(b.x-l.x,b.z-l.z)>9)wake.length=0;
   if((low>.02||wake.length)&&(!l||Math.hypot(b.x-l.x,b.z-l.z)>.8)){wake.unshift({x:b.x,z:b.z,rx:Math.cos(b.angle),rz:-Math.sin(b.angle),s:low,age:0,u:(l?l.u:0)+.8});if(wake.length>30)wake.pop();}
   if(wake.length<2)return;

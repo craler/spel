@@ -322,7 +322,7 @@ function reset(){
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
  rig=null;crash=null;document.body.classList.remove('crashed');$('crash-banner').hidden=true;
- bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:14,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null,grip:0,daze:0,moult:0,nextDown:0,rolled:1,askTurn:0,askUp:0,squirm:0,gush:0,gushTo:0,gushNext:0,blast:0,spurt:0};slowmo=shake=0;resetBlow();elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
+ bird={...restFlight(),...restMoves(),x:0,z:0,y:21,angle:0,bank:0,turn:0,spread:1,speed:FLIGHT.cruise,vy:0,fold:0,steep:0,climb:0,flare:0,effort:0,skim:0,lastSkim:-9,snare:0,stumble:0,off:null,grip:0,daze:0,moult:0,nextDown:0,rolled:1,askTurn:0,askUp:0,squirm:0,gush:0,gushTo:0,gushNext:0,blast:0,spurt:0};slowmo=shake=0;resetBlow();elapsed=hits=cooldown=0;drops=[];stains=[];scored.clear();startGoals();
 }
 // body is HTML built from the game's own strings and numbers.
 // It comes above the button, more below it. The end screen does not react to anything for the first moment (.fresh), and not until there
@@ -428,7 +428,7 @@ function drop(){
   p.vx+=Math.cos(bird.angle)*lateral+Math.cos(fan)*wide;p.vz+=-Math.sin(bird.angle)*lateral+Math.sin(fan)*wide;p.vy+=.32*Math.sin(n*1.4);
  }
  p.big=big;p.r=big?.19+.05*g:(.055+.05*hash(n,2,6))*(hot?1.15+.75*g:1);p.dark=n%4===0;p.hot=hot;p.gush=g;
- p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>23;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;p.cross=crossUnder(p,p.end);drops.push(p);cooldown+=hot?mix(.055,.027,g):.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
+ p.end=landingTime(p);p.age=0;p.seed=n;p.alt=bird.y;p.spread=bird.spread||1;p.dive=bird.fold>.5||bird.vy<-14;p.fast=bird.speed>FLIGHT.quick;p.bent=0;p.lock=carUnder(p,p.end,hitRadius(p.alt-1.5)*p.spread)?.id;p.cross=crossUnder(p,p.end);drops.push(p);cooldown+=hot?mix(.055,.027,g):.05;if(!hot)tank=Math.max(0,tank-1/60);refillWait=.3;
  if(tank<1/60-1e-8){emptyTank=true;banner('SLUT PÅ BAJS',flights>3?'Tarmen jobbar på det':'Det fylls på av sig självt','stop',1.6,'slut');}
  for(let k=0;k<2;k++){const a=(n*2+k)*2.39996,drift=.65+hash(n,k,1)*1.5;
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
@@ -626,7 +626,7 @@ function supportAt(x,z){
 // ---- Brushing a wall. As long as it is not hit head on it costs a feather and not the flight: the bird is thrown off and stumbles along
 // it for a moment, flapping. On the last feather, or harder into the surface than this (m/s; soft things forgive more), it is over.
 // The street forgives nothing.
-const brushMost=12,stumbleTime=.75;
+const brushMost=15,stumbleTime=.75;
 function touch(surface,soft=1){ // true: it is over
  const b=bird,n=surface.n,v=forwardSpeed(),V=[Math.sin(b.angle)*v,b.vy,Math.cos(b.angle)*v],into=-(V[0]*n[0]+V[1]*n[1]+V[2]*n[2]);
  if(surface.ground||into>brushMost*soft||feathers<2&&shield<=0){startCrash(surface);return true;}
@@ -644,7 +644,7 @@ function touch(surface,soft=1){ // true: it is over
  return false;
 }
 // The underside of a bridge, met from below: the bird bumps its head, is turned level and slides along under it. Only a hard climb into it (m/s) costs a feather.
-const headHard=10;
+const headHard=12.5;
 function scrape(surface){
  const b=bird,n=surface.n,v=forwardSpeed(),into=-(Math.sin(b.angle)*v*n[0]+b.vy*n[1]+Math.cos(b.angle)*v*n[2]);if(into>headHard)return false;
  const d=surface.depth+.01;b.x+=n[0]*d;b.y+=n[1]*d;b.z+=n[2]*d;b.path=Math.min(b.path,-.02);b.pathRate=Math.min(b.pathRate,0);b.vy=Math.min(b.vy,0);b.level=0;

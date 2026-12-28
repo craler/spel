@@ -94,13 +94,13 @@ function updatePlume(dt){
  for(const f of plume){
   f.age+=dt;if(f.age>f.life)continue;
   plume[n++]=f;
-  if(f.held||f.y<=.04){if(!f.held)f.y=.03;continue;} // in the hawk's claws, or resting on the ground
+  const low=f.held?0:groundAt(f.x,f.z,f.y+.3)+.03;if(f.held||f.y<=low+.01){f.lies=!f.held;if(f.lies)f.y=low;continue;} // in the hawk's claws, or resting on the ground
   const calm=1-Math.exp(-f.age*1.6),drag=Math.exp(-dt*plumeDrag[f.kind]);
   f.vx*=drag;f.vz*=drag;f.vy=mix(f.vy,-f.fall*(.55+.45*Math.abs(Math.sin(f.sway))),1-Math.exp(-dt*3));
   f.sway+=dt*f.swayRate*calm;f.heading+=dt*f.turnRate;
   for(let k=0;k<2;k++){f.tumble[k]+=f.tumbleRate[k]*dt;f.tumbleRate[k]*=Math.exp(-dt*(f.kind===2?.9:1.8));}
   const swing=(f.kind?.9:.35)*Math.cos(f.sway)*calm,side=f.heading+Math.PI/2;
-  f.x+=(f.vx+swing*Math.cos(side)+.25*Math.sin(f.age*.7+f.seed*6))*dt;f.z+=(f.vz+swing*Math.sin(side))*dt;f.y=Math.max(.03,f.y+f.vy*dt);
+  f.x+=(f.vx+swing*Math.cos(side)+.25*Math.sin(f.age*.7+f.seed*6))*dt;f.z+=(f.vz+swing*Math.sin(side))*dt;f.y=Math.max(low,f.y+f.vy*dt);
  }
  plume.length=n;
 }

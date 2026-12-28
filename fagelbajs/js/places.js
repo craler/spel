@@ -112,7 +112,7 @@ function skin(m,f,nu,nv,col){
 // towards the bow, paint of the side and the bottom, tint, floor (how deep down the floor lies: an open boat) and deck (from which part of the length on it is covered).
 function boatHull(m,o){
  const {L,W,H,sheer=.35,stern=.8,side,bottom,tint=0,floor=null,deck=null,rim,inside,n=14,stripe,full=2.3}=o;
- const half=t=>W/2*(t<.42?mix(stern,1,Math.sin(t/.42*Math.PI/2)):Math.max(.012,(1-((t-.42)/.58)**full)**.85)),top=t=>H*(1+sheer*t**2.6+.06*(1-t)**3),ring=[[0,-.35],[.62,-.3],[.86,.0],[.95,.42],[1,1]]; // how far out, and how far up
+ const half=t=>W/2*(t<.42?mix(stern,1,Math.sin(t/.42*Math.PI/2)):Math.max(.012,(1-Math.min(1,(t-.42)/.58)**full)**.85)),top=t=>H*(1+sheer*t**2.6+.06*(1-t)**3),ring=[[0,-.35],[.62,-.3],[.86,.0],[.95,.42],[1,1]]; // how far out, and how far up
  const P=(t,k,s)=>{const [w,y]=ring[k],h=y<0?y:y*top(t);return [s*half(t)*w*(k<3?1-.35*t**3:1),h,(t-.5)*L+.05*L*(h/H-.6)*t**3];};
  const nor=(t,k,s)=>{const a=P(Math.min(1,t+.02),k,s),b=P(Math.max(0,t-.02),k,s),c=P(t,Math.min(4,k+1),s),d=P(t,Math.max(0,k-1),s),u=[a[0]-b[0],a[1]-b[1],a[2]-b[2]],v=[c[0]-d[0],c[1]-d[1],c[2]-d[2]],q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...q)*(q[0]*s<0?-1:1)||1;return q.map(e=>e/l);};
  const T=i=>1-(1-i/n)**1.35; // (closer together towards the bow)
@@ -125,6 +125,8 @@ function boatHull(m,o){
   else if(floor!==null){const f=t=>{const p=P(t,4,s);return [s*Math.max(0,Math.abs(p[0])*.86-.05),floor,(t-.5)*L+.05*L*(floor/H-.6)*t**3-(t>.8?.08:0)];};m.quad(e(t0,.07),e(t1,.07),f(t1),f(t0),inside).quad(f(t0),f(t1),[0,floor,f(t1)[2]],[0,floor,f(t0)[2]],inside);}
   else m.quad(e(t0,.07),e(t1,.07),[0,top(t1),P(t1,4,s)[2]],[0,top(t0),P(t0,4,s)[2]],inside||rim||side,inside||rim?0:tint);}
  for(let k=0;k<4;k++)m.quad(P(0,k,-1),P(0,k,1),P(0,k+1,1),P(0,k+1,-1),k<2?bottom:side,k<2?0:tint); // the transom
+ for(let k=0;k<4;k++)m.quad(P(1,k,1),P(1,k,-1),P(1,k+1,-1),P(1,k+1,1),k<2?bottom:k===3&&stripe?stripe:side,k<2||k===3&&stripe?0:tint); // the stem, where the two sides meet
+ {const [x,y,z]=P(1,4,1),r=x+.04;m.quad([r,y-.07,z],[-r,y-.07,z],[-r,y+.02,z],[r,y+.02,z],rim||side,rim?0:tint);}
  if(floor!==null)m.quad([-half(0)*.9,floor,-L/2+.06],[half(0)*.9,floor,-L/2+.06],[half(0)*.95,top(0),-L/2+.06],[-half(0)*.95,top(0),-L/2+.06],inside);
  return m;
 }

@@ -10,13 +10,13 @@ const restMoves=()=>({
 function movePigeon(b,dt){
  const net=b.snare>0,hit=b.stumble>0,shut=Math.max(b.tuck,net?1:0),br=b.brake||0,load=clamp(((b.pull??1)-1.15)/1.2,0,1),to=(v,at,rate)=>v+(at-v)*(1-Math.exp(-rate*dt));
  b.air+=dt;b.pinned=to(b.pinned,+net,net?16:7);b.rolling=to(b.rolling,clamp(1.2*(b.wring||0),-1,1),18);b.drive=to(b.drive,clamp((b.push||0)/30,0,1),12);b.panic=to(b.panic,hit?1:.6*(b.squirm||0),hit?30:6);b.hard=to(b.hard,clamp(Math.max(b.climb||0,br*(b.work??1)),0,1),14);
- b.swept=to(b.swept,ramp(b.speed,11,31)*(1-load)*(1-br),load>.4?13:5);
+ b.swept=to(b.swept,ramp(b.speed,14,38)*(1-load)*(1-br),load>.4?13:5);
  // What the flight asks for: beats as long as it pushes or brakes. Chili gives it no rest. In a long level glide it puts in a few in between, as a pigeon does, and a few big ones when a hard pull lets go.
  const n=Math.floor(wingPhase/tau),mad=(b.squirm||0)>.3,work=hit||mad||br>.15||(b.beating?b.effort>.36:b.effort>.4);
  let go=work&&shut<.3,ask=Math.max(clamp((Math.max(b.effort,hit?1:0)-.08)/.92,0,1),mad?.5+.4*unlike(n,2):.45);
  b.heavy=load>.9?1:Math.max(0,b.heavy-dt*1.6);
  if(!go&&shut<.05)if(b.heavy>0&&load<.45&&b.path>-.3){go=true;ask=.85;b.left=2;b.heavy=0;}
-  else if(!b.beating){b.calm+=dt;if(b.calm>.55+.9*hash(n,3,17)&&b.speed<16.5&&Math.abs(b.path||0)<.16&&load<.5){go=true;b.left=2+Math.floor(2.5*hash(n,5,17));}}
+  else if(!b.beating){b.calm+=dt;if(b.calm>.55+.9*hash(n,3,17)&&b.speed<20.5&&Math.abs(b.path||0)<.16&&load<.5){go=true;b.left=2+Math.floor(2.5*hash(n,5,17));}}
  beatOn(b,dt,go,ask,shut>.3);moveBody(b,dt,elapsed-lastDrop<.12);
 }
 // The same in the menu and in the wardrobe, where nobody steers and the bird only hangs in the air: long glides, now and then a few beats, and it looks around.
@@ -88,7 +88,7 @@ function spring(b,x,v,to,w,z,dt){for(let n=Math.ceil(dt*119),h=dt/n;n-->0;){b[v]
 // Something that wanders between -1 and 1 and never repeats itself, about once in every whole t.
 const wander=(t,seed)=>{const i=Math.floor(t);return 2*mix(hash(i,seed,77),hash(i+1,seed,77),ease01(t-i))-1;};
 function moveBody(b,dt,flow,idle){
- const br=b.brake||0,fl=b.fold,v=b.speed,net=b.snare>0,power=b.flap*b.depth,hard=clamp(Math.max(b.climb||0,br*(b.work??1)),0,1),quick=ramp(v,12,20),lean=b.vb??b.bank,strain=clamp((b.pull??1)-1,-.6,4);
+ const br=b.brake||0,fl=b.fold,v=b.speed,net=b.snare>0,power=b.flap*b.depth,hard=clamp(Math.max(b.climb||0,br*(b.work??1)),0,1),quick=ramp(v,15,25),lean=b.vb??b.bank,strain=clamp((b.pull??1)-1,-.6,4);
  b.age+=dt;
  b.heave+=(power*(.026+.02*hard+.013*b.drive)*(1-.4*quick)*(1-fl)-b.heave)*ease(9,dt);idle?spring(b,'sag','sagV',b.beating?-.07:.06,2.4,.7,dt):spring(b,'sag','sagV',.016*strain,13,.5,dt);
  // The poop is an effort: the rump goes down, more the longer it lasts, and afterwards the tail is shaken.
@@ -155,8 +155,8 @@ function lookAround(b,dt,flow,idle){
 }
 // ---- And how all that is held right now
 function bodyMoves(b){
- const J=joints,{beat,power,fl,br,squirm}=J,t=b.age||0,on=crash?0:1,live=crash?Math.exp(-crash.age*9):1,fast=on*ramp(b.speed,27,40),calm=on*(1-power)*(1-fl)*(1-br),lean=on*(b.vb??b.bank),strain=on*clamp((b.pull??1)-1,-.6,4);
- const drop=on*Math.max(b.tuck||0,.6*fast)*ramp(b.speed,15,28),pump=b.squat*(1+.3*Math.sin(b.flow*21)*ramp(b.flow,.3,.6)),squat=J.squat=on*pump*(1-squirm);
+ const J=joints,{beat,power,fl,br,squirm}=J,t=b.age||0,on=crash?0:1,live=crash?Math.exp(-crash.age*9):1,fast=on*ramp(b.speed,33,48),calm=on*(1-power)*(1-fl)*(1-br),lean=on*(b.vb??b.bank),strain=on*clamp((b.pull??1)-1,-.6,4);
+ const drop=on*Math.max(b.tuck||0,.6*fast)*ramp(b.speed,19,33),pump=b.squat*(1+.3*Math.sin(b.flow*21)*ramp(b.flow,.3,.6)),squat=J.squat=on*pump*(1-squirm);
  // The body is lifted, and pushed forwards, while the wings go down, a little after them; it sinks as they go up; and it noses up at the top of the stroke and down at the bottom.
  const h=on*b.heave;
  J.bob=-h*Math.cos(tau*(beat-.17))-on*b.sag+.004*fast*Math.sin(t*113)+squirm*.012*Math.sin(elapsed*43);
@@ -195,7 +195,7 @@ const swing=(p,late)=>Math.cos(Math.PI*(p-late*(.65-.35*Math.sin(Math.PI*p))));
 const hump=(p,from,to,late)=>{p=(p-from)/(to-from);if(p<0)p+=2/(to-from);return p<=0||p>=1?0:Math.sin(Math.PI*p**late)**2;};
 function wingMoves(b){
  const {beat,hard,down}=joints,t=b.air,flap=b.flap,calm=1-flap,pin=b.pinned,wild=b.panic,swept=b.swept,roll=b.rolling,br=b.brake||0,vee=b.vee||0,strain=clamp((b.pull??1)-1,-.6,4),lean=clamp(b.bank,-1.2,1.2)*(1-br);
- const n=Math.floor(wingPhase/tau),p=beat<down?beat/down:1+(beat-down)/(1-down),slow=clamp(Math.max(hard,(b.depth-.55)/.45),0,1),quick=clamp((b.speed-22)/14,0,1);
+ const n=Math.floor(wingPhase/tau),p=beat<down?beat/down:1+(beat-down)/(1-down),slow=clamp(Math.max(hard,(b.depth-.55)/.45),0,1),quick=clamp((b.speed-27)/16,0,1);
  // A clap over the back now and then, when it works its hardest.
  const clap=hash(p<1?n:n+1,7,31)<.4?slow*flap*Math.max(0,Math.cos(Math.PI*p))**6:0;
  for(let k=0;k<2;k++){const side=k?1:-1,W=joints.wings[k];
