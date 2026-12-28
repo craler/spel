@@ -60,9 +60,11 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | --- | --- |
 | `js/core.js` | Hjälpfunktioner och delat speltillstånd |
 | `js/audio.js` | Ljud: syntade toner och `audio/samples.mp3` (krasch + vingslag) |
-| `js/plan.js` | Stadsplanen: vilka stadsdelar som ligger var, flodens väg, broarna, vägen under hjulen (`groundAt`, `deckAt`) och hur trafiken vänder vid kajerna |
+| `js/plan.js` | Stadsplanen: vilka stadsdelar som ligger var, flodens väg, broarna, vägen under hjulen (`groundAt`, `deckAt`) |
 | `js/city.js` | Stadens kvarter: hus, parker, torg, mat, staty, bröllop, byggda efter planen |
-| `js/world.js` | Fotgängare, trafik och kedjekrockar, höken, stridsvagnar, polishelikoptern |
+| `js/world.js` | Båtar, bollspel, krockade bilar, stridsvagnar, polishelikoptern |
+| `js/walkers.js` | De som går och springer: egen takt, sällskap, pauser, övergångsställen, jakten på duvan |
+| `js/traffic.js` | Trafiken: varje bil har en egen förare. Fart, avstånd, svängar, trafikljus, väjning, ärenden vid trottoaren |
 | `js/events.js` | Händelser på stan: demonstration, konsert, parad, bilsalong och stadslopp. Vad som händer, vem som gör vad och musiken |
 | `js/fest.js` | Hur händelserna ser ut: scen, plakat, banderoller, ballongduva, konfetti |
 | `js/places.js` | Broar, landmärken, hamnen och båtarna: vad man kan krocka med och hur det ser ut |
@@ -110,11 +112,16 @@ Bra att veta:
 - Polishelikoptern är avstängd (`heliEnabled=false` i `world.js`). Den finns i `updateHeli()` (`world.js`) och `drawHeli()` (`render.js`). Rotorerna är genomskinliga skivor med utsmetade bladstreck (`veil`-batchen i `gl.js`).
 - Pekskärmens spak är analog med dödzon och mjuk kurva (`steer()` i `main.js`).
 - Hökens skugga är en egen platt siluett som bara ritas i skuggkartan (`hawkShadow()` i `render.js`).
-- Fyra tider på dygnet (`skies` i `gl.js`), en ny för varje flygning. Natten är borttagen men koden för den finns kvar (`night` i himlen, `nightLights()` i `render.js`). Fönsterputsarna är avstängda (`b.cleaner` i `city.js`), och en femtedel av fotgängarna är borttagna (`gather()` i `world.js`).
-- Folk som går och springer: `strideOf()` i `world.js` mäter hur fort var och en verkligen rör sig och ger steglängd, takt, riktning och armar, så att fötterna följer marken. Själva steget ritas i `folk()` i `shaders.js`.
+- Fyra tider på dygnet (`skies` i `gl.js`), en ny för varje flygning. Natten är borttagen men koden för den finns kvar (`night` i himlen, `nightLights()` i `render.js`). Fönsterputsarna är avstängda (`b.cleaner` i `city.js`), och en femtedel av fotgängarna är borttagna (`walkersOf()` i `walkers.js`).
+- Trafiken (`traffic.js`): gatorna är ett rutnät av korsningar (`nodeAt`) och sträckor (`streetAt`), med högertrafik åt båda hållen. Varje bil har egen fart (`pace`), gasfot (`power`), avstånd (`gap`) och
+  reaktionstid (`react`). `drive()` håller avstånd, bromsar och svänger; `letIn()` avgör vem som får köra in i en korsning (trafikljus, högerregeln, vänstersväng väntar, aldrig in om det är fullt på andra sidan).
+  `streetLimit` och `streetCars` säger hur fort och hur tätt det kör i varje stadsdel. Trafikljusen räknas ut ur klockan (`lightAt`) och ritas på hörnens lyktstolpar (`drawSignals()` i `render.js`).
+- Fotgängarna (`walkers.js`): `stroll()` är den egna promenaden, `hunt()` jakten. Den som ska över gatan väntar tills `clearToCross()` säger att det är fritt, och bilarna släpper fram dem (`zebras`). Ingen ändrar sig medan
+  en klick är på väg ner mot dem (`doomed`), så att siktet går att lita på.
+- Folk som går och springer: `strideOf()` i `walkers.js` mäter hur fort var och en verkligen rör sig och ger steglängd, takt, riktning och armar, så att fötterna följer marken. Själva steget ritas i `folk()` i `shaders.js`.
 - Staden (`plan.js`): 64 × 64 kvarter som läggs ut av en plan och sedan upprepas. Planen är alltid densamma, så att den som spelar kan lära sig hitta. Stadsdelar (`ZONE`): Innerstaden, Gamla stan, City, Miljonprogrammet, Villastaden, Hamnen och Storparken, med egna hus, färger, torg och landmärken. Två städer med höghus och två gamla stadskärnor ligger vid vattnet (`townAt`), runt dem Innerstaden, och utåt lägre hus, miljonprogram, villor och skog. Hamnen finns bara som två rader kvarter längs utvalda kajer (`harbours`), och varje kran har ett fartyg vid kajen. Kvarteren i `city.js` slumpas ur stadsdelens egna sorter. Testet på hashen i `test/run.js` larmar om någon råkar ändra staden.
-- Floden går genom staden med kajer, sjöar och 76 broar i fyra slag (`bridges`, `kind` 0 stenvalv, 1 stålbåge, 2 snedkabel, 3 hängbro). Allt som står på marken frågar `groundAt(x,z)` hur högt den ligger, och allt över vägen byggs ur `bridgeFrame()`, som både ritas och krockas med. Gator som slutar vid en kaj vänder trafiken i `laneRoute()`.
-- Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad händelse framåt, utom synhåll och minst 220 m från andra pågående (högst två åt gången). `eventKinds` säger hur många träffar som krävs, hur lång tid det tar och vad det ger. Tågen går på gatan (`march()`), och bilarna väntar på dem (`eventBlocks()`, `givesWay()`). De som träffas blir liggande, grannarna hoppar undan, och när målet är nått springer resten därifrån. En pil visar vägen de första 12 sekunderna. `startEvent('konsert')` i konsolen startar en viss sort.
+- Floden går genom staden med kajer, sjöar och 76 broar i fyra slag (`bridges`, `kind` 0 stenvalv, 1 stålbåge, 2 snedkabel, 3 hängbro). Allt som står på marken frågar `groundAt(x,z)` hur högt den ligger, och allt över vägen byggs ur `bridgeFrame()`, som både ritas och krockas med.
+- Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad händelse framåt, utom synhåll och minst 220 m från andra pågående (högst två åt gången). `eventKinds` säger hur många träffar som krävs, hur lång tid det tar och vad det ger. Tågen går på gatan (`march()`), och gatan är avstängd för bilar under tiden (`shutStreet()` i `traffic.js`). De som träffas blir liggande, grannarna hoppar undan, och när målet är nått springer resten därifrån. En pil visar vägen de första 12 sekunderna. `startEvent('konsert')` i konsolen startar en viss sort.
 - Stridsvagnar (bromsar, svänger på stället, rekyl) finns i `updateTanks()` (`world.js`), näten i `updateThreats()` (`game.js`). Hur de ser ut och rör sig står i `net.js`: riktiga nät av knutar och tråd med en blytyngd i varje hörn, som simuleras men inte påverkar om man blir träffad. Hur hårt nätet håller står i `FLIGHT` (`netHeavy`, `netHold`, `netBig`, `netLimp`, `netWeak`): i nätet går det bara nedåt, och efteråt är vingarna svaga en stund.
 - Bedrifter sparas i webbläsaren (`feats` i `game.js`), liksom rekord och antal flygningar.
 - Affischen `poster-v2.jpg` (den förra finns kvar som `poster.jpg`) visas på startsidan.
@@ -156,7 +163,7 @@ Så hålls bildrutorna billiga (bra att känna till innan något läggs till):
 - Detaljnivå efter avstånd: träd, människor och bilar har en enkel modell längre bort; lyktstolpar ritas bara nära.
 - Ritordning: hus och föremål först, sedan mark, sist himmel. De dyraste pixlarna (mark och himmel) räknas då bara där de syns.
 - Text på 2D-lagret ritas en gång till en liten bild och stämplas sedan ut (`text()` i `render.js`). Text med kontur var tidigare den enskilt dyraste delen av en bildruta.
-- Inget skapas i onödan varje bildruta: fotgängare (`walkersOf()`), bilar (`carFor()`) och duvans kropp (`bodyData()`) görs en gång och uppdateras på plats.
+- Inget skapas i onödan varje bildruta: fotgängare (`walkersOf()`), bilar (`addCar()`) och duvans kropp (`bodyData()`) görs en gång och uppdateras på plats.
 
 Trimvärden att känna till: stjärngränser `thresholds` (game.js), riskbonus och kombo i `award()` (game.js),
 tankens påfyllning `recharge()` och hökens fart `updateHawk()` (world.js), kvarterstyper i `city.js`.

@@ -1,7 +1,7 @@
 'use strict';
 // The plan of the city: which district every block belongs to, where the two rivers run and which streets have a bridge. It is worked out once when the page opens,
 // from the same numbers every time, and repeats after 64 blocks. city.js then builds each block after it, and gl.js sends it to the shader that draws the ground.
-// Every 42 m tile is one block with half a street round it. The streets lie on the tile lines, and every line has one lane of traffic: even lines one way, odd ones the other.
+// Every 42 m tile is one block with half a street round it. The streets lie on the tile lines, with a lane each way.
 const CITY=64,cityAt=(i,j)=>(i&63)+(j&63)*CITY;
 // What stands on a block: 0 houses (which ones depends on the district), 1 park, 2 square, 3 canal, 4 river.
 const cityType=new Uint8Array(CITY*CITY),cityZone=new Uint8Array(CITY*CITY);
@@ -15,8 +15,8 @@ const cityLook=new Uint8Array(CITY*CITY);
 const cityNear=new Float32Array(CITY*CITY); // how near the middle of a town it is: 1 there, 0 twelve blocks away and further
 const landmarkOf=new Map(); // blocks with something that is seen from far away, as places in the table: which district's
 // ---- The rivers. Each runs from west to east through one row of blocks and changes row now and then; here and there it widens into a lake three rows deep.
-// Not every street that comes to the river gets a bridge: streets in pairs end at the quay instead, and what drives up one of them turns along the quay and comes back
-// down the other (laneRoute below). riverLinks says for each river block where the water goes on: to the west 1, east 2, north 4, south 8, and over the corners
+// Not every street that comes to the river gets a bridge: some end at the quay instead, and what drives up one of them turns along the quay.
+// riverLinks says for each river block where the water goes on: to the west 1, east 2, north 4, south 8, and over the corners
 // north-west 16, north-east 32, south-west 64, south-east 128 (only where a lake covers a whole crossing).
 const lowCrest=2.25; // how high the road of the small bridges rises (m)
 const riverLinks=new Uint8Array(CITY*CITY),bridges=[],bridgeWest=new Int16Array(CITY*CITY).fill(-1),bridgeNorth=new Int16Array(CITY*CITY).fill(-1),riverWays=[];
@@ -134,15 +134,6 @@ function overWater(x,z){
 function groundAt(x,z,y=1e9){
  if(blockType(Math.floor(x/42),Math.floor(z/42))<3||!overWater(x,z))return 0;
  const d=deckAt(x,z);return d!==null&&y>d-DECK*.6?d:WATER;
-}
-// ---- Where traffic goes on a street that ends at a quay. lane: which line, along: how far along it. Gives back the closed round it is part of: up the even line, over
-// along the quay, back down the odd one and over again. null for a street that goes on all the way.
-function laneRoute(east,lane,along){
- const g=streetGaps[+east].get(lane&63);if(!g)return null;
- const k=Math.floor(along/42/CITY),out=[];
- for(let q=k-1;q<=k+1;q++)for(const [n,gap] of g.gaps.entries()){ // the free stretch after each gap
-  const next=n+1<g.gaps.length?g.gaps[n+1][0]:g.gaps[0][0]+CITY;out.push([(q*CITY+gap[1])*42,(q*CITY+next)*42]);}
- const mate=lane+g.mate;return {up:lane%2===0?lane:mate,down:lane%2===0?mate:lane,free:out};
 }
 // Whether the stretch of street from tile line n to n+1 is dry land all the way (tanks do not trust bridges).
 function firmStreet(east,line,n){

@@ -1,106 +1,5 @@
 'use strict';
-// Everything that lives in the city: pedestrians, traffic, the hawk, the helicopter and the tanks.
-// Where a walk of `distance` round block i,j's pavement ends up. pavePoint() leaves the answer in paveX and paveZ:
-// it is called for every pedestrian every frame, so it must not create anything.
-let paveX=0,paveZ=0;
-function pavePoint(i,j,distance){
- const L=sidewalkLength,t=wrap(distance,4*L),corner=Math.floor(t/L),u=t%L;
- const x=i*tile+sidewalkEdge,z=j*tile+sidewalkEdge;
- if(corner===0){paveX=x+u;paveZ=z;}
- else if(corner===1){paveX=x+L;paveZ=z+u;}
- else if(corner===2){paveX=x+L-u;paveZ=z+L;}
- else{paveX=x;paveZ=z+L-u;}
-}
-function pavement(i,j,distance){pavePoint(i,j,distance);return [paveX,paveZ];}
-// How far round the pavement the point nearest to x,z lies: the nearest point on each of the four sides, the first one winning a tie.
-function closestPavement(i,j,x,z){
- const L=sidewalkLength,a=x-i*tile-sidewalkEdge,b=z-j*tile-sidewalkEdge,cx=clamp(a,0,L),cz=clamp(b,0,L);
- const d0=(cx-a)**2+b*b,d1=(L-a)**2+(cz-b)**2,d2=(cx-a)**2+(L-b)**2,d3=a*a+(cz-b)**2,least=Math.min(d0,d1,d2,d3);
- return least===d0?cx:least===d1?L+cz:least===d2?3*L-cx:4*L-cz;
-}
-// The same place on the way round the block, for somebody on foot: they cut the corners a little.
-function roundPoint(i,j,distance){
- pavePoint(i,j,distance);const u=wrap(distance+.7,sidewalkLength);if(u>1.4)return;
- const x=paveX,z=paveZ;pavePoint(i,j,distance-.7);const a=paveX,b=paveZ;pavePoint(i,j,distance+.7);paveX=(x*2+a+paveX)/4;paveZ=(z*2+b+paveZ)/4;
-}
-// How somebody moves their legs just now. It follows from how fast they really get along, so that no foot slides, and everything comes and goes softly: the step, the pace, and which way they face.
-// v: their speed, evened out; walk: where in the step they are; stride: 0 still, up to .6 walking, from .85 running (folk() in shaders.js); yaw, arms: as they are drawn.
-const strides=new Map();
-function strideOf(h,down,arms){
- let g=strides.get(h.id);const dt=g?elapsed-g.at:0;
- if(!g||dt<0||dt>.4||Math.hypot(h.x-g.x,h.z-g.z)>14*dt+.5){
-  if(strides.size>600)for(const [id,q] of strides)if(!(elapsed-q.at<2&&q.at<=elapsed))strides.delete(id);
-  strides.set(h.id,g={at:elapsed,x:h.x,z:h.z,vx:0,vz:0,v:-1,walk:elapsed*(h.dance||6.2)+h.phase,stride:down?0:h.dance?.35:h.fixed&&!h.running?0:h.running?.95:.55,yaw:h.yaw,arms,ahead:!!h.running});return g;
- }
- if(!(dt>0))return g;
- const vx=(h.x-g.x)/dt,vz=(h.z-g.z)/dt,k=g.v<0?1:1-Math.exp(-dt*9);g.at=elapsed;g.x=h.x;g.z=h.z;g.vx+=(vx-g.vx)*k;g.vz+=(vz-g.vz)*k;
- const v=g.v=Math.hypot(g.vx,g.vz),still=down||h.seat||h.fixed&&!h.running,to=still?h.dance&&!down?.35:0:v<1.9?Math.min(.6,.55*Math.sqrt(v/1.05))*clamp((v-.1)/.2,0,1):v<2.6?mix(.6,.85,(v-1.9)/.7):Math.min(1.2,.85+(v-2.6)*.12);
- g.stride+=(to-g.stride)*(1-Math.exp(-dt*(down?16:10)));
- g.walk+=dt*(still?h.dance||6.2:v<1.9?Math.max(6.2*clamp(1-v/.4,0,1),Math.min(8.2,3.25*v/Math.max(.2,to))):8.2+.7*Math.max(0,v-2.6));
- g.ahead=!!h.running&&v>(g.ahead?.4:.8); // whoever runs looks where they are going
- const turn=wrap((g.ahead?Math.atan2(g.vx,g.vz):h.yaw)-g.yaw+Math.PI,tau)-Math.PI;if(!down||h.angry)g.yaw+=clamp(turn*(1-Math.exp(-dt*9)),-7*dt,7*dt);
- g.arms+=(arms-g.arms)*(1-Math.exp(-dt*16));return g;
-}
-// The people of a block are made once and kept: who they are (colour, pace, where on the pavement they started) never
-// changes, so every frame only moves them. Making a couple of hundred new objects sixty times a second was pure waste.
-const sideYaw=[Math.PI/2,0,-Math.PI/2,Math.PI];
-// On a river block people walk where there is a quay or a bridge. openWalk gives the stretches of the way round the block that are there, [from, to] along pavePoint(), or null for all of it.
-function openWalk(b){
- if(b.type!==4)return null;if(b.ways)return b.ways;
- const [n,s,w,e]=b.quays,ok=[n||bridgeNorth[cityAt(b.i,b.j)]>=0,e||bridgeWest[cityAt(b.i+1,b.j)]>=0,s||bridgeNorth[cityAt(b.i,b.j+1)]>=0,w||bridgeWest[cityAt(b.i,b.j)]>=0],L=sidewalkLength;b.ways=[];
- if(ok.every(Boolean))return b.ways=null,null;
- const first=ok.indexOf(false);for(let k=1;k<5;k++){const a=first+k;if(!ok[a%4]||ok[(a-1)%4]&&k>1)continue;let m=a;while(ok[(m+1)%4]&&m<first+3)m++;b.ways.push([a*L+.2,(m+1)*L-.2]);}
- return b.ways;
-}
-function walkersOf(b){
- if(b.walkers)return b.walkers;
- const {i,j}=b,perimeter=4*sidewalkLength,ways=openWalk(b),few=[0,0,0,.25,.4,.5,.1][b.zone];b.walkers=[];if(ways&&!ways.length)return b.walkers;
- for(let k=0;k<8;k++){
-  const jog=jogger(i,j,k);
-  if(!jog&&hash(i,j,k+77)<.2+few)continue; // a fifth of the pedestrians stay at home, which saves drawing them, and more of them where few people live
-  const phase=hash(i,j,k)*tau;
-  const h={id:i+','+j+','+k,k,i,j,phase,home:k*perimeter/8+phase,walk:(k%2?1.15:-.95)*(jog?3.6:1),jog,umbRoll:hash(i,j,k+20),
-   c:jog?'#d9f03a':colors[Math.floor(hash(i,j,k+8)*colors.length)],x:0,y:0,z:0,route:0,yaw:0,running:false,umb:false,chase:-1,run:null,way:ways?ways[k%ways.length]:null};
-  // Joggers are worth more but get no star: they are everywhere, and the stars are for the rarer targets.
-  if(jog){h.base=30;h.label='JOGGAREN';h.shout='MITT VARVREKORD!';h.star=false;}
-  b.walkers.push(h);
- }
- return b.walkers;
-}
-let chaseSerial=0; // goes up with every new flight, which sends everyone back to their own walk
-function moveWalker(h,dt){
- const perimeter=4*sidewalkLength,when=fallen.get(h.id)??elapsed;
- let route=h.home+h.walk*when,back=h.walk<0;
- if(h.way){const [a,e]=h.way,l=e-a,u=wrap(route,2*l);back=back!==u>l;route=a+(u>l?2*l-u:u);} // to the end of the quay and back again
- roundPoint(h.i,h.j,route);
- let x=paveX,z=paveZ,yaw=sideYaw[Math.floor(wrap(route,perimeter)/sidewalkLength)]+(back?Math.PI:0),running=false;
- if(wanted){
-  // Once the hunt is on, everyone runs after the bird along the pavement: each to a place of their own by the point nearest to it. They take a moment to get going, slow down before they are there,
-  // and do not set off again for a step or two. Then they stand and look up at it.
-  let r=h.run;if(!r||h.chase!==chaseSerial){r=h.run={route,x,z,yaw,v:back?-Math.abs(h.walk):Math.abs(h.walk),go:true};h.chase=chaseSerial;}
-  if(!scored.has(h.id)){
-   const top=(2.75+.55*wanted)*(.9+.2*h.umbRoll),near=closestPavement(h.i,h.j,bird.x,bird.z),place=(h.k-3.5)*1.25;let d;
-   if(h.way){const [a,e]=h.way,to=a+wrap(near-a,perimeter);d=clamp((to<=e?to:to-e<a+perimeter-to?e:a)+place,a,e)-r.route;}
-   else{d=wrap(near+place-r.route+perimeter/2,perimeter)-perimeter/2;if(d*r.v<0&&Math.abs(d)>perimeter/2-9)d-=Math.sign(d)*perimeter;} // (right across the block both ways are as long: on it goes the way it was going)
-   if(Math.abs(d)>2.6)r.go=true;else if(Math.abs(d)<.3)r.go=false;
-   r.v+=clamp((r.go?clamp(d*1.7,-top,top):0)-r.v,-9*dt,9*dt);r.route+=r.v*dt;roundPoint(h.i,h.j,r.route);r.x=paveX;r.z=paveZ;
-   if(Math.abs(r.v)>.4)r.yaw=sideYaw[Math.floor(wrap(r.route,perimeter)/sidewalkLength)]+(r.v<0?Math.PI:0);else r.yaw=Math.atan2(bird.x-r.x,bird.z-r.z);
-  }
-  x=r.x;z=r.z;route=r.route;yaw=r.yaw;running=Math.abs(r.v)>.4;
- }
- h.x=x;h.z=z;h.y=deckAt(x,z)||0;h.route=route;h.yaw=yaw;h.hunts=wanted>0;h.running=h.jog?!scored.has(h.id):running;
- h.umb=wanted>=3&&h.umbRoll<.3&&!brokeUmb.has(h.id);
-}
-// Those who stay put: café guests, picnickers, the wedding party. Also made once per block.
-function folkOf(b){
- if(b.folkPeople)return b.folkPeople;
- const {i,j}=b;
- // They face each other: the guests of a café their table, a party its middle.
- const about=f=>{const t=b.tables.find(([x,z])=>Math.hypot(x-f.x,z-f.z)<1.6),near=t?[f]:b.folk.filter(q=>Math.hypot(q.x-f.x,q.z-f.z)<9);
-  return t?Math.atan2(t[0]-f.x,t[1]-f.z):Math.atan2(near.reduce((s,q)=>s+q.x-f.x,0),near.reduce((s,q)=>s+q.z-f.z,0));};
- return b.folkPeople=b.folk.map((f,n)=>({x:f.x,y:f.y||0,z:f.z,play:f.play,id:'f'+i+','+j+','+n,i,j,route:0,walk:0,yaw:0,yaw0:about(f)+.7*(hash(i,j,n+300)-.5),
-  running:false,c:f.c,phase:n,fixed:true,base:f.base,label:f.label,shout:f.shout,bride:f.bride,umb:false}));
-}
+// What lives in the city: boats, ball games, cars that crash, tanks and the helicopter. (Traffic is in traffic.js, those who are on foot in walkers.js, the hawk in hawk.js.)
 // The two rowers on a canal block.
 function rowersOf(b){
  if(!b.rowers)b.rowers=[0,1].map(n=>({x:0,y:WATER+.3,z:0,id:'boat'+n+','+b.i+','+b.j,i:b.i,j:b.j,route:0,walk:0,yaw:0,running:false,
@@ -157,8 +56,6 @@ function boatHit(b,x,y,z,r=0){
 
 const brokeUmb=new Set(), alarms=new Map();
 let hawk=null;
-// ---- High-value targets (gold stars): they move, which is what makes them worth more.
-function jogger(i,j,k){return k===7&&hash(i,j,91)<.4;}
 // Boats drift down the canal, under the bridges and on into the next block.
 // Two lanes, one each way, with their own speed and spacing per canal. The same formula in every block, so a boat
 // that slips under a bridge comes out on the other side.
@@ -175,34 +72,11 @@ function balloons(){
  }
  return out;
 }
-function gather(dt=0){
- people.length=0;const ix=Math.floor(bird.x/tile),iz=Math.floor(bird.z/tile);
- for(let i=ix-2;i<=ix+2;i++)for(let j=iz-2;j<=iz+2;j++){
-  const b=block(i,j);
-  for(const h of walkersOf(b)){moveWalker(h,dt);people.push(h);}
-  if(b.type===3)for(const h of rowersOf(b))people.push(h);
-  if(!onEventSquare(i,j))for(const h of folkOf(b)){if(h.play)playBall(h,b);else h.yaw=h.yaw0;people.push(h);}
- }
- floatBoats();for(const b of boats)for(const h of b.crew)people.push(h);
- eventPeople();
-}
 // Eight players and a ball that nobody ever sees go in the goal: they run about after it, each in a part of the pitch of their own. The referee stands and points.
 function playBall(h,b){
  if(scored.has(h.id))return;const n=h.play,t=elapsed*.55,s=hash(b.i,b.j,n+260)*9,bx=5.5*Math.sin(t*.9+b.i)+2*Math.sin(t*2.3),bz=8*Math.sin(t*.7+b.j*2)+2*Math.sin(t*1.9);
  const hx=n===9?6*Math.sin(t*.5):(n%3-1)*4.6,hz=n===1?-9.6:n===2?9.6:n===9?0:(Math.floor((n-3)/2)-1)*5.6,go=n<3?.18:.55,x=b.x+21+mix(hx,bx,go)+.8*Math.sin(t*1.7+s),z=b.z+21+(n<3?hz:mix(hz,bz,go)+.8*Math.cos(t*1.4+s)),dx=x-h.x,dz=z-h.z;
  h.running=true;h.yaw=Math.atan2(b.x+21+bx-x,b.z+21+bz-z);h.x=x;h.z=z;h.route+=Math.hypot(dx,dz); // (whoever stands still looks at the ball)
-}
-// How far each car has fallen behind its place in the stream because it had to stop.
-const lag=new Map();let lastClock=0;
-// A car's id, kind and colour never change, so they are worked out once and the same object is handed out every frame.
-const carPool=new Map();
-function carFor(across,lane,n){
- const key=((lane+50000)*200000+n+100000)*2+(across?1:0);let c=carPool.get(key);if(c)return c;
- const kind=hash(lane,n,11),direction=lane%2===0?1:-1;
- c={id:'car:'+across+','+lane+','+n,across,lane,direction,road:across*1e6+lane,ew:across,jitter:6*hash(lane,n,5+across)-3,x:0,y:0,z:0,tilt:0,along:0,speed:0,stopped:false,
-  yaw:(across?Math.PI/2:0)+(direction<0?Math.PI:0),bus:kind<.09,cab:kind>=.09&&hash(lane,n,7+across)<.16,hatch:hash(lane,n,3)<.45,color:carPaint[Math.floor(hash(lane,n,+across)*carPaint.length)]};
- if(carPool.size>4000)carPool.clear(); // a very long flight: start over rather than grow for ever
- carPool.set(key,c);return c;
 }
 function parkedOf(b){
  return b.parkedCars||(b.parkedCars=b.parked.map((p,n)=>({id:'park:'+b.i+','+b.j+','+n,parked:true,x:p.x,y:0,z:p.z,tilt:0,yaw:p.yaw,speed:0,cab:false,hatch:n%2===0,color:p.c,spot:p})));
@@ -212,98 +86,8 @@ function onDeck(c){
  c.y=c.tilt=0;if(blockType(Math.floor(c.x/tile),Math.floor(c.z/tile))!==4)return;const y=deckAt(c.x,c.z);if(y===null)return;
  const s=1.6*Math.sin(c.yaw),k=1.6*Math.cos(c.yaw),f=deckAt(c.x+s,c.z+k)||0,r=deckAt(c.x-s,c.z-k)||0;c.y=(f+r)/2;c.tilt=Math.atan2(f-r,3.2);
 }
-// The cars on a street that ends at a quay go round and round: up this street, along the quay, down the next one. They keep the same time as all others, so that the
-// streams still pass through each other's gaps at the crossings, and along the quay they use the half of the street that its own traffic does not.
-const tripsDone=new Set();
-function roundTrips(across,lane,alongPos){
- const way=laneRoute(across,lane,alongPos),up=way.up*tile+1.45,down=way.down*tile-1.45,mid=(way.up+way.down)*tile/2;
- for(const [A,B] of way.free){
-  if(alongPos<A-125||alongPos>B+125)continue;const key=(across?'e':'n')+way.up+','+A;if(tripsDone.has(key))continue;tripsDone.add(key);
-  const L=B-A,all=2*L+2*tile,count=Math.round(all/tile),row=Math.round(A/tile),side=v=>v-(Math.round(v/tile)%2===0?1.45:-1.45),a=side(A),b=side(B),r=5; // a and b: where it goes along the quays
-  const spot=s=>s<L?[up,mix(a,b,s/L)]:s<L+tile?[mix(up,down,(s-L)/tile),b]:s<2*L+tile?[down,mix(b,a,(s-L-tile)/L)]:[mix(down,up,(s-2*L-tile)/tile),a];
-  for(let k=0;k<count;k++){
-   const c=carFor(across,way.up,row*128+k);if(wrecks.has(c.id))continue;
-   const s=wrap(k*tile+(across?0:21)+5.2*trafficClock+c.jitter-(lag.get(c.id)||0),all);let p=spot(s);
-   if(Math.abs(p[1]-alongPos)>110||Math.abs(p[0]-(across?bird.z:bird.x))>110)continue;
-   let q=spot(wrap(s+.6,all));const near=[0,L,L+tile,2*L+tile,all].find(e=>Math.abs(s-e)<r); // round the corner in a bend
-   if(near!==undefined){const bend=u=>{const t=(u-near+r)/(2*r),e=spot(wrap(near-r,all)),m=spot(near%all),f=spot(wrap(near+r,all));return [0,1].map(i=>(1-t)*(1-t)*e[i]+2*t*(1-t)*m[i]+t*t*f[i]);};p=bend(s);q=bend(s+.3);}
-   const dl=q[0]-p[0],da=q[1]-p[1];c.x=across?p[1]:p[0];c.z=across?p[0]:p[1];c.yaw=across?Math.atan2(da,dl):Math.atan2(dl,da);c.ew=Math.abs(Math.sin(c.yaw))>.7;c.road=key;
-   c.along=s;c.speed=5.2*trafficFactor;onDeck(c);cars.push(c);
-  }
- }
-}
-function traffic(){
- tripsDone.clear();
- const moved=Math.max(0,trafficClock-lastClock)*5.2;lastClock=trafficClock;
- cars.length=0;
- // Each car owns a persistent lane and identity as the visible blocks scroll.
- for(const across of [false,true]){
-  const sidePos=across?bird.z:bird.x,alongPos=across?bird.x:bird.z;
-  for(let lane=Math.round(sidePos/tile)-2;lane<=Math.round(sidePos/tile)+2;lane++){
-   if(streetGaps[+across].has(lane&63)){roundTrips(across,lane,alongPos);continue;} // this street ends at the river
-   // All lanes run at one speed with one car per block, and the two directions of travel are half a block out of step,
-   // so streams of cars cross each junction in turn (as if on green lights) and never drive through each other.
-   const direction=lane%2===0?1:-1,speed=direction*5.2;
-   const offset=(across?0:21)+speed*trafficClock,spacing=tile;
-   const first=Math.floor((alongPos-100-offset)/spacing);
-   for(let n=first;n<=first+5;n++){
-    const c=carFor(across,lane,n);if(wrecks.has(c.id))continue;
-    const along=n*spacing+offset+c.jitter-direction*(lag.get(c.id)||0),side=lane*tile+direction*1.45;
-    c.along=along;c.x=across?along:side;c.z=across?side:along;c.yaw=(across?Math.PI/2:0)+(direction<0?Math.PI:0);c.speed=Math.abs(speed)*trafficFactor;
-    if(events.length&&givesWay(c))continue; // a parade has the lane (events.js)
-    onDeck(c);cars.push(c);
-   }
-  }
- }
- // Parked cars: they do not move, but they can be hit (the alarm goes off) and flown into.
- const px=Math.floor(bird.x/tile),pz=Math.floor(bird.z/tile);
- for(let i=px-2;i<=px+2;i++)for(let j=pz-2;j<=pz+2;j++)for(const c of parkedOf(block(i,j))){
-  if(wrecks.has(c.id))continue;
-  c.x=c.spot.x;c.z=c.spot.z;c.yaw=c.spot.yaw;cars.push(c); // back in its bay, in case it has been knocked about and towed
- }
- eventCars();
- // Drivers brake: a car stops behind a wreck or a stopped car, and gives way to cross traffic already in the junction.
- // Once the way is clear it drives a little faster until it is back in its place. Only a car that had no room to stop crashes.
- const moving=cars.filter(c=>!c.parked),blockers=[...moving,...wrecks.values(),...eventBlocks()];
- // Only vehicles in the neighbouring 14 m squares can be in the way, so each car checks those instead of all of them.
- // (Any one vehicle in the way is enough to stop, so the order they are looked at in makes no difference.)
- const grid=new Map(),cellKey=(gx,gz)=>(gx+50000)*100000+gz+50000;
- for(const o of blockers){const key=cellKey(Math.floor(o.x/14),Math.floor(o.z/14));let l=grid.get(key);if(!l)grid.set(key,l=[]);l.push(o);}
- for(const c of moving){
-  const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),held=lag.get(c.id)||0,gx=Math.floor(c.x/14),gz=Math.floor(c.z/14);let stop=false;
-  for(let i=gx-1;i<=gx+1&&!stop;i++)for(let j=gz-1;j<=gz+1&&!stop;j++){
-   const l=grid.get(cellKey(i,j));if(!l)continue;
-   for(const o of l){
-    if(o===c)continue;
-    const dx=o.x-c.x,dz=o.z-c.z,ahead=dx*fx+dz*fz;
-    if(ahead<=0||ahead>(o.bus||c.bus?13:8.5)||Math.abs(dx*fz-dz*fx)>2.1||o.runs&&ahead<(c.bus?6.8:4))continue;
-    if(wrecks.has(o.id)||o.stopped||o.road===c.road||(c.ew&&!o.ew)){stop=true;break;}
-   }
-  }
-  c.stopped=stop;
-  if(stop)lag.set(c.id,held+moved);else if(held>0){const left=held-moved*.6;if(left>0)lag.set(c.id,left);else lag.delete(c.id);}
- }
- if(lag.size>300)for(const id of lag.keys())if(!moving.some(c=>c.id===id))lag.delete(id);
- // Wrecks are towed after a while.
- for(const w of [...wrecks.values()]){
-  if(elapsed-w.pileTime>24){wrecks.delete(w.id);continue;}
-  if(w.parked)continue;
-  for(const c of cars){ // anything that drives into a wreck, from any direction, crashes into it
-   if(c.parked||wrecks.has(c.id)||Math.abs(c.x-w.x)>9||Math.abs(c.z-w.z)>9)continue;
-   if(carContact(w,c.x,1,c.z,c.bus?1.6:1.15))crashCar(c,w);
-  }
- }
- cars=cars.filter(c=>!wrecks.has(c.id));
- for(const c of wrecks.values()){
-  const t=clamp((elapsed-c.hitTime)/.65,0,1),travel=c.speed*.33*(1-(1-t)**2);
-  c.yaw=c.startYaw+c.spin*t*(2-t)*(c.chain>1?.35:1);
-  c.x=c.startX+travel*Math.sin(c.startYaw)+.85*t*c.spin*Math.cos(c.startYaw);
-  c.z=c.startZ+travel*Math.cos(c.startYaw)-.85*t*c.spin*Math.sin(c.startYaw);
-  onDeck(c);if(Math.abs(c.x-bird.x)<110&&Math.abs(c.z-bird.z)<110)cars.push(c);
- }
-}
 function crashCar(c,parent,mine=true){ // mine: the player's doing. What a tank runs over, and what then drives into that, pays nothing.
- if(wrecks.has(c.id))return;
+ if(wrecks.has(c.id))return;if(carPool.delete(c.id))leaveNode(c);scares.push({x:c.x,z:c.z,t:elapsed});if(scares.length>8)scares.shift();
  Object.assign(c,{startX:c.x,startZ:c.z,startYaw:c.yaw,hitTime:elapsed,spin:hash(c.x,c.z,2)>.5?1:-1,
   pileTime:parent?parent.pileTime:elapsed,mine:parent?parent.mine:mine,chain:parent?parent.chain+1:1});
  wrecks.set(c.id,c);crunch();if(Math.hypot(c.x-bird.x,c.z-bird.z)<30)shake=Math.max(shake,.4);

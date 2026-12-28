@@ -40,19 +40,19 @@ function followLap(b,t){
 // Everything that flying changes, put aside. The function that comes back puts it back. What a new flight replaces is kept as it is, what it changes in place is copied.
 // (node fagelbajs/test/run.js checks that nothing is missing here.)
 function keepWorld(){
- const was={state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
+ const was={state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,roads,goneX,goneZ,spotX,spotZ,spotYaw,greenLeft,hawk,heli,lastClock,tanks,tankWait,
   events,eventSerial,lastEventAt,eventGap,lastKind,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
   wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
   warmSaid,racing,ringRun,foods:foods.map(f=>({...f})),foodNext,foodWas,meal:meal&&{...meal},chili:chili&&{...chili},chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats};
- const maps=[fallen,wrecks,alarms,lag,carPool,blockCache,boatPool].map(m=>[m,[...m]]),umb=[...brokeUmb],stick={...stickInput};
+ const maps=[fallen,wrecks,alarms,carPool,zebras,strollers,blockCache,boatPool].map(m=>[m,[...m]]),umb=[...brokeUmb],blocks=[...nearBlocks],seen=[...scares],stick={...stickInput};
  people=[];cars=[];boats=[];boatPool.clear();crashVoice=null;scored=new Set();stats={...stats};goals=JSON.parse(JSON.stringify(goals));stickInput.x=stickInput.y=0;stickInput.on=false;
  return ()=>{
-  ({state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,hawk,heli,lastClock,tanks,tankWait,
+  ({state,bird,elapsed,hits,drops,stains,scored,cooldown,camView,people,camera,wingPhase,scale,reversePitch,rig,crash,slowmo,shake,chaseSerial,roads,goneX,goneZ,spotX,spotZ,spotYaw,greenLeft,hawk,heli,lastClock,tanks,tankWait,
    events,eventSerial,lastEventAt,eventGap,lastKind,combo,comboTime,bestCombo,feathers,shield,carsHit,replay,killClip,killPending,killBest,killPlay,points,cars,sprayCount,halfStep,crowdTime,
    wanted,trafficClock,trafficFactor,throwWait,thrown,mist,tank,refillWait,emptyTank,run,slipTick,popups,feed,bubbles,splash,marker,markerGold,bannerUntil,lastDrop,lastBubble,
    warmSaid,racing,ringRun,foods,foodNext,foodWas,meal,chili,chiliNext,chiliUntil,chiliFor,chiliWas,splashHot,growlAt,plume,crashVoice,sky,stats,paveX,paveZ,goals,goalsFlying,levelNews,goalShown,goalUntil,boats}=was);
   for(const [m,list] of maps){m.clear();for(const [k,v] of list)m.set(k,v);}
-  brokeUmb.clear();for(const id of umb)brokeUmb.add(id);keys.clear();Object.assign(stickInput,stick);
+  brokeUmb.clear();for(const id of umb)brokeUmb.add(id);nearBlocks.clear();for(const k of blocks)nearBlocks.add(k);scares.length=0;scares.push(...seen);keys.clear();Object.assign(stickInput,stick);
  };
 }
 // The start of every round: a new flight in a city that has not been visited, with the same dice every time and nothing going on at the squares.

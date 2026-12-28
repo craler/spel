@@ -2,7 +2,7 @@
 // ---- Events: now and then something happens in town nearby. On a square there may be a concert or a car show; along a street a demonstration, a parade
 // or a race. Each lasts a little while; for its first seconds an arrow points the way, and hitting enough of it before the time runs out pays a big bonus.
 // What is on a square makes room for itself: the usual tables, stalls, trees and guests are gone meanwhile. What goes along a street has the lane to itself, and the
-// cars queue up behind it. How it all looks (the stage, the banners, the balloon) is in fest.js.
+// street is shut to cars meanwhile, both ways (shutStreet in traffic.js). How it all looks (the stage, the banners, the balloon) is in fest.js.
 const eventKinds={
  demo:{title:'DEMONSTRATION MOT DUVOR',name:'Demonstration',note:'Du är inte inbjuden. Du är anledningen.',goal:10,bonus:300,time:62,road:true,speed:1.15,len:21},
  konsert:{title:'KONSERT PÅ TORGET',name:'Konsert',note:'Ta med eget bajs.',goal:10,bonus:300,time:54},
@@ -28,10 +28,10 @@ function eventPlaces(kind){
  else{ // a street that is dry land all the way, without a bridge
   const go=K.track||K.speed*K.time+K.len,n=Math.ceil((go+9)/tile);
   for(const across of [false,true])for(let lane=(across?bj:bi)-4;lane<=(across?bj:bi)+5;lane++){
-   if(streetGaps[+across].has(lane&63))continue;const dir=lane%2===0?1:-1,mid=across?bi:bj; // the way its cars go
+   if(streetGaps[+across].has(lane&63))continue;const dir=lane%2===0?1:-1,mid=across?bi:bj; // the way it goes
    for(let a=mid-6;a<=mid+6;a++){
     let dry=true;for(let k=0;k<n&&dry;k++)dry=firmStreet(across,lane,dir>0?a+k:a-1-k);if(!dry)continue;
-    const p={across,lane,dir,from:a*tile+dir*6,run:go-K.len,s:0,gone:new Set()},at=s=>onRoad(p,s,0),m=at(K.len/2);p.x=m[0];p.z=m[1];offer(p,[at(0),at(K.len),at(go)]);
+    const p={across,lane,dir,from:a*tile+dir*6,run:go-K.len,s:0},at=s=>onRoad(p,s,0),m=at(K.len/2);p.x=m[0];p.z=m[1];offer(p,[at(0),at(K.len),at(go)]);
    }}
  }
  return out.sort((a,b)=>b[1]-a[1]).map(q=>q[0]);
@@ -47,8 +47,8 @@ function startEvent(want){
  }
  return false;
 }
-// Where something is on the street of e: s metres along it from the start, u to the right of the middle (the cars drive at 1.45).
-function onRoad(e,s,u){const a=e.from+e.dir*s,c=e.lane*tile+e.dir*u;return e.across?[a,c]:[c,a];}
+// Where something is on the street of e: s metres along it from the start, u to the right of the middle.
+function onRoad(e,s,u){const a=e.from+e.dir*s,c=e.lane*tile+(e.across?-1:1)*e.dir*u;return e.across?[a,c]:[c,a];}
 const roadYaw=e=>(e.across?Math.PI/2:0)+(e.dir<0?Math.PI:0);
 // Is any part of this place on screen and near enough to make out? Far away the haze hides it.
 function inSight(x,z){
@@ -75,21 +75,6 @@ function march(e,dt){
  const head=onRoad(e,e.s+e.len+3,1.2),free=e.track||![...cars,...wrecks.values()].some(c=>(c.stopped||wrecks.has(c.id))&&Math.hypot(c.x-head[0],c.z-head[1])<3.4);
  if(free&&!e.done)e.s=Math.min(e.run,e.s+e.speed*dt);
  [e.x,e.z]=onRoad(e,e.s+e.len/2,0);
-}
-// The lane is theirs. Drivers see a row of things that stand still (see traffic in world.js); a car that was in the middle of it when it started is gone until it is over.
-function eventBlocks(){
- const out=[];
- for(const e of events)if(e.road&&Math.abs(e.x-bird.x)<240&&Math.abs(e.z-bird.z)<240){
-  const put=(x,z,runs)=>out.push({id:'ev'+e.serial,x,z,yaw:roadYaw(e),stopped:true,road:-1,ew:e.across,runs});
-  for(let s=0,to=e.len+(e.track?14:0);s<=to;s+=3)put(...onRoad(e,e.s+s,1.45),!!e.track); // (runners do not wait for anybody: they are seen coming, and who is out in the crossing already drives on)
-  for(const [x,,z] of e.lie.values())put(x,z); // nor does anybody drive over those who lie in the road
- }
- return out;
-}
-function givesWay(c){
- for(const e of events){if(!e.road||e.across!==c.across||e.lane!==c.lane)continue;if(e.gone.has(c.id))return true;
-  const s=((e.across?c.x:c.z)-e.from)*e.dir-e.s;if(s>-3.5&&s<e.len+3.5){e.gone.add(c.id);return true;}}
- return false;
 }
 // Called for every hit on a person, a vehicle or a balloon (x,z: where); counts it for the event it belongs to.
 function eventHit(id,x,z,label){

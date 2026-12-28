@@ -197,8 +197,8 @@ function block(i,j){
  // Cars parked along two kerbs, facing the way the lane beside them runs. In a garden suburb there are more of them, in the old town none.
  const often=zone===ZONE.old?.04:zone===ZONE.villas||zone===ZONE.slabs?.3:.2;
  for(let n=0;n<4;n++){
-  if(R(120+n)<often&&(type!==4||b.quays[0]))b.parked.push({x:x+12.5+n*5.6,z:z+3.9,yaw:j%2===0?Math.PI/2:-Math.PI/2,c:parkedPaint[Math.floor(R(130+n)*parkedPaint.length)]});
-  if(R(140+n)<often&&(type!==4||b.quays[2]))b.parked.push({x:x+3.9,z:z+12.5+n*5.6,yaw:i%2===0?0:Math.PI,c:parkedPaint[Math.floor(R(150+n)*parkedPaint.length)]});
+  if(R(120+n)<often&&(type!==4||b.quays[0]))b.parked.push({x:x+12.5+n*5.6,z:z+3.9,yaw:-Math.PI/2,c:parkedPaint[Math.floor(R(130+n)*parkedPaint.length)]});
+  if(R(140+n)<often&&(type!==4||b.quays[2]))b.parked.push({x:x+3.9,z:z+12.5+n*5.6,yaw:0,c:parkedPaint[Math.floor(R(150+n)*parkedPaint.length)]});
  }
  if(blockCache.size>=600)blockCache.delete(blockCache.keys().next().value);
  blockCache.set(key,b);return b;

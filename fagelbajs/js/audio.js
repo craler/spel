@@ -342,7 +342,7 @@ function carEngines(playing){
   if(!p){e.id=null;setParam(e.g.gain,0,.15);continue;}
   const {c,d,dx,dz,fx,fz}=p,speed=p.tank?c.speed:c.stopped?0:c.speed,vx=Math.sin(c.yaw)*speed,vz=Math.cos(c.yaw)*speed;
   const closing=-((vx-fx)*dx+(vz-fz)*dz)/Math.max(1,Math.hypot(dx,dz)),doppler=clamp(1+closing/110,.72,1.32);
-  const near=(1-d/range)**2,heavy=p.tank||c.bus,base=p.tank?28:c.bus?34:40+14*hash(c.lane||0,c.along|0,3),rev=base*(1+.5*Math.min(1,speed/9))*doppler;
+  const near=(1-d/range)**2,heavy=p.tank||c.bus,base=p.tank?28:c.bus?34:40+14*hash(c.lane||0,5,3),gear=p.tank?0:Math.min(2,Math.floor(speed/4.3)),pull=p.tank?.5*Math.min(1,speed/9):.13*gear+(c.push>.3?.5:.26)*Math.min(1.2,(speed-gear*4.3)/4.3),rev=base*(1+pull)*doppler; // (it is heard how they change up)
   setParam(e.osc.frequency,rev,.08);setParam(e.sub.frequency,rev*.5,.08);
   setParam(e.lp.frequency,(heavy?260:360)+500*near*doppler,.1);setParam(e.bp.frequency,(500+400*Math.min(1,speed/9))*doppler,.1);
   setParam(e.g.gain,vol.trafik*(heavy?.16:.11)*near*(.35+.65*Math.min(1,speed/5)),.08);

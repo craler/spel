@@ -651,10 +651,10 @@ function buildMoving(){
   const away=(h.x-camera.x)**2+(h.z-camera.z)**2+(h.y-camera.y)**2,fit=outfit(h);
   const down=scored.has(h.id),size=.93+.14*hash(h.phase,3,7),since=down?elapsed-fallen.get(h.id):0;
   // A hit knocks them flat. After a few seconds they get up again, turn to the bird and shake a fist.
-  const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=h.lies?1.5:t*t*Math.PI*.49,angry=down&&since>5.2;
+  const t=down?clamp(since/.43,0,1)*(1-clamp((since-4.5)/.9,0,1)):0,lean=h.lies?1.5:t*t*Math.PI*.49,angry=down&&since>5.2&&!h.leaves;
   const walks=!down&&!h.running&&!h.hunts&&fit.prop&&away<far2;
-  const arms=winding.has(h.id)?1:angry?-.8-.2*Math.sin(elapsed*9+h.phase):(h.dance||h.armsUp!==undefined)&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):h.brass?.42:walks&&fit.prop===2?.16:0;
-  h.angry=angry;if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);const step=strideOf(h,down,arms),yaw=step.yaw;
+  const arms=winding.has(h.id)?1:h.leaves?0:angry?-.8-.2*Math.sin(elapsed*9+h.phase):(h.dance||h.armsUp!==undefined)&&!down?h.armsUp??.5+.5*Math.sin(elapsed*h.dance*.5+h.phase):down?0:h.drum?.17+.05*Math.sin(elapsed*12.4+h.phase):h.brass?.42:walks&&fit.prop===2?.16:0;
+  h.angry=angry;if(angry)h.yaw=Math.atan2(bird.x-h.x,bird.z-h.z);const step=strideOf(h,down&&!h.leaves,arms),yaw=step.yaw;
   if(fastest)blob(h.x+shadeX*.85,h.y+.05,h.z+shadeZ*.85,.5,1.35,shadeYaw,.72); // a short shadow lying away from the sun
   else if(away<1600&&!down&&!h.seat){const k=Math.min(1,(1600-away)/500);blob(h.x,h.y+.03,h.z,.4*k,.48*k,yaw,-.6);} // or the dark where the feet are (it shrinks away instead of vanishing)
   const code=(h.umb||h.card||h.horn)&&!down?fit.code|1<<21:fit.code,body=M.people[away<near2?0:away<far2?1:2];
@@ -669,13 +669,13 @@ function buildMoving(){
  }
  for(const c of cars){
   if(!inView(c.x,c.y+2,c.z,wrecks.has(c.id)?14:c.bus?9:6))continue;
-  const away=(c.x-camera.x)**2+(c.z-camera.z)**2+camera.y**2,look=bodyOf(c),rolling=!c.parked&&!c.stopped&&!wrecks.has(c.id),alarmed=alarms.has(c.id)&&elapsed-alarms.get(c.id)<9&&(elapsed-alarms.get(c.id))%.9<.5;
+  const away=(c.x-camera.x)**2+(c.z-camera.z)**2+camera.y**2,look=bodyOf(c),rolling=!c.parked&&c.speed>2.5&&!wrecks.has(c.id),alarmed=alarms.has(c.id)&&elapsed-alarms.get(c.id)<9&&(elapsed-alarms.get(c.id))%.9<.5;
   if(fastest)blob(c.x+shadeX*(c.bus?1.7:.9),c.y+.05,c.z+shadeZ*(c.bus?1.7:.9),c.bus?2.1:1.6,c.bus?6.3:2.8,c.yaw,.75);
   else if(away<carFar2){const k=mix(.78,1,Math.min(1,(carFar2-away)/(carFar2*.3)));blob(c.x,c.y+.04+Math.abs(c.tilt)*1.3,c.z,(c.bus?1.52:1.17)*k,(c.bus?5.6:2.36)*k,c.yaw,-.82);} // the dark under a car, a little wider than itself (far off it creeps in under it)
   if(!fastest&&away<(fast?carFar2:12100))look.shade.add(c.x,c.y,c.z,c.yaw,1,look.tall,1);
   const body=away<carFar2?M.cars[look.shape][away<carNear2*(c.bus?2:1)&&M.cars[look.shape][0].count?0:1]:M.cars[look.far][fastest||carKinds[look.far]?2:1];
   const struck=elapsed-(wrecks.has(c.id)?c.hitTime:alarms.get(c.id)??-9),dip=struck<.8&&struck>=0?1-(c.bus?.05:.11)*Math.exp(-struck*5.5)*Math.cos(struck*26):1; // it sags on its springs when it is hit
-  body.add(c.x,c.y,c.z,c.yaw,1,(look.shape==='suv'&&away>=carFar2?1.05:1)*dip,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(!c.parked&&c.stopped?2:0)+(alarmed?4:0)+(rolling?32:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,-c.tilt,look.sign);
+  body.add(c.x,c.y,c.z,c.yaw,1,(look.shape==='suv'&&away>=carFar2?1.05:1)*dip,1,look.col,look.mat,look.opts+(c.parked||wrecks.has(c.id)?0:1)+(c.brakes?2:0)+(alarmed?4:0)+(rolling?32:0)+(c.blink&&!c.parked&&!wrecks.has(c.id)&&(elapsed+(c.own||0))%.84<.46?c.blink:0),c.parked?look.turn:(c.along||0)*(c.direction||1)/(c.bus?.48:.325)%tau,-c.tilt,look.sign);
   const alarm=alarms.get(c.id);
   if(c.mess&&(alarm!==undefined||wrecks.has(c.id)))for(const h of c.mess)coat(body,c.bus?2.1:1.25,look.top,h.x,h.z,h.dir,h.n,h.t,h.hot);
   if(alarm!==undefined){ // hit while parked: flashing indicators for a while
@@ -686,6 +686,7 @@ function buildMoving(){
    smokeColumn(c.x+Math.sin(c.yaw)*(c.bus?4.6:1.6),c.y+(c.bus?2.4:1.05),c.z+Math.cos(c.yaw)*(c.bus?4.6:1.6),elapsed-c.hitTime,hash(c.x,c.z,4),c.bus?1.4:1);
   }
  }
+ drawSignals();
  for(const o of thrown){
   const held=o.windup>0,x=o.x,y=o.y+(held?.5:0),z=o.z,k=held?.75:1.25,turn=o.spin+o.age*9;
   if(o.kind==='net'||o.kind==='bignet')continue; // (net.js)
@@ -741,6 +742,17 @@ function buildMoving(){
  quills.fill(); // loose feathers
  pigeon.on=false;renderBird();
  for(const m of moving)m.upload();for(const m of shades)m.upload();for(const m of decals)m.upload();dyn.upload();omen.upload();goo.upload();glow.upload();veil.upload();patches.upload();for(const t of extraBatches)t.upload();
+}
+// The traffic lights hang on the lamp posts at the corners, on the right just before the crossing, turned to those who come. They are a size bigger than real ones, so that they can be read from the air.
+const signalCase=rgb('#1b1f22'),signalOff=['#4a1512','#4a3a10','#123d22'].map(rgb),signalOn=['#ff3a26','#ffb020','#2fe07a'].map(c=>rgb(c).map(v=>v*1.6));
+function drawSignals(){
+ const far=fastest?48:fast?75:105,I0=Math.ceil((camera.x-far)/tile/2)*2,J0=Math.ceil((camera.z-far)/tile/2)*2;
+ for(let I=I0;I*tile<camera.x+far;I+=2)for(let J=J0;J*tile<camera.z+far;J+=2){
+  if(!nodeAt(I,J).lights||!inView(I*tile,2,J*tile,10))continue;
+  for(let d=0;d<4;d++){const [fx,fz]=compass[d],[rx,rz]=compass[(d+1)&3],x=I*tile+(rx-fx)*5.5-fx*.2,z=J*tile+(rz-fz)*5.5-fz*.2,s=lightAt(nodeAt(I,J),d%2),w=fx?.26:.42,l=fx?.42:.26;
+   M.box.add(x-w/2,2.3,z-l/2,0,w,1.26,l,signalCase);
+   for(let k=0;k<3;k++){const on=k===0?s<2:k===1?s%2===1:s===2;if(!on&&fast)continue;M.ball.add(x-fx*.13,3.34-k*.4,z-fz*.13,0,fx?.07:.15,.15,fx?.15:.07,(on?signalOn:signalOff)[k],on?2:0);}}
+ }
 }
 // Night: every street lamp glows and throws a warm pool on the pavement, and vehicles have headlights that light
 // the road ahead and red tail lights. The pools are added light that fades to nothing at their edge.

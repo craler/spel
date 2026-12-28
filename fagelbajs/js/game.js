@@ -149,7 +149,7 @@ const carPaint=['#c8382e','#2f8fa0','#e0b030','#4f74b8','#d9d6cf','#8a3f6a','#3f
 const maxWanted=5, sidewalkEdge=6.45, sidewalkLength=tile-2*sidewalkEdge;
 let wanted=0,trafficClock=0,trafficFactor=1,throwWait=1,thrown=[],mist=[],tank=1,refillWait=0,emptyTank=false;
 function resetChase(){
- wanted=0;trafficClock=0;trafficFactor=1;throwWait=1;thrown=[];mist=[];tank=1;refillWait=0;emptyTank=false;chaseSerial++;
+ wanted=0;trafficClock=0;trafficFactor=1;throwWait=1;thrown=[];mist=[];tank=1;refillWait=0;emptyTank=false;resetWalkers();resetTraffic();
 }
 // People throw by hand, so what they throw obeys gravity: nothing leaves an arm faster than this,
 // which with the game's gravity reaches roughly nine metres up. Height is safety from fruit, not from hawks or tanks.
@@ -323,7 +323,7 @@ function award(base,label,p,targetY=0,pos){
  addPoints(amount);
 }
 function reset(){
- resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0,food:0,menu:0,stuck:0,lift:0};resetChili();resetFood();warmSaid=-9;lag.clear();plume=[];tanks=[];tankWait=0;
+ resetChase();points=0;combo=comboTime=bestCombo=carsHit=shield=slipTick=0;feathers=3;hawk=null;heli=null;brokeUmb.clear();alarms.clear();sprayCount=0;fallen.clear();run={people:0,low:0,dives:0,four:0,guests:0,buses:0,cabs:0,near:0,events:0,chain:0,carSlips:0,alarms:0,statue:0,cross:0,wedding:0,dodges:0,tanks:0,stars:0,chilis:0,food:0,menu:0,stuck:0,lift:0};resetChili();resetFood();warmSaid=-9;plume=[];tanks=[];tankWait=0;
  popups=[];feed=[];bubbles=[];splash=[];marker=lastDrop=lastBubble=-9;bannerUntil=0;bannerOn=false;$('feedback').classList.remove('on');wrecks.clear();cars=[];
  if(crashVoice){try{crashVoice.stop();}catch{}crashVoice=null;}
  resetEvents();replay=[];killClip=null;killPending=null;killBest=0;killPlay=0;
@@ -390,19 +390,18 @@ function willHit(p,tt,R){
   const t=flightTime(p,h.y+1.8);if(t<0||t>tt)return false;
   const [hx,,hz]=at(p,t);
   if(wanted||h.fixed||h.event)return Math.hypot(h.x-hx,h.z-hz)<R;
-  const [px,pz]=pavement(h.i,h.j,h.route+h.walk*t);
-  return Math.hypot(px-hx,pz-hz)<R;
+  footIn(h,t);return Math.hypot(paveX-hx,paveZ-hz)<R;
  })||carUnder(p,tt,R)||tankUnder(p,tt,R)||crossUnder(p,tt)||null;
 }
 const carTops=[3,1.48],roofOf=c=>c.bus?3:1.48; // how high up a bus and a car are hit
 const carEdge=R=>.6*R; // a vehicle is hit when this much of the ring's radius reaches over its edge: what is seen inside the ring is hit
 function carUnder(p,tt,R){
  let up=null;for(const c of cars)if(c.y>.2&&!wrecks.has(c.id)&&!alarms.has(c.id)){ // up on a bridge
-  const t=flightTime(p,roofOf(c)+c.y);if(t<0||t>tt)continue;const [x,,z]=at(p,t),go=c.speed*!c.stopped*t;if(carContact(c,x-Math.sin(c.yaw)*go,c.y+1,z-Math.cos(c.yaw)*go,carEdge(R))){up=c;break;}}
+  const t=flightTime(p,roofOf(c)+c.y);if(t<0||t>tt)continue;const [x,,z]=at(p,t);carIn(c,t);if(carContact(c,x-goneX,c.y+1,z-goneZ,carEdge(R))){up=c;break;}}
  if(up)return up;
  for(const top of carTops){
   const t=flightTime(p,top);if(t<0||t>tt)continue;const [x,,z]=at(p,t);
-  const hit=cars.find(c=>(top<2||c.bus)&&!(c.y>.2)&&!wrecks.has(c.id)&&!alarms.has(c.id)&&carContact(c,x-Math.sin(c.yaw)*c.speed*!c.stopped*t,top-.01,z-Math.cos(c.yaw)*c.speed*!c.stopped*t,carEdge(R)));
+  const hit=cars.find(c=>(top<2||c.bus)&&!(c.y>.2)&&Math.abs(c.x-x)<30&&Math.abs(c.z-z)<30&&!wrecks.has(c.id)&&!alarms.has(c.id)&&(carIn(c,t),carContact(c,x-goneX,top-.01,z-goneZ,carEdge(R))));
   if(hit)return hit;
  }
 }
@@ -424,7 +423,7 @@ function onRoof(c,x,z){
 function follow(p,dt){
  const c=cars.find(c=>c.id===p.lock);if(!c||wrecks.has(c.id)){p.lock=null;return;}
  const t=flightTime(p,roofOf(c)+c.y),left=t-p.age;if(left<.04)return;
- const go=c.stopped?0:c.speed*left,[x,,z]=at(p,t),X=x-Math.sin(c.yaw)*go,Z=z-Math.cos(c.yaw)*go,[rx,rz]=onRoof(c,X,Z),ex=rx-X,ez=rz-Z,e=Math.hypot(ex,ez);if(e<.3)return;
+ carIn(c,left);const [x,,z]=at(p,t),X=x-goneX,Z=z-goneZ,[rx,rz]=onRoof(c,X,Z),ex=rx-X,ez=rz-Z,e=Math.hypot(ex,ez);if(e<.3)return;
  const v=Math.min(e/left,dt*14,2.6-p.bent);if(v<=0)return;p.bent+=v;p.vx+=ex/e*v;p.x-=ex/e*v*p.age;p.vz+=ez/e*v;p.z-=ez/e*v*p.age;
 }
 // Somebody is hit, whether by a drop on the head or by a lump that lands beside them.
@@ -487,7 +486,7 @@ function simulate(dt){
  if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
  if(b.moult>0)moult(b,dt);
  b.spread=mix(b.spread||1,spreadNow(),1-Math.exp(-dt*(hot?7:3)));
- trafficFactor=mix(trafficFactor,1+.61*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt*trafficFactor;if(!halfStep)traffic();
+ trafficFactor=mix(trafficFactor,1+.15*wanted,1-Math.exp(-dt*1.5));trafficClock+=dt;if(!halfStep)traffic(); // (the more it is wanted, the more of a hurry they are in)
  if(solid(b.x,b.y,b.z,.28)){const s=contact(.28)||{n:[0,1,0]};if(!(s.roof&&scrape(s))&&touch(s,s.roof?1.6:1))return;}
  for(let i=Math.floor(b.x/tile)-1;i<=Math.floor(b.x/tile)+1;i++)for(let j=Math.floor(b.z/tile)-1;j<=Math.floor(b.z/tile)+1;j++)for(const [tx,tz,s,seed] of treesOf(block(i,j))){
   const dx=b.x-tx,dz=b.z-tz;if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;
@@ -702,7 +701,7 @@ function clearLeaves(dt){
 }
 // The street does not stop for a pigeon: cars and people go on, and what was already on its way down lands.
 function streetGoesOn(dt){
- elapsed+=dt;trafficClock+=dt*trafficFactor;traffic();gather(dt);updateMist(dt);
+ elapsed+=dt;trafficClock+=dt;traffic();gather(dt);updateMist(dt);
  drops=drops.filter(p=>(p.age+=dt)<p.end);popups=popups.filter(p=>elapsed-p.t<1.1);bubbles=bubbles.filter(b=>elapsed-b.t<1.5);
 }
 function advanceCrash(dt){

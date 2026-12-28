@@ -244,7 +244,7 @@ void folk(inout vec3 p,inout vec3 n,out vec3 c,out vec3 what){
  // The legs. h: how far back the thigh is, k: how much the knee is bent, first of the left leg and then of the right.
  float fall=smoothstep(.15,1.3,iAnim.z),up=max(abs(iAnim.w),.92*fall);
  // Running is a step of its own, not a longer walk: the knee gives under the weight, the thigh swings through high with the heel up, and both feet are off the ground in between. The numbers are fitted so
- // that the foot that carries stays within a centimetre of the ground and goes back as fast as the runner goes forwards (strideOf() in world.js gives the pace).
+ // that the foot that carries stays within a centimetre of the ground and goes back as fast as the runner goes forwards (strideOf() in walkers.js gives the pace).
  vec2 f=vec2(iAnim.x,iAnim.x+3.1416),s=A*sin(f),h=s-.02,k=.05+2.6*A*pow(max(-cos(f+.6),0.),vec2(1.4))*step(.01,A);float glide=0.;
  if(run>0.){vec2 st=max(cos(f+.03),0.),li=max(-cos(f-.8),0.);st*=st*st;li*=sqrt(li);h=mix(h,s-.08-.31*st-mix(.38,.6,fast)*li,run);k=mix(k,.15+.62*st+(1.35+.35*fast)*max(-cos(f+.1),0.),run);glide=-.049-.019*cos(2.*f.x);}
  h+=fall*vec2(.05,-.2);k+=fall*vec2(.1,.5);
@@ -704,11 +704,11 @@ vec3 plumage(vec3 c,vec3 n,vec3 v,float open){ // satin; the pigeon itself has a
  return surf(c,n,vW,v,.55,0.,open);
 }
 // ---- 6: vehicles: paint, glass, rubber and lamps. vS.x is the finish (the list is in folk.js) and vS.yz two measures that go with it. vSeed holds what is switched
-// on: 1 the engine, 2 the brakes, 4 the indicators; 8 a glass roof, 16 a black one. The part of m after the point is how much metal there is in the paint.
+// on: 1 the engine, 2 the brakes, 4 all the indicators, 64 those on the right, 128 on the left; 8 a glass roof, 16 a black one. The part of m after the point is how much metal there is in the paint.
 float slab(float x,float a,float b,float fw){return clamp((x-a)/fw+.5,0.,1.)*clamp((b-x)/fw+.5,0.,1.);} // 1 between a and b, with a soft edge one pixel wide
 vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
  vec3 q=vec3(abs(vL.x),vL.yz),fw=fwidth(vL)+1e-4,g=normalize(vN),em=vec3(0.);vec2 st=vS.yz,fs=fwidth(vS.yz)+1e-4;float far=dot(g,v);
- int is=int(vSeed+.5);float slot=vS.x,on=float(is&1),metal=0.,rough=.12,glass1=0.,flake=max(vC.a-6.,0.)*2.,dusk=smoothstep(.4,1.,uGlow),black=0.;
+ int is=int(vSeed+.5);bool wink=(is&(vL.x>0.?68:132))>0;float slot=vS.x,on=float(is&1),metal=0.,rough=.12,glass1=0.,flake=max(vC.a-6.,0.)*2.,dusk=smoothstep(.4,1.,uGlow),black=0.;
  n=far<-.35?-g:normalize(g+v*max(.04-far,0.)); // where the smooth shading turns away from the eye along an edge it is bent back instead of turned over
  if(slot<1.5){ // paint, with seams, handles, lamps, grille and number plates
   float h=st.y,seam=0.,line=max(fw.z,max(fw.x,fw.y));
@@ -723,7 +723,7 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
 #endif
    float eye=1.-smoothstep(.028,.034+fw.y,abs(length(vec2(abs(q.x-.655)-.1,(h-.668-.048*k))))),day=slab(h,.6+.045*k,.62+.05*k,fw.y);
    c=mix(c,mix(vec3(.05,.052,.055),vec3(.4),eye),lamp);em=vec3(1.,.95,.86)*lamp*on*(day*(.7+.5*dusk)+eye*2.2*dusk+.22*dusk);rough=mix(rough,.08,lamp);
-   if((is&4)>0)em=mix(em,vec3(2.4,.8,.05),lamp*step(.74,q.x));
+   if(wink)em=mix(em,vec3(2.4,.8,.05),lamp*step(.74,q.x));
   }else if(q.z<-1.5){
    float lamp=slab(q.x,.58,.93,fw.x)*slab(h,.735,.875,fw.y),plate=slab(q.x,-1.,.26,fw.x)*slab(h,.6,.71,fw.y)*step(q.z,-1.9);
    black=slab(h,0.,.37,fw.y)*step(q.z,-1.7);c=mix(c,vec3(.012),black);c=mix(c,vec3(.62),plate);
@@ -733,7 +733,7 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
 #endif
    float tube=slab(h,.835,.86,fw.y)+slab(q.x,.86,.885,fw.x)*slab(h,.75,.86,fw.y);
    c=mix(c,vec3(.17,.006,.005),lamp);em=vec3(1.,.022,.012)*lamp*(.03+on*(.06*dusk+min(tube,1.)*(.12+.9*dusk)+((is&2)>0?1.1:0.)));rough=mix(rough,.08,lamp);
-   if((is&4)>0)em=mix(em,vec3(2.4,.8,.05),lamp*step(.8,q.x));
+   if(wink)em=mix(em,vec3(2.4,.8,.05),lamp*step(.8,q.x));
   }
 #if LEVEL==0
   float side=step(.7,q.x),d=st.x,w=fs.x;
@@ -776,11 +776,11 @@ vec3 bodywork(vec3 c,vec3 n,vec3 v,float open){
   }else if(vL.z>0.){
    frame=max(slab(z,-1.,1.19,fz)*slab(y,.93,2.7,fs.y),slab(y,0.,.44,fs.y));glass=slab(z,-1.,1.1,fz)*slab(y,1.,2.4,fs.y);
    float lamp=slab(z,.68,1.04,fz)*slab(y,.58,.74,fs.y),sign1=slab(z,-1.,.8,fz)*slab(y,2.46,2.63,fs.y);
-   c=mix(c,vec3(.2),lamp);em=vec3(1.,.95,.84)*lamp*on*(.5+2.4*dusk)+vec3(1.,.42,.03)*sign1*(.25+.5*dusk)*band(vL.x*9.,.62,fw.x*9.)*step(.3,h21(vec2(floor(vL.x*9.),3.)));
+   c=mix(c,vec3(.2),lamp);em=(wink?vec3(2.4,.8,.05):vec3(1.,.95,.84)*on*(.5+2.4*dusk))*lamp+vec3(1.,.42,.03)*sign1*(.25+.5*dusk)*band(vL.x*9.,.62,fw.x*9.)*step(.3,h21(vec2(floor(vL.x*9.),3.)));
   }else{
    frame=max(slab(z,-1.,1.02,fz)*slab(y,1.5,2.5,fs.y),slab(y,0.,.5,fs.y));glass=slab(z,-1.,.95,fz)*slab(y,1.57,2.42,fs.y);
    float lamp=slab(z,.98,1.13,fz)*slab(y,.72,1.42,fs.y);c*=1.-.75*slab(z,-1.,.72,fz)*slab(y,.62,1.12,fs.y)*band(y*16.,.5,fs.y*16.);
-   c=mix(c,vec3(.13,.006,.005),lamp);em=vec3(1.,.022,.012)*lamp*(.04+on*(.1+.8*dusk+((is&2)>0?1.9:0.)));
+   c=mix(c,vec3(.13,.006,.005),lamp);em=(wink&&y>1.05?vec3(2.4,.8,.05):vec3(1.,.022,.012)*(.04+on*(.1+.8*dusk+((is&2)>0?1.9:0.))))*lamp;
   }
   c=mix(c,mix(vec3(.007),vec3(.014,.018,.02),glass),frame);rough=mix(.2,mix(.35,.05,glass),frame);flake=0.;glass1=glass;
   float low=1.-smoothstep(.3,.95,y);c=mix(c,vec3(.12,.1,.08),.3*low);open*=1.-.5*low;
