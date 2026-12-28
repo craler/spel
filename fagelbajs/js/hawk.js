@@ -147,8 +147,6 @@ function haul(c,dt){
  b.x+=s*v*t;b.z+=z*v*t;b.y+=c.velocity[1]*beat*t;b.angle+=q.turn*t;
  h.lean+=(b.rolled*.85-h.lean)*ease(3);clutch(h,b);h.strike=h.grab=1;moveHawk(h,t*(q.t<.42?1:.72)); // (leaning, and turning the way that shows the bird in its claws)
  wingSound(h);h.sx=h.x;h.sy=h.y;h.sz=h.z;h.dread=0;h.yaw=b.angle;
- // limp: it hangs from its back and swings after every stroke
- const bank=(b.vb??b.bank)*1.02,fp=flightPitch(),k=ease(5);c.roll+=(-bank+.28*Math.sin(h.flap*.5)+.16*Math.sin(q.t*2.3)-c.roll)*k;c.pitch+=(-fp-.2+.2*Math.sin(h.flap-1.1)-c.pitch)*k;
  if((q.next-=t)<=0){q.next=.05+.13*Math.random()*(1+q.t*.5);const f=fling(Math.random()<.6?0:Math.random()<.85?1:2,1.8,noWay,0,.12);f.life+=1;}
  if(!q.cried&&q.t>.75){q.cried=true;screech(true);}
 }

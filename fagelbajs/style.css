@@ -340,7 +340,6 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .regler .skylt{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(2*var(--u));display:grid;place-items:center;width:calc(46*var(--u));height:calc(46*var(--u))}
 .regler .skylt svg{width:calc(27*var(--u));height:calc(27*var(--u))}
 
-/* The crash: the head of the ticket lands in the air, large. Then it shrinks into its place on the ticket and the rest is printed under it. */
 .lapp{--v:calc(var(--u)*var(--k,1));--p:calc(18*var(--v));--h:calc(8*var(--v));position:absolute;right:var(--s);bottom:calc(106*var(--u));width:calc(460*var(--v));container-type:inline-size;isolation:isolate;color:var(--svart);font-weight:var(--mork);line-height:1}
 .lapp::before{content:"";position:absolute;z-index:-1;inset:calc(3*var(--v)) calc(2*var(--v)) calc(1*var(--v));box-shadow:0 calc(2*var(--v)) calc(3*var(--v)) rgba(var(--natt),.4),calc(5*var(--v)) calc(12*var(--v)) calc(20*var(--v)) rgba(var(--natt),.34)}
 .huvud,.blankett,.talong{background:var(--gul);padding:0 var(--p)}
@@ -351,12 +350,13 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .lapp :is(h2,strong){display:block;margin:calc(3*var(--v)) 0 0 -.037em;padding-bottom:calc(15*var(--v));font-size:calc(108*var(--v));font-size:calc((100cqi - 2*var(--p))*.2566);line-height:.7;font-weight:900;letter-spacing:-.022em;white-space:nowrap}
 .lapp h2{height:calc(.7em + calc(15*var(--v)));padding:0}
 .ifylld{font:600 calc(17*var(--v))/1 var(--blankett);letter-spacing:-.03em}
-#crash-banner{--p:calc(28*var(--v));right:auto;bottom:auto;left:50%;top:calc(22*var(--u));width:calc(680*var(--u));margin-left:calc(-340*var(--u));pointer-events:none;z-index:2}
-#crash-banner header{gap:calc(12*var(--v));height:calc(52*var(--v));font-size:calc(23*var(--v))}#crash-banner header i{width:calc(31*var(--v));height:calc(31*var(--v));border-radius:calc(5*var(--v));font-size:calc(23*var(--v))}
-#crash-banner strong{padding-bottom:0}
-#crash-banner .ifylld{padding:calc(20*var(--v)) 0 calc(22*var(--v));font-size:calc(25*var(--v));line-height:1.2}
+/* The crash: the picture loses its colour and one word comes up across it. */
+#crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font:900 clamp(38px,8vw,104px)/1.1 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none;z-index:2}
 #crash-banner[hidden]{display:none}
-#crash-banner:not([hidden]){animation:slam .14s ease-in backwards}
+#crash-banner:not([hidden]){animation:reveal-word .85s ease-out both}
+@keyframes reveal-word{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+body.crashed canvas{animation:lose-color 2.5s ease-in-out both}
+@keyframes lose-color{from{filter:grayscale(0) contrast(1)}to{filter:grayscale(1) contrast(1.1)}}
 
 /* The ticket: a yellow form with white fields to fill in, a perforation, and a stub for the name. Everything on it is in --v, so that a long one can be printed smaller (fitTicket in game.js). */
 .panel[data-kind=end]{display:block;padding:0;--v:calc(var(--u)*var(--k,1))}
@@ -461,9 +461,6 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 :is(.wide,.tall) .panel .val{min-width:calc(150*var(--u));height:max(calc(44*var(--u)),44px);font-size:calc(15.5*var(--u))}
 :is(.wide,.tall) .setting{font-size:calc(17*var(--u))}
 :is(.wide,.tall) .bedrifter{grid-template-columns:1fr}
-.wide #crash-banner{--p:calc(12*var(--v));top:calc(8*var(--u));width:calc(300*var(--u));margin-left:calc(-150*var(--u))}
-.wide #crash-banner header{gap:calc(7*var(--v));height:calc(29*var(--v));font-size:calc(14.5*var(--v))}.wide #crash-banner header i{width:calc(18*var(--v));height:calc(18*var(--v));border-radius:calc(3*var(--v));font-size:calc(13.5*var(--v))}
-.wide #crash-banner .ifylld{padding:calc(9*var(--v)) 0 calc(11*var(--v));font-size:calc(14*var(--v))}
 /* The ticket beside the pigeon, and the way on under it: WASTED and the reason share a line. */
 .wide .panel .lapp{--p:calc(12*var(--v));--h:calc(6*var(--v));top:calc(12*var(--u));bottom:auto;width:calc(392*var(--v))}
 .wide .panel .huvud{position:absolute;z-index:1;left:0;top:0;background:none;pointer-events:none}
@@ -507,9 +504,6 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .tall .panel[data-kind=pause] #brief{grid-area:2/1;justify-self:stretch;width:auto;height:min(calc(292*var(--u)),100% - calc(24*var(--u)));margin-top:calc(12*var(--u))}
 .tall #view{grid-area:1/1/-1/2;width:100%;margin:0}
 .tall .panel.sida>:not(#view,#go),.tall .panel.sida:not([data-kind=end])>#go{display:none}
-.tall #crash-banner{--p:calc(16*var(--v));left:calc(14*var(--u));right:calc(14*var(--u));top:max(calc(64*var(--u)),env(safe-area-inset-top) + calc(10*var(--u)));width:auto;margin:0}
-.tall #crash-banner header{gap:calc(10*var(--v));height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall #crash-banner header i{width:calc(23*var(--v));height:calc(23*var(--v));border-radius:calc(4*var(--v));font-size:calc(17*var(--v))}
-.tall #crash-banner .ifylld{padding:calc(15*var(--v)) 0 calc(17*var(--v));font-size:calc(19*var(--v))}
 .tall .panel .lapp{--p:calc(14*var(--v));--h:calc(7*var(--v));left:calc(16*var(--u));right:calc(16*var(--u));bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
 .tall .panel .lapp header{height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall .panel .lapp header i{width:calc(23*var(--v));height:calc(23*var(--v));font-size:calc(17*var(--v))}
 .tall .falt>*{padding:calc(7*var(--v)) calc(10*var(--v)) calc(9*var(--v))}
@@ -532,7 +526,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 @keyframes gungo{0%{transform:rotate(0)}14%{transform:rotate(3.4deg)}34%{transform:rotate(-2.2deg)}54%{transform:rotate(1.4deg)}76%{transform:rotate(-.6deg)}}
 .panel[data-kind=end] #go{animation-delay:.5s}
 .huvud{animation:krymp .24s cubic-bezier(.3,.1,.3,1) backwards}
-@keyframes krymp{from{transform:translate(var(--dx,0),var(--dy,0)) scale(var(--ds,1))}}
+@keyframes krymp{from{transform:scale(1.3);opacity:0}}
 .remsa>div{animation:skriv .56s .2s linear backwards}
 .lapp::before{animation:tona .2s .7s backwards}@keyframes tona{from{opacity:0}}
 .wide .huvud{animation:none}.wide .panel .lapp:not(.baksida){animation:skriv .56s linear backwards}.wide .remsa>div{animation:none}

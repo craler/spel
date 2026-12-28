@@ -200,6 +200,7 @@ function ripLoose(){
 }
 // The bird against a wall: a soft thud, a squawk and a flutter of wings.
 function clang(){bump();for(const [f,g] of [[410,.07],[1093,.05],[1740,.035],[2870,.02]])tone(f,f*.985,.5,'sine',g);} // into something of iron
+function limpThud(k){burst({from:240+260*k,to:60,q:1.1,gain:.2+.75*k,dur:.09+.09*k});tone(120,48,.1+.08*k,'sine',.1+.3*k);if(k>.35)burst({type:'bandpass',from:1100,to:2400,q:.8,gain:.12*k,attack:.01,dur:.09,delay:.03});} // a limp body against stone
 function boing(){tone(150,420,.16,'sine',.22);tone(420,240,.2,'sine',.12,.13);burst({from:700,to:200,gain:.3,dur:.12});} // off a parasol
 function bump(){
  burst({from:520,to:70,q:1.2,gain:.9,dur:.18});tone(140,45,.18,'sine',.4);tone(1250,700,.11,'sawtooth',.05,.03);tone(980,560,.14,'square',.03,.09);

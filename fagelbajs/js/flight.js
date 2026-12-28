@@ -29,10 +29,9 @@ const FLIGHT={
  gushFrom:14,gushTop:21,gushPush:46, // the speed it goes towards, how much more of it at full pressure, and the hardest push (m/s2): more than Shift gives, and it cannot be let go of
  gushDrag:9,       // between two thrusts it is all cramp, and loses speed (m/s2)
  rushOut:.16,      // afterwards: extra air resistance for a couple of seconds, for each m/s above cruising speed, or it would never slow down
- // -- Speed from the wings alone (speedBy 1 and 2): nothing pushes, the wings are shut and the bird falls. Height is the only fuel, and what it gives is kept.
- foldAngle:38,     // wings shut and the stick let go: how steeply it ends up falling (degrees). Stick down: tuckAngle. Stick up: the wings open and it climbs
- foldFall:1.8,     // how hard it tips over into that (g)
- leap:30,          // one deep stroke first (m/s2), as pigeons do; worth nothing to one that is already fast
+ // -- Speed from the wings alone (speedBy 1 and 2): shut wings carry nothing, so the bird is a thrown stone. Gravity bends its way down, the air holds it back a little, and that is all there is.
+ shutTop:66,       // the speed at which the air holds a shut bird up: so fast can it fall at the very most (m/s)
+ shutPress:9,      // stick down: how hard the tail and what shows of the wings can press it down as well (m/s2). Stick up: the wings open and it climbs
  openDive:.55,openFrom:20, // nose down with the wings open: from this speed the air takes so much more (m/s2 for each m/s), so shut wings are what makes speed
  // -- Up and down
  diveAngle:54,     // arrow or stick straight down
@@ -134,7 +133,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time,wings},F){
  {const w=v<F.cruise?mix(F.rollSlow,F.roll,ramp(v,6,F.cruise)):mix(F.roll,F.rollFast,clamp(over/22,0,1)),x=-twist,e=Math.exp(-w*dt),k=(b.rollRate+w*x)*dt; // a critically damped spring, solved exactly
   b.bank+=twist+(x+k)*e;b.rollRate=(b.rollRate-w*k)*e;b.wring+=(clamp(twist*1.5-.12*b.rollRate,-1,1)-b.wring)*ease(22,dt);}
  // -- Up and down: the stick asks for an angle, the path bends there. How sharply it can bend depends on the speed.
- const slope=-F.rushAngle*ramp(b.y-b.land,1.5,14);let to=(shut?(pitch<0?mix(-F.foldAngle,-F.tuckAngle,-pitch):mix(-F.foldAngle,mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)),pitch)):dive?(pitch<0?mix(slope,-F.tuckAngle,-pitch):mix(slope,F.rushClimb,pitch)):pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
+ const slope=-F.rushAngle*ramp(b.y-b.land,1.5,14);let to=(dive&&!shut?(pitch<0?mix(slope,-F.tuckAngle,-pitch):mix(slope,F.rushClimb,pitch)):pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
  // Hands off it keeps its height the way a bird does: it sinks a little in every glide, and a few strokes take it up again.
  if(pitch===0&&!dive&&!net&&brake<.1&&!(b.stumble>0)&&!(b.daze>0)&&(b.level?Math.abs(b.y-b.level)<4:Math.abs(b.path)<.05)){
   b.level||=b.y;b.wave+=((b.beatOn?F.waveUp:-F.waveDown)*DEG*(1-ramp(over,3,10))*ramp(b.y-b.land,6,14)-b.wave)*ease(3.5,dt);to+=b.wave*(1-Math.abs(steer))*(1-.5*lost)+clamp((b.level-b.y)*F.hold,-.09+.035*lost,.09-.035*lost);
@@ -161,8 +160,9 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time,wings},F){
   if(to>0)to=Math.min(to,Math.acos(clamp(1-Math.max(0,F.ceiling-b.y)*46/(v*v),0,1)));
   to+=lost*.036*Math.sin(time*6.1);
  }
- const downMost=Math.min((net?F.netRate:dive?F.tuckRate:F.pushRate)*DEG,(shut?mix(F.foldFall*g,F.push,clamp(-pitch,0,1)):F.push)/v+.4),asked=clamp((to-b.path)*F.settle,-downMost,upMost);
+ const downMost=Math.min((net?F.netRate:dive?F.tuckRate:F.pushRate)*DEG,F.push/v+.4),asked=clamp((to-b.path)*F.settle,-downMost,upMost);
  b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(asked>0?mix(F.snap,F.snapOpen,airGrip(v)):F.snap,dt); // folded wings cannot pull
+ if(shut)b.pathRate=mix(pitch>0?b.pathRate:0,-(g*Math.cos(b.path)+(speedBy===1&&pitch<0?-pitch*F.shutPress*ramp(v,6,24):0))/Math.max(v,4),b.tuck); // free fall: the more they are shut, the less they carry
  // -- The lift. It has to carry the bird, bend the path up or down and, leaning, still do both: the steeper the bank, the more of it is needed.
  // It takes a moment to build up, so rolling into a hard turn the bird sags before it bites. Slow wings give little, and strength sets the upper limit.
  const cosP=Math.max(.2,Math.cos(b.path)),cosB=Math.max(.24,Math.cos(b.bank)),upward=v*b.pathRate+g*cosP;
@@ -177,8 +177,8 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time,wings},F){
  // -- The energy budget. Height and speed turn into each other for nothing. Everything else costs.
  const fall=-g*Math.sin((was+b.path)/2),fast=run&&!shut,diving=pushed&&!net&&brake<.1;
  let air=(F.drag+F.d1*over+F.d2*over*over)*mix(1,F.tuckDrag,b.tuck);
- if(wings&&diving&&!shut)air+=F.openDive*Math.max(0,v-F.openFrom);
- if(diving&&b.path<=0&&(v<30||wings))air=Math.min(air,Math.max(0,fall)); // tipping over never costs speed
+ if(shut)air=mix(air,g*(v/F.shutTop)**2,b.tuck);else if(wings&&diving)air+=F.openDive*Math.max(0,v-F.openFrom);
+ if(diving&&!shut&&b.path<=0&&(v<30||wings))air=Math.min(air,Math.max(0,fall)); // tipping over never costs speed
  if(!dive&&!pushed)air+=F.rushOut*over*b.spent; // out of speed mode
  const carving=F.turnCost*Math.min(side*side,9)*ramp(v,8,14)*(22/Math.max(v,22))**2; // the price of the lift that a hard turn takes: with the square of the lift, and less in fast air
  const drag=air+carving+bends(F.pullCost,v)*Math.max(0,b.pathRate)*v
@@ -194,7 +194,6 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time,wings},F){
  // The sprint: it builds in straight flight, sooner downhill and hardly at all uphill, and a hard turn spills it.
  b.sprint=clamp(b.sprint+dt*(fast?(1-ramp(Math.abs(side),.35,1))*(1+.7*ramp(-b.path,.12,.7))*(1-.92*ramp(b.path,.08,.3))/F.rushBuild-F.rushSpill*ramp(Math.abs(side),.75,1.7):-1/F.rushLast),0,1);
  if(fast){const all=allOut(b);push=clamp((mix(F.rushSpeed,F.rushTop,all)-v)*5+drag-fall,0,F.rushFlap*Math.exp(-over/F.rushFade)+F.rushMore*all+F.kick*b.fresh*(1-ramp(v,22,33)))*(1-.08*lost)*open;}
- if(shut&&run)push=F.leap*b.fresh*(1-ramp(v,15,21));
  const gush=b.gush||0,rocket=gush>.02&&!net?clamp((F.gushFrom+F.gushTop*gush+4*b.boost-v)*6+drag-fall-push,0,F.gushPush*gush)*(1-.7*brake):0,cramp=F.gushDrag*(b.squirm||0)*(1-gush)*ramp(v,16,24);
  b.push=push;b.speed=clamp(v+(fall-drag+push+rocket-cramp)*dt,F.slowest*.8,70);
  if(fast&&allOut(b)>.85&&v>F.rushTop-4)b.out=1;else if(b.sprint<.5)b.out=0;
@@ -202,7 +201,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time,wings},F){
  b.angle+=b.turn*dt;
  const mid=(was+b.path)/2,sp=(v+b.speed)/2,flat=sp*Math.cos(mid)*dt,a=b.angle-b.turn*dt/2;
  b.x+=Math.sin(a)*flat;b.z+=Math.cos(a)*flat;b.y+=sp*Math.sin(mid)*dt;
- pose(b,dt,{pitch,dive,net,diving,asked,to},F);
+ pose(b,dt,{pitch,dive,net,diving,asked:shut?b.pathRate:asked,to},F);
 }
 
 // ---- What the picture shows

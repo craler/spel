@@ -59,11 +59,20 @@ function drift(t,k){const n=Math.floor(t);t-=n;return mix(hash(n,k,29),hash(n+1,
 // wings, left and right: elbow, wrist, arm, hand, tip, fore, twist, twistTip, bend, alula, fan, blind, hug (see holdWing)
 const joints={beat:0,power:0,hard:0,down:.5,fl:0,br:0,squirm:0,bob:0,surge:0,nod:0,roll:0,head:[0,0,0],spin:[0,0,0],reach:[0,0,0],lid:0,film:0,legs:0,toes:0,stride:0,squat:0,girth:0,tail:[0,0,0,0,0],wings:[new Float32Array(13),new Float32Array(13)]};
 function birdMoves(b){
- const br=joints.br=crash?0:b.brake||0,fl=joints.fl=Math.max(b.fold*(crash?Math.exp(-crash.age*2):1),crash?0:.96*b.pinned);
+ const br=joints.br=crash?0:b.brake||0,fl=joints.fl=crash?0:Math.max(b.fold,.96*b.pinned);
  joints.squirm=crash?0:b.squirm||0; // chili cramps: the rump bends down and shakes (rumpBend in game.js), and the whole bird trembles
  joints.beat=beatAt();joints.power=b.flap*b.depth;joints.hard=b.hard;joints.down=.57-.05*joints.hard;
  bodyMoves(b);wingMoves(b);
  return joints;
+}
+// How the body is turned and where it is: the directions of its right, its back and its beak in the world, then the place that is 0,0,0 in its own metres.
+// In the air this is what the flight says and on top of it what the beat of the wings does to the body (joints, just worked out by birdMoves); after a crash it is what is left of it.
+const birdFrame=new Float64Array(12);
+function bodyFrame(){
+ const F=birdFrame,b=bird;if(crash){F.set(crash.doll.R);F.set(crash.doll.o,9);return F;}
+ const J=joints,bank=(b.vb??b.bank)*1.02+J.roll,pitch=flightPitch()+J.nod,yaw=noseYaw(b),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ F[0]=cb*cy+sp*sb*sy;F[1]=-sb*cp;F[2]=-cb*sy+sp*sb*cy;F[3]=sb*cy-sp*cb*sy;F[4]=cb*cp;F[5]=-sb*sy-sp*cb*cy;F[6]=cp*sy;F[7]=sp;F[8]=cp*cy;
+ F[9]=b.x+J.bob*F[3]+J.surge*F[6];F[10]=b.y+J.bob*F[4]+J.surge*F[7];F[11]=b.z+J.bob*F[5]+J.surge*F[8];return F;
 }
 const ease01=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 
@@ -157,8 +166,8 @@ function bodyMoves(b){
  // The head is the calm point: level with the horizon whatever the body does, up to where the neck can turn no further.
  const bank=(b.vb??b.bank)*1.02+J.roll,pitch=(b.vp??flightPitch())+J.nod,own=camView===2&&b===bird&&!b.idle,over=own?.5*bank:Math.sign(bank)*Math.max(0,Math.abs(bank)-1.13);
  let m00,m01,m02,m10,m11,m12,m20,m21,m22;
- {const a=mix(crash?.9*Math.sin(crash.age*7)*Math.exp(-crash.age*.7):0,own?clamp(b.lookYaw-(b.crab||0),-.5,1.3):b.lookYaw-(b.crab||0),live), // own: in its own eyes' view the camera rolls with the body, right by the left cheek: the head goes along half the way, and the beak must not come through it
-  q=mix(-.5,b.lookPitch,live),r=live*(b.lookRoll+over); // live: in a crash it lets go of all that, and the head lolls
+ {const a=mix(0,own?clamp(b.lookYaw-(b.crab||0),-.5,1.3):b.lookYaw-(b.crab||0),live), // own: in its own eyes' view the camera rolls with the body, right by the left cheek: the head goes along half the way, and the beak must not come through it
+  q=live*b.lookPitch,r=live*(b.lookRoll+over); // live: in a crash it lets go of all that
   const ca=Math.cos(a),sa=Math.sin(a),cq=Math.cos(q),sq=Math.sin(q),cr=Math.cos(r),sr=Math.sin(r),p=live*pitch,l=live*bank,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l),sl=Math.sin(l);
   const a10=-cq*sr,a11=cq*cr,a12=sq,a20=ca*sq*sr-sa*cr,a21=-sa*sr-ca*sq*cr,a22=ca*cq,b10=cp*a10-sp*a20,b11=cp*a11-sp*a21,b12=cp*a12-sp*a22,b00=ca*cr+sa*sq*sr,b01=ca*sr-sa*sq*cr,b02=sa*cq;
   m00=cl*b00-sl*b10;m01=cl*b01-sl*b11;m02=cl*b02-sl*b12;m10=sl*b00+cl*b10;m11=sl*b01+cl*b11;m12=sl*b02+cl*b12;m20=sp*a10+cp*a20;m21=sp*a11+cp*a21;m22=sp*a12+cp*a22;}
@@ -170,11 +179,12 @@ function bodyMoves(b){
  const R=J.reach,cb=Math.cos(bank),sb=Math.sin(bank),z=.26*J.nod,far=on*(1-m22);
  R[0]=.93*z*sb-.03*on*m02;R[1]=-.93*(z*cb+J.bob+on*b.sag)-.042*drop-.012*strain+.03*far+.015*br;R[2]=.93*(.25*cb*J.nod-J.surge)-.03*drop-.01*strain+.035*far+.055*br;
  const lid=clamp(b.lid??1,0,1),film=clamp(b.film??1,0,1);J.film=crash?0:Math.min(1,film/.35,(1-film)/.5);J.lid=crash?0:Math.max(lid<.3?lid/.3:lid<.45?1:(1-lid)/.55,.3*b.squat*ramp(b.flow,.4,.8));
- J.legs=crash?mix(1.5+.4*Math.sin(crash.age*5),b.legs,live):b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3)+.55*squirm*Math.sin(t*23));
+ J.legs=b.legs;J.toes=clamp(J.legs/1.1,0,1);J.stride=J.toes*(.12+.1*Math.sin(t*4.3)+.55*squirm*Math.sin(t*23));
  // The tail makes small corrections all the time in a glide, trembles in fast air, and is lifted out of the way of the poop.
  const T=J.tail,trim=calm*wander(t*1.9,1),trim2=calm*wander(t*1.3,2),wag=on*.17*b.wag*Math.sin(t*66);
  T[0]=clamp(mix(.35,b.tailWide,live)+.035*trim2+.12*squat,.03,1.1);T[1]=live*b.tailLow+.03*trim2-.42*squat-squirm*(.35+.3*(b.gush||0))+.012*fast*Math.sin(t*109);T[2]=live*b.tailTilt+.09*trim+.02*fast*Math.sin(t*127+2)+.4*wag;
  T[3]=.05*trim-.12*on*b.tailTilt+wag+.012*fast*Math.sin(t*91);T[4]=clamp(.35*lean+.8*on*b.tailTilt+.12*trim2,-.45,.45);
+ if(crash)dollPose(crash.doll,J,live); // and from then on head, tail and legs hang and swing as ragdoll.js says
 }
 
 // ---- Wings
@@ -206,8 +216,8 @@ function wingMoves(b){
   W[6]=(flap*A*(.16*dn-.06*up)+.10*inner-.12*outer-.10*br)*open;W[7]=(flap*A*(.62*dn*(1-.5*br)-mix(.35,.85,slow)*up)+.16*inner-.2*outer-trim*2)*open;
   W[8]=(flap*A*(.34*dn-.16*up)+.09*strain+.05*calm)*open;W[9]=Math.min(1,1.1*br+.5*slow*flap*dn+.35*clamp(strain/2,0,1))*open;W[10]=(flap*A*.10*dn+.05*strain+.12*br)*open;
   W[11]=flap*mix(.5,1.05,slow)*up*open;W[12]=ease01((shut-.35)/.55)*(1-.6*jerk-.35*twitch)*mix(.45+.3*quick,1,pin); // in a dive the wings lie along the sides, closer the faster it goes; in a net they are pressed all the way in
-  // In a crash all of it lets go within a tenth of a second or two, and the wings hang from their joints as advanceCrash() says.
-  if(crash){const j=crash.wings[k],live=Math.exp(-crash.age*9),limp=.1+.9*b.fold*Math.exp(-crash.age*2);for(let i=0;i<13;i++)W[i]=mix(i<2?limp:i<3?j.arm:i<4?j.wrist:i<5?j.tip:0,W[i],live);}
+  // In a crash all of it lets go within a tenth of a second or two, and the wings swing from their joints as ragdoll.js says.
+  if(crash)dollWing(crash.doll,k,W,Math.exp(-crash.age*18));
  }
 }
 // One wing, written into the thirteen rows from o on. elbow, wrist: how folded they are, from stretched out to folded away; arm, hand, tip: how steeply the parts slope upwards; fore: swung

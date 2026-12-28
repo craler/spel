@@ -236,15 +236,10 @@ const pigeonShade={draw(){if(pigeon.on)pigeon.put(progBirdShade,pigeon.mesh[3]||
 // How far up the neck a point of the body lies: nothing at the shoulders, 1 from the skull on.
 const neckShare=(y,z)=>{const t=clamp((z+.35*y-.17)/.19,0,1);return t*t*(3-2*t);};
 // Where a point of the body is in the picture: as birdPoint(), and on top of that what the beat of the wings does to the body (bodyMoves in pigeon.js) and how it tumbles in a crash.
-function bodyPoint([x,y,z]){
- const b=bird,bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod,yaw=noseYaw(b),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
- y+=joints.bob;z+=joints.surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
- return [b.x+bx*cy+bz*sy,b.y+by*cp+z*sp,b.z-bx*sy+bz*cy];
-}
+function bodyPoint([x,y,z]){const F=bodyFrame();return [F[9]+F[0]*x+F[3]*y+F[6]*z,F[10]+F[1]*x+F[4]*y+F[7]*z,F[11]+F[2]*x+F[5]*y+F[8]*z];}
 const noCramp=[0,0,0];
 function renderBird(){
- const b=bird,P=pigeon.rows,{bob,surge,squirm,squat,girth,spin,reach}=birdMoves(b),bank=(b.vb??b.bank)*1.02+(crash?.roll??0)+joints.roll,pitch=flightPitch()+(crash?.pitch??0)+joints.nod;
- const yaw=noseYaw(b),sy=Math.sin(yaw),cy=Math.cos(yaw),sb=Math.sin(bank),cb=Math.cos(bank),sp=Math.sin(pitch),cp=Math.cos(pitch);
+ const b=bird,P=pigeon.rows,{squirm,squat,girth,spin,reach}=birdMoves(b),F=bodyFrame();
  const row=(i,x,y,z,w)=>{i*=4;P[i]=x;P[i+1]=y;P[i+2]=z;P[i+3]=w;},t=elapsed;
  const [cramp,side,lift]=squirm?rumpNow(b):noCramp,rump=cramp+.17*squat; // in a cramp (rumpNow in game.js), or squatting to poop
  const angle=Math.hypot(spin[0],spin[1],spin[2]),ux=spin[0]/(angle||1),uy=spin[1]/(angle||1),uz=spin[2]/(angle||1);
@@ -258,11 +253,9 @@ function renderBird(){
    z=pz+z0*c+(ux*y0-uy*x)*s+uz*q+reach[2]*w;x=x1;y=py+y1;
   }
   if(rump&&z<-.06){const w=clamp((-.06-z)/.34,0,1),a=rump*w*w,s=Math.sin(a),c=Math.cos(a),dy=y-.06,dz=z+.06;x+=w*side;y=.06+dy*c+dz*s+w*lift;z=-.06+dz*c-dy*s;}
-  y+=bob;z+=surge;const bx=x*cb+y*sb,by=y*cb-x*sb,bz=z*cp-by*sp;
-  out[k]=b.x+bx*cy+bz*sy;out[k+1]=b.y+by*cp+z*sp;out[k+2]=b.z-bx*sy+bz*cy;
+  for(let i=0;i<3;i++)out[k+i]=F[9+i]+F[i]*x+F[3+i]*y+F[6+i]*z;
  }
- {const x1=sb*cy-sp*cb*sy,y1=cb*cp,z1=-sb*sy-sp*cb*cy;
-  row(0,cb*cy+sp*sb*sy,x1,cp*sy,b.x+bob*x1+surge*cp*sy);row(1,-sb*cp,y1,sp,b.y+bob*y1+surge*sp);row(2,-cb*sy+sp*sb*cy,z1,cp*cy,b.z+bob*z1+surge*cp*cy);}
+ for(let i=0;i<3;i++)row(i,F[i],F[3+i],F[6+i],F[9+i]);
  row(3,spin[0],spin[1],spin[2],crash&&crash.age>.25?1:.5*joints.lid);
  const wind=clamp(Math.hypot(forwardSpeed(),b.vy)/30,.3,1.7)*(1+2*joints.fl); // every flight feather flutters by itself in the airstream, harder the faster the bird goes
  const [wide,low,tilt,aside,more]=joints.tail;row(4,rump,side,lift,joints.legs);

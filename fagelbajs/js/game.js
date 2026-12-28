@@ -40,7 +40,7 @@ function saveScore(name,done){
 }
 // ---- The end of a flight: the crash, the replay of the best hit on the whole screen, then the panel. A crash is cut short when
 // there is a replay to come, so the wait is about the same either way, and one fresh press or tap goes straight to the panel.
-const crashTime=3.7,crashTimeReplay=1.4; // seconds on the crash's own clock, which starts slowly: add about .45
+const crashTime=3.7,crashFall=1.5,crashTimeReplay=2.2; // seconds on the crash's own clock, which starts slowly: add about .45
 const replayTime=2800,skipAfter=1200,restartAfter=700; // milliseconds: the replay alone, until a crash can be skipped, until the panel lets go
 let endPanel=null,endAt=0; // endPanel shows the panel; it is only set while the replay has the screen to itself
 const clipComing=()=>!!killClip||!!killPending&&replay.length>5;
@@ -55,14 +55,14 @@ function finish(heading,cause,action,now){
  const first='<section class="lapp" id="ticket"><div class="huvud">'+head+'Parkeringsanmärkning</header><h2>'+heading.toUpperCase()+'</h2></div><div class="remsa"><div><div class="blankett"><div class="falt">'+
   field('Orsak',cause,'orsak')+field('Fordon',vehicleName(),'fordon')+
   '<div class="hel avgift"><small>Avgift</small><p class="summa tn"><b>'+number(points)+'</b> poäng</p>'+(record?'<em class="stampel">Nytt rekord</em>':points?'<em class="stampel tom tn">Rekord '+number(best)+'</em>':'<em class="stampel">Frikänd</em>')+'</div>'+
-  goalPanel(missions)+(looksLive?lookNews():'')+'</div><p class="fin"><span>'+smallPrint[flights%smallPrint.length]+'</span><button type="button" class="vand-lank" data-turn="1">Se baksidan</button></p></div>'+
+  goalPanel(missions)+(looksLive?lookNews():'')+'</div><p class="fin"><span>'+(flights%2&&crashNote[cause]||smallPrint[flights%smallPrint.length])+'</span><button type="button" class="vand-lank" data-turn="1">Se baksidan</button></p></div>'+
   (listed?'<form id="save" class="talong"><label for="name">På topplistan! Välj ett namn:</label>'+(testSite?'':'<small>Alla kan se det.</small>')+'<div class="rad"><span class="reg"><i>S</i><input id="name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Duvans namn" value="'+esc(lastName)+'"></span><button class="skylt spara">Spara</button></div></form>':'')+'</div></div></section>';
  const more='<section class="lapp baksida"><div class="blankett">'+head+'Baksidan<small>Bajsa ej på denna sida.</small><span class="kladd">'+splatSign(flights+40,26,'style="left:50%;top:46%;--d:calc(48*var(--v))"')+'</span></header><div class="falt">'+field('Plats',placeName(),'plats')+field('I luften',mins+':'+secs)+field('Träffar',hits)+field('Bilar',carsHit)+field('Bästa kombo','×'+bestCombo)+
   field('Stjärnor',wanted+' av 5')+field('Skyltmål',run.stars,'smalt')+field('Rekord',number(best))+'<div class="hel" id="board">'+(board().length?scoreList()+sendNote():'<p class="cause">Topplistan är tom. Än så länge.</p>')+'</div>'+
   '<nav class="hel lankar">'+[['looks','Garderob'],['scores','Topplista'],['feats','Bedrifter'],['settings','Inställningar']].filter(v=>looksLive||v[0]!=='looks').map(([v,name])=>'<button type="button" data-view="'+v+'">'+name+'</button>').join('')+'</nav></div>'+
   '<p class="fin"><span class="skrivet">Duvans underskrift: '+signIcon('fot')+'</span><button type="button" class="vand-lank" data-turn="0">Se framsidan</button></p></div></section>';
  endPanel=()=>{
-  endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);fitTicket(true);
+  endPanel=null;$('feedback').classList.remove('on');panel(heading,first,action,more);fitTicket();
   for(let i=0;i<6;i++)burst({type:'bandpass',from:2300-130*(i%2),q:3,gain:.045,dur:.045,delay:.1+.075*i}); // the ticket is printed
   if(record||!points)tone(190,60,.09,'triangle',.1,.96); // and stamped
   const form=$('save');if(!form)return;
@@ -97,18 +97,16 @@ function vehicleName(){
  return on?'Duva, '+on.name[0].toLowerCase()+on.name.slice(1):vehicles[flights%vehicles.length];
 }
 const placeName=()=>{const i=Math.floor(bird.x/tile),j=Math.floor(bird.z/tile);return streets[Math.floor(hash(i,1,5)*streets.length)]+' '+(1+Math.floor(hash(i,j,6)*97));};
-// The ticket is as long as what is written on it: one that does not fit in the window is printed smaller. The first time (land) it is also told from where its head comes flying: the place of the crash banner.
-function fitTicket(land){
+// The ticket is as long as what is written on it: one that does not fit in the window is printed smaller.
+function fitTicket(){
  const t=$('ticket'),box=document.querySelector('.panel');if(!t||!t.offsetHeight)return;
  const side=ui.form==='wide',top=side?t.offsetTop:Math.max(12*ui.u,touchMode?safeEdge.t:0),room=(side?height-Math.max(8*ui.u,touchMode?safeEdge.b-6:0):t.offsetTop+t.offsetHeight)-top;let k=1;
  box.style.setProperty('--k',1);for(let i=0;i<3&&t.offsetHeight>room;i++)box.style.setProperty('--k',(k*=Math.max(.7,room/t.offsetHeight-.004)).toFixed(4));
- if(!land)return;
- const b=$('crash-banner'),h=t.querySelector('.huvud');b.hidden=false;h.style.animation='none';const from=b.getBoundingClientRect(),to=h.getBoundingClientRect();b.hidden=true;h.style.animation='';
- for(const [name,v] of [['--dx',from.left-to.left+'px'],['--dy',from.top-to.top+'px'],['--ds',from.width/to.width]])h.style.setProperty(name,v);
 }
 // The crash is over, by itself or because the player has seen enough (now: no replay first, it plays beside the panel instead).
 function endCrash(now){
- $('crash-banner').hidden=true;finish('wasted',crashCause(crash),'Ta ny sats',now);
+ const at=elapsed;elapsed=crash.flown; // the time in the air ends with the crash
+ $('crash-banner').hidden=true;finish('wasted',crashCause(crash),'Ta ny sats',now);elapsed=at;
 }
 // A fresh press or tap during the crash or the replay. Too early is not saved up: the crash has to be seen first.
 function skipEnd(){
@@ -600,9 +598,10 @@ function simulate(dt){
  popups=popups.filter(p=>elapsed-p.t<1.1);bubbles=bubbles.filter(b=>elapsed-b.t<1.5);
  const maxStains=fastest?150:fast?250:650;if(stains.length>maxStains)stains.splice(0,stains.length-maxStains+50);
 }
-// Resolve the nearest contact plane for the tumbling body, including roof edges.
-function contact(radius){
- const b=bird;
+// What the bird (or any other place b: x, y, z) lies against, this far around it: first the street, a bridge or the water, then houses and whatever else stands there.
+// n: which way is out of it. depth: how far in it is.
+const contact=(radius,b=bird)=>groundContact(b,radius)||wallContact(b,radius);
+function groundContact(b,radius){
  const wet=overWater(b.x,b.z);
  if(b.y<9){const deck=deckAt(b.x,b.z); // on a bridge, or up against it from below
   if(deck!==null&&(b.y>0||wet)){const q=overBridge,u=overAt,over=b.y-deck,low=underDeck(q,u),under=low-b.y;if(over>-DECK*.6){if(over<=radius)return {n:[0,1,0],depth:radius-over,ground:true};}
@@ -612,6 +611,9 @@ function contact(radius){
   if(!wet)return {n:[0,1,0],depth:radius-b.y,ground:true};
   if(b.y-WATER<=radius)return {n:[0,1,0],depth:radius-b.y+WATER,ground:true,water:true,cause:blockType(Math.floor(b.x/tile),Math.floor(b.z/tile))===3?'Kanalen vann.':'Floden vann.'};
  }
+ return null;
+}
+function wallContact(b,radius){
  const here=block(Math.floor(b.x/tile),Math.floor(b.z/tile));
  for(const o of here.blds){
   const [x,z,w,d,h0,paint,,name,rise,ridge]=o,distances=[b.x-x+radius,x+w+radius-b.x,b.z-z+radius,z+d+radius-b.z];let h=h0,up=[0,1,0];
@@ -639,18 +641,6 @@ function layAt(x,y,z){
   if(paint===-2)return name.startsWith('Cont')?flatLay:null;if(!rise||paint===-1)continue;
   const s=2*rise/(ridge?w:d),q=ridge?(x<a+w/2?1:-1):(z<c+d/2?1:-1),g=ridge?[q*s,0]:[0,q*s];g.edge=ridge?[q>0?a:a+w/2,q>0?a+w/2:a+w,c,c+d]:[a,a+w,q>0?c:c+d/2,q>0?c+d/2:c+d];return g;}
  return flatLay;
-}
-function bounce(surface,first){
- const {n,depth}=surface,v=crash.velocity;
- bird.x+=n[0]*(depth+.001);bird.y+=n[1]*(depth+.001);bird.z+=n[2]*(depth+.001);
- const incoming=v.reduce((sum,value,i)=>sum+value*n[i],0);
- if(incoming>=0)return;
- const rebound=(Math.abs(incoming)>2?Math.abs(incoming)*(first?.17:.08):0);
- for(let i=0;i<3;i++)v[i]=(v[i]-incoming*n[i])*(first?.49:.64)+rebound*n[i];
- if(first && !surface.ground && n[1]===0)v[1]+=Math.min(1.2,-incoming*.06);
- if(!first){crash.spin*=.69;crash.rollSpeed*=.74;
-  for(const [i,w] of crash.wings.entries()){const impulse=Math.min(7,-incoming*.65)*(i?1:-1);w.vw+=impulse;w.vt-=impulse*1.4;}
- }
 }
 // The height of whatever the bird would lie on here: a roof, a car roof or the street.
 function supportAt(x,z){
@@ -689,89 +679,62 @@ function stumble(b,dt){
  const w=Math.max(0,q);b.effort=Math.max(b.effort,Math.min(1,w*2.2));b.fold=Math.min(b.fold,1-w);
  b.vb+=.6*w*Math.sin(elapsed*29);b.vp+=.28*w*Math.sin(elapsed*21+1);
 }
+// It is over. From here on the bird is a body that falls, strikes and slides by itself: ragdoll.js.
 function startCrash(surface=contact(.28)){
  const b=bird;
  if(!surface)return;
- const speed=forwardSpeed(),force=Math.hypot(speed,b.vy),side=b.bank<0?-1:1;
- const amplitude=.15+.93*b.effort;
- const arm=(.24+amplitude*Math.sin(wingPhase))*(1-b.fold);
- const wrist=(-.16+amplitude*.92*Math.sin(wingPhase-.65))*(1-b.fold);
- crash={age:0,ground:surface.ground,thrown:surface.thrown,cause:surface.cause||(surface.ground&&elapsed-b.netAt<.9?'Nätet vann.':undefined),vehicle:surface.car,origin:[b.x,b.y,b.z],follow:[b.x,b.y,b.z],
-  velocity:[Math.sin(b.angle)*speed,b.vy,Math.cos(b.angle)*speed],
-  spin:clamp(force*.20,2,11)*(surface.n[1]?1:-1),rollSpeed:side*clamp(force*.14,1.2,7),
-  pitch:0,roll:0,wings:[-1,1].map(dir=>({arm,wrist,tip:wrist,vt:dir*side*force*.31,va:dir*side*force*.21,vw:-dir*side*force*.25}))};
+ const doll=limpDoll(b),speed=forwardSpeed();
+ crash={age:0,ground:surface.ground,thrown:surface.thrown,cause:surface.cause||(surface.ground&&elapsed-b.netAt<.9?'Nätet vann.':undefined),vehicle:surface.car,follow:[b.x,b.y,b.z],
+  doll,velocity:doll.V,flown:elapsed};
  if(!rig||camView===2){rig=null;setCamera(1/60);}
  slowmo=.7;shake=1.2; // a beat of slow motion on impact, and a cloud of feathers
- if(surface.hawk){blow(surface.n,1);slowDown(.3,.7);crash.haul={t:0,y:b.y,v:speed,turn:-.45*b.rolled,next:0,cried:false};crash.spin=crash.rollSpeed=0;}else{shed(34,4);bounce(surface,true);}
- if(surface.water)plunge(b);
+ if(surface.hawk){blow(surface.n,1);slowDown(.3,.7);crash.haul={t:0,y:b.y,v:speed,turn:-.45*b.rolled,next:0,cried:false};crash.velocity=doll.V.slice();}else shed(34,4);
+ if(surface.thrown){const n=surface.n,R=doll.R;shove(doll,.12*R[3]+.1*R[6],.12*R[4]+.1*R[7],.12*R[5]+.1*R[8],n[0]*4,n[1]*4,n[2]*4,0);} // what was thrown at it hits it high up on the breast
+ if(surface.water){plunge(b);doll.wet=1;}
  state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
-}
-// A wingtip hitting pavement or a facade kicks the wrist and the shoulder
-// separately. Latch each contact until the feathers clear the surface.
-function tipContact(w,side,c){
- const roll=(bird.vb??bird.bank)*1.02+c.roll,pitch=flightPitch()+c.pitch;
- const wx=side*(.089+.43*Math.cos(w.arm)+.22*Math.cos(w.wrist)+.32*Math.cos(w.tip));
- const wy=.101+.43*Math.sin(w.arm)+.22*Math.sin(w.wrist)+.32*Math.sin(w.tip);
- const bx=wx*Math.cos(roll)+wy*Math.sin(roll),by=wy*Math.cos(roll)-wx*Math.sin(roll);
- const bz=-.24*Math.cos(pitch)-by*Math.sin(pitch);
- const atSurface=solid(bird.x+bx*Math.cos(bird.angle)+bz*Math.sin(bird.angle),
-  bird.y+by*Math.cos(pitch)-.24*Math.sin(pitch),bird.z-bx*Math.sin(bird.angle)+bz*Math.cos(bird.angle));
- if(atSurface&&!w.touching){
-  const kick=Math.sign(Math.cos(roll)*Math.cos(pitch))||1;
-  w.vt+=kick*5.5;w.vw+=kick*3.2;w.va+=kick*1.6;c.rollSpeed+=side*.45;
- }
- w.touching=atSurface;
 }
 // Down in the street a low view would soon have a car in the way: the camera rises, looks down on what is left of the bird, and drifts slowly round it.
 function crashView(c,dt){
  const place=(yaw,pitch,far)=>[c.follow[0]-Math.sin(yaw)*Math.cos(pitch)*far,c.follow[1]+Math.sin(pitch)*far,c.follow[2]-Math.cos(yaw)*Math.cos(pitch)*far];
- const q=c.look??={yaw:Math.atan2(camera.s,camera.c),pitch:Math.atan2(camera.sp,camera.cp),dir:0};
+ const q=c.look??={yaw:Math.atan2(camera.s,camera.c),pitch:Math.atan2(camera.sp,camera.cp)+(c.tip||0),lift:c.tip||0,dir:0};
  if(!q.dir)q.dir=[1,-1].find(d=>!solid(...place(q.yaw+d*.45,.7,5)))||.01; // round the side where there is room
  const k=1-Math.exp(-dt*2.8),far=4.7-.3*Math.min(2.5,c.age);q.yaw+=q.dir*.17*dt;q.pitch=mix(q.pitch,.7,k);
- Object.assign(camera,{s:Math.sin(q.yaw),c:Math.cos(q.yaw),sp:Math.sin(q.pitch),cp:Math.cos(q.pitch),cr:mix(camera.cr??1,1,k),sr:mix(camera.sr??0,0,k)});
+ q.lift=mix(q.lift,-.16,k);const tilt=q.pitch-q.lift; // (it looks a little under the bird, which so lies above the word across the picture)
+ Object.assign(camera,{s:Math.sin(q.yaw),c:Math.cos(q.yaw),sp:Math.sin(tilt),cp:Math.cos(tilt),cr:mix(camera.cr??1,1,k),sr:mix(camera.sr??0,0,k)});
  for(const [i,v] of place(q.yaw,q.pitch,far).entries()){const axis='xyz'[i];camera[axis]=mix(camera[axis],v,k);}
+}
+// The camera that goes along is not to end up inside a treetop, where nothing can be seen but green: it is moved out to the side of it.
+function clearLeaves(dt){
+ for(let i=Math.floor((camera.x-4)/tile);i<=Math.floor((camera.x+4)/tile);i++)for(let j=Math.floor((camera.z-4)/tile);j<=Math.floor((camera.z+4)/tile);j++)for(const [x,z,s,seed] of treesOf(block(i,j))){
+  const dx=camera.x-x,dz=camera.z-z,d=Math.hypot(dx,dz)||1,r=2.3*s+.5,off=r-d;if(off<=0||Math.abs(camera.y-4.3*s*(.9+.25*seed))>r)continue;
+  const k=off*(1-Math.exp(-dt*14))/d;camera.x+=dx*k;camera.z+=dz*k;}
+}
+// The street does not stop for a pigeon: cars and people go on, and what was already on its way down lands.
+function streetGoesOn(dt){
+ elapsed+=dt;trafficClock+=dt*trafficFactor;traffic();gather(dt);updateMist(dt);
+ drops=drops.filter(p=>(p.age+=dt)<p.end);popups=popups.filter(p=>elapsed-p.t<1.1);bubbles=bubbles.filter(b=>elapsed-b.t<1.5);
 }
 function advanceCrash(dt){
  updatePlume(dt);if(splash.length)updateSplash(dt*.5);
- const c=crash;
+ const c=crash,b=bird,D=c.doll;
  c.age+=dt;
- // Wall clock controls the titles; gravity and the loose joints use slowed time.
- const step=dt*.30/3;if(c.haul)haul(c,dt);
- for(let sub=0;sub<3;sub++){
-  const v=c.velocity;
-  if(!c.haul){
-  v[1]-=gravity*step;
-  bird.x+=v[0]*step;bird.y+=v[1]*step;bird.z+=v[2]*step;
-  const surface=contact(.19) || (bird.y<10&&cars.map(c=>carContact(c,bird.x,bird.y,bird.z,.19)).find(Boolean));
-  if(surface)bounce(surface,false);
-  }
-  c.pitch+=c.spin*step;c.roll+=c.rollSpeed*step;
-  c.spin*=Math.exp(-.5*step);c.rollSpeed*=Math.exp(-.55*step);
-  for(let i=0;i<2;i++){
-   const w=c.wings[i],side=i?1:-1;
-   const rest=-.85*Math.cos(c.pitch)*Math.cos(c.roll)-side*.88*Math.sin(c.roll)+side*.27*Math.sin(c.pitch)*c.spin;
-   w.va+=((rest-w.arm)*23-3*w.va)*step;w.arm=clamp(w.arm+w.va*step,-1.25,1.3);
-   w.vw+=((w.arm-.46-w.wrist)*21-1.55*w.vw)*step;w.wrist=clamp(w.wrist+w.vw*step,-1.9,1.72);
-   w.vt+=((w.wrist-.31-w.tip)*16-1.5*w.vt)*step;w.tip=clamp(w.tip+w.vt*step,-2.2,1.97);tipContact(w,side,c);
-  }
+ // The titles go by the clock on the wall. The fall begins in slow motion, so that the blow itself can be seen, and is soon at full speed.
+ const step=dt*(c.haul?.68:mix(.3,1,ease01(ramp(c.age,.22,1.1))));
+ if(state==='crash'&&!c.haul&&step>0)streetGoesOn(step);
+ if(c.haul){haul(c,dt);const a=hawk.lean,s=.13*Math.sin(a);moveDoll(D,step,[b.x+Math.cos(b.angle)*s,b.y+.13*Math.cos(a),b.z-Math.sin(b.angle)*s]);}
+ else{
+  moveDoll(D,step,null);[b.x,b.y,b.z]=D.o;b.speed=Math.hypot(...D.V);b.vy=D.V[1];b.path=Math.asin(clamp(b.vy/(b.speed||1),-1,1));if(D.flat)c.down=true;
+  if(D.splash)plunge(b);
+  // Every new blow is heard, and costs feathers.
+  if(D.blow>1.6&&c.age-D.thud>.11){D.thud=c.age;const k=clamp(D.blow/14,0,1);limpThud(k);if(D.blow>4)shed(Math.round(2+9*k),+(k>.6),D.from||noWay);if(D.blow>7)shake=Math.max(shake,.5*k);}
  }
- // Once it has hit the ground and slowed down, it settles: on its back, wings spread flat, resting on the
- // surface below (street, roof or car roof) instead of hovering or poking through it.
- const sp=Math.hypot(...c.velocity);
- if(!c.rest&&!c.haul&&c.age>.9&&Math.abs(c.velocity[1])<2.5){const y=supportAt(bird.x,bird.z);if(bird.y-y<.6)c.rest={y};}
- if(c.rest){
-  const k=1-Math.exp(-dt*5),near=(v,t)=>t+Math.round((v-t)/tau)*tau,bank=(bird.vb??bird.bank)*1.02,fp=flightPitch();
-  c.roll=mix(c.roll,near(c.roll,Math.PI-bank),k);c.pitch=mix(c.pitch,near(c.pitch,-fp),k);
-  c.spin=c.rollSpeed=0;c.velocity=[0,0,0];bird.y=mix(bird.y,c.rest.y+.25,k);
-  for(const w of c.wings){w.arm=mix(w.arm,.3,k);w.wrist=mix(w.wrist,.12,k);w.tip=mix(w.tip,.02,k);w.va=w.vw=w.vt=0;}
- }
- const pos=[bird.x,bird.y,bird.z],blend=1-Math.exp(-dt*(c.haul?mix(9,.55,ramp(c.haul.t,.12,.9)):9));
+ const pos=[bird.x,D.wet&&!c.haul?Math.max(bird.y,WATER+.1):bird.y,bird.z],blend=1-Math.exp(-dt*(c.haul?mix(9,.55,ramp(c.haul.t,.12,.9)):9+.8*b.speed)); // (a bird that falls fast is followed closely, or it would be left behind at the edge of the picture)
  for(const [i,axis] of ['x','y','z'].entries()){
   const move=(pos[i]-c.follow[i])*blend;c.follow[i]+=move;camera[axis]+=move;
  }
- if(c.haul)haulView(c,dt);else if(c.ground)crashView(c,dt);
+ if(c.haul)haulView(c,dt);else{if(c.ground||c.down)crashView(c,dt);else if(c.age>.4){const was=c.tip||0,p=Math.atan2(camera.sp,camera.cp)+was;c.tip=mix(was,-.14,1-Math.exp(-dt*4));camera.sp=Math.sin(p-c.tip);camera.cp=Math.cos(p-c.tip);}clearLeaves(dt);}
  if(state!=='crash')return; // skipped: the bird falls on behind the panel
  c.since??=performance.now();
- if(c.age>.5&&$('crash-banner').hidden){const why=crashCause(c);$('cause').innerHTML=esc(why)+(crashNote[why]?' <span>'+crashNote[why]+'</span>':'');$('crash-banner').hidden=false;}
- if(c.age>=(clipComing()?crashTimeReplay:crashTime))endCrash();
+ if(c.age>.9)$('crash-banner').hidden=false;
+ if(c.age>=(clipComing()?crashTimeReplay:crashTime+(c.haul||D.rest||c.down?0:crashFall)))endCrash(); // (still falling: a little longer, to see it land)
 }
