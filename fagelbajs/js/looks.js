@@ -730,33 +730,99 @@ function buildChain(S){
 }
 // What is carried on the back lies along its slope, between the wings, held by two straps over the shoulders.
 const onBack=(put=>p=>put([p[0],p[1]-.022,p[2]]))(tip([0,.25,.02],0,-.27)); // (down on the back, flames and all)
-function packStraps(S,col){for(const s of [-1,1]){const st=[];for(let k=0;k<=8;k++){const t=k/8;st.push(headPt(.125-.05*t,Math.PI/2-s*mix(.42,1.95,t),.011));}S.tube(st,.0105,col,cloth,5);}}
-// Ryggsäck: a small red school bag with a front pocket, side pockets, zips and a carrying handle.
-function buildBackpack(S){
- const red=rgb('#d8452f'),dark=rgb('#a52f1f'),grey=rgb('#3b3f47'),yellow=rgb('#f2c544'),y=.25,z=.02;
- S.map=onBack;
- roundBox(S,[0,y+.058,z-.005],[.09,.056,.105],.5,red,made.canvas,10,20);
- roundBox(S,[0,y+.108,z-.04],[.064,.022,.05],.55,dark,made.canvas,6,14);
- for(const s of [-1,1])roundBox(S,[s*.094,y+.05,z-.03],[.02,.035,.045],.6,dark,made.canvas,6,10);
- S.tube([[-.07,y+.113,z+.035],[0,y+.119,z+.04],[.07,y+.113,z+.035]],.0045,grey,cloth,4);
- S.tube([[-.045,y+.129,z-.02],[.045,y+.129,z-.02]],.004,yellow,metal,4);
- const h=[];for(let k=0;k<=6;k++){const t=k/6*Math.PI;h.push([.03*Math.cos(t),y+.075+.018*Math.sin(t),z+.1+.028*Math.sin(t)]);}S.tube(h,.007,grey,cloth,5);
- S.map=null;packStraps(S,grey);
+// A flat strap along a path: w half its width, th half as thick as it is, up(k) which way its flat side faces at point k; with a thread it has a seam along the middle.
+function strap(S,path,up,w,th,col,fin,thread){
+ const m=path.length,sec=S.q<1?[[-1,0],[0,1],[1,0],[0,-1]]:[[-1,0],[-.86,1],[.86,1],[1,0],[.86,-1],[-.86,-1]],rows=[],seam=[];
+ for(let k=0;k<m;k++){const p=path[k],a=path[Math.max(0,k-1)],b=path[Math.min(m-1,k+1)],t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],u=up(k,p),x=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=Math.hypot(...x)||1,ul=Math.hypot(...u)||1;
+  const at=(c,h)=>[0,1,2].map(i=>p[i]+x[i]/l*c*w+u[i]/ul*h*th);rows.push(sec.map(([c,h])=>at(c,h)));seam.push(at(0,1.05));}
+ S.surface(rows,true,col,fin);if(thread)S.stitch(seam,.013,.0014,thread);
 }
-// Jetpack: two steel tanks with a red stripe, joined by a block and a brass pipe, each ending in a dark nozzle that glows
-// inside. The flames are drawn afresh every frame (see drawLook).
-const jetNozzle=s=>[s*.06,.314,-.155];
-function buildJetpack(S){
- const silver=rgb('#c9d0d8'),red=rgb('#d8452f'),dark=rgb('#3a3f47'),brass=rgb('#c99a3a'),hot=rgb('#ffb347'),y=.314,z=.02;
+// The two straps over the shoulders: down in front of the wings and back in under them, each with a steel buckle on the breast.
+const strapWay=[[.085,.4],[.135,.85],[.155,1.4],[.125,1.92],[.045,2.1],[-.05,1.9],[-.13,1.45]]; // (how far forwards, and how far round from the top)
+function packStraps(S,col,fin,thread,steel){for(const s of [-1,1]){
+  const n=S.q<1?7:24,at=(t,o)=>{const x=t*(strapWay.length-1),i=Math.min(strapWay.length-2,Math.floor(x)),g=k=>strapWay[clamp(k,0,strapWay.length-1)],[z,a]=[0,1].map(c=>catmull(g(i-1)[c],g(i)[c],g(i+1)[c],g(i+2)[c],x-i));return headPt(z,Math.PI/2-s*a,o);};
+  strap(S,Array.from({length:n+1},(_,k)=>at(k/n,.009+.022*(1-k/n)**9)),(k,p)=>[p[0],p[1]-.12,.03],.0135,.0045,col,fin,thread);
+  if(S.q===1){const c=at(.36,.015),a=at(.34,.015),t=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],l=Math.hypot(...t),y=t.map(v=>v/l*.012),z=[0,-t[2]/l*.018,t[1]/l*.018],pt=(i,j)=>[c[0]+y[0]*i+z[0]*j,c[1]+y[1]*i+z[1]*j,c[2]+y[2]*i+z[2]*j];
+   for(const i of [-1,0,1])S.tube([pt(i,-1),pt(i,1)],.0028,steel,made.brushed,5);for(const j of [-1,1])S.tube([pt(-1,j),pt(1,j)],.0028,steel,made.brushed,5);}}}
+// Something sewn of stiff cloth, lying on its back: a box with rounded corners, half-sizes a, b, d, and a lid that bulges by puff. The lid is a grid of its own, so that the weave runs straight across it.
+function sewn(S,[cx,cy,cz],[a,b,d],puff,col,fin,side=col,n=1){
+ const I=S.seg(20+12*n),sp=v=>Math.sign(v)*Math.abs(v)**.36,k=Math.min(.012,b*.7),ring=(inset,y)=>Array.from({length:I},(_,i)=>{const q=i/I*tau;return [cx+(a-inset)*sp(Math.sin(q)),cy+y,cz+(d-inset)*sp(Math.cos(q))];});
+ S.surface((S.q<1?[[0,-b],[0,b-k],[k,b]]:[[k*.6,-b],[0,-b+k],[0,b-k],[k*.3,b-k*.3],[k,b]]).map(r=>ring(...r)),true,side,fin);
+ const J=S.seg(6+4*n),P=[];for(let j=0;j<=J;j++){const v=Math.sin((j/J-.5)*Math.PI)*.995,w=(a-k)*(1-Math.abs(v)**5.5)**.18,row=[];for(let i=0;i<=J;i++){const u=1-2*i/J,x=u*w,z=v*(d-k);row.push([cx+x,cy+b+puff*(1-u**4)*(1-v**4)+(S.q<1?0:.0012*Math.sin(x*61+z*23)*Math.sin(z*47)),cz+z]);}P.push(row);}
+ S.surface(P,false,col,fin);
+}
+// A zip: a tape, brass teeth along it and a slider with a leather tab that hangs from its end.
+function zip(S,path,up,tape,brass,leather){
+ if(S.q<1)return;S.tube(path,.0042,tape,cloth,4);const top=path.map(p=>p.map((v,i)=>v+up[i]*.0036)),e=top.at(-1),q=top.at(-3),t=[e[0]-q[0],e[1]-q[1],e[2]-q[2]],l=Math.hypot(...t),at=(c,h)=>e.map((v,i)=>v+t[i]/l*c+up[i]*h);
+ S.stitch(top,.0066,.0022,brass,made.gold);S.tube([at(-.009,.002),at(.003,.002)],.0046,brass,made.gold,6);strap(S,[at(.001,.005),at(.012,.006),at(.03,.002)],()=>up,.0058,.0014,leather,finer(made.leather,2.5));
+}
+// Ryggsäck: a small Swedish school rucksack: a red canvas bag with a blue front pocket and side pockets, zips with leather tabs, two short handles, a strip that shines in the light
+// of cars, a round patch, and, for a bird that wants to be prepared, a roll of paper strapped on underneath. Its loose end is cloth (see drawLook).
+const rollEnd=()=>onBack([0,.3395,-.127]);
+function buildBackpack(S){
+ const red=rgb('#961d14'),blue=rgb('#1b2c52'),night=rgb('#121d38'),leather=rgb('#8a4f24'),brass=rgb('#c99a3a'),thread=rgb('#e8c08a'),yellow=rgb('#d99a22'),paper=rgb('#d6d2c8'),card=rgb('#8f6c47'),y=.25,z=.02,fin=finer(made.canvas,1.9),hide=finer(made.leather,2.5);
  S.map=onBack;
- for(const s of [-1,1]){const x=s*.06,P=[];for(let k=0;k<=14;k++)P.push([x,y,z-.12+.23*k/14]);
-  S.tube(P,t=>.052*Math.sqrt(Math.max(.02,1-Math.max(0,Math.abs(2*t-1)-.72)**2/.0784)),(j)=>(S.q<1?j===5:j===9||j===10)?red:silver,metal,14);
-  S.tube([[x,y,z-.11],[x,y,z-.14],[x,y,z-.175]],t=>.02+.018*t,dark,metal,10);
-  S.ball([x,y,z-.166],.027,hot,aglow,8,.6);}
- roundBox(S,[0,y-.014,z],[.035,.03,.075],.5,dark,metal,6,10);
- S.tube([[-.06,y+.036,z+.04],[0,y+.05,z+.04],[.06,y+.036,z+.04]],.011,brass,metal,6);
- S.ball([0,y+.02,z-.02],.014,brass,metal,8);
- S.map=null;packStraps(S,dark);
+ sewn(S,[0,y+.045,z],[.086,.043,.104],.009,red,fin);                     // the bag, and its pockets
+ sewn(S,[0,y+.1,z-.046],[.064,.012,.045],.006,blue,fin,night,0);
+ for(const s of [-1,1])sewn(S,[s*.095,y+.036,z-.034],[.015,.031,.044],.003,blue,fin,night,0);
+ const arc=(a,d,h,c,n)=>Array.from({length:n+1},(_,k)=>{const q=(k/n-.5)*Math.PI*.98,e=v=>Math.sign(v)*Math.abs(v)**.42;return [a*e(Math.sin(q)),h,c+d*e(Math.cos(q))];});
+ zip(S,arc(.0795,.1,y+.0862,z-.004,22),[0,.96,.28],night,brass,leather); // the lid's zip runs round the top of the bag, the pocket's along its upper edge
+ zip(S,arc(.056,.027,y+.1145,z-.036,14),[0,1,0],yellow,brass,leather);
+ S.stitch(arc(.071,.09,y+.0945,z-.003,18),.0125,.0013,thread);
+ strap(S,[-.0625,-.05,0,.05,.0625].map(x=>[x,y+.1125+(Math.abs(x)>.06?-.001:.0066),z-.0635]),()=>[0,1,0],S.q<1?.0085:.0065,.0008,rgb('#aab4b8'),made.satin);   // the strip
+ // two short handles of leather that meet, held together by a cuff with a brass snap
+ for(const [h,lean] of S.q<1?[[.05,.04]]:[[.066,.03],[.03,.04]]){const p=[],n=S.seg(12);for(let k=0;k<=n;k++){const q=k/n*Math.PI;p.push([.036*Math.cos(q),y+mix(h,.052,Math.sin(q)**.6),z+.1+lean*1.25*Math.sin(q)**.7]);}strap(S,p,(k)=>[Math.cos(k/n*Math.PI),0,Math.sin(k/n*Math.PI)+.02],.0085,.0026,leather,hide);}
+ if(S.q===1){S.tube([[-.013,y+.052,z+.1445],[.013,y+.052,z+.1445]],.0135,night,made.weave,10);S.ball([0,y+.066,z+.145],.0045,brass,made.gold,8,.6);}
+ // the patch: a white splat on blue
+ {const c=[0,y+.0985,z+.047];S.lathe((S.q<1?[[1e-4,.003],[.02,.003],[.0275,.001]]:[[1e-4,.0035],[.022,.003],[.0222,.0042],[.0268,.0042],[.028,-.002]]),c,(j)=>j<2?blue:paper,made.felt,22);
+  const n=S.seg(34),blot=k=>Array.from({length:n},(_,i)=>{const a=i/n*tau,r=(.0098+.0032*Math.sin(a*5+1)+.0026*Math.sin(a*3)+.0022*Math.sin(a*8+2))*k;return [c[0]+r*Math.cos(a),c[1]+.0036+.0022*(1-k**3),c[2]+r*Math.sin(a)];});
+  S.surface(S.q<1?[blot(.02),blot(1)]:[blot(.02),blot(.6),blot(1)],true,paper,gloss);if(S.q===1)for(const [x,q,r] of [[.0155,.006,.0022],[-.0145,.0085,.0028],[-.004,-.0165,.002]])S.lathe([[1e-4,r*.6],[r*.8,r*.4],[r,-.001]],[c[0]+x,c[1]+.0036,c[2]+q],paper,gloss,8);}
+ // the roll of paper under the bag, in two leather straps with buckles
+ const R=.043,rc=[y+.046,z-.104-R*.93],turn=(x,r,q)=>[x,rc[0]+r*Math.cos(q),rc[1]+r*Math.sin(q)],Q=S.seg(22),hoop=(x,r)=>Array.from({length:Q},(_,i)=>turn(x,r,i/Q*tau));
+ S.surface((S.q<1?[[-.061,.0135],[-.061,R],[.061,R],[.061,.0135]]:[[-.04,.0135],[-.0615,.0135],[-.062,.016],[-.0615,R*.95],[-.059,R],[.059,R],[.0615,R*.95],[.062,.016],[.0615,.0135],[.04,.0135]]).map(r=>hoop(...r)),true,(j)=>S.q===1&&(j<2||j>7)?card:paper,made.paper);
+ if(S.q===1)for(const s of [-1,1]){const p=[[s*.034,y+.03,z-.098]];for(let k=0;k<=16;k++)p.push(turn(s*.034,R+.0024,mix(-1.1,4.25,k/16)));strap(S,p,(k,q)=>[0,q[1]-rc[0],q[2]-rc[1]],.0068,.0022,leather,hide);
+  const at=(x,q)=>turn(s*.034+x,R+.0062,q);S.tube([at(-.0095,-.45),at(.0095,-.45),at(.0095,-.1),at(-.0095,-.1),at(-.0095,-.45)],.0016,brass,made.gold,5);S.tube([at(0,-.45),at(0,-.1)],.0012,brass,made.gold,4);}
+ S.map=null;packStraps(S,blue,made.weave,yellow,rgb('#8f979f'));
+}
+// Jetpack: two tanks of brushed steel with red noses, riveted bands, a warning stripe and a fin each, a block between them with a pressure gauge, a hand wheel and hoses,
+// and two bells, sooty and stained by the heat, that glow inside. The flames are drawn afresh every frame (see drawLook).
+const jetNozzle=s=>{const at=onBack([s*.06,.314,-.155]),b=onBack([s*.06,.314,-1.155]);return {at,out:b.map((v,i)=>v-at[i])};}; // the middle of the mouth of a bell (.036 wide from there to the rim) and the way it blows, one metre, in the bird's own space
+function buildJetpack(S){
+ const steel=rgb('#7b848c'),band=rgb('#4d545b'),soot=rgb('#1c1a1a'),red=rgb('#8f150d'),dark=rgb('#22262c'),black=rgb('#101114'),yellow=rgb('#d99a12'),brass=rgb('#c0902f'),white=rgb('#dcd8cc'),y=.314,z=.02,R=.05,near=S.q===1;
+ S.map=onBack;
+ for(const s of [-1,1]){
+  const x=s*.06,n=near?24:11,bell=near?18:7,ringed=(rows,col,fin,m=n)=>S.surface(rows.map(([r,h])=>Array.from({length:m},(_,i)=>{const q=i/m*tau;return [x+r*Math.cos(q),y+r*Math.sin(q),z+h];})),true,col,fin),on=(r,q,h)=>[x+r*Math.cos(q),y+r*Math.sin(q),z+h];
+  ringed(near?[[.02,-.124],[.036,-.119],[.046,-.11],[R,-.097],[R,-.06],[R,.078]]:[[.02,-.122],[R,-.1],[R,.078]],(j)=>near?blend(soot,steel,[.1,.25,.45,.7,1,1][j]):j?steel:soot,made.brushed);
+  ringed((near?[0,.25,.5,.75,1]:[0,.55,1]).map(t=>[Math.max(1e-4,(R+.0012)*Math.cos(t*Math.PI/2)**.8),.077+.05*Math.sin(t*Math.PI/2)]),red,made.lacquer);
+  // the warning stripe: slanting bars, black and yellow by turns
+  if(near)for(let k=0;k<20;k++)S.surface([0,1].map(j=>[0,.5,1].map(i=>on(R+.0018,(k+i+j*1.1)/20*tau,-.052+.026*j))),false,k%2?yellow:black,made.lacquer);
+  else ringed([[R+.002,-.052],[R+.002,-.026]],yellow,made.lacquer);
+  if(near){
+   for(const h of [-.082,.055]){ringed([[R,h-.0075],[R+.0024,h-.0065],[R+.0024,h+.0065],[R,h+.0075]],band,made.brushed);for(let k=0;k<6;k++)S.ball(on(R+.0024,(k+.5)/6*Math.PI*1.2-.31,h),.0025,steel,made.gold,4);}
+   for(const h of [.006,.026])ringed([[R+.0003,h-.0009],[R+.0003,h+.0009]],soot,cloth); // the joints between the plates
+   S.surface([0,1].map(j=>[on(R+.0005,Math.PI/2-s*.62-.2,.01+j*.012),on(R+.0005,Math.PI/2-s*.62+.2,.01+j*.012)]),false,white,made.lacquer); // a label
+  }
+  // the bell
+  const heat=['#30343a','#2a2a30','#4a3a5c','#7a4a2c','#2b2422','#171414'].map(rgb);
+  ringed(near?[[.021,-.12],[.0225,-.13],[.0175,-.137],[.0245,-.147],[.032,-.161],[.036,-.175]]:[[.02,-.12],[.018,-.137],[.036,-.175]],(j)=>heat[near?j:j*2],made.brushed,bell);
+  ringed(near?[[.036,-.175],[.0335,-.1745],[.029,-.163],[.02,-.15],[1e-4,-.143]]:[[.035,-.175],[1e-4,-.146]],(j)=>near?[soot,rgb('#5a1206'),rgb('#d8420c'),rgb('#ffa02e'),rgb('#ffe9b0')][j]:[rgb('#a02a08'),rgb('#ffd080')][j],aglow,bell);
+  // the fin: swept back, on the outside
+  const fin=(t,u,h)=>{const l=mix(-.02,-.075,t)-u*mix(.075,.03,t);return [x+s*(R-.004+.036*t)*Math.cos(.35)-h*Math.sin(.35)*s,y+(R-.004+.036*t)*Math.sin(.35)+h*Math.cos(.35),z+l];};
+  S.surface((near?[0,.5,1]:[0,1]).map(t=>[[0,0],[.5,.0032],[1,0],[.5,-.0032]].map(([u,h])=>fin(t,u,h*(1-.6*t)))),true,red,made.lacquer);
+  if(near){const hose=[];for(let k=0;k<=24;k++){const t=k/24;hose.push([s*(.016+.03*t-.012*Math.sin(t*Math.PI)),y+.022+.02*Math.sin(t*Math.PI)-.012*t,z-.055-.072*t]);}S.tube(hose,t=>.0062*(1+.14*Math.cos(t*24*Math.PI)),black,made.lacquer,5);S.ball(hose[0],.0095,brass,made.gold,8);} // a ribbed hose to the bell
+ }
+ roundBox(S,[0,y-.012,z-.004],[.032,.034,.08],.5,dark,made.hammered,8,14);
+ S.tube(near?[[-.06,y+.03,z+.064],[-.045,y+.052,z+.064],[0,y+.056,z+.064],[.045,y+.052,z+.064],[.06,y+.03,z+.064]]:[[-.05,y+.045,z+.064],[.05,y+.045,z+.064]],.0088,brass,made.gold,8);
+ // the gauge, tipped towards the one who looks from behind: a brass rim, a white face with the last part red, and a needle that is well into the red
+ const onBlock=S.map,g=tip([0,y+.032,z+.012],0,-.3);S.map=p=>onBlock(g(p));const c=[0,y+.03,z+.012],dial=(q,r,h)=>[r*Math.sin(q),c[1]+h,c[2]+r*Math.cos(q)];
+ S.lathe(near?[[1e-4,.0085],[.0185,.0085],[.0188,.0115],[.0215,.0125],[.0238,.01],[.0238,-.012]]:[[1e-4,.01],[.0225,.01],[.0225,-.01]],c,(j)=>j<(near?2:1)?white:brass,near?made.gold:made.lacquer,20);
+ if(near){S.lathe([[1e-4,.0092],[.0183,.0092]],c,white,made.paper,20);S.surface([.0125,.0172].map(r=>Array.from({length:7},(_,i)=>dial(mix(-2.35,-1.1,i/6),r,.0097))),false,red,made.lacquer);
+  for(let k=0;k<=8;k++){const q=mix(2.35,-2.35,k/8);S.tube([dial(q,.0125,.0098),dial(q,.0168,.0098)],.0006,black,cloth,3);}
+  S.tube([dial(-1.75+Math.PI,.005,.0112),dial(-1.75,.015,.0112)],t=>.0013*(1-.6*t),black,made.lacquer,4);S.ball([0,c[1]+.011,c[2]],.0026,brass,made.gold,6,.7);}
+ S.map=onBlock;
+ if(near){const w=[0,y+.037,z-.045],rim=Array.from({length:17},(_,i)=>[w[0]+.0145*Math.sin(i/16*tau),w[1],w[2]+.0145*Math.cos(i/16*tau)]);S.tube(rim,.0026,red,made.lacquer,6); // the hand wheel
+  for(const q of [0,1.047,2.094])S.tube([-1,1].map(e=>[e*.0145*Math.sin(q),w[1],w[2]+e*.0145*Math.cos(q)]),.0014,red,made.lacquer,4);S.tube([[0,y+.015,w[2]],[0,w[1]+.003,w[2]]],.0036,brass,made.gold,6);}
+ S.map=null;packStraps(S,rgb('#4a3120'),finer(made.leather,4),rgb('#d8b98a'),rgb('#8f979f'));
 }
 function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the skin where it lies, toBody one that rides on the body
  const head=wearing('head');
@@ -785,12 +851,15 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
   const {c,u,n}=throat(); // slanting stripes on blue, and a point at the end
   ribbonEnd('slips',onSkin([c[0],c[1]-u[1]*.020+n[1]*.008,c[2]-u[2]*.020+n[2]*.008]),14,.0258,t=>t>.88?.001+.037*(1-t)/.12:.0145+.0235*t,(i,j,t,v)=>(t*39+9-v*2.6)%9<3?tieRed:tieBlue,tieBlue,1,made.twill);
  }
- if(back==='ryggsack')rigid('ryggsack',into,0,buildBackpack);
+ if(back==='ryggsack'){
+  rigid('ryggsack',into,0,buildBackpack);
+  const paper=rgb('#d6d2c8'),line=tint(paper,.72);ribbonEnd('papper',toBody(rollEnd()),9,.045,()=>.0575,(i,j)=>j%3===2?line:paper,paper,1,made.paper); // the loose end of the roll, in squares
+ }
  if(back==='jetpack'){
   rigid('jetpack',into,0,buildJetpack);
-  // the flames: longer the faster the bird flies (see burn in goo.js)
+  // the flames: longer the faster the bird flies (see jetFlame in goo.js)
   const power=clamp(Math.hypot(forwardSpeed(),bird.vy)/30,.35,1.2);flames.length=0;
-  for(const k of [-1,1]){const f=jetNozzle(k);flames.push([toBody(onBack(f)),toBody(onBack([f[0],f[1],f[2]-.24-.3*power])),power]);}
+  for(const k of [-1,1]){const {at,out}=jetNozzle(k);flames.push([toBody(at),toBody(at.map((v,i)=>v+out[i]*(.24+.3*power))),power]);}
  }
  if(neck==='halsduk'){
   rigid('halsduk',into,undefined,buildScarf);
@@ -997,7 +1066,7 @@ function makeThumb(l){
  tryOn={head:null,eyes:null,neck:null,back:null,poop:null,[l.slot]:l.id};applyLook();wingPhase=3.3;
  onStage(()=>{
   Object.assign(stageBird,restMoves(),{effort:.22});clothDt=1/60;
-  if(['mantel','pannband','halsduk','slips','monokel'].includes(l.id))for(let i=0;i<45;i++){updateCape(1/60);dyn.n=0;goo.n=0;glow.n=0;for(const b of extraBatches)b.n=0;renderBird();} // let the cloth settle in the wind first
+  if(['mantel','ryggsack','pannband','halsduk','slips','monokel'].includes(l.id))for(let i=0;i<45;i++){updateCape(1/60);dyn.n=0;goo.n=0;glow.n=0;for(const b of extraBatches)b.n=0;renderBird();} // let the cloth settle in the wind first
   stageCamera(v.aim,v.yaw,v.tilt,v.dist,v.span,width/2,height*.43,side);draw3D();
   const c=document.createElement('canvas'),px=side*density;c.width=c.height=size;
   const g=c.getContext('2d');g.drawImage(glCanvas,width/2*density-px/2,height*.43*density-px/2,px,px,0,0,size,size);const inColour=c.toDataURL('image/jpeg',.88);
@@ -1071,8 +1140,8 @@ function buildCapeCollar(S){
  const red=rgb('#7d0a14'),deep=rgb('#4c050c'),gold=rgb('#d0901e'),I=S.seg(22),half=t=>mix(.44,.3,t),row=(z,off,t)=>Array.from({length:I+1},(_,i)=>{const a=mix(half(t),Math.PI-half(t),i/I),k=Math.sin(a);return headPt(z-.035*(1-k),a,off*(.55+.45*k));});
  const R=[[.092,.006,0],[.112,.022,.2],[.128,.045,.5],[.126,.06,.7],[.11,.067,.85],[.09,.066,.95],[.066,.06,1]].filter((_,k)=>S.q===1||k%2===0),P=R.map(r=>row(...r)).reverse();
  S.surface(P,false,(j)=>j>P.length-3?deep:red,made.velvet);S.tube([...P.map(r=>r[0]).reverse(),...P[0].slice(1,-1),...P.map(r=>r[I])],.0042,gold,made.twill,5);
- for(const s of [-1,1]){const c=headPt(.088,Math.PI/2+s*1.12,.036),n=[-s*.9,.42,.1];S.map=p=>[c[0]+p[0]*.42-s*p[1]*.9,c[1]+p[1]*.42+s*p[0]*.9,c[2]+p[2]];S.lathe([[1e-4,.012],[.011,.0105],[.0135,.006],[.018,.0075],[.0225,.006],[.0245,0],[1e-4,-.006]].filter((_,k)=>S.q===1||k%2===0),[0,0,0],(j)=>j===2?tint(gold,.6):gold,made.gold,18);S.map=null;}
- const m=S.q<1?12:46;S.tube(Array.from({length:m+1},(_,k)=>{const t=k/m;return headPt(.1,Math.PI/2+1.14+t*(tau-2.28),.012+.022*(2*t-1)**8+.008*Math.sin(t*Math.PI));}),t=>.0058*(1+(S.q<1?0:.34)*Math.cos(t*m*Math.PI)),gold,made.gold,5);
+ for(const s of [-1,1]){const c=headPt(.142,Math.PI/2+s*1.2,.03),n=[-s*.9,.42,.1];S.map=p=>[c[0]+p[0]*.42-s*p[1]*.9,c[1]+p[1]*.42+s*p[0]*.9,c[2]+p[2]];S.lathe([[1e-4,.012],[.011,.0105],[.0135,.006],[.018,.0075],[.0225,.006],[.0245,0],[1e-4,-.006]].filter((_,k)=>S.q===1||k%2===0),[0,0,0],(j)=>j===2?tint(gold,.6):gold,made.gold,18);S.map=null;}
+ const m=S.q<1?12:46;S.tube(Array.from({length:m+1},(_,k)=>{const t=k/m;return headPt(.142-.012*Math.sin(t*Math.PI),Math.PI/2+1.22+t*(tau-2.44),.012+.018*(2*t-1)**8+.008*Math.sin(t*Math.PI));}),t=>.0058*(1+(S.q<1?0:.34)*Math.cos(t*m*Math.PI)),gold,made.gold,5);
 }
 // The cape as it is drawn: heavy crimson velvet outside, gold satin inside, a gold border between two cords, and on the back, raised in gold thread, the emblem of the trade.
 // The mesh has a line of points where the border begins, so that its edge is a clean one, and it takes its shape from smooth curves through the points that are simulated.
@@ -1103,7 +1172,7 @@ function drawCape(){
    rows.push(Array.from({length:K+1},(_,k)=>{const u=k/K*2-1;return at(x+lx+nx*w*u,y+ly+ny*w*u,h+(grow?0:.012*Math.sqrt(1-u*u)*Math.min(1,w/.03)));}));}S.surface(rows,false,col,fin);};
  const round=(t,k)=>Math.sqrt(Math.max(0,1-Math.abs(2*t-1)**k)),ring=(w,y,r,k,m)=>[t=>[mix(-w,w,t),y+w*.1*(2*t-1)**2+.016*(2*t-1)],t=>r*round(t,k)+1e-4,m];
  const swirl=[ring(.15,.05,.05,6,14),ring(.115,.138,.044,5.5,13),ring(.076,.215,.037,5,11),[t=>[.004+.062*t*t,.258+.098*t-.03*t**3],t=>.042*(1-t)**.75*Math.min(1,.7+t*3)+1e-4,11]];
- if(!far)for(const [P,r,m] of swirl)coil(P,r,m,.0075,.0055,dark,made.satin);
+ if(!far)for(const [P,r,m] of swirl)coil(P,r,m,.0075,.0055,dark,made.velvet);
  for(const [P,r,m] of swirl)coil(P,r,far?5:m,0,far?.02:.006,gold,made.satin);
 }
 
