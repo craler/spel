@@ -180,32 +180,46 @@ function rimPt(y,phi,off,cz=.33){
 }
 const tint=(c,k)=>[c[0]*k,c[1]*k,c[2]*k],blend=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
 // ---- The models ------------------------------------------------------------------------------------------------------
-// Röd keps: a six-panel baseball cap moulded over the skull. Seams run from the button on top, each panel has an eyelet,
-// the edge is rolled, there is an embroidered badge on the front, and the stiff peak has rows of stitching and a dark underside.
+// Röd keps: a six-panel baseball cap in cotton twill. The panels swell a little between seams with a row of stitches on either side, each has a sewn
+// eyelet, the back is cut out over a strap with a brass buckle, and the curved peak is quilted. On the front sits an embroidered badge with a fine swirl of poop.
 function buildCap(S){
- const red=rgb('#cf3a2e'),seam=rgb('#8a1e16'),under=rgb('#30333a'),white=rgb('#f1ece2'),J=S.seg(18),I=S.seg(40),z0=.222,z1=.43,zb=.318;
- const cut=z=>mix(.318,.352,(z-z0)/(z1-z0)),lo=z=>{const [,cy,,h]=ringAt(z);return Math.asin(clamp((cut(z)-cy)/(h+.01),-1,.97));};
- const puff=(z,a)=>.012+.026*Math.sin(a)**2*Math.sin(Math.PI*clamp((z-z0+.02)/(z1-z0+.03),0,1)),skin=(z,a,lift=0)=>headPt(z,a,puff(z,a)+lift);
- const P=[];for(let j=0;j<=J;j++){const z=z0+(z1-z0)*j/J,row=[];for(let i=0;i<=I;i++)row.push(skin(z,mix(lo(z),Math.PI-lo(z),i/I)));P.push(row);}
- S.surface(P,false,(j,i)=>tint(red,.9+.1*Math.sin(Math.PI*i/I)),cloth);
- // where the cap's surface is, straight above a point seen from above; null outside the cap
- const over=(x,z,lift)=>{if(z<z0||z>z1)return null;const [,,w]=ringAt(z);let a=Math.acos(clamp(x/(w+.03),-1,1));a=Math.acos(clamp(x/(w+puff(z,a)),-1,1));return a<lo(z)||a>Math.PI-lo(z)?null:skin(z,a,lift);};
- for(let k=0;k<6;k++){ // six seams run from the button to the edge, as fine raised cords
-  const ps=k*Math.PI/3,cord=[];for(let r=.012;r<.2;r+=.008/S.q){const p=over(r*Math.sin(ps),zb+r*Math.cos(ps),.0012);if(!p)break;cord.push(p);}
-  if(cord.length>1)S.tube(cord,S.q<1?.003:.0021,seam,cloth,S.q<1?6:4);
-  const e=S.q<1?null:over(.06*Math.sin(ps+Math.PI/6),zb+.06*Math.cos(ps+Math.PI/6),.0005);if(e)S.ball(e,.0034,under,gloss,6,.5); // an eyelet in the middle of each panel
- }
- S.tube([...P.map(r=>r[0]).reverse(),...P[0],...P.map(r=>r[I])],.0042,seam,cloth,5); // the rolled edge: down one side, round the back, up the other
- S.ball(skin(zb,Math.PI/2,.006),.011,seam,cloth);
- // the badge: a small oval of white embroidery with a red rim, sewn to the front
- const badge=[];for(let r=0;r<=4;r++){const row=[];for(let q=0;q<16;q++){const t=q/16*tau,k=r/4;row.push(skin(.396+.015*k*Math.sin(t),Math.PI/2+.27*k*Math.cos(t),.0035-.0025*k*k));}badge.push(row);}
- S.surface(badge,true,(j)=>j===4?seam:white,cloth);
- // the peak: a top and an underside with a rounded edge round them
- const y0=cut(z1)-.004,pk=(t,u,dy)=>{const w=.114*(1-.22*t*t);return [u*w,y0+dy-.03*t*t-.02*u*u,z1-.05+t*.175-.036*u*u*t];};
- const pj=S.seg(8),pi=S.seg(16),skinOf=(dy)=>Array.from({length:pj+1},(_,j)=>Array.from({length:pi+1},(_,i)=>pk(j/pj,i/pi*2-1,dy)));
- S.surface(skinOf(.004),false,(j)=>j%2?tint(red,.86):red,cloth);S.surface(skinOf(-.004),false,under,cloth);
- const edge=[];for(let j=0;j<=8;j++)edge.push(pk(j/8,-1,0));for(let i=1;i<=16;i++)edge.push(pk(1,i/16*2-1,0));for(let j=7;j>=0;j--)edge.push(pk(j/8,1,0));
- S.tube(edge,.005,tint(red,.8),cloth,5);
+ const near=S.q===1,red=rgb('#a81c17'),deep=rgb('#650f0c'),thread=rgb('#c4493c'),twill=finer(made.twill,1.8),under=rgb('#3b4038'),brass=rgb('#c9a04a'),n=near?60:24,J=near?9:5,cz=.322,top=.448;
+ const yb=phi=>.351-.012*(1-Math.cos(phi)),base=phi=>rimPt(yb(phi),phi,.0115,cz),gap=phi=>{const d=(wrap(phi,tau)-Math.PI)/.6;return d*d<1?.043*Math.sqrt(1-d*d):0;};
+ // A point of the crown in the direction phi, at the angle th up from the edge (a quarter turn is the top), lifted off it. The front stands up straighter than the back.
+ const skin=(phi,th,lift=0)=>{const b=base(phi),c=Math.max(0,Math.cos(th)),s=c**(.62-.14*Math.cos(phi))*(1+.03*Math.abs(Math.sin(3*phi))**.6*Math.sin(2*th)),l=Math.hypot(b[0],b[2]-cz),k=s+lift*c/l;
+  return [b[0]*k,mix(b[1],top,Math.sin(th))+lift*Math.sin(th),cz+(b[2]-cz)*k];};
+ const low=phi=>Math.asin(gap(phi)/(top-yb(phi))),P=[];
+ for(let j=0;j<=J;j++)P.push(Array.from({length:n},(_,i)=>{const phi=i/n*tau;return skin(phi,mix(low(phi),Math.PI/2,(j/J)**.9));}));
+ S.surface(P,true,(j,i)=>tint(blend(deep,red,near?clamp(.45+Math.abs(Math.sin(i/n*Math.PI*6))*1.6,0,1):i%4?1:.35),j?1:.8),twill);
+ const seamAt=(phi,off,lift)=>Array.from({length:14},(_,k)=>{const th=mix(low(phi)+.05,1.42,k/13);return skin(phi+off/Math.max(.02,.1*Math.cos(th)**.6),th,lift);});
+ if(near)for(let k=0;k<6;k++){const phi=k*tau/6;
+  for(const s of [-1,1])S.stitch(seamAt(phi,s*.0045,.0005),.0125,.0009,thread);
+  const e=skin(phi+tau/12,.92,0),o=skin(phi+tau/12,.92,.004);S.map=p=>[e[0]+p[0],e[1]+p[1],e[2]+p[2]]; // an eyelet: a ring of thread round a hole
+  const d=[0,1,2].map(i=>(o[i]-e[i])*250),u=[d[2],0,-d[0]],ul=Math.hypot(...u),a=u.map(v=>v/ul),b=[d[1]*a[2]-d[2]*a[1],d[2]*a[0]-d[0]*a[2],d[0]*a[1]-d[1]*a[0]];
+  S.surface([[.0062,0],[.0048,.0015],[.003,.0006],[1e-4,.0004]].map(([r,h])=>Array.from({length:9},(_,i)=>{const q=i/9*tau;return [0,1,2].map(m=>(a[m]*Math.cos(q)+b[m]*Math.sin(q))*r+d[m]*h);})),true,j=>j<2?thread:rgb('#160404'),made.satin);S.map=null;}
+ S.lathe([[.0125,-.002],[.0115,.004],[.007,.0068],[1e-4,.0075]],[0,top-.001,cz],red,twill,12); // the button, covered in the same cloth
+ S.tube(Array.from({length:n+1},(_,i)=>{const phi=(i%n)/n*tau;return skin(phi,low(phi),.0008);}),.0034,tint(red,.72),twill,5); // the taped edge
+ // the strap across the cut-out at the back, and its buckle
+ const strap=[-.001,.001,.012,.014].map((dy,j)=>Array.from({length:near?13:5},(_,i)=>{const phi=Math.PI+(i/(near?12:4)-.5)*1.36,p=rimPt(yb(phi),phi,j===0||j===3?.011:.0145,cz);return [p[0],p[1]+dy,p[2]];}));
+ S.surface(strap,false,tint(red,.8),twill);
+ const buckle=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>{const phi=Math.PI+.02+a*.1,p=rimPt(yb(phi),phi,.0165,cz);return [p[0],p[1]+.0065+b*.0085,p[2]];});
+ S.tube(buckle,.0019,brass,made.gold,4);
+ // the peak: its root follows the edge of the crown, and it is bent down at the sides like one that has been worn for years
+ const peak=(u,t,dy)=>{const r=base(u*.95),len=.1*Math.sqrt(Math.max(0,1-Math.abs(u)**2.4)),x=r[0]*(1+.12*t)+Math.sin(u*1.2)*.006*t,z=r[2]-.006+t*(len+.006);return [x,r[1]+.004+dy-.2*len*t*t-.018*t-2*x*x*(.15+.85*t),z];};
+ const pi=near?18:8,pj=near?6:2,face=dy=>Array.from({length:pj+1},(_,j)=>Array.from({length:pi+1},(_,i)=>peak(i/pi*2-1,j/pj,dy)));
+ S.surface(face(.0035).reverse(),false,j=>tint(red,j>pj-1?.7:1),twill);S.surface(face(-.0035),false,under,twill);
+ S.tube(Array.from({length:pi+1},(_,i)=>peak(i/pi*2-1,1,0)),.0043,tint(red,.82),twill,near?6:4);
+ for(let k=1;k<=5;k++)S.stitch(Array.from({length:19},(_,i)=>peak((i/9-1)*(.8+.02*k),.12+k*.16,.0042)),.013,.0009,thread);
+ // the badge: a round patch with a whipped edge. front(x,y) is the point of the front of the crown x to the side and y up.
+ const front=(x,y,lift)=>{const th=Math.asin(clamp((y-yb(0))/(top-yb(0)),0,1)),z=skin(0,th)[2]-cz;return skin(Math.atan2(x,z),th,lift);},my=.394;
+ const disc=(R,m,lift)=>Array.from({length:m},(_,i)=>{const a=-i/m*tau;return front(R*Math.cos(a),my+R*.9*Math.sin(a),lift);}),cream=rgb('#d9cfb4'),brown=rgb('#6a3b16');
+ S.surface([disc(.028,near?24:8,.001),disc(.027,near?24:8,.003),disc(.014,near?24:8,.004),disc(1e-4,near?24:8,.0045)],true,cream,made.felt);
+ if(!near)return;
+ const hem=disc(.0285,52,.0025);S.tube([...hem,hem[0]],.0025,j=>j%2?deep:red,made.satin,4);
+ for(const [w,y,r,k] of [[.0195,-.0135,.0064,.10],[.0142,-.0035,.0058,.12],[.0082,.0055,.0048,.1]]){ // three coils, each a little askew
+  S.tube(Array.from({length:13},(_,i)=>{const u=i/6-1;return front(u*w,my+y+.004*u*u*(w/.0195)+k*u*w*.35,.005);}),t=>r*Math.max(.12,(1-(2*t-1)**4))**.6,j=>j%2?brown:tint(brown,1.45),made.satin,7);}
+ S.tube([front(.0035,my+.0095,.005),front(.003,my+.0145,.006),front(-.001,my+.0185,.0055),front(-.005,my+.02,.005)],t=>.0042*(1-t)+.0004,j=>j%2?brown:tint(brown,1.45),made.satin,6);
+ for(const s of [-1,1]){S.ball(front(s*.0062,my-.0015,.0102),.0036,rgb('#e8e4da'),made.satin,8);S.ball(front(s*.0062+.0004,my-.0013,.0132),.0018,rgb('#120a06'),gloss,6);}
 }
 // Hög hatt: a felt top hat worn at a jaunty angle. A waisted crown with a bevelled top, a brim that curls up at the sides
 // with a bound edge, a silk band and a gold buckle.
@@ -244,15 +258,38 @@ function buildCrown(S){
  }
  const top=y0+.166;S.ball([0,top,cz],.0155,gold,made.gold,10);S.tube([[0,top+.012,cz],[0,top+.05,cz]],.0042,gold,made.gold,5);S.tube([[-.015,top+.035,cz],[.015,top+.035,cz]],.0042,gold,made.gold,5);
 }
-// Ninjapannband: a strip of red cloth tied round the head above the eyes, folded along the middle, with a tight knot and two
-// small loops at the back. Its two long tails are loose cloth (see ribbonEnd).
+// Ninjapannband: a strip of red cloth, folded lengthwise and tied at the back of the head, with a steel plate on the forehead that bears the mark of the
+// clan: a pigeon's footprint. The strip gathers into wrinkles towards the knot; the two ends leave it as folded cloth and go on as loose cloth (see drawLook).
 function buildHeadband(S){
- const red=rgb('#d01f26'),dark=rgb('#96131a'),n=S.seg(48),yc=phi=>.352+.006*Math.cos(phi),row=(dy,off)=>Array.from({length:n},(_,i)=>{const phi=i/n*tau;return rimPt(yc(phi)+dy,phi,off);});
- S.surface([row(-.021,.004),row(-.018,.011),row(-.007,.0145),row(0,.012),row(.007,.0145),row(.018,.011),row(.021,.004)],true,(j)=>j===0||j===6?dark:j===3?tint(red,.8):red,cloth);
- const b=headbandKnot();S.ball(b,.021,tint(red,.92),cloth,10,.85);
- for(const s of [-1,1]){const loop=[];for(let q=0;q<=8;q++){const t=q/8*Math.PI;loop.push([b[0]+s*(.012+.03*Math.sin(t)),b[1]+.01+.026*Math.sin(t)*(1-.5*Math.cos(t)),b[2]-.008-.016*Math.sin(t)]);}S.tube(loop,.0075,(j)=>j%2?red:dark,cloth,6);}
+ const near=S.q===1,weave=finer(made.weave,1.5),red=rgb('#b0141a'),dark=rgb('#5e0a0e'),steel=rgb('#7d8791'),n=near?64:24,yc=phi=>.351+.006*Math.cos(phi)-.003*(1-Math.cos(phi)),b=headbandKnot();
+ const D=near?[-1,-.93,-.6,-.28,-.05,.05,.35,.68,.93,1]:[-1,-.8,0,.8,1];
+ S.surface(D.map((d,j)=>Array.from({length:n},(_,i)=>{const phi=i/n*tau,back=ease01(clamp((Math.abs(phi-Math.PI)-.12)/-1.1+1,0,1)),half=.0215-.0095*back,edge=j===0||j===D.length-1;
+   return rimPt(yc(phi)+d*half,phi,edge?.004:.0115+(near?(j%2?.0016:-.0012)*(.35+2*back)*(1+.5*Math.sin(phi*5+j*1.9))+.0012*Math.sin(phi*11+j*2.4):.002*(j===2?-1:1)));})),
+  true,(j,i)=>{const back=Math.abs(i/n-.5)<.16?1:0;return j===0||j===D.length-1?dark:j%2?red:blend(red,dark,.25+.35*back);},weave);
+ // the knot: one turn of the strip pulled tight across the others, creased along the way it runs
+ const X=near?[-.021,-.02,-.013,-.0065,0,.0065,.013,.02,.021]:[-.017,-.009,.009,.017],m=near?16:8;
+ S.surface(X.map((x,j)=>Array.from({length:m},(_,i)=>{const a=i/m*tau,e=j===0||j===X.length-1?.35:1-.18*(x/.021)**2,cr=near?1+(j%2?.07:-.07)+.05*Math.sin(a*3+j):1;return [b[0]+x*(1+.25*Math.sin(a)),b[1]+.022*Math.sin(a)*e*cr-.18*x,b[2]-.004+.018*Math.cos(a)*e*cr];})),true,(j)=>j%2?red:blend(red,dark,near?.45:.2),weave);
+ // the ends come out from under it, narrow and folded, and widen
+ for(const s of [-1,1]){const to=bandEnd(s),J=near?8:3,I=near?8:2,from=[b[0]+s*.008,b[1]+s*.004,b[2]-.006];
+  S.surface(Array.from({length:J+1},(_,j)=>{const t=j/J*1.05,under=t>1?.003:0,w=mix(.008,.0188,ease01(t))-under/2,lie=mix(s*1.1,0,ease01(t)),bow=t<1?Math.sin(Math.PI*t)**2:0;
+   return Array.from({length:I+1},(_,i)=>{const u=i/I*2-1,fold=(near?Math.cos(u*7.5)*.004*Math.max(0,1-t)**1.2:0)-.0054*Math.min(1,(1-Math.abs(u))/.66)*Math.min(t,1); // (the same fold as the loose end has)
+    return [mix(from[0],to[0],t)+u*w*Math.cos(lie)+s*.006*bow,mix(from[1],to[1],ease01(t))-under+u*w*Math.sin(lie)+fold+.012*bow,mix(from[2],to[2],t)];});}),false,(j,i)=>near&&i%2?red:blend(red,dark,(near?.5:.2)*(1-j/J)**2),cloth);}
+ // the plate: a rounded oblong of brushed steel bent round the forehead, with bevelled edges, rivets and the engraving
+ const on=(x,y,lift)=>rimPt(.353+y,x/.098,.0155+lift,.33),C=near?14:5;
+ S.surface((near?[[-1,.93],[-.97,.965],[-.8,1],[0,1],[.8,1],[.97,.965],[1,.93]]:[[-1,.95],[0,1],[1,.95]]).map(([y,w],j,all)=>Array.from({length:C+1},(_,i)=>{const e=j===0||j===all.length-1||i===0||i===C,x=i===0||i===C?i/C*2-1:(i-1)/(C-2)*1.94-.97;
+  return on(x*w*.054,y*.018,e?-.002:near?.0032:.002);})),false,(j,i)=>i===0||i===C||near&&j%6===0?tint(steel,.6):steel,made.brushed);
+ if(!near)return;
+ for(const s of [-1,1])for(const y of [-.011,0,.011])S.ball(on(s*.0465,y,.0034),.0024,steel,made.gold,8);
+ const cut=(p,r)=>S.tube(p.map(([x,y])=>on(x,y,.0035)),r,rgb('#23272d'),made.lacquer,5);
+ for(const [x,y] of [[-.0145,.0085],[0,.0135],[.0145,.0085]])cut([[0,-.0035],[x*.55,y*.5-.001],[x,y]],t=>.0027*(1-.7*t));
+ cut([[0,-.0035],[.0004,-.009],[0,-.0135]],t=>.0027*(1-.65*t));cut([[-.0002,-.0036],[.0002,-.0034]],.0034);
 }
-const headbandKnot=()=>rimPt(.346,Math.PI,.02);
+const headbandKnot=()=>rimPt(.346,Math.PI,.0175),bandEnd=s=>[s*.034,.334+s*.004,.128]; // where the two loose ends begin, clear of the neck
+// The end of a loose end has come undone: a few threads trail from it.
+function fray(id,col){
+ const [a,b]=chains[id].p.slice(-2).map(q=>q.p),o=bodyPoint([0,0,0]),r=bodyPoint([1,0,0]).map((v,i)=>v-o[i]),l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1;
+ for(let k=0;k<8;k++){const u=(k/7*2-1)*.02,far=.008+.013*((k*5)%7)/6,p=t=>[0,1,2].map(i=>b[i]+r[i]*(u+.004*Math.sin(k*4)*t)+(b[i]-a[i])/l*far*t-(i===1?.006*t*t:0));live.tube([p(0),p(.6),p(1)],.0009,col,cloth,3);}
+}
 // Solglasögon: gold-rimmed aviators. Two teardrop lenses of dark glass that wrap round to cover the eyes, each in a thin
 // metal rim, joined by a double bridge over the beak, with arms that run back along the head.
 function buildShades(S){
@@ -300,33 +337,79 @@ function roundBox(S,c,[a,b,d],e,col,batch,J=10,I=20){
  for(let j=0;j<=J;j++){const th=(.5-j/J)*Math.PI*.999,row=[];for(let i=0;i<I;i++){const ph=i/I*tau;row.push([c[0]+a*sp(Math.cos(th))*sp(Math.cos(ph)),c[1]+b*sp(Math.sin(th)),c[2]+d*sp(Math.cos(th))*sp(Math.sin(ph))]);}P.push(row);}
  return S.surface(P,true,col,batch);
 }
-// Stickad mössa: a knitted hat pulled down over the head, with a ribbed, turned-up cuff, a stripe and a fluffy pom-pom.
+// A colour for every square of a grid instead of for every corner, for patterns with sharp edges. surface() asks for a colour six times a square,
+// one row of I squares after the other, so counting the questions tells which square it is.
+const squares=(I,f)=>{let k=0;return ()=>{const q=Math.floor(k++/6);return f(Math.floor(q/I),q%I);};};
+// n directions round something, so that f(direction) moves equally far from each to the next: as many stitches to a hand's breadth all the way round.
+function evenly(n,f){
+ const m=360,L=[0];let a=f(0);for(let k=1;k<=m;k++){const b=f(k/m*tau);L.push(L[k-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]));a=b;}
+ let k=0;return Array.from({length:n},(_,i)=>{const w=i/n*L[m];while(L[k+1]<w)k++;return (k+(w-L[k])/(L[k+1]-L[k]))/m*tau;});
+}
+// A pompom: a ball of cut yarn. Close up hundreds of ends stand out from it, darker further in.
+function pompom(S,c,r,col,ends){
+ S.ball(c,r*(S.q<1?1:.88),tint(col,S.q<1?1:.78),made.fur,S.q<1?12:14);if(S.q<1)return;
+ for(let k=0;k<ends;k++){const y=1-2*(k+.5)/ends,a=k*2.39996,w=Math.sqrt(1-y*y),R=v=>{const s=Math.sin(k*12.9898+v*78.233)*43758.5453;return s-Math.floor(s);},d=[w*Math.cos(a)+(R(1)-.5)*.3,y+(R(2)-.5)*.3,w*Math.sin(a)+(R(3)-.5)*.3];
+  const p=t=>[c[0]+d[0]*r*t,c[1]+d[1]*r*t-.05*r*t*t,c[2]+d[2]*r*t],l=.97+.13*R(4),shade=.8+.3*R(5);
+  S.tube([p(.74),p(l)],t=>r*(.08-.03*t),j=>tint(col,shade*(j?1.08:.68)),cloth,3);}
+}
+// Stickad mössa: knitted by somebody's grandmother, so there are hearts on it. One square of the grid is one stitch. A ribbed cuff folded up,
+// and over it a soft crown that bags out a little and leans backwards under the weight of its pompom.
+const heartKnit=['..........','..........','.....#....','....###...','...#####..','..#######.','..#######.','...##.##..','..........','##.......#','###.....##','..###.###.','...#####..','.....#....']; // from the cuff up, ten stitches to a repeat
 function buildBeanie(S){
- const green=rgb('#2c8c6a'),dark=rgb('#1f6a50'),cream=rgb('#efe8d8'),n=S.seg(48),y0=.348,cz=.322,at=brow(y0,cz),top=y0+.034;
- const ring=(y,off,s=1,back=0,rib=0)=>Array.from({length:n},(_,i)=>{const p=at(i/n*tau,off*(1+rib*(i%2?1:-1)),y);return [p[0]*s,y,cz+(p[2]-cz)*s-back];});
- S.surface([ring(y0-.014,.004),ring(y0-.011,.02,1,0,.14),ring(y0+.01,.024,1,0,.14),ring(y0+.03,.021,1,0,.14),ring(top,.012)],true,dark,made.rib);
- const dome=[];for(let k=0;k<=9;k++){const t=k/9,th=t*Math.PI/2;dome.push(ring(top+.078*Math.sin(th),.013,Math.max(.004,Math.cos(th)**.8),.03*t*t,.06*(1-t)));}
- S.surface(dome,true,(j)=>j===2||j===3?cream:green,made.knit);
- const pom=[0,top+.094,cz-.03];S.ball(pom,.031,cream,made.fur,10);
- if(S.q===1)for(let k=0;k<9;k++){const a=k*2.4,e=.3+1.1*((k*7)%5)/5;S.ball([pom[0]+.022*Math.cos(a)*Math.cos(e),pom[1]+.022*Math.sin(e),pom[2]+.022*Math.sin(a)*Math.cos(e)],.015,tint(cream,.92+.08*(k%2)),cloth,6);}
+ const near=S.q===1,green=rgb('#14694b'),dark=rgb('#0c4a35'),cream=rgb('#ddd2b8'),n=near?60:20,y0=.348,cz=.322,at=brow(y0,cz),A=evenly(n,phi=>at(phi,.02)),wide=.66;
+ const ring=(y,off,rib=0)=>A.map((phi,i)=>at(phi,off+rib*Math.cos((i-.5)*Math.PI/2),y)),fit=(m,dv)=>({...m,du:n/wide,dv}),R=near?.0034:0;
+ S.surface(near?[ring(y0-.004,.008),ring(y0-.013,.013,R*.6),ring(y0-.013,.021,R),ring(y0-.002,.0265,R),ring(y0+.016,.027,R),ring(y0+.031,.0255,R),ring(y0+.037,.021,R*.6),ring(y0+.034,.013)]
+  :[ring(y0-.014,.008),ring(y0-.006,.026),ring(y0+.032,.026),ring(y0+.036,.013)],true,j=>j===0||j===(near?7:3)?tint(dark,.5):dark,near?fit(made.rib,105):made.rib);
+ // the crown: how wide and how high, from under the cuff to the pompom
+ const K=[[1.04,0],[1.12,.012],[1.18,.032],[1.18,.057],[1.1,.083],[.95,.107],[.73,.125],[.47,.135],[.21,.135],[.03,.13]],top=y0+.026,J=near?19:7,rows=[];
+ const lean=(x,h,z)=>{const t=clamp(h/.13,0,1.1);return [x+.012*t*t,top+h-.045*t*t*clamp((cz-z)/.1,-.6,1.2),z-.05*t*t];};
+ for(let j=0;j<=J;j++){const f=j/J*(K.length-1),k=Math.min(K.length-2,Math.floor(f)),s=mix(K[k][0],K[k+1][0],f-k),h=mix(K[k][1],K[k+1][1],f-k),t=j/J;
+  rows.push(A.map((phi,i)=>{const p=at(phi,.008),g=s*(1+(.05*t*t*Math.sin(phi*7+1)+.022*t*Math.sin(phi*3+2)))+.02*t*(1-t)*4*Math.max(0,-Math.cos(phi))*Math.sin(h*105);return lean(p[0]*g,h,cz+(p[2]-cz)*g);}));}
+ S.surface(rows,true,squares(n,near?(j,i)=>(heartKnit[j]?heartKnit[j][(i+5)%10]==='#':j%3===1&&(i+(j%2)*3)%6===0)?cream:green:(j,i)=>j===1||j===3||(j===2&&i%3===0)?cream:green),near?fit(made.knit,108):made.knit);
+ pompom(S,lean(0,.153,cz),.036,cream,430);
 }
-// Partyhatt: a shiny paper cone in bright bands, with a fluffy rim, a pom-pom on the tip and an elastic under the chin.
+// Partyhatt: a cone rolled from printed card, stapled where it overlaps, which is why the spiral of stripes (every other one glitter, thin gold
+// lines between them) does not quite meet there. A ruffle of crêpe paper round the rim, a burst of tinsel at the top and an elastic under the chin.
 function buildPartyHat(S){
- const cols=['#ffd23f','#e83e8c','#3fa9f5','#7bd44a'].map(rgb),white=rgb('#f6f2ea'),n=S.seg(28),c=[0,.38,.318],H=.2,R=.074,bands=8;
+ const near=S.q===1,cols=['#e8a800','#c81463','#0f74c4','#3f9a14'].map(rgb),gold=rgb('#e8b44a'),white=rgb('#bcb6ab'),c=[0,.386,.318],H=.2,R=.076,turns=.45,seam=2.35,J=near?16:6,m=near?4:2;
  S.map=tip(c,-.15,-.12);
- for(let k=0;k<bands;k++)S.surface([circ(c,n,R*(1-k/bands),H*k/bands),circ(c,n,Math.max(1e-4,R*(1-(k+1)/bands)),H*(k+1)/bands)],true,cols[k%4],made.glitter);
- S.tube(Array.from({length:n+1},(_,i)=>{const a=i/n*tau;return [c[0]+(R+.003)*Math.sin(a),c[1]+.002,c[2]+(R+.003)*Math.cos(a)];}),.0095,white,made.fur,6);
- S.ball([c[0],c[1]+H+.012,c[2]],.021,white,made.fur,8);
- S.map=null;
- S.tube(Array.from({length:25},(_,k)=>headPt(.305,1-k/24*5.14,.003)),.0028,white,made.fur,4);
+ const cone=(u,t,lift=0)=>{const a=seam+u*tau,r=R*(1-t*.985)+.0026*u+lift;return [c[0]+r*Math.sin(a),c[1]+H*t,c[2]+r*Math.cos(a)];};
+ const line=(k,t)=>clamp((k/8-turns)+turns*t,0,1.035); // how far round the card the line before stripe k has come at the height t
+ for(let k=0;k<12;k++){
+  S.surface(Array.from({length:J+1},(_,j)=>Array.from({length:m+1},(_,i)=>cone(mix(line(k,j/J),line(k+1,j/J),i/m),j/J))),false,cols[k%4],near&&k%2?made.glitter:made.lacquer);
+  if(near)S.surface(Array.from({length:J+1},(_,j)=>[-1,1].map(s=>{const u=line(k,j/J);return cone(u>0&&u<1.035?u+s*.0045:u,j/J,.0008);})),false,gold,made.gold);
+ }
+ if(near)for(const t of [.1,.42])S.tube([cone(1.015,t,.0006),cone(1.02,t,.0018),cone(1.045,t,.0018),cone(1.05,t,.0006)],.0011,rgb('#b8bec6'),made.gold,4);
+ if(near)S.surface(Array.from({length:J+1},(_,j)=>[-.0014,.0008].map(l=>cone(1.0355,j/J,l))),false,rgb('#d8d2c4'),made.paper); // the raw edge of the card
+ // the ruffle: gathered against the card and waving more and more outwards
+ const n=near?176:26,frill=(r,y,wave)=>Array.from({length:n},(_,i)=>{const a=i/n*tau,w=near?Math.sin(a*19+.6*Math.sin(a*5)):i%2*2-1;return [c[0]+(r+wave*.35*w)*Math.sin(a),c[1]+y+wave*w,c[2]+(r+wave*.35*w)*Math.cos(a)];});
+ S.surface([frill(R+.029,.002,.0065),frill(R+.016,-.001,.0042),frill(R+.006,.001,.002),frill(R+.0005,.009,0)],true,j=>j?tint(white,j===2?.8:1):blend(white,cols[1],.75),made.paper);
+ // the tinsel: narrow strips of coloured foil that fall over to all sides
+ const foil=[gold,rgb('#c9ced6'),...cols],top=[c[0],c[1]+H-.006,c[2]],many=near?84:12;
+ for(let k=0;k<many;k++){const a=k*2.39996,out=.25+.75*((k*7)%11)/10,l=.05+.018*((k*5)%7)/6,w=near?.0019:.006,wind=near?.9:0,K=near?5:2;
+  S.surface(Array.from({length:K+1},(_,j)=>{const t=j/K,r=l*out*Math.sin(t*1.7),y=l*(1.15-.5*out)*Math.sin(t*(1.2+1.5*out)),b=a+wind*t+Math.sin(k)*.4*t,q=b+1.57+t*wind*2,p=[top[0]+r*Math.sin(b),top[1]+y,top[2]+r*Math.cos(b)];
+   return [-1,1].map(s=>[p[0]+s*w*Math.sin(q),p[1]+s*w*.6*Math.cos(t*4+k),p[2]+s*w*Math.cos(q)]);}),false,foil[k%6],made.gold);}
+ S.map=null; // and the elastic, half sunk in the feathers, behind the eyes and close under the beak
+ S.tube(Array.from({length:25},(_,k)=>{const a=1-k/24*5.14;return headPt(.304-.018*Math.cos(a)**2+.02*Math.max(0,-Math.sin(a))**3,a,near?.0002:.002);}),near?.0019:.003,white,cloth,4);
 }
-// Kockmössa: a chef's toque. A tall stiff band and a pleated top that billows out over it.
+// Kockmössa: a chef's toque of starched cotton. A stiff band folded up double and buttoned where it closes, and out of it a crown gathered into
+// pleats that billow out and sink a little to one side. There is still some of Tuesday's soup on it.
 function buildChefHat(S){
- const white=rgb('#f6f3ec'),shade=rgb('#d3cdbf'),n=S.seg(48),y0=.37,cz=.322,at=brow(y0,cz);
+ const near=S.q===1,white=rgb('#cbc8c0'),shade=rgb('#6f7688'),soup=rgb('#c4581a'),y0=.37,cz=.322,at=brow(y0,cz),n=near?64:20;
  S.map=tip([0,y0,cz],-.1,-.08);
- const ring=(y,off,grow=1,pleat=0)=>Array.from({length:n},(_,i)=>{const p=at(i/n*tau,off,y),k=grow*(1+pleat*Math.cos(i/n*tau*12));return [p[0]*k,y,cz+(p[2]-cz)*k];});
- S.surface([ring(y0-.01,.003),ring(y0-.006,.015),ring(y0+.052,.015),ring(y0+.056,.009)],true,white,cloth);
- S.surface([[.054,1,0],[.066,1.2,.05],[.092,1.42,.07],[.125,1.5,.06],[.152,1.4,.05],[.172,1.1,.035],[.183,.6,.02],[.187,.01,0]].map(([dy,g,pl])=>ring(y0+dy,.009,g,pl)),true,(j,i)=>blend(shade,white,.55+.45*Math.cos(i/n*tau*12)),cloth);
+ const ring=(y,off)=>Array.from({length:n},(_,i)=>at(i/n*tau,off,y));
+ // the band: the cloth itself, and round it the turned-up fold, which stands off it by its own thickness
+ S.surface(near?[ring(y0-.011,.006),ring(y0-.013,.011),ring(y0-.011,.0155),ring(y0+.004,.0165),ring(y0+.036,.0175),ring(y0+.0375,.0165),ring(y0+.0365,.0125),ring(y0+.037,.0115),ring(y0+.056,.0115)]
+  :[ring(y0-.012,.006),ring(y0-.011,.0165),ring(y0+.037,.0175),ring(y0+.056,.0115)],true,near?j=>j===6||j===7?blend(white,shade,.75):j===8?blend(white,shade,.35):white:j=>j===3?blend(white,shade,.4):white,made.paper);
+ if(near){for(const y of [-.0075,.0325])S.stitch([...ring(y0+y,.0176),at(0,.0176,y0+y)],.0085,.001,tint(white,.82));
+  const e=dy=>at(1.05,.0195,y0+dy);S.tube([e(-.011),e(.036)],.0013,blend(white,shade,.25),made.paper,4);for(const y of [.002,.024])S.ball(at(.93,.0185,y0+y),.0042,rgb('#e4e0d6'),made.horn,10,.9);}
+ // the crown: every pleat is a rounded fold with a sharp crease on either side, in shade down in the creases
+ const F=near?26:10,U=near?[0,.12,.32,.68,.88]:[0,.5],m=F*U.length,K=[[1.02,.05,.0],[1.1,.058,.05],[1.27,.072,.075],[1.46,.094,.085],[1.56,.118,.08],[1.53,.14,.075],[1.36,.158,.07],[1.05,.168,.07],[.68,.17,.07],[.32,.165,.06],[.02,.16,0]],rows=near?K:[K[0],K[2],K[4],K[6],K[8],K[10]];
+ const puff=i=>Math.sin(Math.PI*U[i%U.length])**.7,big=i=>{const f=Math.floor(i/U.length);return 1+.35*Math.sin(f*2.7+1)+.2*Math.sin(f*5.1);};
+ S.surface(rows.map(([g,dy,pl])=>Array.from({length:m},(_,i)=>{const phi=(Math.floor(i/U.length)+U[i%U.length])/F*tau,p=at(phi,.0095),k=g*(1+pl*big(i)*(puff(i)-.45)),h=(dy-.05)/.12,side=Math.sin(phi-.9);
+   return [p[0]*k+.016*h*h,y0+dy+.007*pl*10*puff(i)*h-.02*h*h*side*g*.8,cz+(p[2]-cz)*k-.012*h*h];})),true,(j,i)=>{const t=j/(rows.length-1),dip=(1-puff(i))*(near?.75:.6);return blend(white,shade,clamp(dip*(1-(near?.35:.9)*t)+(j===0?.55:j===1?.25:0),0,1));},made.paper);
+ if(near)for(const [phi,dy,r] of [[.4,.017,.0088],[.385,.006,.0042],[.53,.024,.0034],[.55,.0105,.0021],[.28,.0255,.0016]]) // the soup
+  S.surface([1,.8,1e-3].map((s,j)=>Array.from({length:12},(_,i)=>{const a=-i/12*tau,w=r*s*(1+.13*Math.sin(a*2+phi*40)+.09*Math.sin(a*3+phi*9));return at(phi+w*Math.cos(a)*9,.0176+.0011*(j>0),y0+dy+w*Math.sin(a));})),true,j=>j?soup:tint(soup,.7),made.lacquer);
  S.map=null;
 }
 // Vikingahjälm: a steel dome with a brass rim, rivets, a ridge over the top, a nose guard and two curved horns.
@@ -455,8 +538,8 @@ function drawLook(into,onSkin,toBody){ // onSkin places a point that follows the
  if(head==='krona')rigid('krona',into,1,buildCrown);
  if(head==='pannband'){
   rigid('pannband',into,undefined,buildHeadband);
-  const b=headbandKnot(),red=rgb('#d01f26'),dark=rgb('#96131a');
-  for(const s of [-1,1])ribbonEnd('band'+s,onSkin([b[0]+s*.012,b[1]-.006,b[2]-.012]),13,.027,.02,(i)=>i===1?tint(red,.85):red,dark);
+  const red=rgb('#b0141a'),dark=rgb('#7d0d12');
+  for(const s of [-1,1]){ribbonEnd('band'+s,onSkin(bandEnd(s)),13,.027,t=>.0165+.005*t,(i,j)=>tint(red,i===1?.68:j%4===2?.85:1),dark,1);if(lookDetail()===1)fray('band'+s,red);}
  }
  if(head==='mossa')rigid('mossa',into,undefined,buildBeanie);
  if(head==='party')rigid('party',into,1,buildPartyHat);
@@ -502,11 +585,11 @@ const stageView={
  head:{yaw:.95,tilt:.07,dist:1.3,span:.88,aim:[0,.35,.28]},eyes:{yaw:.62,tilt:.03,dist:1.2,span:.63,aim:[0,.297,.323]},neck:{yaw:1,tilt:.06,dist:1.5,span:1.05,aim:[0,.2,.2]},
  back:{yaw:2.5,tilt:.4,dist:3,span:2.5,aim:[0,.05,-.5]},poop:{yaw:1.7,tilt:-.04,dist:3.4,span:2.7,aim:[0,-.3,-.34]}};
 // The same for the small pictures on the tiles, thing by thing.
-const thumbView={keps:{yaw:.9,tilt:.22,dist:1.1,span:.44,aim:[0,.341,.332]},pannband:{yaw:2.05,tilt:.25,dist:1.2,span:.55,aim:[0,.297,.21]},hatt:{yaw:.9,tilt:.12,dist:1.2,span:.49,aim:[0,.402,.315]},
+const thumbView={keps:{yaw:.9,tilt:.22,dist:1.1,span:.44,aim:[0,.341,.332]},pannband:{yaw:1.15,tilt:.2,dist:1.2,span:.55,aim:[0,.31,.25]},hatt:{yaw:.9,tilt:.12,dist:1.2,span:.49,aim:[0,.402,.315]},
  krona:{yaw:.9,tilt:.16,dist:1.2,span:.44,aim:[0,.411,.315]},brillor:{yaw:.55,tilt:.08,dist:1,span:.37,aim:[0,.306,.349]},halsduk:{yaw:1,tilt:.12,dist:1.3,span:.7,aim:[0,.18,.22]},
  mantel:{yaw:2.55,tilt:.5,dist:2.8,span:1.9,aim:[0,.05,-.55]},regnbage:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},guld:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},
  gift:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},blabar:{yaw:1.7,tilt:0,dist:3,span:1.5,aim:[0,-.5,-.5]},
- mossa:{yaw:.9,tilt:.2,dist:1.1,span:.46,aim:[0,.367,.315]},party:{yaw:.9,tilt:.1,dist:1.2,span:.55,aim:[0,.419,.315]},kock:{yaw:.9,tilt:.1,dist:1.2,span:.58,aim:[0,.419,.315]},
+ mossa:{yaw:.9,tilt:.2,dist:1.1,span:.49,aim:[0,.38,.305]},party:{yaw:.9,tilt:.1,dist:1.2,span:.55,aim:[0,.419,.315]},kock:{yaw:.9,tilt:.1,dist:1.2,span:.58,aim:[0,.419,.315]},
  viking:{yaw:.7,tilt:.12,dist:1.2,span:.63,aim:[0,.393,.315]},cowboy:{yaw:.9,tilt:.16,dist:1.2,span:.62,aim:[0,.385,.315]},gloria:{yaw:.9,tilt:.2,dist:1.2,span:.55,aim:[0,.402,.315]},
  bio:{yaw:.55,tilt:.08,dist:1,span:.37,aim:[0,.306,.349]},lapp:{yaw:1.05,tilt:.08,dist:1,span:.39,aim:[.04,.306,.332]},monokel:{yaw:1.05,tilt:.04,dist:1,span:.39,aim:[.04,.289,.332]},
  fluga:{yaw:.6,tilt:-.2,dist:1.2,span:.56,aim:[0,.13,.25]},slips:{yaw:.75,tilt:-.12,dist:1.3,span:.74,aim:[0,.06,.18]},kedja:{yaw:.65,tilt:-.18,dist:1.2,span:.6,aim:[0,.1,.23]},
