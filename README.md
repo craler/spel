@@ -105,7 +105,9 @@ Bra att veta:
 - Upplåsningarna räknas i `stats` (sparas i webbläsaren): poäng totalt, flest stjärnor, klarade händelser, uppätna chili, träffade fotgängare, krockade bilar och bästa
   poäng innan första fjädern tappades (`countFlight()`, `hurt()`). En ny pryl är en rad i `lookList`, en `build…`-funktion, en rad i `drawLook()` och en vy i `thumbView`.
 - Prylarnas modeller byggs en gång (`rigid()`), i en enklare version under flygning och i full detalj i menyer och garderob (`lookDetail()`). Varje bildruta flyttas de bara med huvudet.
-  Mantel, halsduksändar och pannbandets band är riktigt tyg (Verlet, `updateCape()`/`stepChain()`) som hålls utanför kroppen med `pushOutOfBird()`.
+  Mantel, halsduksändar, slips, toarulle och pannbandets band är riktigt tyg (Verlet, `updateCape()`/`stepChain()`, ritas av `ribbonEnd()`) som hålls utanför kroppen med `pushOutOfBird()`.
+  Vad en pryl är gjord av (stickat, filt, läder, sammet, päls, borstad metall, ädelsten, glitter …) väljs ur `made` och räknas ut i shadern (batchen `attire`), utan texturer. Jetpackens lågor är samma eld som chilins (`jetFlame()` i `goo.js`).
+- Alla js-filer delar samma namnrymd: två funktioner med samma namn i olika filer gör att den sista vinner utan ett ord. `test/run.js` säger ifrån.
 - Material väljs med färgens alfa (`gl.js`): 0 matt, 1 fasad, 2 självlysande, 3 tyg (ljusare i kanten), −1 blankt, −2 metall (speglar himmel och mark). Batcherna `cloth`, `gloss`, `metal` och `aglow` (lyser själv: gloria, lågor) används av prylarna.
 - Grafik (Inställningar): Auto, Ultra, Snygg, Snabb eller Snabbast (`quality`/`gfx` i `core.js`, `setLevel()` i `main.js`).
   Ultra (`ultra`, nivå −1) ritar samma scen som Snygg men i linjärt ljus med 16 bitar per färg (`#define ULTRA` i shaderna), och `post.js` gör bilden klar. Alfakanalen säger hur stor del av ljuset som kommer rakt från solen (`direct`), så att hörnen bara mörknar i skuggan.
