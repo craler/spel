@@ -280,8 +280,9 @@ test('keys: a press shorter than a picture is used by one, the last of two oppos
   else if(!rnd(40)){K.keys.clear();since.clear();} // pause or crash
  }
  for(const c of all){down.delete(c);K.lift(c);}K.used();return now()?now()+' stuck at the end':'';});
-test('thumb: on a button it holds that one, on the seam both, off them what it held',()=>{const m=src('js/main.js').match(/^const thumbReach=(\d+)/m),f=src('js/main.js').match(/^function thumbHolds.*$/m);if(!m||!f)return 'not found in main.js';
- const holds=new Function('const thumbReach='+m[1]+';'+f[0]+'return thumbHolds;')(),at=(x,y,b=null)=>holds(x,y,b,[[770,312],[702,244]]).map(Number).join('');const a=[at(770,312),at(702,244),at(736,278),at(600,330,[true,false]),at(835,235)];return a.join()==='10,01,11,10,10'?'':a.join();});
+test('thumb: on a button it holds that one, on the seam both, off them what it held, and never FART and BROMS at once',()=>{const m=src('js/main.js').match(/^const thumbReach=(\d+)/m),f=src('js/main.js').match(/^function thumbHolds[\s\S]*?\n\}/m);if(!m||!f)return 'not found in main.js';
+ const holds=new Function('const thumbReach='+m[1]+';'+f[0]+'return thumbHolds;')(),at=(x,y,b=null)=>holds(x,y,b,[[770,312],[702,244],[786,218]]).map(Number).join(''); // BAJSA, FART, BROMS
+ const a=[at(770,312),at(702,244),at(786,218),at(736,278),at(778,265),at(735,234),at(755,234),at(600,330,[true,false,false]),at(560,300)],want='100,010,001,110,101,010,001,100,010';return a.join()===want?'':a.join()+' instead of '+want;});
 test('Auto goes up to Ultra on a strong computer only, after a calm while, once, and back for good if it is not smooth',()=>{
  const m=src('js/main.js'),a=m.indexOf('let paceNow=0'),b=m.indexOf('function frame(now)');if(a<0||b<a)return 'not found in main.js';
  const visit=(store,ua,cores=8,touch=0,can=true)=>new Function('navigator','matchMedia','localStorage','canUltra','post',`let quality='auto',autoLevel=0,autoUltra=false,gfx=0,ultra=false,fastest=false,frameTime=1/60,quickFor=0,lastTune=0,density=1;
