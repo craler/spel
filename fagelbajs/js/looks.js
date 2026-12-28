@@ -53,12 +53,12 @@ function wear(id){
 }
 function saveWorn(){try{localStorage.setItem('fagelbajs.look',JSON.stringify(worn));}catch{}applyLook();}
 // Colours that follow the look: golden droppings, or all the colours of the rainbow.
-const gooKinds={none:['#f3f0e6','#ece6d2','#e0dabd','#f7f5ef','#d8d1b0'],guld:['#f6cf4a','#e8b830','#ffd85e','#d9a520','#f2c84a'],regnbage:['#f0453a','#f59a2a','#f2d92e','#44b85a','#3d8fe0','#9a5bd0'],
- gift:['#8fe04a','#6fcf3a','#aaf060','#58b82e','#c4f77c'],blabar:['#6a5fd8','#5148ba','#8577ea','#3f3a9c','#9a90f2']},
+const gooKinds={none:['#f3f0e6','#ece6d2','#e0dabd','#f7f5ef','#d8d1b0'],guld:['#f4b93a','#e09c1c','#ffce55','#c98010','#eeaa2a'],regnbage:['#f0453a','#f59a2a','#f2d92e','#44b85a','#3d8fe0','#9a5bd0'],
+ gift:['#84e238','#62cc28','#a4f04a','#4aa820','#c0f760'],blabar:['#5746c4','#4233a0','#6a49c6','#30257c','#7a5cd4']},
  gooSplat={guld:'#f2c84a',gift:'#d9f7a6',blabar:'#c6c1f8'}; // the pale flecks that are flung from a splat
 function applyLook(){
  const kind=wearing('poop')||'none',gold=kind==='guld';gooShade.splice(0,gooShade.length,...(gooKinds[kind]||gooKinds.none).map(rgb));
- gooMat=gold?-2:-1;gooGlow=kind==='gift'?.22:0;splatCol.splice(0,3,...rgb(gooSplat[kind]||'#f4f1e6'));
+ gooMat=gold?-2:-1;gooGlow=kind==='gift'?.34:0;gooBits=kind==='blabar'?1:kind==='regnbage'?2:0;splatCol.splice(0,3,...rgb(gooSplat[kind]||'#f4f1e6'));
 }
 // ---- What things are made of ---------------------------------------------------------------------------------------
 // Given to the tools below in place of a batch, as in S.surface(P,true,red,made.knit). fin is the number of the finish in dressed() in shaders.js, du and dv how many

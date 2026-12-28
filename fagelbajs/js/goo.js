@@ -47,8 +47,10 @@ void main(){
 }`;
 // ---- How poop answers the light, wherever it lies.
 const GOO_PAL=`
-uniform vec3 uPal[12];uniform vec4 uGoo; // the colours, six for every day and six for after a chili; how many of each, 1 for metal, how much it shines by itself
+uniform vec3 uPal[12];uniform vec4 uGoo; // the colours, six for every day and six for after a chili; how many of each, 1 for metal, -1 with bits in it and -2 in bands, how much it shines by itself
 vec3 pal(float k,float hot){return uPal[int(mod(k,hot>.5?uGoo.y:uGoo.x)+(hot>.5?6.:0.)+.5)];}
+// The colour of a stain, e inside its rim: one colour all over, but the rainbow goes through all of its own on the way in.
+vec3 ringed(vec3 c,float k,float e,float hot){if(uGoo.z>-1.5||hot>.5)return c;k+=max(e,0.)*24.;return mix(pal(floor(k),0.),pal(floor(k)+1.,0.),smoothstep(.15,.85,fract(k)));}
 `;
 const GOO_LIGHT=GOO_PAL+`
 #define SOLID .998 // all of this is laid over the picture, with its edges blended. Never quite 1: in Ultra a full alpha is taken for something else, see program()
@@ -57,7 +59,8 @@ vec3 goo(vec3 c,float dark,vec3 n,vec3 wp,vec3 v,float dry,float thin,float hot,
  float top=max(c.r,max(c.g,c.b)),pale=1.-smoothstep(.3,.75,(top-min(c.r,min(c.g,c.b)))/top); // the everyday colours have an olive middle, the bright ones a deeper shade of their own
  vec3 mid=mix(c*c*.5,vec3(.115,.09,.03),pale),low=mix(c*c*.17,vec3(.024,.019,.011),pale);
  c*=.74;vec3 a=mix(mix(c,mid,smoothstep(.1,.5,dark)),low,smoothstep(.45,.95,dark));
- if(uGoo.z>.5){c=mix(c,c*vec3(.6,.42,.2),dark);return surf(c,n,wp,v,mix(.2,.34,dry),1.,open)+c*skyLight(n,open)*.7+c*uSunCol*.16*open;} // gold: a mirror, and warm even where it mirrors the dark street
+ if(uGoo.z>.5){c=mix(c,c*vec3(.6,.42,.2),dark);float up=reflect(-v,n).y,lit=smoothstep(-.45,.1,up)*(1.-.6*smoothstep(.25,.8,up));
+  return surf(c*c*mix(.45,1.5,lit)+c*.06,n,wp,v,mix(.16,.34,dry),1.,open)+c*(skyLight(n,open)*.45+uSunCol*.14*open)*mix(.25,1.6,lit);} // gold: it mirrors a bright skyline between a dark street and a deeper sky, and that is what makes it look like metal
  a*=mix(1.,1.12,dry*(1.-dark));
  vec3 o=surf(a,n,wp,v,mix(.17,.62,dry),0.,open);
  if(thin>.01){ // where it is thin the sun shines through it, if it gets there
@@ -108,7 +111,7 @@ void main(){
  if((a+film)*edge<.004){o=vec4(0.);return;}
  vec3 v=normalize(uEye-vW),n=normalize(vN*sqrt(max(1.-dot(g,g),.03))+lean*mix(1.,.7,dry));
  float thin=1.-smoothstep(.0,.05,e);a*=mix(1.,.8,thin*thin);
- o=vec4(tone(fogged(goo(vCol,dark,n,vW,v,dry,thin,vHow.y,skyShare(vW,vN)),vW))*a,min(a+film*(1.-a),SOLID))*edge;
+ o=vec4(tone(fogged(goo(ringed(vCol,floor(vHow.x*97.),e,vHow.y),dark,n,vW,v,dry,thin,vHow.y,skyShare(vW,vN)),vW))*a,min(a+film*(1.-a),SOLID))*edge;
 }`;
 // ---- What sits on cars, people and all else that was hit. The thing itself is drawn once more, by the same vertex shader as always, and here only the goo
 // on it is kept: the shape seen from above, that runs down where it is steep. So it fits whatever it lands on, and goes with it.
@@ -126,7 +129,7 @@ void main(){
  vec2 l=vec2(s,c)*g.x+vec2(c,-s)*g.y;float ys=sin(vHow.w),yc=cos(vHow.w);                                // the lean of the surface, turned as the thing is turned
  n=normalize(n+vec3(l.x*yc+l.y*ys,0.,l.y*yc-l.x*ys)*(1.-.85*steep)*mix(1.,.7,dry)-vec3(0.,.9,0.)*steep*(1.-smoothstep(.0,.03,e)));
  float dark=t.a*(1.-.6*steep),thin=1.-smoothstep(.0,.05,e);
- o=vec4(tone(fogged(goo(pal(seed,hot),dark,n,vW,v,dry,thin,hot,skyShare(vW,n)),vW)),SOLID)*a;
+ o=vec4(tone(fogged(goo(ringed(pal(seed,hot),seed,e,hot),dark,n,vW,v,dry,thin,hot,skyShare(vW,n)),vW)),SOLID)*a;
 }`;
 // ---- In the air: one ribbon for each drop, turned to the camera, from half-way to the older neighbour to half-way to the newer. Its middle line bends as
 // the jet does, and the fragment shader makes a round body of it: the drop itself, and the necks towards its neighbours for as long as they hang together.
@@ -188,6 +191,10 @@ void main(){
  float turn=phi*.55+vK*.7,w=noiseAt(vec2(vK*1.3+4.,turn*1.7)),cloud=smoothstep(.42,.8,noiseAt(vec2(vK*.9+w*1.3+9.,turn*1.5+40.))),small=smoothstep(.1,.34,px/max(R,1e-4)),dark=cloud*mix(.27,.5,small);
  if(small<1.)dark+=(1.-small)*(1.-smoothstep(.02,.09+.13*cloud,abs(noiseAt(vec2(vK*2.1+w*2.6,turn*3.1+w*3.3+70.))-.5)))*(.1+.62*cloud); // (the threads fade where they would only flicker)
  dark=min(dark,.6)*smoothstep(.012,.05,vR.x)*(max(vR.z,vR.w)>0.?1.:.6); // (loose drops are paler: half a black one is hard to follow with the eye)
+#if LEVEL<2
+ if(uGoo.z<-.5&&uGoo.z>-1.5){ // blueberries: bits of skin, and a seed here and there
+  vec2 g=vec2(vK*3.1+phi*.8,phi*1.7-vK),k=floor(g),f=g-k-.5-(vec2(h21(k+3.),h21(k+17.))-.5)*.6;float b=h21(k+31.),r=mix(.05,.3,b*b)*(.75+.5*noiseAt(g*3.));dark=max(dark,(.6+.4*h21(k+5.))*step(.3,b)*(1.-smoothstep(r-.03,r+.05+px*2.,length(f*vec2(1.,.6+.8*h21(k+47.))))));}
+#endif
 #if LEVEL==0
  if(px<.02){ // close up: folds in the surface
   float k0=noiseAt(vec2(vK*7.,phi*1.6+9.)),k1=noiseAt(vec2(vK*7.+.35,phi*1.6+9.)),k2=noiseAt(vec2(vK*7.,phi*1.6+9.35));n=normalize(n+(vAxis*(k0-k1)+vSide*(k0-k2))*1.1*(1.-smoothstep(.008,.02,px)));}
@@ -229,11 +236,11 @@ function bakeSplats(count){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);
  if(splatDone>=16){gl.bindTexture(gl.TEXTURE_2D,gooTex);gl.generateMipmap(gl.TEXTURE_2D);gl.deleteTexture(splatRaw);for(const f of splatFbo)gl.deleteFramebuffer(f);splatRaw=splatFbo=null;}
 }
-const gooPal=new Float32Array(36);let gooGlow=0; // how much it shines by itself (the poison one)
+const gooPal=new Float32Array(36);let gooGlow=0,gooBits=0; // how much it shines by itself (the poison one), 1 if there are skins and seeds in it (blueberries), 2 if a stain has every colour (the rainbow)
 function gooUniforms(prog){
  lightUniforms(prog);const u=prog.u;
  for(let k=0;k<6;k++)for(let c=0;c<3;c++){gooPal[k*3+c]=gooShade[k%gooShade.length][c];gooPal[18+k*3+c]=hotShade[k%hotShade.length][c];}
- gl.uniform3fv(u['uPal[0]'],gooPal);gl.uniform4f(u.uGoo,gooShade.length,hotShade.length,gooMat===-2?1:0,gooGlow);if(u.uNow)gl.uniform1f(u.uNow,elapsed);if(u.uPx)gl.uniform1f(u.uPx,1/(scale*density));
+ gl.uniform3fv(u['uPal[0]'],gooPal);gl.uniform4f(u.uGoo,gooShade.length,hotShade.length,gooMat===-2?1:-gooBits,gooGlow);if(u.uNow)gl.uniform1f(u.uNow,elapsed);if(u.uPx)gl.uniform1f(u.uPx,1/(scale*density));
  if(u.uSplat){gl.uniform1i(u.uSplat,16);gl.activeTexture(gl.TEXTURE0+16);gl.bindTexture(gl.TEXTURE_2D,gooTex);gl.activeTexture(gl.TEXTURE0);}
 }
 // ---- Stains. Each is written down once, when it lands, and stays on the graphics card: nothing is done with the old ones from picture to picture.
