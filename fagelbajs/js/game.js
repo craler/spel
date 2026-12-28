@@ -466,24 +466,26 @@ function drop(){
   mist.push({x:p.x,y:p.y,z:p.z,vx:p.vx+Math.cos(a)*drift,vy:p.vy*.85+Math.sin(a),vz:p.vz+Math.sin(a)*drift,age:0,life:.65+hash(k,n,3)*.8,hot,n:n*2+k});}
 }
 function simulate(dt){
- const b=bird,held=(...codes)=>codes.some(c=>keys.has(c)),dive=held('ShiftLeft','ShiftRight');
+ const b=bird,held=(...codes)=>codes.some(c=>keys.has(c)),button=held('ShiftLeft','ShiftRight');
  const hot=chiliOn(),spraying=hot||held('Space'); // on chili it cannot be held back
  // Secret air brake on Q: wings thrown forward and beating against the airflow, tail fanned, nose up.
- const braking=held('KeyQ')&&!dive&&!(b.snare>0);
+ const braking=held('KeyQ')&&!(button&&speedBy<2)&&!(b.snare>0);
  if(braking&&!(b.brake>.2))whoosh();
  b.brake=mix(b.brake||0,+braking,1-Math.exp(-dt*(braking?5:2.5)));
  let steer=+held('KeyD','ArrowRight')-+held('KeyA','ArrowLeft'), pitch=(+held('KeyS','ArrowDown')-+held('KeyW','ArrowUp'))*(reversePitch?-1:1);
  if(stickInput.on){steer=clamp(steer+stickInput.x*.85,-1,1);pitch=clamp(pitch+stickInput.y*(reversePitch?-1:1),-1,1);} // the thumb stick is analog
+ // What makes speed, see speedBy in flight.js: the button, or the stick held all the way down for a moment. Once shut the wings stay so until it is let up a good bit.
+ b.downFor=pitch<(b.wasDiving?-.55:-.8)?(b.downFor||0)+dt:0;const dive=speedBy===2?b.downFor>.16&&!braking:button;
  // Caught in a net: barely any steering, no climbing, and it falls (see flight.js). Holding the nose up catches the fall and shortens it.
  const net=b.snare>0?pitch>.2?.5:1:0;if(net){b.netAt=elapsed;b.snare-=dt*(net<1?shakeOff:1);steer*=.3;pitch=Math.min(pitch,0);}
  b.askTurn=steer;b.askUp=dive&&pitch<=0?-1:pitch; // what the player asks for, before anything takes it away (see lastChance in hawk.js)
  const gripped=heldBy(b);if(gripped){steer*=1-gripped;pitch*=1-gripped;} // in the hawk's claws: steering comes back while it holds on
  if(!dive&&b.wasDiving&&b.tuck>.65)tone(200,430,.25,'sine',.03);
- if(dive&&!b.wasDiving&&!net){dash(b.fresh);shake=Math.max(shake,.05+.15*b.fresh);}
+ if(dive&&!b.wasDiving&&!net){dash((speedBy?.4:1)*b.fresh);shake=Math.max(shake,(speedBy?.02:.05)+(speedBy?.05:.15)*b.fresh);}
  b.wasDiving=dive;
  // The flight itself: see flight.js. Every lost feather makes it harder: the bird rolls about, turns slower and climbs worse.
  const hurting=b.stumble>stumbleTime*.5&&!(b.daze>0);if(hurting)steer*=.4;
- const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed};
+ const orders={steer,pitch,dive:dive&&!net&&!hurting&&!gripped,net,lost:3-feathers,time:elapsed,wings:speedBy>0};
  const from=[b.x,b.y,b.z],out=b.out;flyBird(b,dt,orders);if(b.out>out){allOutBoom();shake=Math.max(shake,.3);}
  if(b.daze>0)mauled(b,dt);else if(b.stumble>0)stumble(b,dt);
  if(b.moult>0)moult(b,dt);

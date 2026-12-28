@@ -29,14 +29,21 @@ const FLIGHT={
  gushFrom:14,gushTop:21,gushPush:46, // the speed it goes towards, how much more of it at full pressure, and the hardest push (m/s2): more than Shift gives, and it cannot be let go of
  gushDrag:9,       // between two thrusts it is all cramp, and loses speed (m/s2)
  rushOut:.16,      // afterwards: extra air resistance for a couple of seconds, for each m/s above cruising speed, or it would never slow down
+ // -- Speed from the wings alone (speedBy 1 and 2): nothing pushes, the wings are shut and the bird falls. Height is the only fuel, and what it gives is kept.
+ foldAngle:38,     // wings shut and the stick let go: how steeply it ends up falling (degrees). Stick down: tuckAngle. Stick up: the wings open and it climbs
+ foldFall:1.8,     // how hard it tips over into that (g)
+ leap:30,          // one deep stroke first (m/s2), as pigeons do; worth nothing to one that is already fast
+ openDive:.55,openFrom:20, // nose down with the wings open: from this speed the air takes so much more (m/s2 for each m/s), so shut wings are what makes speed
  // -- Up and down
  diveAngle:54,     // arrow or stick straight down
  tuckAngle:70,     // Shift and down: wings folded, this steep
  climbAngle:44,    // steepest climb on wing power alone
  zoomAngle:78,zoomFrom:13,zoomTo:27, // with speed in hand it can point steeper: from the first speed, fully at the second
  pushRate:120,tuckRate:165,push:52, // how fast the path may bend down (deg/s), and the hardest push at high speed (m/s2)
- pullRate:118,pullSoft:54,   // letting go of a dive: the path bends back to level at most this fast, this hard
- climbRate:150,pullHard:88,  // the same when the player pulls up
+ // Out of a dive the wings are thrown open. Fast air carries more, so the faster it goes the harder they pull: from the first of each pair up to 18 m/s to the second at 46.
+ pullRate:165,pullSoft:[62,116], // letting go: the path bends back to level at most this fast (deg/s), this hard (m/s2)
+ climbRate:185,pullHard:[88,140], // the same when the player pulls up
+ snapOpen:20,      // how quickly that bend starts
  settle:5.2,       // how the path eases into the angle asked for. Higher: stops the bend later and shorter
  snap:13.5,        // how quickly a bend starts. Higher: more direct, less weight
  waveDown:1.6,waveUp:2.6,hold:.12, // hands off: how steeply it sinks in a glide and rises when it beats (degrees), and how firmly it goes back to its height
@@ -50,10 +57,10 @@ const FLIGHT={
  rollFast:5.8,     // and at 36 m/s
  twist:.95,        // the most the wings can wring it over (radians of bank asked for at a time): from one side to the other takes longer
  lift:14,          // how quickly the lift builds up. Lower: sags more on the way into a turn
- liftMost:112,stall:6.2,liftSlow:14, // the most the wings can carry (m/s2, 16 is the bird itself), the speed at which gliding wings just carry it, and what beating adds
+ liftMost:156,stall:6.2,liftSlow:14, // the most the wings can carry (m/s2, 16 is the bird itself), the speed at which gliding wings just carry it, and what beating adds
  turnCost:4.6,     // speed lost in a turn, m/s2 for a sideways pull of 1 g at up to 22 m/s, and with the square of the pull
  noseIn:22,noseInMost:24, // how far the nose turns in ahead of the path, and at most (degrees)
- pullCost:.022,    // speed lost per radian bent upwards, as a share of the speed
+ pullCost:[.022,.11], // speed lost per radian bent upwards, as a share of the speed: at 18 m/s and at 46, where the open wings and tail brake as well
  // -- Brake (Q)
  brakeBase:15,brakeGrip:1.1,brakeMost:42, // slows it by base + grip for every m/s it flies, at most so much
  // -- Net
@@ -64,13 +71,15 @@ const FLIGHT={
  netWeak:.8,       // so much of the climb is gone at first
  netSpeed:9,       // it is braked down to this, but a fall is faster
  // -- Picture
- tuckIn:9,tuckOut:16,sweep:.4,sweepFrom:17,sweepTo:34, // wings half folded at speed (stays under .5, which is what counts as a dive for the score)
+ tuckIn:9,tuckOut:24,sweep:.4,sweepFrom:17,sweepTo:34, // wings half folded at speed (stays under .5, which is what counts as a dive for the score)
  noseLead:.075,    // the nose points this many seconds ahead along the bend: it shows a turn of the path before the path has turned
  noseMost:15,
  bankShow:.07,     // the roll is drawn this much (radians, at 45 degrees) deeper than it is
  rushFrom:16,rushTo:39, // from no feeling of speed to the full one, see rushNow
  late:.42          // on the way down the aim ring turns red this many seconds before it is too late to let go. Pulling up hard still saves it a moment after that
 };
+// Where speed comes from. 0: FART, wings that push (speed mode). 1: a button that shuts the wings. 2: no button, they shut when the stick is held all the way down.
+let speedBy=0;
 const DEG=Math.PI/180, ramp=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}, ease=(rate,dt)=>1-Math.exp(-rate*dt);
 // What the flight keeps on the bird besides x, y, z, angle, bank, speed (the true airspeed) and vy: see reset() in game.js.
 // lift: what the wings carry right now, m/s2. wring: how hard they twist the body over, -1..1. crab: how far the nose points to the right of the way it moves.
@@ -82,6 +91,8 @@ const restFlight=()=>({path:0,pathRate:0,rollRate:0,nose:0,tuck:0,sweep:0,beatOn
 const allOut=b=>{const t=clamp(((b.sprint||0)-FLIGHT.rushBreath)/(1-FLIGHT.rushBreath),0,1);return t*t*t*(4-3*t);};
 // How fast it feels, 0..1: widens the view, drives the wind and lights up the air (wind.js). Half at 27 m/s, full at 39, which a dive from 45 m gives. The kick is felt more than its speed is worth.
 function rushNow(){return Math.min(1,ramp(bird.speed,FLIGHT.rushFrom,FLIGHT.rushTo)+.1*(bird.boost||0)*ramp(bird.speed,15,24)+.28*(bird.kick||0));}
+// How hard the wings can bend the path up at v m/s, m/s2: carries is pullSoft or pullHard.
+const airGrip=v=>clamp((v-18)/28,0,1), bends=(carries,v)=>mix(carries[0],carries[1],airGrip(v));
 // Which way the body points. It moves along bird.angle, and in a turn the two are not the same.
 const noseYaw=b=>b.angle+(b.crab||0);
 function forwardSpeed(){return bird.speed*Math.cos(bird.path||0);}
@@ -101,19 +112,20 @@ function groundUnder(b,ahead){
 
 // ---- The flight
 // Move the bird dt seconds on. input: steer -1..1, pitch -1..1 (+ is climb), dive true/false, net true/false,
-// lost 0..2 feathers, time in seconds. The caller keeps b.brake, 0..1 and eased.
+// lost 0..2 feathers, time in seconds; wings: dive only shuts the wings (speedBy). The caller keeps b.brake, 0..1 and eased.
 function flyBird(b,dt,input){
  // Something outside changed the fall (a tomato, the hawk): take over the new direction. The nose follows a moment later.
  if(b.vy!==b.vySet){const was=b.path;b.path=Math.asin(clamp(b.vy/Math.max(b.speed,1),-.94,.94));b.pathRate=0;b.nose+=was-b.path;}
  const n=Math.max(1,Math.ceil(dt*119));for(let i=0;i<n;i++)flyStep(b,dt/n,input,FLIGHT);
  b.vy=b.vySet=b.speed*Math.sin(b.path);
 }
-function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
+function flyStep(b,dt,{steer,pitch,dive,net,lost,time,wings},F){
  const g=gravity,v=b.speed,brake=b.brake||0,over=Math.max(0,v-F.cruise);
  // Shift: speed. The wings only fold all the way for as long as it is steered down as well: they have to be open to pull out again.
- b.boost+=((dive?1:0)-b.boost)*ease(dive?14:7,dt);if(dive||b.squirm>.3)b.spent=1;else b.spent*=Math.exp(-dt*.3);
+ const shut=dive&&!!wings; // speed from shut wings: no push at all
+ b.boost+=((dive&&!shut?1:0)-b.boost)*ease(dive?14:7,dt);if(dive&&!shut||b.squirm>.3)b.spent=1;else b.spent*=Math.exp(-dt*.3);
  const run=dive&&!net&&brake<.1;b.kick+=((run?b.fresh:0)-b.kick)*ease(30,dt);b.fresh=run?b.fresh*Math.exp(-dt/F.kickTime):Math.min(1,b.fresh+dt/F.kickRest);
- const plunge=dive?ramp(-pitch,.2,.7):0;b.tuck+=(plunge-b.tuck)*ease(plunge>b.tuck?F.tuckIn:F.tuckOut,dt);
+ const plunge=shut?1-ramp(pitch,.05,.6):dive?ramp(-pitch,.2,.7):0;b.tuck+=(plunge-b.tuck)*ease(plunge>b.tuck?F.tuckIn:F.tuckOut,dt);
  const open=1-b.tuck;
  // -- Left and right. The bird cannot turn: it can only lean, and then the lift of its wings, which points out of its back, pulls it round.
  // The stick asks for a turn, the turn needs a bank, and the wings have to twist the body over to it, against its own weight.
@@ -122,15 +134,15 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  {const w=v<F.cruise?mix(F.rollSlow,F.roll,ramp(v,6,F.cruise)):mix(F.roll,F.rollFast,clamp(over/22,0,1)),x=-twist,e=Math.exp(-w*dt),k=(b.rollRate+w*x)*dt; // a critically damped spring, solved exactly
   b.bank+=twist+(x+k)*e;b.rollRate=(b.rollRate-w*k)*e;b.wring+=(clamp(twist*1.5-.12*b.rollRate,-1,1)-b.wring)*ease(22,dt);}
  // -- Up and down: the stick asks for an angle, the path bends there. How sharply it can bend depends on the speed.
- const slope=-F.rushAngle*ramp(b.y-b.land,1.5,14);let to=(dive?(pitch<0?mix(slope,-F.tuckAngle,-pitch):mix(slope,F.rushClimb,pitch)):pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
+ const slope=-F.rushAngle*ramp(b.y-b.land,1.5,14);let to=(shut?(pitch<0?mix(-F.foldAngle,-F.tuckAngle,-pitch):mix(-F.foldAngle,mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)),pitch)):dive?(pitch<0?mix(slope,-F.tuckAngle,-pitch):mix(slope,F.rushClimb,pitch)):pitch<0?pitch*F.diveAngle:pitch*mix(F.climbAngle-5*lost,F.zoomAngle,ramp(v,F.zoomFrom,F.zoomTo)))*DEG;
  // Hands off it keeps its height the way a bird does: it sinks a little in every glide, and a few strokes take it up again.
  if(pitch===0&&!dive&&!net&&brake<.1&&!(b.stumble>0)&&!(b.daze>0)&&(b.level?Math.abs(b.y-b.level)<4:Math.abs(b.path)<.05)){
   b.level||=b.y;b.wave+=((b.beatOn?F.waveUp:-F.waveDown)*DEG*(1-ramp(over,3,10))*ramp(b.y-b.land,6,14)-b.wave)*ease(3.5,dt);to+=b.wave*(1-Math.abs(steer))*(1-.5*lost)+clamp((b.level-b.y)*F.hold,-.09+.035*lost,.09-.035*lost);
  }else b.level=b.wave=0;
  // Low along a street that goes up over a bridge it follows the road, as long as nobody steers it down.
  if(pitch===0&&!net&&b.y>.2&&b.y<8.5){const far=4+v*.42,h=deckAt(b.x+Math.sin(b.angle)*far,b.z+Math.cos(b.angle)*far);if(h!==null&&b.y-h<1.4)to=Math.max(to,Math.atan2(h+1.5-b.y,far*.75));}
- const up=pitch>0||net&&net<1,pull=up?F.pullHard:F.pullSoft,rate=(up?F.climbRate:F.pullRate)*DEG;
- const upMost=Math.min(rate,pull/v),pushed=pitch<-.15; // pushed: down because the player wants it down
+ const up=pitch>0||net&&net<1,pull=bends(up?F.pullHard:F.pullSoft,v),rate=(up?F.climbRate:F.pullRate)*DEG;
+ const upMost=Math.min(rate,pull/v),pushed=pitch<-.15||shut&&pitch<.15; // pushed: down because the player wants it down
  b.late=0;
  if(net){ // the wings are pinned and it falls, all the way to the ground if nobody does anything. Holding the nose up catches the fall.
   const room=b.y-(b.land=groundUnder(b,4)),falls=Math.max(0,-v*Math.sin(b.path)),t=b.snare;
@@ -142,15 +154,15 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
   b.land+=(land-b.land)*ease(land>b.land?14:5,dt);
   // b.late warns, 0..1: the ring says pull up. Letting go is enough while it is new, after that only pulling up hard is.
   if(b.path<-.08&&pitch<=0){
-   const curve=v*v*(1-Math.cos(b.path)),room=b.y-b.land-.6;
-   b.late=pushed?clamp(1-(room-.4-curve/F.pullSoft-v*down*.19)/(v*down*F.late),0,1):clamp(1-(room-curve/F.pullSoft)/(v*down*.23),0,1);
+   const curve=v*v*(1-Math.cos(b.path))/bends(F.pullSoft,v*.96),room=b.y-b.land-.6;
+   b.late=pushed?clamp(1-(room-.4-curve-v*down*.17)/(v*down*F.late),0,1):clamp(1-(room-curve)/(v*down*.2),0,1);
   }
   if(b.limp>0){b.limp=Math.max(0,b.limp-dt/F.netLimp);if(to>0)to*=1-F.netWeak*ramp(b.limp,0,.8);} // it can level out after a net, but not shoot straight up again
   if(to>0)to=Math.min(to,Math.acos(clamp(1-Math.max(0,F.ceiling-b.y)*46/(v*v),0,1)));
   to+=lost*.036*Math.sin(time*6.1);
  }
- const downMost=Math.min((net?F.netRate:dive?F.tuckRate:F.pushRate)*DEG,F.push/v+.4),asked=clamp((to-b.path)*F.settle,-downMost,upMost);
- b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(F.snap,dt); // folded wings cannot pull
+ const downMost=Math.min((net?F.netRate:dive?F.tuckRate:F.pushRate)*DEG,(shut?mix(F.foldFall*g,F.push,clamp(-pitch,0,1)):F.push)/v+.4),asked=clamp((to-b.path)*F.settle,-downMost,upMost);
+ b.pathRate+=((asked>0?asked*open:asked)-b.pathRate)*ease(asked>0?mix(F.snap,F.snapOpen,airGrip(v)):F.snap,dt); // folded wings cannot pull
  // -- The lift. It has to carry the bird, bend the path up or down and, leaning, still do both: the steeper the bank, the more of it is needed.
  // It takes a moment to build up, so rolling into a hard turn the bird sags before it bites. Slow wings give little, and strength sets the upper limit.
  const cosP=Math.max(.2,Math.cos(b.path)),cosB=Math.max(.24,Math.cos(b.bank)),upward=v*b.pathRate+g*cosP;
@@ -163,12 +175,13 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  // -- The nose turns to where the bird wants to go before its weight lets it go there, and points straight again while it still slides on.
  {const x=clamp((clamp(steer*most,-3,3)-b.turn)*F.noseIn/100+.05*side,-F.noseInMost*DEG,F.noseInMost*DEG)*open*(1-brake)*(net?0:1),w=9;b.crabRate+=((x-b.crab)*w*w-1.7*w*b.crabRate)*dt;b.crab+=b.crabRate*dt;}
  // -- The energy budget. Height and speed turn into each other for nothing. Everything else costs.
- const fall=-g*Math.sin((was+b.path)/2),fast=run,diving=pushed&&!net&&brake<.1;
+ const fall=-g*Math.sin((was+b.path)/2),fast=run&&!shut,diving=pushed&&!net&&brake<.1;
  let air=(F.drag+F.d1*over+F.d2*over*over)*mix(1,F.tuckDrag,b.tuck);
- if(diving&&b.path<=0&&v<30)air=Math.min(air,Math.max(0,fall)); // tipping over never costs speed
+ if(wings&&diving&&!shut)air+=F.openDive*Math.max(0,v-F.openFrom);
+ if(diving&&b.path<=0&&(v<30||wings))air=Math.min(air,Math.max(0,fall)); // tipping over never costs speed
  if(!dive&&!pushed)air+=F.rushOut*over*b.spent; // out of speed mode
  const carving=F.turnCost*Math.min(side*side,9)*ramp(v,8,14)*(22/Math.max(v,22))**2; // the price of the lift that a hard turn takes: with the square of the lift, and less in fast air
- const drag=air+carving+F.pullCost*Math.max(0,b.pathRate)*v
+ const drag=air+carving+bends(F.pullCost,v)*Math.max(0,b.pathRate)*v
   +Math.min(F.brakeMost,brake*(F.brakeBase*ramp(v,F.slowest,F.slowest+2.5)+F.brakeGrip*Math.max(0,v-F.slowest)))+(net?1.6*Math.max(0,v-F.netSpeed):0);
  // The wings give what it takes to hold the speed aimed for, as far as they can, and the faster it goes the less they can. In level flight they do it in bursts:
  // glide until a little speed is lost, beat until it is back. A turn keeps them busy.
@@ -181,6 +194,7 @@ function flyStep(b,dt,{steer,pitch,dive,net,lost,time},F){
  // The sprint: it builds in straight flight, sooner downhill and hardly at all uphill, and a hard turn spills it.
  b.sprint=clamp(b.sprint+dt*(fast?(1-ramp(Math.abs(side),.35,1))*(1+.7*ramp(-b.path,.12,.7))*(1-.92*ramp(b.path,.08,.3))/F.rushBuild-F.rushSpill*ramp(Math.abs(side),.75,1.7):-1/F.rushLast),0,1);
  if(fast){const all=allOut(b);push=clamp((mix(F.rushSpeed,F.rushTop,all)-v)*5+drag-fall,0,F.rushFlap*Math.exp(-over/F.rushFade)+F.rushMore*all+F.kick*b.fresh*(1-ramp(v,22,33)))*(1-.08*lost)*open;}
+ if(shut&&run)push=F.leap*b.fresh*(1-ramp(v,15,21));
  const gush=b.gush||0,rocket=gush>.02&&!net?clamp((F.gushFrom+F.gushTop*gush+4*b.boost-v)*6+drag-fall-push,0,F.gushPush*gush)*(1-.7*brake):0,cramp=F.gushDrag*(b.squirm||0)*(1-gush)*ramp(v,16,24);
  b.push=push;b.speed=clamp(v+(fall-drag+push+rocket-cramp)*dt,F.slowest*.8,70);
  if(fast&&allOut(b)>.85&&v>F.rushTop-4)b.out=1;else if(b.sprint<.5)b.out=0;

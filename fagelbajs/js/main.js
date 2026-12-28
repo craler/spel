@@ -15,9 +15,15 @@ function setLevel(n){
 const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:'Snabbast'};
 // The controls as the signs they are: round and blue says do this.
 const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
+// What stands on the speed button and in the rules, for each of the three ways to get speed (speedBy in flight.js).
+const speedWords=[
+ {button:'FART',sign:'Full fart',rule:key=>key+' är full fart och ger dubbelt.</b> Lågflyg också. Nosen ner i full fart är störtdyk.'},
+ {button:'DYK',sign:'Fäll in vingarna',rule:key=>key+' fäller in vingarna.</b> Du faller och får fart, och farten är din tills den tar slut. Hög fart ger dubbelt. Lågflyg också.'},
+ {button:'',sign:'',rule:()=>(touchMode?'Spaken':'Pilen')+' ner i botten fäller in vingarna.</b> Du faller och får fart, och farten är din tills den tar slut. Hög fart ger dubbelt. Lågflyg också.'}];
 function controlsPicture(){
- if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Fart')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
- return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Full fart','Shift')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
+ const speed=speedWords[speedBy];
+ if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+(speed.button?controlSign('fart',58,speedBy?'Dyk':'Fart'):'')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
+ return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+(speed.button?controlSign('fart',58,speed.sign,'Shift'):'')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
   '<ul class="styr">'+[['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
 }
 // X swaps which of W and S climbs, in the air or in the menus, and remembers the choice.
@@ -47,7 +53,7 @@ const views={
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
-  rule(ruleSign('fart',58),'<b>'+(touchMode?'FART':'Shift')+' är full fart och ger dubbelt.</b> Lågflyg också. Nosen ner i full fart är störtdyk. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan FART och BAJSA håller in båda.':''))+
+  rule(ruleSign('fart',58),'<b>'+speedWords[speedBy].rule(touchMode?speedWords[speedBy].button:'Shift')+' Högt upp ger hälften.'+(touchMode&&speedBy<2?' Tummen mitt emellan '+speedWords[speedBy].button+' och BAJSA håller in båda.':''))+
   rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
@@ -153,10 +159,18 @@ onkeydown=e=>{
  if(!gameKeys.includes(e.code))return;
  e.preventDefault();if(!e.repeat||!keys.has(e.code)&&!overruled.has(e.code))pressKey(e.code);if(e.repeat)return;
  if(e.code==='Space')drop();if(e.code==='KeyC')view();if(e.code==='KeyB'&&testSite&&!e.repeat){povCheek=!povCheek;rig=null;feedLine('POV: '+(povCheek?'bredvid kinden':'original'));}
-  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
+  if(e.code==='KeyV'&&testSite)swapCamera();if(e.code==='KeyF'&&testSite)swapSpeed();if(e.code==='KeyX')flipPitch();if(e.code==='Escape'||e.code==='KeyP')togglePause();
 };
-if(testSite){gameKeys.push('KeyV','KeyB');}
+if(testSite){gameKeys.push('KeyV','KeyB','KeyF');}
 if(testSite){chaseLabel();$('chase-swap').hidden=false;$('chase-swap').onclick=()=>{if(state==='play')swapCamera();$('chase-swap').blur();};}
+// Three ways to get speed, to be compared in the air on the test site: F, or the button. The live game has the first.
+function fitSpeed(){
+ const w=speedWords[speedBy],el=$('t-dive');el.hidden=!w.button;if(w.button)el.innerHTML=roundSign('fart',{size:46,y:-11.5,text:w.button});
+ $('speed-swap').textContent='Fart: '+['knapp med motor','knapp fäller vingar','bara spaken ner'][speedBy];
+}
+function swapSpeed(){speedBy=(speedBy+1)%3;save.put('fartsatt',speedBy+1);liftKey('ShiftLeft');fitSpeed();feedLine(['FART: MOTOR','FART: DYK MED VINGARNA','FART: BARA SPAKEN NER'][speedBy]);}
+if(testSite){speedBy=clamp((save.num('fartsatt',0,3)||2)-1,0,2);$('speed-swap').hidden=false;$('speed-swap').onclick=()=>{if(state==='play')swapSpeed();$('speed-swap').blur();};}
+fitSpeed();
 onkeyup=e=>{liftKey(e.code);if(e.code==='Space'&&(state==='play'||e.target===$('go')))e.preventDefault();}; // (the browser itself would press the button on the way up)
 // ---- Touch: the left thumb steers from wherever it lands, the right thumb has one zone with two buttons in it.
 const touchUI=$('touch'), stick=$('stick'), knob=$('knob');
@@ -167,7 +181,7 @@ function showTouch(){
  touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');readEdges();
 }
 // What stands on the buttons. The white edge of BAJSA is the gauge, see poopGauge in render.js.
-knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('fart',{size:46,y:-11.5,text:'FART'});$('t-brake').innerHTML=roundSign('broms',{size:44,y:-11.5,text:'BROMS'});
+knob.innerHTML=roundSign('kors',{size:62});$('t-brake').innerHTML=roundSign('broms',{size:44,y:-11.5,text:'BROMS'});
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
@@ -227,7 +241,7 @@ const tipTexts={
  fire:['Håll mellanslag när ringen är grön','Håll BAJSA när ringen är grön'],
  goal:['Uppe till höger står ditt uppdrag',()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag'],
  steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra'],
- dive:['Shift: full fart. Ger dubbla poäng','FART: full fart. Ger dubbla poäng'],
+ dive:[()=>['Shift: full fart. Ger dubbla poäng','Shift fäller in vingarna. Fart ger dubbelt','Håll ner: vingarna fälls in. Fart ger dubbelt'][speedBy],()=>['FART: full fart. Ger dubbla poäng','DYK fäller in vingarna. Fart ger dubbelt','Spaken ner i botten: fart. Ger dubbelt'][speedBy]],
  ground:['Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig']
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
@@ -236,7 +250,7 @@ function pickTip(){
  if(!(elapsed>=tipLog.now))tipLog={told:{}}; // a new flight
  const L=tipLog;L.now=elapsed;
  if(stickInput.x||stickInput.y||Object.keys(opposite).some(k=>keys.has(k)))L.steer=true;
- if(keys.has('ShiftLeft')||keys.has('ShiftRight'))L.dive=true;
+ if(bird.wasDiving)L.dive=true;
  if(hits&&L.hit===undefined)L.hit=elapsed;
  if(elapsed<=bannerUntil+.4||hawk||Math.abs(elapsed-warnedAt)<.5)return ''; // big news first, and the warnings are written in the same place
  // Steering and diving are only mentioned to someone who has flown eight seconds without trying them, once a flight, for seven seconds at most.
