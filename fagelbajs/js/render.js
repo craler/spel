@@ -21,6 +21,8 @@ const chaseCam={back:3.7,rise:2,shoulder:.75,lag:11,
   wideFast:.23,wideTuck:.07,       // a wider view at full speed and with folded wings
   diveWide:.3,near:.7,             // a dive needs no skyline and gives back so much of the width; near: how much of all the width the camera
                                    // makes up for by moving in, so that the bird keeps its size
+  // -- On the ring course: straight behind the bird, and it follows the path all the way up and down. Nothing is dropped there, so no landing spot has to be in the picture.
+  race:{look:5,over:12,follow:.86,wide:.8,back:4.1}, // look: how far down it looks in level flight, over: how high it sits (degrees); follow: share of the path's angle; wide: of the full view; back: metres behind
   // -- How it moves: a spring without bounce. lead: it aims for where the path will be in so many seconds.
   spring:17,lead:.07,most:1500,    // most: hardest turn of the picture, degrees/s2
   lean:.12                         // how much of the bird's bank the horizon takes part in
@@ -75,15 +77,16 @@ function flyCamera(dt,T){
  const over=clamp(over0,look-T.under,look+T.overMost);
  rig.up=mix(rig.up,clamp(path/T.climb,0,T.climbMost)*(keys.has('Space')||chiliOn()?T.climbAim:1),fresh?1:ease(T.climbEase,dt));
  const up=rig.up*(1-Math.min(1,dive)),rise0=mix(T.climbLook,T.climbLookHigh,ramp(y,20,60));
- const lookTo=(look+(T.diveLook-look)*dive+(rise0-look)*up)*DEG,overTo=(over+(T.diveLook+T.diveUnder-over)*dive+(rise0+T.climbUnder-over)*up)*DEG;
+ const race=racing&&T.race,tilt=race?-clamp(path,-75,70)*race.follow:0;if(race)scale=full*race.wide*(1-T.wideFast*rushNow()-T.wideTuck*b.tuck);
+ const lookTo=race?(race.look+tilt)*DEG:(look+(T.diveLook-look)*dive+(rise0-look)*up)*DEG,overTo=race?(race.over+tilt)*DEG:(over+(T.diveLook+T.diveUnder-over)*dive+(rise0+T.climbUnder-over)*up)*DEG;
  if(fresh){rig.pitch=lookTo;rig.over=overTo;}
  for(let n=Math.max(1,Math.ceil(dt*239)),h=dt/n,w=T.spring,most=T.most*DEG;n--;){
   rig.turnP+=clamp((lookTo-rig.pitch)*w*w-2*w*rig.turnP,-most,most)*h;rig.pitch+=rig.turnP*h;
   rig.turnO+=clamp((overTo-rig.over)*w*w-2*w*rig.turnO,-most,most)*h;rig.over+=rig.turnO*h;
  }
- const far=Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over))*(1-T.near*(1-scale/full)),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over);
+ const far=(race?race.back:Math.min(Math.hypot(T.back,T.rise),T.back/Math.cos(rig.over)))*(1-T.near*(1-scale/full)),back=far*Math.cos(rig.over),rise=far*Math.sin(rig.over),beside=race?0:T.shoulder;
  // Under a bridge it ducks with the bird, in time before it gets there itself, and looks up by as much as it has sunk. Over the river it may go down between the quays.
- const cx=b.x-s*back+c*T.shoulder,cz=b.z-c*back-s*T.shoulder,roof=roofOver(cx,cz,b),duck=Math.max(0,b.y+rise-roof),floor=overWater(cx,cz)?WATER+1:.8;
+ const cx=b.x-s*back+c*beside,cz=b.z-c*back-s*beside,roof=roofOver(cx,cz,b),duck=Math.max(0,b.y+rise-roof),floor=overWater(cx,cz)?WATER+1:.8;
  rig.duck=fresh?duck:rig.duck+(duck-rig.duck)*ease(duck>rig.duck?12:3.5,dt);rig.floor=fresh||floor>rig.floor?floor:rig.floor+(floor-rig.floor)*ease(4,dt);
  const tip=rig.pitch-Math.atan2(rig.duck,back)*.8,here=roofOver(cx,cz,b,true);
  camera={x:cx,y:Math.min(Math.max(rig.floor,b.y+rise-rig.duck),here),z:cz,s,c,cp:Math.cos(tip),sp:Math.sin(tip),cr:Math.cos(rig.lean),sr:Math.sin(rig.lean)};

@@ -1,7 +1,7 @@
 'use strict';
 // Warm air. Over some of the chimneys and fans in the city it rises in a column, and lifts whoever flies through it: height for nothing, to dive from. The same places in every
 // flight. What gives them away is the shimmer of rising air, and from further off the swifts that circle in it, as they do.
-const warmAir={share:.3,wide:11,tall:46,top:77,lift:14}; // how many blocks of houses have one; how far out from its middle it reaches (m); how high over the roof and over the street it goes; how fast it rises in the middle (m/s)
+const warmAir={share:.3,wide:9,tall:38,top:72,lift:14,shows:.31}; // how many blocks of houses have one; how far out from its middle it reaches (m); how high over the roof and over the street it goes; how fast it rises in the middle (m/s); and how much of it is seen
 // The column over a block, {x, z, y0, y1, seed}, or null. It is worked out once for each block and kept there.
 function warmOver(b){
  if(b.warm!==undefined)return b.warm;b.warm=null;if(b.type||!b.blds.length||hash(b.i,b.j,611)>warmAir.share)return null;
@@ -31,7 +31,7 @@ void main(){
  bool steam=iSeed.w>.62; // what comes out of the chimney: thick and white to begin with, thinner as it climbs, and gone half-way up. The rest is only air
  float at=fract(iSeed.x+uHow.w*(steam?.075+.05*iSeed.z:.13+.09*iSeed.w)),t=at;if(steam)at*=.62;float h=clamp(at+(aPos.x-.5)*(steam?.09+.26*at:.13+.12*iSeed.w),0.,1.);
  vec3 p=way(h,iSeed),d=way(h+.01,iSeed)-p,e=uEye-p;float far=length(e);vec3 side=cross(d,e);side/=max(length(side),1e-3);
- float w=steam?.7+7.5*at:.2+.6*iSeed.z*iSeed.w,px=far*uHow.z,wide=max(w,px);
+ float w=steam?.5+5.*at:.15+.45*iSeed.z*iSeed.w,px=far*uHow.z,wide=max(w,px);
  vC=vec4(tone(fogged((uSkyCol*.8+uSunCol*.62)*vec3(1.06,.98,.86),p)),uHow.y*(steam?1.5*smoothstep(0.,.04,t)*pow(1.-t,1.25):(.55+.75*iSeed.w)*smoothstep(0.,.05,at)*(1.-smoothstep(.7,.97,at)))*min(1.,w/px+.25)*smoothstep(1.5,7.,far));
  vP=vec3(aPos,iSeed.w);gl_Position=uVP*vec4(p+side*aPos.y*wide,1.);
 }`;
@@ -51,13 +51,13 @@ const warmth=(()=>{
   fill(){ // which ones are seen, and their swifts
    near.length=0;if(state!=='play'&&state!=='pause'&&!crash)return;const I=Math.floor(camera.x/tile),J=Math.floor(camera.z/tile),R=gfx<2?5:4;
    for(let i=I-R;i<=I+R;i++)for(let j=J-R;j<=J+R;j++){const w=warmOver(block(i,j));if(!w||!inView(w.x,(w.y0+w.y1)/2,w.z,26))continue;const far=Math.hypot(w.x-camera.x,w.z-camera.z);near.push([far,w]);
-    if(far<(gfx<2?190:120))for(let k=0;k<4;k++){const h=hash(k,Math.floor(w.seed*997),71),r=4.5+4.5*h,go=(.95+.3*h)*(k%4===3?-1:1),a=elapsed*go+k*1.9+w.seed*9,y=w.y0+6+7*k+1.8*Math.sin(elapsed*.5+k*2),flap=Math.sin(elapsed*1.1+k*2.3)>.1?Math.sin(elapsed*(27+4*h)+k):.35;
+    if(far<(gfx<2?190:120))for(let k=0;k<4;k++){const h=hash(k,Math.floor(w.seed*997),71),r=4+4*h,go=(.95+.3*h)*(k%4===3?-1:1),a=elapsed*go+k*1.9+w.seed*9,y=w.y0+6+7*k+1.8*Math.sin(elapsed*.5+k*2),flap=Math.sin(elapsed*1.1+k*2.3)>.1?Math.sin(elapsed*(27+4*h)+k):.35;
      M.swift.add(w.x+Math.cos(a)*r,y,w.z+Math.sin(a)*r,go>0?-a:Math.PI-a,1.5,1.5*flap,1.5);}}
    near.sort((a,b)=>a[0]-b[0]);near.length=Math.min(near.length,[7,5,3][gfx]);
   },
   draw(trial){
    if(!near.length&&!trial)return;if(!vao)make();const p=warm(gfx);lightUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(vao);
-   for(const [far,w] of trial?[[0,{x:trial[0],z:trial[2],y0:trial[1],y1:trial[1]+1}]]:near){gl.uniform4f(p.u.uCol,w.x,w.z,w.y0,w.y1-w.y0);gl.uniform4f(p.u.uHow,warmAir.wide*.8,.62*(1-ramp(far,150,215)),1/(scale*density),elapsed%4096);
+   for(const [far,w] of trial?[[0,{x:trial[0],z:trial[2],y0:trial[1],y1:trial[1]+1}]]:near){gl.uniform4f(p.u.uCol,w.x,w.z,w.y0,w.y1-w.y0);gl.uniform4f(p.u.uHow,warmAir.wide*.8,warmAir.shows*(1-ramp(far,130,190)),1/(scale*density),elapsed%4096);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*steps+2,Math.ceil(most[gfx]*(1-.5*ramp(far,40,160))));}
    gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(progMesh.p);
   }};
