@@ -114,7 +114,15 @@ const airflow=(()=>{
    pair([x-q.rx*side*.25,-.1,z-q.rz*side*.25],[x+q.rx*side*.35,top,z+q.rz*side*.35],q.u*.3+side*5,a*1.3,.9,1);}}
  }
  const noise1=t=>{const i=Math.floor(t);return mix(hash(i,1,91),hash(i+1,1,91),ease01(t-i));};
- return {warm,clear,draw(){
+ // For the rehearsal (gl.js): one speck, one scrap of a band and the ring, all of them quite clear.
+ function trial(k){
+  if(!motes)make();const p=warm(gfx)[k];if(!p)return;lightUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  if(k===0){gl.uniform4f(p.u.uRun,0,0,1,20);gl.uniform4f(p.u.uMote,17,.03,1/(scale*density),0);gl.bindVertexArray(motes);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,1);}
+  if(k===1){gl.bindVertexArray(strip.vao);gl.bindBuffer(gl.ARRAY_BUFFER,strip.buf);strip.cap=data.length;gl.bufferData(gl.ARRAY_BUFFER,strip.cap*4,gl.DYNAMIC_DRAW);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(32));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+  if(k===2){gl.uniform2f(p.u.uSize,width,height);gl.uniform4f(p.u.uAt,width/2,height/2,1,2);gl.uniform4f(p.u.uGale,0,0,0,0);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(gale);gl.drawArrays(gl.TRIANGLE_STRIP,0,130);gl.enable(gl.DEPTH_TEST);}
+  gl.disable(gl.BLEND);
+ }
+ return {warm,clear,trial,draw(){
   if(state!=='play'){if(at>=0){clear();at=-1;}return;}
   const dt=at<0||elapsed<at?0:Math.min(elapsed-at,.1),rush=rushNow();if(at<0||elapsed<at)clear();at=elapsed;
   n=0;if(camView!==2&&pigeon.on)trails(dt,rush);knock(dt);if(gfx<2)street(dt);

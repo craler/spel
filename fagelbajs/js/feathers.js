@@ -58,8 +58,9 @@ const quills={data:new Float32Array(12*plumeMost),n:0,sent:0,made:new WeakMap(),
   }
   return p;
  },
- draw(){
-  if(!this.n||!plume.length)return; // (the wardrobe draws with no feathers of its own)
+ trial([x,y,z]){if(this.n)return;this.data.set([x,y,z,.2,0,0,0,0,1,1,0,.5]);this.n=1;this.draw(true);this.n=0;}, // for the rehearsal (gl.js)
+ draw(trial){
+  if(!this.n||!plume.length&&!trial)return; // (the wardrobe draws with no feathers of its own)
   gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.data.subarray(0,this.n*12),gl.DYNAMIC_DRAW);
   lightUniforms(this.prog);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,14,this.n);gl.disable(gl.BLEND);gl.useProgram(progMesh.p);
  }

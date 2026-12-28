@@ -353,3 +353,10 @@ function burn(row,b,g){
 }
 const gooJets={clear(){},upload(){buildJets();if(jetRows.n)jetRows.send();},draw(){
   if(!jetRows.n)return;const p=warmGoo(gfx)[1];gooUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);jetRows.draw();gl.disable(gl.BLEND);gl.useProgram(progMesh.p);}};
+// For the rehearsal (gl.js): one stain, one drop or one coat, where nobody sees it. What is in the picture already needs no trial.
+function gooTrial(k,[x,y,z]){
+ if(k===2){if(coats.some(c=>c.n))return;coat(M.statue,1,5,0,0,0,0,elapsed-3,false,[x,y,z,0,1,1,1,1,1,1,0,0,0,0,0],0);gooCoats.upload();gooCoats.draw();gooCoats.clear();return;}
+ const rows=k?jetRows:stainRows;if(rows.n)return;
+ if(k)jet(x,y,z,0,x,y+1,z,0,x,y,z,.1,1,1,0,1);else rows.data.set([x,y,z,0,1,1,elapsed-5,0,.01,0,99,0,-1e6,1e6,-1e6,1e6],rows.room());
+ rows.send();(k?gooJets:gooStains).draw();rows.n=0;
+}

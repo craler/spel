@@ -16,9 +16,9 @@ const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:
 // The controls as the signs they are: round and blue says do this.
 const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
 function controlsPicture(){
- if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Fart')+controlSign('duva',62,'Bajsa')+'</ul>';
- return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Full fart','Shift')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
-  '<ul class="styr">'+[['Q','Broms'],['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
+ if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Fart')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
+ return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Full fart','Shift')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
+  '<ul class="styr">'+[['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
 }
 // X swaps which of W and S climbs, in the air or in the menus, and remembers the choice.
 function flipPitch(){
@@ -48,6 +48,7 @@ const views={
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
   rule(ruleSign('fart',58),'<b>'+(touchMode?'FART':'Shift')+' är full fart och ger dubbelt.</b> Lågflyg också. Nosen ner i full fart är störtdyk. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan FART och BAJSA håller in båda.':''))+
+  rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid 100 poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
@@ -166,7 +167,7 @@ function showTouch(){
  touchMode=true;touchUI.hidden=false;document.body.classList.add('touch');readEdges();
 }
 // What stands on the buttons. The white edge of BAJSA is the gauge, see poopGauge in render.js.
-knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('fart',{size:46,y:-11.5,text:'FART'});
+knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('fart',{size:46,y:-11.5,text:'FART'});$('t-brake').innerHTML=roundSign('broms',{size:44,y:-11.5,text:'BROMS'});
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
@@ -195,14 +196,17 @@ const steerZone=$('steer-zone'), thumbZone=$('thumb-zone');
 steerZone.onpointerdown=e=>{e.preventDefault();if(state!=='play'||stickFinger!==null)return;stickFinger=e.pointerId;steerZone.setPointerCapture(e.pointerId);stick.classList.add('on');placeStick(e.clientX,e.clientY);steer(e);};
 steerZone.onpointermove=e=>{if(e.pointerId!==stickFinger)return;if(state==='play')steer(e);else letGo();};
 steerZone.onpointerup=steerZone.onpointercancel=steerZone.onlostpointercapture=e=>{if(e.pointerId===stickFinger)releaseStick();};
-// The buttons: every finger holds the buttons it is within reach of, so a thumb on the seam holds both. Tested again on every move, so that
+// The buttons: BAJSA with FART and BROMS side by side over it. Every finger holds the buttons it is within reach of, so a thumb on the seam holds both. Tested again on every move, so that
 // the thumb can roll from one to the other. One that has slid off both keeps what it held (never a dive nobody asked for); one that comes down
 // beside them gets the nearest.
 const thumbReach=64,thumbs=new Map(), // finger -> [x,y,what it holds]
- thumbButtons=[['Space',$('t-fire')],['ShiftLeft',$('t-dive')]];
-function thumbHolds(x,y,before,centres){const d=centres.map(c=>Math.hypot(x-c[0],y-c[1])),near=Math.min(...d);return near<=thumbReach?d.map(q=>q<=thumbReach):before||d.map(q=>q===near);}
+ thumbButtons=[['Space',$('t-fire')],['ShiftLeft',$('t-dive')],['KeyQ',$('t-brake')]];
+function thumbHolds(x,y,before,centres){
+ const d=centres.map(c=>Math.hypot(x-c[0],y-c[1])),near=Math.min(...d);if(near>thumbReach)return before||d.map(q=>q===near);
+ const far=Math.max(d[1],d[2]);return d.map((q,n)=>q<=thumbReach&&(n===0||q<far)); // (never full speed and the brake at once: the nearer of the two)
+}
 function thumbTest(){
- const centres=thumbs.size?thumbButtons.map(([,el])=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}):[],held=[false,false];
+ const centres=thumbs.size?thumbButtons.map(([,el])=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}):[],held=thumbButtons.map(()=>false);
  for(const f of thumbs.values())(f[2]=thumbHolds(...f,centres)).forEach((h,i)=>{if(h)held[i]=true;});
  for(const [i,[code,el]] of thumbButtons.entries()){
   if(held[i]===el.classList.contains('held'))continue;

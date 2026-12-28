@@ -193,7 +193,7 @@ body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inse
 #touch{inset:0;padding:var(--t) var(--r) var(--b) var(--l);-webkit-touch-callout:none}
 #steer-zone,#thumb-zone{position:absolute;bottom:0;pointer-events:auto;touch-action:none}
 #steer-zone{left:0;width:45%;height:65%}
-#thumb-zone{right:0;width:min(54%,calc(var(--r) + 196px));height:calc(var(--b) + 194px)}
+#thumb-zone{right:0;width:min(54%,calc(var(--r) + 196px));height:calc(var(--b) + 206px)}
 #stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px}
 #stick>svg{display:block;opacity:.8}#stick.on>svg{opacity:1}
 #knob{position:absolute;left:42px;top:42px;--d:60px}
@@ -201,6 +201,7 @@ body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inse
 #thumb-zone .rund{position:absolute;transition:transform .08s}
 #t-fire{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 6px);--d:104px}
 #t-dive{right:calc(var(--r) + 86px);bottom:calc(var(--b) + 84px);--d:84px}
+#t-brake{right:calc(var(--r) + 10px);bottom:calc(var(--b) + 118px);--d:68px}
 #thumb-zone .held{transform:scale(.93)}#thumb-zone .held circle:first-of-type{fill:var(--bla-tryck)}
 /* Words to read stay between the thumbs, or above them on a phone held upright. */
 body.touch #tip{bottom:calc(var(--sb) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:8px 14px;font-size:14px;white-space:normal}

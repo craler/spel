@@ -96,12 +96,15 @@ void main(){
  o=vec4(tone(fogged(c,vW)),1.);
 }`;
 const posterProgram=n=>posters.progs[n]||(posters.progs[n]=program(POSTER_VS,POSTER_FS,n)),paintSigns=()=>bindPicture(17,1024,1024,signPicture,gl.CLAMP_TO_EDGE);
-function warmPosters(){posterProgram(gfx);paintSigns();} // done in the menu (main.js), so that it does not hitch in the middle of a flight
-function drawPosters(){
+let signsPainted=false;
+function warmPosters(){posterProgram(gfx);paintSigns();signsPainted=true;} // done in the menu (main.js), so that it does not hitch in the middle of a flight
+// For the rehearsal (gl.js): a scrap of a sign.
+function posterTrial([x,y,z]){if(posters.n)return;for(const [a,b] of [[0,0],[1,0],[0,1]])posters.corner([x+a,y+b,z],[0,0,1],a,b,1);drawPosters(!signsPainted);posters.n=0;}
+function drawPosters(trial){
  const q=posters;if(!q.n)return;const prog=posterProgram(gfx);
  if(!q.vao){q.vao=gl.createVertexArray();gl.bindVertexArray(q.vao);q.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);attribs([[0,3,0],[1,3,3],[2,3,6]],9,0);}
  gl.bindVertexArray(q.vao);gl.bindBuffer(gl.ARRAY_BUFFER,q.buf);gl.bufferData(gl.ARRAY_BUFFER,q.data.subarray(0,q.n*9),gl.DYNAMIC_DRAW);
- lightUniforms(prog);paintSigns();gl.uniform1i(prog.u.uSigns,17);gl.drawArrays(gl.TRIANGLES,0,q.n);gl.bindVertexArray(null);
+ lightUniforms(prog);if(!trial)paintSigns();gl.uniform1i(prog.u.uSigns,17);gl.drawArrays(gl.TRIANGLES,0,q.n);gl.bindVertexArray(null);
 }
 // ---- What belongs to each event, every frame.
 function drawEvent(){posters.n=0;for(const e of events)if(Math.abs(e.x-camera.x)<330&&Math.abs(e.z-camera.z)<330)propsOf(e);}

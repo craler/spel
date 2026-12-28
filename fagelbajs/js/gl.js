@@ -347,6 +347,30 @@ function staticShadow(drawStatics){
  shadowDirty=false;
 }
 // Draws one frame. casters are the moving things that throw shadows, scene everything solid, decals the flat stains.
+// ---- The rehearsal. A card does not finish a program until something is first drawn with it, blending and all, and on a phone or a school computer that can take
+// half a second: the flight used to freeze at its first hit. So whatever would turn up for the first time in the middle of a flight is drawn once while the menu is
+// up, one thing a picture, fifty metres under the street. What is left when the flight begins, or after a change of level in the air, is done at once.
+// Each is the program it needs, how it is drawn, and what it has to wait for. Something new with a program or a blending of its own belongs here too.
+const rehearsed={},rehearsals=[
+ [()=>warmGoo(gfx)[1],at=>gooTrial(1,at)],[()=>warmGoo(gfx)[2],at=>gooTrial(2,at)], // a drop, and goo on somebody
+ [()=>progMesh,at=>seeThrough(veil,gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,at)],[()=>progMesh,at=>seeThrough(glow,gl.ONE,gl.ONE,at)], // smoke and mist, flames
+ [()=>quills.prog,at=>quills.trial(at)],...[0,1,2].map(k=>[()=>airflow.warm(gfx)[k],()=>airflow.trial(k)]), // feathers, and the air at speed
+ [()=>warmGoo(gfx)[0],at=>gooTrial(0,at),()=>splatDone>15],[()=>posterProgram(gfx),at=>posterTrial(at),()=>signsPainted]]; // a stain and a sign, once their pictures are there
+function seeThrough(batch,from,to,[x,y,z]){
+ if(batch.n)return;batch.tri([x,y,z],[x+1,y,z],[x,y+1,z],WHITE);batch.upload();lightUniforms(progMesh);
+ gl.enable(gl.BLEND);gl.blendFunc(from,to);batch.draw();gl.disable(gl.BLEND);batch.n=0;
+}
+let menuPictures=0;
+function rehearse(){
+ const level=gfx+(ultra?'+':''),menu=state==='menu',at=[camera.x+camera.s*9,-50,camera.z+camera.c*9];let k=rehearsed[level]||0;
+ if(k>=rehearsals.length||menu&&++menuPictures<4)return; // (the menu itself comes first)
+ for(;k<rehearsals.length;k++){
+  const [prog,draw,ready]=rehearsals[k],p=prog();if(menu&&ready&&!ready())break;
+  if(p){if(menu&&onTheSide&&!gl.getProgramParameter(p.p,onTheSide.COMPLETION_STATUS_KHR))break;draw(at);} // (not ready yet: the menu does not wait for it)
+  if(menu){k++;break;}
+ }
+ rehearsed[level]=k;gl.useProgram(progMesh.p);
+}
 function drawFrame(casters,scene,decals){
  const clouds=dome();
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
@@ -395,6 +419,7 @@ function drawFrame(casters,scene,decals){
  quills.draw(); // loose feathers, see feathers.js
  if(glow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);glow.draw();gl.disable(gl.BLEND);}
  airflow.draw(); // the air at speed, see wind.js
+ rehearse();
  gl.depthMask(true);gl.bindVertexArray(null);
  if(ultra)post.develop();
 }
