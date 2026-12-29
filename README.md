@@ -2,15 +2,14 @@
 
 Kornhalls spelhörna: små webbspel som körs direkt i webbläsaren, utan byggsteg. Startsidan `index.html` listar spelen.
 
-## Launchpad Legends (`launchpad/`) – kommer snart
+## Launchpad Legends (`launchpad/`)
 
 Ett spel för en Novation Launchpad Mini MK3. Allt spelas i knapparnas ljus; skärmen visar regler, poäng och en klickbar spegel av plattan.
 Körs i Chrome eller Edge på en dator, och bör fungera i Chrome på en Android-telefon med en USB-C-adapter (OTG), men det är inte provat. Safari och alla webbläsare på iPhone/iPad saknar Web MIDI. Koppla in plattan med USB, öppna sidan och tillåt MIDI.
 
 Knapparna på Mini MK3: rutnätet 8 × 8, översta raden (▲ ▼ ◀ ▶ Session Drums Keys User) och högerkolumnen (8 knappar, den nedersta heter Stop Solo Mute). Alla är fyrkantiga, och spegeln på skärmen ritar dem likadant.
 
-På startsidan visas kortet som **Kommer snart** och går inte att klicka på (`soon: true` i `index.html`).
-För att testa: öppna startsidan med `?test=1` eller gå direkt till `launchpad/`. Ta bort `soon: true` när spelet ska släppas.
+Kortet på startsidan är släppt och har NYTT-etikett (`isNew: true` i `index.html`). Vill man dölja det igen sätter man `soon: true`, då visas det som Kommer snart och går bara att öppna med `?test=1`.
 
 | Fil | Innehåll |
 | --- | --- |
