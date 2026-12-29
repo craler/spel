@@ -4,7 +4,7 @@ Kornhalls spelhörna: små webbspel som körs direkt i webbläsaren, utan byggst
 
 ## Klurklubben (`klurklubben/`)
 
-Klurspel för en eller två spelare på samma skärm: 288 frågor i tio ämnen och tre åldersnivåer (7–9, 10–12 och 13+ år). Klurstegen (tio frågor med stigande svårighet), Klurskolan (tio ämnen med grundkurs och fördjupning) och Duellen (sex frågor var). Fungerar med mus, pekskärm och tangentbord (1–4 eller A–D, Enter går vidare).
+Klurklubben har 288 frågor i tio ämnen och tre åldersnivåer (7–9, 10–12 och 13+ år). Spela Klurstegen, gå igenom Klurskolans tjugo lektioner, utmana en kompis i Duellen på samma skärm eller samla upp till tolv spelare för TV-kväll. Fungerar med mus, pekskärm och tangentbord (1–4 eller A–D, Enter går vidare).
 
 | Fil | Innehåll |
 | --- | --- |
@@ -23,6 +23,31 @@ Klurspel för en eller två spelare på samma skärm: 288 frågor i tio ämnen o
 - Skripten och stilen har `?v=...` i `index.html`. Byt värdet när du ändrar filerna.
 - `poster.svg` visas på startsidan. `poster.jpg` är samma bild för delningar och hemskärmen.
 - Typsnitten Lilita One och Nunito har öppen licens (SIL OFL), som ligger i `fonts/`.
+
+### TV-kväll
+
+Spelledaren öppnar **Klurklubben → TV-kväll → Skapa spelrum** på datorn. Spegla skärmen till TV:n med AirPlay, Cast eller HDMI och välj gärna helskärm i spelet. Låt värdfliken vara öppen i förgrunden.
+
+1. Skanna QR-koden med mobilkameran eller öppna TV-kväll och skriv av de åtta tecknen. Varje spelare väljer figur och smeknamn. Spelledaren kan själv spela med en mobil.
+2. Välj nivå (7–9, 10–12 eller 13+ år), blandade frågor eller bara text, 5 eller 10 frågor och 25, 40 eller 60 sekunder. Tryck på ett namn för att ta bort en spelare innan start.
+3. Datorn visar frågan och räknar ner. Ändra svaret på mobilen tills tiden går ut. **Mottaget** betyder att datorn har bekräftat valet. Om alla svarat kan spelledaren visa facit i förtid. En gemensam ledtråd kostar ingen poäng.
+4. Prata om lösningen och öppna gärna ett bonusexempel från Klurskolan. Spelledaren trycker fram nästa fråga. Alla spelar hela vägen och varje rätt ger en poäng. Vid lika poäng delar man placering.
+5. Gå tillbaka till samma lobby för en ny match eller välj **Avsluta** för att stänga rummet.
+
+#### Prova grenen före publicering
+
+- **På en dator** kan du packa upp grenen, öppna `klurklubben/tv.html` i webbläsaren och välja **Prova med två låtsasmobiler**. Övningsrummet visar TV:n och två klickbara mobiler samtidigt, med fem sekunder som förval. Det körs lokalt utan att ansluta till Supabase.
+- **Med riktiga mobiler** behöver både dator och mobiler nå samma webbsida. På ett betrott hemnät kan du köra `python3 -m http.server 8000` i den uppackade projektmappen. Öppna på datorn `http://DATORNS-IP:8000/klurklubben/tv.html` med datorns lokala IP-adress, exempelvis `192.168.1.23`. Undvik `localhost` eftersom mobilen då letar på sig själv. Anslut mobilerna till samma wifi, kontrollera internet och skanna koden. Stoppa testservern med Ctrl+C när ni är klara.
+- **Kontroll inför sammanslagning**. Anslut två mobiler, välj olika svar och ladda om den ena mobilen i samma flik. Kontrollera att det bekräftade valet är kvar, att facit visas när tiden gått ut och att omspel behåller spelarna. Prova gärna även en fråga som ingen svarar på.
+- **Automatiska tester**. Med Node 22.4 eller senare kör `node klurklubben/test/tv.mjs` reglerna, alla frågor och ett simulerat rum. Med `node klurklubben/test/tv.mjs --live` provas dessutom en värd och två testspelare i ett slumpat rum via projektets riktiga Supabase Realtime.
+
+#### Teknik och avgränsningar
+
+- Den statiska sidan `tv.html` återanvänder frågebank, illustrationer, ledtrådar och Klurskolan. `tv/room.js` sköter reglerna, `tv/session.js` synkroniserar enheterna, `tv/realtime.js` ansluter via WebSocket och `tv/game.js` bygger vyerna. Byt versionsnumret i berörda HTML-filer när du ändrar skript eller stilar.
+- Inga nya tabeller, konton eller ändringar av topplistan behövs. Riktiga rum använder [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast) och [JSON-protokollet 1.0.0](https://supabase.com/docs/guides/realtime/protocol) med spelhörnans befintliga publika projektnyckel. Projektet måste tillåta publika Realtime-kanaler. Om ingen kommer in, kontrollera anslutningen och projektets Realtime-inställningar innan ni publicerar. Försvaga inte andra spelens behörigheter för att felsöka.
+- Avsett för 1–12 personer i ett sällskap som litar på varandra. Visa bara koden för dem som ska spela och använd påhittade namn. Kanalerna är publika. Rumskoden och en slumpad kanal per mobil håller isär spelen men ger ingen säker inloggning. Den öppna frågebanken innehåller facit.
+- Bara värden räknar tiden och sätter poängen. En mobil får sitt eget svar och får facit först vid rättning. Spelstatus och smeknamn sparas tillfälligt i flikens `sessionStorage` för omladdning. Återställning av värden gäller i upp till sex timmar från senaste sparning. Att stänga värdfliken kan förlora omgången. Datorns historik över visade frågor uppdateras lokalt för att undvika upprepningar.
+- QR-koden genereras i webbläsaren med [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator). MIT-licensen finns i `tv/QR-LICENSE.txt`.
 
 ## Launchpad Legends (`launchpad/`)
 

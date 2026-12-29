@@ -413,3 +413,14 @@ dialog .muted{font-size:.96rem;line-height:1.35;color:#595173}
 }
 @media(max-width:370px){.kinds button .ui{display:none}.kinds button{font-size:.92rem}.hero .mascot{width:37%}}
 
+
+/* TV-kväll */
+.card.tvcard{background:var(--yellow);color:var(--ink);text-decoration:none}
+.tvcard:focus-visible{outline:4px solid white;outline-offset:6px}
+@media(min-width:761px){
+  .modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.8vw,22px)}
+  .modes .card{padding:14px 5%;gap:4%}
+  .modes .card strong{font-size:clamp(1.47rem,3vw,2rem)}
+  .modes .card small{font-size:clamp(.91rem,1.7vw,1.05rem)}
+  .modes .tvcard img{width:31%}
+}

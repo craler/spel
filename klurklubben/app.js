@@ -78,11 +78,12 @@ function home(){
     <nav class="modes" aria-label="Fler spellägen">
       <button class="card" data-do="school"><img src="art/book.svg" alt=""><span><strong>Klurskolan</strong><small>Lär dig knepen</small></span></button>
       <button class="card duel" data-do="duel"><img src="art/duel.svg" alt=""><span><strong>Duellen</strong><small>Spela mot varandra</small></span></button>
+      <a class="card tvcard" href="tv.html"><img src="tv/tv.svg" alt=""><span><strong>TV-kväll</strong><small>Spela med mobiler</small></span></a>
     </nav>
     <a class="hub" href="../">← Till Kornhalls spelhörna</a>
   </main>`);
 }
-bg();home();
+bg();if(!document.body.hasAttribute('data-tv'))home();
 
 // Lottning utan återläggning. Svårigheten stiger i tre etapper inom varje åldersgrupp.
 function mix(list){
@@ -484,7 +485,7 @@ document.addEventListener('click',e=>{
   if(b&&!b.disabled)action(b);
 });
 document.addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||dialog.open||e.target.tagName==='INPUT')return;
+  if(document.body.hasAttribute('data-tv')||e.metaKey||e.ctrlKey||e.altKey||e.repeat||dialog.open||e.target.tagName==='INPUT')return;
   if(e.key==='Escape'){
     if(page==='play')quit();
     else if(page==='lesson')school();
