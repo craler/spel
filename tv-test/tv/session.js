@@ -157,15 +157,21 @@ const TVSession = (() => {
     if (!Party.validID(m.turn) || !['lobby','question','result','final'].includes(m.phase) ||
         typeof m.name !== 'string' || m.name !== Party.nickname(m.name) ||
         ![m.index,m.total,m.seconds,m.remaining,m.version,m.avatar,m.score,m.seq].every(Number.isSafeInteger) ||
-        !(m.pick === null || [0,1,2,3].includes(m.pick))) return false;
+        m.seconds<=0 || m.remaining<0 || m.avatar<0 || m.avatar>=8) return false;
     if (m.phase === 'final') return Number.isInteger(m.rank);
     if (m.phase === 'lobby') return true;
-    const q = m.question;
-    if (!q || !Array.isArray(q.a) || q.a.length !== 4) return false;
-    const original = questions.find(o => o.q === q.q && o.cat === q.cat && o.diagram === q.diagram &&
-      o.clue === q.clue && !!o.visual === q.visual && q.a.every(a => o.a.includes(a)));
+    const q = m.question, original = lookup.get(q?.id);
     if (!original || (q.hint && q.hint !== original.hint)) return false;
-    return m.phase === 'question' || (Number.isInteger(m.correct) && q.a[m.correct] === original.a[0] && q.why === original.why);
+    if (m.phase === 'result' && q.why!==original.why) return false;
+    if (original.interactive) {
+      if (q.interactive!==true || (m.pick!==null && (typeof m.pick!=='string'||m.pick.length>24||!original.valid(m.pick)))) return false;
+      return m.phase==='question' || m.correct===original.example;
+    }
+    if (q.interactive || !(m.pick===null||[0,1,2,3].includes(m.pick)) || !Array.isArray(q.a) ||
+        q.a.length!==4 || new Set(q.a).size!==4 || !q.a.every(a=>original.a.includes(a)))return false;
+    if (original.q!==q.q || original.cat!==q.cat || original.diagram!==q.diagram ||
+        original.clue!==q.clue || !!original.visual!==q.visual) return false;
+    return m.phase==='question' || (Number.isInteger(m.correct) && q.a[m.correct]===original.a[0]);
   }
   return {host,guest,validState};
 })();

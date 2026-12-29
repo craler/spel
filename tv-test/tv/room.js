@@ -13,7 +13,12 @@ const Party = (() => {
     ? v.normalize('NFC').replace(/[^\p{L}\p{N} -]/gu, '').replace(/ +/g,' ').trim().slice(0,14) : '';
   const online = (p, now) => now - p.last < 24000;
   const rank = (s,p) => 1 + s.players.filter(other => other.score > p.score).length;
-  const status = (s,p) => p.pick === null ? 'missed' : p.pick === s.order.indexOf(0) ? 'right' : 'wrong';
+  const question = s => lookup.get(s.deck[s.index]);
+  const status = (s,p) => {
+    if(p.pick === null)return 'missed';
+    const q=question(s);
+    return (q.interactive?q.right(p.pick):p.pick===s.order.indexOf(0))?'right':'wrong';
+  };
 
   function create(settings) {
     return {phase:'lobby', players:[], deck:[], order:[], index:-1, turn:token(),
@@ -42,8 +47,7 @@ const Party = (() => {
   function start(s, now) {
     if (s.phase !== 'lobby' || !s.players.length || !s.players.every(p => online(p,now))) return false;
     const {level,kind,count} = s.settings;
-    const deck = ladderDeck(level,kind);
-    s.deck = (count === 5 ? [0,2,4,6,9].map(i => deck[i]) : deck).map(q => q.id);
+    s.deck = ladderDeck(level,kind,count).map(q=>q.id);
     ask(s,now);
     return true;
   }
@@ -51,7 +55,7 @@ const Party = (() => {
     s.phase = 'question';
     s.turn = token();
     s.index++;
-    s.order = mix([0,1,2,3]);
+    s.order = question(s).interactive ? [] : mix([0,1,2,3]);
     s.hint = false;
     s.until = now + s.settings.seconds * 1000;
     for (const p of s.players) { p.pick = null; p.seq = 0; }
@@ -59,7 +63,10 @@ const Party = (() => {
   function answer(s, id, msg, now) {
     if (s.phase !== 'question' || now >= s.until || msg.turn !== s.turn) return false;
     const p = s.players.find(p => p.id === id);
-    if (!p || p.key !== msg.key || !Number.isInteger(msg.pick) || msg.pick < 0 || msg.pick > 3 ||
+    const q=question(s);
+    const valid=q.interactive ? typeof msg.pick==='string' && msg.pick.length<=24 && q.valid(msg.pick) :
+      Number.isInteger(msg.pick)&&msg.pick>=0&&msg.pick<=3;
+    if (!p || p.key !== msg.key || !valid ||
         !Number.isSafeInteger(msg.seq) || msg.seq <= p.seq) return false;
     p.pick = msg.pick;
     p.seq = msg.seq;
@@ -92,12 +99,15 @@ const Party = (() => {
       seconds:s.settings.seconds, remaining:Math.max(0,s.until-now), version:s.version,
       name:p.name, avatar:p.avatar, score:p.score, pick:p.pick, seq:p.seq};
     if (s.phase === 'question' || s.phase === 'result') {
-      const q = questions.find(q => q.id === s.deck[s.index]);
-      out.question = {q:q.q, diagram:q.diagram, clue:q.clue, visual:!!q.visual,
-        cat:q.cat, a:s.order.map(i => q.a[i])};
+      const q = question(s);
+      // Enbart id för de lokalt ritade pusslen. Varken SVG, draghistorik
+      // eller facit skickas medan deltagarna arbetar med frågan.
+      out.question = q.interactive ? {id:q.id,interactive:true} :
+        {id:q.id,q:q.q,diagram:q.diagram,clue:q.clue,visual:!!q.visual,
+          cat:q.cat,a:s.order.map(i=>q.a[i])};
       if (s.hint) out.question.hint = q.hint;
       if (s.phase === 'result') {
-        out.correct = s.order.indexOf(0);
+        out.correct = q.interactive ? q.example : s.order.indexOf(0);
         out.question.why = q.why;
       }
     }
