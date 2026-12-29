@@ -4,7 +4,7 @@ Kornhalls spelhörna: små webbspel som körs direkt i webbläsaren, utan byggst
 
 ## Klurklubben (`klurklubben/`)
 
-Klurklubben har 288 frågor i tio ämnen och tre åldersnivåer (7–9, 10–12 och 13+ år). Spela Klurstegen, gå igenom Klurskolans tjugo lektioner, utmana en kompis i Duellen på samma skärm eller samla upp till tolv spelare för TV-kväll. Fungerar med mus, pekskärm och tangentbord (1–4 eller A–D, Enter går vidare).
+Klurklubben har 678 kluringar i tio ämnen och tre åldersnivåer (7–9, 10–12 och 13+ år). Spela Klurstegen, gå igenom Klurskolans tjugo lektioner, utmana en kompis i Duellen på samma skärm eller samla upp till tolv spelare för TV-kväll. Fungerar med mus, pekskärm och tangentbord (1–4 eller A–D, Enter går vidare).
 
 | Fil | Innehåll |
 | --- | --- |
@@ -12,10 +12,14 @@ Klurklubben har 288 frågor i tio ämnen och tre åldersnivåer (7–9, 10–12 
 | `visual.js` | Bildfrågor (mönster, vridningar, speglingar) och bildalfabetet de ritas med (`symbolInfo()`) |
 | `text.js` | Textkluringar: gåtor, minimysterier, tankevurpor och ordlekar |
 | `lessons.js` | Klurskolans genomgångar: `lessons` (grunder) och `advanced` (fördjupning) |
-| `app.js` | Spellägen, lottning (`draw()`, `ladderDeck()`, `duelDeck()`), ledtrådar, rättning, ljud och resultat |
+| `stories.js` och `wordplay.js` | 120 extra gåtor, minimysterier, tankevurpor och ordlekar |
+| `scenes.js` | 108 tecknade bildkort med egna lösningsbilder |
+| `workshop.js` och `build.css` | 162 interaktiva pussel med egna drag, kontroller och lösningar |
+| `sound.js` | Web Audio för knappar, spelhändelser, nedräkning och resultat |
+| `app.js` | Spellägen, lottning (`draw()`, `ladderDeck()`, `duelDeck()`), ledtrådar, rättning, Pusselverkstan och resultat |
 
-- Rätt svar står alltid först i `a`. Spelet blandar svaren när frågan visas.
-- Varje ämne har åtta frågor per nivå, tolv för textkluringarna. `stage` 0–2 är svårigheten inom nivån. I `bank.js` och `visual.js` räknas den ut från numret i `id`, så de lättaste ska ligga först.
+- För flervalsfrågor står rätt svar först i `a`. Spelet blandar svaren när frågan visas.
+- Varje åldersnivå har 172 flervalsfrågor och 54 interaktiva pussel. `stage` 0–2 är svårigheten inom nivån. I `bank.js` och `visual.js` räknas den ut från numret i `id`, så de lättaste ska ligga först.
 - Frågor man inte har sett kommer först, sedan de som var längst sedan (`data.seen`).
 - Kontrollera i talserier att inget av de felaktiga svaren går att motivera med en annan regel.
 - Svar med ord längre än sex bokstäver läggs under varandra på mobilen (`hasLongWord()`), annars bryts de mitt i ordet.
@@ -24,19 +28,27 @@ Klurklubben har 288 frågor i tio ämnen och tre åldersnivåer (7–9, 10–12 
 - `poster.svg` visas på startsidan. `poster.jpg` är samma bild för delningar och hemskärmen.
 - Typsnitten Lilita One och Nunito har öppen licens (SIL OFL), som ligger i `fonts/`.
 
+### Pusselverkstan
+
+Välj Stjärnjakten, Rörmokaren, Ljuslabbet, Djurkön, Ordbygget eller Fruktmatte. Varje familj innehåller nio banor per åldersnivå. Öva utan klocka i rundor om tre via `index.html#pussel`. Samma uppgifter ingår i Klurstegen, Duellen och TV-kväll.
+
+I TV-läget stannar utkast och ångrade drag på spelarens egen enhet. Datorn får det svar spelaren skickar och kontrollerar det med pusslets egna regler. Två olika lösningar kan ge rätt, exempelvis om man trycker på lamporna i olika ordning. Varken illustrationerna eller lösningsbilderna behöver skickas mellan enheterna.
+
 ### TV-kväll
 
 Spelledaren öppnar **Klurklubben → TV-kväll → Skapa spelrum** på datorn. Spegla skärmen till TV:n med AirPlay, Cast eller HDMI och välj gärna helskärm i spelet. Låt värdfliken vara öppen i förgrunden.
 
 1. Skanna QR-koden med mobilkameran eller öppna TV-kväll och skriv av de åtta tecknen. Varje spelare väljer figur och smeknamn. Spelledaren kan själv spela med en mobil.
-2. Välj nivå (7–9, 10–12 eller 13+ år), blandade frågor eller bara text, 5 eller 10 frågor och 25, 40 eller 60 sekunder. Tryck på ett namn för att ta bort en spelare innan start.
-3. Datorn visar frågan och räknar ner. Ändra svaret på mobilen tills tiden går ut. **Mottaget** betyder att datorn har bekräftat valet. Om alla svarat kan spelledaren visa facit i förtid. En gemensam ledtråd kostar ingen poäng.
+2. Välj nivå (7–9, 10–12 eller 13+ år), Blandat, Bara text, Bildfrågor eller Pussel, 5 eller 10 frågor och 25, 40 eller 60 sekunder. Tryck på ett namn för att ta bort en spelare innan start.
+3. Datorn visar frågan och räknar ner. För flervalsfrågor skickas svaret vid tryck. För interaktiva pussel väljer du **Skicka svar** när du är klar. Du kan ändra ditt svar tills tiden går ut. **Mottaget** betyder att datorn har bekräftat valet. Om alla svarat kan spelledaren visa facit i förtid. En gemensam ledtråd kostar ingen poäng.
 4. Prata om lösningen och öppna gärna ett bonusexempel från Klurskolan. Spelledaren trycker fram nästa fråga. Alla spelar hela vägen och varje rätt ger en poäng. Vid lika poäng delar man placering.
 5. Gå tillbaka till samma lobby för en ny match eller välj **Avsluta** för att stänga rummet.
 
+Högtalarknappen slår av och på ljudet på den aktuella enheten. De fem sista sekunderna hörs bara på värddatorn.
+
 #### Prova grenen före publicering
 
-- **På en dator** kan du packa upp grenen, öppna `klurklubben/tv.html` i webbläsaren och välja **Prova med två låtsasmobiler**. Övningsrummet visar TV:n och två klickbara mobiler samtidigt, med fem sekunder som förval. Det körs lokalt utan att ansluta till Supabase.
+- **På en dator** kan du packa upp grenen, öppna `klurklubben/tv.html` i webbläsaren och välja **Prova med två låtsasmobiler**. Övningsrummet visar TV:n och två klickbara mobiler samtidigt, med möjlighet att välja bara fem sekunder. Det körs lokalt utan att ansluta till Supabase.
 - **Med riktiga mobiler** behöver både dator och mobiler nå samma webbsida. På ett betrott hemnät kan du köra `python3 -m http.server 8000` i den uppackade projektmappen. Öppna på datorn `http://DATORNS-IP:8000/klurklubben/tv.html` med datorns lokala IP-adress, exempelvis `192.168.1.23`. Undvik `localhost` eftersom mobilen då letar på sig själv. Anslut mobilerna till samma wifi, kontrollera internet och skanna koden. Stoppa testservern med Ctrl+C när ni är klara.
 - **Kontroll inför sammanslagning**. Anslut två mobiler, välj olika svar och ladda om den ena mobilen i samma flik. Kontrollera att det bekräftade valet är kvar, att facit visas när tiden gått ut och att omspel behåller spelarna. Prova gärna även en fråga som ingen svarar på.
 - **Automatiska tester**. Med Node 22.4 eller senare kör `node klurklubben/test/tv.mjs` reglerna, alla frågor och ett simulerat rum. Med `node klurklubben/test/tv.mjs --live` provas dessutom en värd och två testspelare i ett slumpat rum via projektets riktiga Supabase Realtime.

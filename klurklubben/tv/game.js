@@ -13,6 +13,7 @@
     clear(k) { try { sessionStorage.removeItem('kk-tv-'+k); } catch {} }
   };
   let room, me, code = '', link, session, clock, awake, role, online = false;
+  let editing, sentBuild, countdown='';
   let latest, guestUntil = 0, avatar = 0, lastScreen = '', qrMarkup = '', startAt = 0;
   const codeText = () => code.slice(0,4)+' '+code.slice(4);
   const face = a => `<span class="tv-face" aria-hidden="true">${avatars[a] || avatars[0]}</span>`;
@@ -68,7 +69,7 @@
     mount(header('Klurklubben',sound()+fullscreen())+`
       <main class="tv-intro enter">
         <h1>TV-kväll</h1>
-        <p>En skärm, egna svarsknappar och upp till 12 klurare.</p>
+        <p>${allQuestions.length} kluringar för 1–12 spelare. Lös gåtor, bildfrågor och pussel på mobilen!</p>
         ${message?`<p class="tv-alert">${esc(message)}</p>`:''}
         <div class="tv-pair">
           <section class="panel tv-create">
@@ -86,7 +87,10 @@
             <span class="tv-error" role="alert"></span>
           </form>
         </div>
-        <a class="tv-try" href="tv.html?prova#test">Prova med två låtsasmobiler på datorn →</a>
+        <div class="tv-links">
+          <a class="tv-try" href="tv.html?prova#test">Prova med två låtsasmobiler →</a>
+          <a class="tv-try" href="index.html#pussel">Pussla själv utan klocka →</a>
+        </div>
       </main>`,'intro');
   }
   function joinScreen(input, error = '', chosen = '') {
@@ -128,7 +132,7 @@
   function host(resume) {
     role = 'host';
     code = resume?.code || (demo ? 'TEST2345' : Party.code());
-    room = resume?.room || Party.create({level:data.level,kind:data.kind,count:demo?5:10,seconds:demo?5:40});
+    room = resume?.room || Party.create({level:data.level,kind:data.kind,count:demo?5:10,seconds:40});
     hash('vard');
     link = base+'#'+code;
     if (!demo && !localOnly) {
@@ -140,7 +144,7 @@
     saveRoom();
     startAt = Date.now();
     session = TVSession.host(code,room,demo,{connection:connect,save:saveRoom,change(action){
-      if (action === 'join') fx('yes');
+      if (action === 'join') fx('join');
       if (action === 'reveal') { showHost(); return; }
       if (room.phase === 'lobby') updateLobby();
       if (room.phase === 'question') updateCount();
@@ -158,7 +162,7 @@
   function lobby() {
     const time = demo ? [5,25,40,60] : [25,40,60];
     const qr = demo ?
-      `${tvImage}<h2>Övningsrum</h2><p>Prova att svara på båda mobilerna. Här går klockan extra snabbt!</p>` :
+      `${tvImage}<h2>Övningsrum</h2><p>Prova båda mobilerna. Välj 5 sekunder om du vill testa en snabb runda.</p>` :
       qrMarkup ? `<h2>Skanna för att spela</h2><div class="tv-qr">${qrMarkup}</div><span>eller ange rumskoden</span>
       <b class="tv-code-big">${codeText()}</b><button class="light-btn" data-tv-act="copy">Kopiera inbjudan</button>` :
       `${tvImage}<h2>Lokal förhandsvisning</h2><p>Öppna TV-kväll på en webbadress som mobilerna når för att få en QR-kod. Du kan prova anslutningen i en ny flik här på datorn.</p><b class="tv-code-big">${codeText()}</b><a href="${esc(link)}" class="light-btn" target="_blank" rel="noopener">Öppna provmobil</a>`;
@@ -169,11 +173,11 @@
         <div id="tv-players" aria-live="polite"></div>
         <div class="tv-settings">
           ${settings('level','Nivå',ages.slice(1).map((a,i)=>[i+1,a]))}
-          ${settings('kind','Kluringar',[['mix','Blandat'],['text','Bara text']])}
+          ${settings('kind','Kluringar',Object.entries(modes))}
           ${settings('count','Frågor',[[5,'5 st'],[10,'10 st']])}
           ${settings('seconds','Svarstid',time.map(t=>[t,t+' s']))}
         </div>
-        <p id="tv-help"></p>
+        <p id="tv-kind-tip"></p><p id="tv-help"></p>
         <button class="action" id="tv-start" data-tv-act="start" disabled>${ico('play')}Starta spelet</button>
       </section>
     </div>`;
@@ -182,6 +186,12 @@
     if (!$('#tv-players')) return;
     const n = room.players.length;
     const lost = room.players.some(p=>!Party.online(p,Date.now()));
+    $('#tv-kind-tip').textContent = ({
+      mix:'Gåtor, bilder och pussel som ni bygger på mobilen.',
+      text:'Gåtor, ordlekar, tankevurpor och minimysterier.',
+      picture:'Leta detaljer, vik papper i tanken och räkna klossar.',
+      build:'Dra stjärnvägar, vrid rör, tänd lampor och bygg ord på mobilen.'
+    })[room.settings.kind];
     $('#tv-number').textContent = n+' / '+Party.maxPlayers;
     $('#tv-players').innerHTML = room.players.map(p=>`<button class="tv-chip" data-tv-act="remove" data-value="${p.id}" title="Ta bort ${esc(p.name)}">${face(p.avatar)}<span>${esc(p.name)}${Party.online(p,Date.now())?'':' · offline'}</span>${ico('cross')}</button>`).join('') || '<p>Här dyker era figurer upp när ni går med.</p>';
     $('#tv-help').textContent = !online ? 'Ansluter till spelrummet …' : lost ?
@@ -202,7 +212,7 @@
     if (room.phase === 'final') { celebrate($('#tv-award'),44); fx('win'); }
     if (room.phase === 'result') {
       const right = room.players.filter(p=>Party.status(room,p)==='right').length;
-      fx(right?'yes':'pop');
+      fx(right?'yes':'reveal');
       if (right) celebrate($('#tv-correct'),18);
     }
     if (!online) connect(false);
@@ -224,11 +234,15 @@
     const time = Math.ceil(left/1000)+' s';
     if (seconds.textContent !== time) {
       seconds.textContent = time;
+      if (role==='host'&&left>0&&left<=5000 && countdown!==room.turn+time) {
+        countdown=room.turn+time;
+        fx(left<=1000?'last':'tick');
+      }
       seconds.parentElement.classList.toggle('tv-last',left<=5000);
     }
     $('.tv-track i').style.transform = `scaleX(${Math.min(1,left/(full*1000))})`;
     if (role === 'guest' && left === 0) {
-      for (const b of root.querySelectorAll('.tv-choice')) b.disabled = true;
+      for (const b of root.querySelectorAll('.tv-choice,[data-build]')) b.disabled = true;
       $('#tv-ack').textContent = 'Tiden är ute! Väntar på facit …';
     }
   }
@@ -244,13 +258,18 @@
     return `<div class="tv-puzzle"><h1 class="${q.q.length>130?'tv-long':q.q.length>70?'tv-mid':''}">${esc(q.q)}</h1>${displayPuzzle(q)}</div>`;
   }
   function tip(q) { return `<p class="tv-tip">${ico('bulb')}${esc(q.hint)}</p>`; }
-  const currentQuestion = () => questions.find(q=>q.id===room.deck[room.index]);
+  const currentQuestion = () => lookup.get(room.deck[room.index]);
   function hostQuestion() {
     const q = currentQuestion();
-    return `<section class="panel tv-question enter">
-      <div class="tv-section"><b class="tv-badge">${cats[q.cat]}</b>${timer()}</div>
-      ${puzzle(q)}
-      ${choices(q,room.order)}
+    return `<section class="panel tv-question enter ${q.interactive?'is-build':''}">
+      <div class="tv-section"><b class="tv-badge">${q.title||cats[q.cat]}</b>${timer()}</div>
+      ${q.interactive?`<div class="tv-challenge">
+        <div class="tv-task"><h1>${esc(q.q)}</h1>
+          <p>${esc(q.guide)}</p>
+          <div class="tv-send-note">${ico('play')}Lös på mobilen och tryck på Skicka svar.</div>
+        </div>
+        ${Workshop.board(q)}
+      </div>`:puzzle(q)+choices(q,room.order)}
       <div class="tv-section tv-tools">
         <b id="tv-answered" aria-live="polite"></b>
         ${room.hint ? tip(q) : `<button class="light-btn" data-tv-act="hint">${ico('bulb')}Ledtråd till alla</button>`}
@@ -265,8 +284,12 @@
     $('#tv-early').hidden = n !== room.players.length || !online;
     fit();
   }
+  function buildSolution(q,pick) {
+    return `<div class="tv-solution">${showBuild(q,pick,pick!=null && q.right(pick))}
+      <h2>Så kan du tänka</h2><p>${esc(q.why)}</p></div>`;
+  }
   function correct(q,i,v) {
-    const solved = q.diagram ? board(q.diagram.replace('?',q.a[v])) : clue(q.clue);
+    const solved = q.diagram ? board(q.diagram.replace('?',q.a[v])) : scene(q,true)||clue(q.clue);
     return `<div class="tv-solution">
       <div id="tv-correct"><b>${letters[i]}</b>${answerContent(q,v)} ${ico('check')}</div>
       ${solved}
@@ -278,11 +301,11 @@
     const n = room.players.filter(p=>Party.status(room,p)==='right').length;
     const grades = {right:'Rätt! +1',wrong:'Fel svar',missed:'Inget svar'};
     return `<div class="tv-results enter">
-      <section class="panel tv-explain"><h1>${esc(q.q)}</h1>${correct(q,room.order.indexOf(0),0)}
-        <button class="light-btn" data-tv-act="bonus">${ico('bulb')}Ett till exempel ur Klurskolan</button>
+      <section class="panel tv-explain"><h1>${esc(q.q)}</h1>${q.interactive?buildSolution(q,null):correct(q,room.order.indexOf(0),0)}
+        ${q.interactive?'':`<button class="light-btn" data-tv-act="bonus">${ico('bulb')}Ett till exempel ur Klurskolan</button>`}
       </section>
       <section class="panel tv-list">
-        <h2>${n===room.players.length?'Alla rätt!':n ? `${n} av ${room.players.length} hade rätt` : 'Den var knepig!'}</h2>
+        <h2>${n===room.players.length?'Alla hade rätt!':n ? `${n} av ${room.players.length} hade rätt` : 'Den var knepig!'}</h2>
         <div class="tv-rows">${room.players.map(p=>{
           const grade = Party.status(room,p);
           return `<div class="tv-row tv-${grade}">${face(p.avatar)}<span>${esc(p.name)}</span><b>${grades[grade]}</b></div>`;
@@ -339,6 +362,10 @@
     wake();
   }
   function showGuest(m,waiting,justPicked = false) {
+    if (m.turn!==latest?.turn) {
+      editing=m.question?.interactive ? Workshop.editor(lookup.get(m.question.id),m.pick) : null;
+      sentBuild=m.pick;
+    }
     latest = m;
     if (!justPicked) guestUntil = Date.now()+m.remaining;
     const screen = [m.turn,m.phase,!!m.question?.hint].join('-');
@@ -348,28 +375,31 @@
       lastScreen = screen;
       const title = m.phase==='lobby' ? 'Lobbyn' : m.phase==='final' ? 'Resultat' : `${m.index+1} av ${m.total}`;
       const name = `<b class="tv-who">${face(m.avatar)}${esc(m.name)}</b>`;
-      const q = m.question;
+      const q = m.question, local=lookup.get(q?.id);
       let body;
       if (m.phase === 'lobby') {
         body = `<section class="panel tv-wait enter">${tvImage}<h1>Du är med!</h1>${name}
           <p>Håll mobilen öppen och titta på TV:n. Knapparna dyker upp här när ni kör igång.</p>
           <p class="tv-code-small">Rum ${codeText()}</p></section>`;
       } else if (m.phase === 'question') {
-        body = `<section class="tv-handset">
+        const content=q.interactive ?
+          `<h1>${esc(local.q)}</h1>${Workshop.form(local,editing,waiting?.pick??m.pick)}` :
+          (local.family?puzzle(q):'')+choices(q,[0,1,2,3],true);
+        body = `<section class="tv-handset ${q.interactive?'tv-building':local.family?'tv-illustrated':''}">
           ${timer()}
           <section class="panel tv-mobile-pad">
-            ${choices(q,[0,1,2,3],true)}
+            ${content}
             <p id="tv-ack" role="status"></p>
           </section>
           ${q.hint?tip(q):''}
-          <details class="panel tv-read"><summary>Läs frågan här</summary>${puzzle(q)}</details>
+          ${local.family?'':`<details class="panel tv-read"><summary>Läs frågan här</summary>${puzzle(q)}</details>`}
           <div class="tv-foot">${name}<b>${m.score} p</b></div>
         </section>`;
       } else if (m.phase === 'result') {
-        const right = m.pick===m.correct;
-        const feedback = right ? 'Rätt! +1 poäng' : m.pick===null ? 'Tiden tog slut!' : `Du valde ${letters[m.pick]}`;
+        const right = q.interactive ? m.pick!==null&&local.right(m.pick) : m.pick===m.correct;
+        const feedback = right ? 'Rätt! +1 poäng' : m.pick===null ? 'Tiden tog slut!' : q.interactive?'Inte riktigt!':`Du valde ${letters[m.pick]}`;
         body = `<section class="panel tv-myresult enter">
-          <h1>${feedback}</h1>${correct(q,m.correct,m.correct)}
+          <h1>${feedback}</h1>${q.interactive?buildSolution(local,m.pick):correct(q,m.correct,m.correct)}
           <div class="tv-foot">${name}<b>${m.score} p</b></div>
         </section>`;
       } else {
@@ -377,10 +407,24 @@
           ${name}<h2>${m.score} av ${m.total} rätt</h2><p>Titta på TV:n för hela resultatet.</p></section>`;
       }
       mount(header(title, demo?'':sound(),exit())+warning+`<main class="tv-mobile">${body}</main>`,'guest',firstInPhase);
-      if (m.phase==='result' && m.pick===m.correct) { celebrate($('#tv-correct'),18); if (!demo) fx('yes'); }
+      if (m.phase==='result') {
+        const right=q.interactive ? m.pick!==null&&local.right(m.pick) : m.pick===m.correct;
+        if(right)celebrate($('#tv-correct'),18);
+        if(!demo)fx(right?'point':'no');
+      }
     }
     if (m.phase === 'question') {
       const picked = waiting?.pick ?? m.pick;
+      if (m.question.interactive) {
+        const task=lookup.get(m.question.id);
+        if (sentBuild!==picked) {
+          sentBuild=picked;
+          Workshop.update(task,editing,picked);
+        }
+        buildStatus(!!waiting);
+        tick();
+        return;
+      }
       for (const b of root.querySelectorAll('.tv-choice')) {
         b.setAttribute('aria-pressed',String(+b.dataset.value===picked));
         b.disabled = guestUntil <= Date.now();
@@ -390,6 +434,25 @@
         `${letters[picked]} mottaget! Du kan ändra dig.`;
       if (ack.textContent !== text) ack.textContent = text;
       tick();
+    }
+  }
+  function buildStatus(sending) {
+    const unsent=sentBuild!==null && editing.value!==sentBuild;
+    const line=sentBuild===null ? 'Prova dig fram innan du skickar.' : unsent ?
+      'Ändrat! Skicka igen för att byta svar.' : sending?'Skickar …':'Svar mottaget! Du kan ändra dig.';
+    if ($('#tv-ack').textContent!==line) $('#tv-ack').textContent=line;
+  }
+  function moveTile(button,keyboard) {
+    if(role!=='guest'||latest?.phase!=='question'||!latest.question?.interactive||Date.now()>=guestUntil)return;
+    const task=lookup.get(latest.question.id), action=button.dataset.build;
+    if (action==='send') {
+      if (!task.valid(editing.value)||editing.value===sentBuild)return;
+      session.pick(editing.value);
+      if (!demo)fx('send');
+    } else if(Workshop.change(task,editing,action)) {
+      if (!demo)fx('tile');
+      Workshop.update(task,editing,sentBuild,keyboard?action:null);
+      buildStatus(latest.pick!==sentBuild);
     }
   }
   function stop(end) {
@@ -418,8 +481,8 @@
     if (room.phase === 'question' && action !== 'hint') {
       data.seen[currentQuestion().id] = now;
       if (!demo) save();
-      fx('pop');
-    }
+      fx('question');
+    } else if (action==='hint') fx('hint');
     showHost();
     session.sync();
   }
@@ -466,6 +529,8 @@
     }
   });
   document.addEventListener('click',async e=>{
+    const tile=e.target.closest('button[data-build]');
+    if(tile&&!tile.disabled){ moveTile(tile,e.detail===0); return; }
     const b = e.target.closest('[data-tv-act]');
     if (!b || b.disabled) return;
     const {tvAct:a, value, field} = b.dataset;
@@ -482,7 +547,8 @@
     } else if (a==='option' && room.phase==='lobby') {
       room.settings[field] = field==='kind' ? value : +value;
       b.parentElement.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));
-      saveRoom();
+      if(field==='kind')updateLobby();
+      saveRoom();fx('tile');
     } else if (a==='copy') {
       try {
         await navigator.clipboard.writeText(link);
@@ -505,7 +571,7 @@
     } else if (a==='bonus' && room?.phase==='result') extraExample(+value || 0);
     else if (a==='retry') session?.retry();
     else if (a==='pick') {
-      if (Date.now()<guestUntil) { session.pick(+value); if (!demo) fx(); }
+      if (Date.now()<guestUntil) { session.pick(+value); if (!demo) fx('send'); }
     } else if (role==='host') play(a);
   });
   document.addEventListener('keydown',e=>{

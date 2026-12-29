@@ -7,7 +7,7 @@ const cats={monster:'Bildmönster',tal:'Talserier',ord:'Ordpar & koder',rum:'Vri
 const textCats=['gata','deckare','vardag','ordlek'];
 const classicCats=Object.keys(cats).filter(c=>!textCats.includes(c));
 const lessonCount=Object.keys(cats).length*2;
-const bestKey=(level,kind)=>kind==='text'?'text-'+level:level;
+const bestKey=(level,kind)=>kind==='mix'?level:kind+'-'+level;
 const key='klurklubben.1';
 const defaults={kind:'mix',level:2,stars:0,best:{},rounds:0,learned:[],seen:{},sound:true,duelLevels:[2,3],correct:{},played:{},missed:[]};
 let memory=true, data={...defaults};
@@ -68,7 +68,7 @@ function home(){
     <div class="hero panel">
       <div class="hero-text">
         <h2>Klurstegen</h2>
-        <p>10 kluringar med stigande svårighet.</p>
+        <p>10 kluringar per runda. ${allQuestions.length} att upptäcka!</p>
         ${kindPicker()}
         ${levels()}
         <button class="action primary" data-do="start">${ico('play')}Starta rundan</button>
@@ -80,10 +80,10 @@ function home(){
       <button class="card duel" data-do="duel"><img src="art/duel.svg" alt=""><span><strong>Duellen</strong><small>Spela mot varandra</small></span></button>
       <a class="card tvcard" href="tv.html"><img src="tv/tv.svg" alt=""><span><strong>TV-kväll</strong><small>Spela med mobiler</small></span></a>
     </nav>
-    <a class="hub" href="../">← Till Kornhalls spelhörna</a>
+    <div class="more-links"><button class="hub" data-do="studio">Pusselverkstan →</button><a class="hub" href="../">← Till Kornhalls spelhörna</a></div>
   </main>`);
 }
-bg();if(!document.body.hasAttribute('data-tv'))home();
+
 
 // Lottning utan återläggning. Svårigheten stiger i tre etapper inom varje åldersgrupp.
 function mix(list){
@@ -99,45 +99,61 @@ function draw(cat,level,stage,picked,allowOtherStages=false){
     (data.seen[a.id]||0)-(data.seen[b.id]||0)||Math.abs(a.stage-stage)-Math.abs(b.stage-stage)
   )[0];
 }
-function ladderDeck(level,kind){
-  const text=kind==='text';
-  let order=mix(Object.keys(cats));
-  if(text){
-    const fresh=Object.fromEntries(textCats.map(c=>[c,questions.filter(q=>q.level===level&&q.cat===c&&!data.seen[q.id]).length]));
-    const more=mix(textCats).sort((a,b)=>fresh[b]-fresh[a]).slice(0,2);
-    order=[...mix(textCats),...mix(textCats),...more];
+// En grupp per typ av uppgift. SVG och användarens pågående drag hör inte hemma på nätet.
+const modes={mix:'Blandat', text:'Bara text', picture:'Bildfrågor', build:'Pussel'};
+const allQuestions=[...questions,...Workshop.items];
+const lookup=new Map(allQuestions.map(q=>[q.id,q]));
+const groupKey=q=>q.family||q.cat;
+function selection(q,kind) {
+  if(kind==='build')return !!q.interactive;
+  if(kind==='picture')return !q.interactive && !!(q.visual||q.family);
+  if(kind==='text')return !q.interactive&&textCats.includes(q.cat);
+  return !q.interactive&&!q.visual&&!q.family&&!textCats.includes(q.cat);
+}
+function ladderDeck(level,kind,count=10){
+  const pool=allQuestions.filter(q=>q.level===level);
+  // Varje femma får minst ett aktivt pussel, en bild och två frågor att läsa.
+  const [first,second]=mix(['picture','build']);
+  const plan=kind==='mix' ? [first,'text',second,Math.random()<.5?'read':'text',first,
+    'read',second,'text','read',Math.random()<.5?'build':'picture'] : [];
+  const picked=[], used=new Map();
+  for(let i=0;i<count;i++){
+    const stage=Math.min(2,Math.floor(3*i/count)), type=plan[i]||kind;
+    const candidates=pool.filter(q=>selection(q,type)&&!picked.includes(q));
+    const unseen=candidates.filter(q=>!data.seen[q.id]);
+    const fresh=unseen.length ? unseen : candidates;
+    const rank=q=>(groupKey(q)===groupKey(picked.at(-1)||{})?50:0)+
+      5*(used.get(groupKey(q))||0)+Math.abs(q.stage-stage);
+    const scenes=i===0&&type==='picture'?fresh.filter(q=>q.family):[];
+    const q=mix(scenes.length&&unseen.length?scenes:fresh).sort((a,b)=>
+      (data.seen[a.id]||0)-(data.seen[b.id]||0)||rank(a)-rank(b))[0];
+    picked.push(q);
+    used.set(groupKey(q),(used.get(groupKey(q))||0)+1);
   }
-  const firstEver=!data.rounds&&data.stars===0;
-  if(firstEver){
-    const front=text?'gata':'monster',idx=order.indexOf(front);
-    [order[0],order[idx]]=[order[idx],order[0]];
-  }
-  const deck=[];
-  order.forEach((c,i)=>deck.push(draw(c,level,i<3?0:i<6?1:2,deck,true)));
-  // Ökande svårighet även när vi hämtat en ny fråga från ett annat steg.
-  const sorted=deck.sort((a,b)=>a.stage-b.stage);
-  for(let i=1;i<sorted.length-1;i++){
-    if(sorted[i].cat!==sorted[i-1].cat)continue;
-    const j=sorted.findIndex((q,k)=>k>i&&q.stage===sorted[i].stage&&q.cat!==sorted[i].cat);
-    if(j>=0)[sorted[i],sorted[j]]=[sorted[j],sorted[i]];
-  }
-  return sorted;
+  return picked;
 }
 function ladder(){start('ladder',ladderDeck(data.level,data.kind))}
 function kindPicker(){
+  const marks={mix:'mix',text:'bubble',picture:'glass',build:'bulb'};
   return `<div class="kinds" role="group" aria-label="Välj frågetyp">
-    <button data-do="kind" data-kind="mix" aria-pressed="${data.kind!=='text'}">${ico('mix')}Blandat</button>
-    <button data-do="kind" data-kind="text" aria-pressed="${data.kind==='text'}">${ico('bubble')}Textkluringar</button>
+    ${Object.entries(modes).map(([id,label])=>`<button data-do="kind" data-kind="${id}" aria-pressed="${data.kind===id}">${ico(marks[id])}${label}</button>`).join('')}
   </div>`;
 }
 function duelDeck(levels,kind){
-  const deck=[];
-  const topics=kind==='text'?[...mix(textCats),...mix(textCats).slice(0,2)]:
-    mix([...mix(classicCats).slice(0,3),...mix(textCats).slice(0,3)]);
-  if(topics[4]===topics[3])[topics[4],topics[5]]=[topics[5],topics[4]];
-  topics.forEach((c,i)=>{
-    for(let n=0;n<2;n++)deck.push(draw(c,levels[n],Math.floor(i/2),deck));
-  });
+  const deck=[],seen=new Set();
+  for(let i=0;i<6;i++) {
+    const type=kind==='mix'?['picture','text','build','read','picture','build'][i]:kind;
+    const stage=Math.floor(i/2);
+    const pool=allQuestions.filter(q=>selection(q,type)&&q.stage===stage&&!deck.includes(q));
+    const groups=mix([...new Set(pool.map(groupKey))]).filter(group=>levels.every(l=>
+      pool.filter(q=>q.level===l&&groupKey(q)===group).length>=(levels[0]===levels[1]?2:1)));
+    const group=groups.find(g=>!seen.has(g))||groups[0];
+    seen.add(group);
+    for(const level of levels) {
+      const available=pool.filter(q=>q.level===level&&groupKey(q)===group&&!deck.includes(q));
+      deck.push(mix(available).sort((a,b)=>(data.seen[a.id]||0)-(data.seen[b.id]||0))[0]);
+    }
+  }
   return deck;
 }
 let duelNames=['',''];
@@ -166,6 +182,36 @@ function topicIcon(c){
   const tiles={gata:ico('bubble'),deckare:ico('glass'),vardag:ico('bulb'),ordlek:'Aha'};
   if(tiles[c])return `<span class="topicicon t-${c}" aria-hidden="true">${tiles[c]}</span>`;
   return `<span class="topicicon t-${c}">${c==='ord'?'Aa':symbol(categoryArt[c])}</span>`;
+}
+let series;
+function studio() {
+  game=null;
+  const sets=[
+    ['trail','Hitta vägen förbi stenarna.'],
+    ['pipes','Vrid rören och led vattnet rätt.'],
+    ['lights','Tänd alla lampor på några tryck.'],
+    ['queue','Lista ut vem som står var.'],
+    ['words','Bygg ett ord av lösa bokstäver.'],
+    ['fruit','Knäck frukternas hemliga värden.']
+  ];
+  view('studio',headerBar('home')+`<main class="panel core wk-studio enter">
+    <h1>Pusselverkstan</h1>
+    <p>Träna på tre pussel i taget. Här finns ingen klocka!</p>
+    ${levels()}
+    <div class="wk-sets">${sets.map(([family,desc])=>`<button class="wk-set" data-do="series" data-cat="${family}">
+      <span class="wk-icon pic-${family}" aria-hidden="true">${Workshop.art[family]}</span>
+      <span><strong>${Workshop.items.find(q=>q.family===family).title}</strong><small>${desc}</small></span>
+    </button>`).join('')}</div>
+    <button class="action" data-do="series" data-cat="variety">${ico('mix')}Blanda tre pussel</button>
+  </main>`);
+}
+function seriesRound(family) {
+  series=family;
+  if(family==='variety'){start('studio',ladderDeck(data.level,'build',3));return;}
+  const options=Workshop.items.filter(q=>q.family===family&&q.level===data.level);
+  const recent=q=>data.seen[q.id]||0;
+  const deck=[0,1,2].map(n=>mix(options.filter(q=>q.stage===n)).sort((a,b)=>recent(a)-recent(b))[0]);
+  start('studio',deck);
 }
 function school(){
   game=null;lessonCat=null;
@@ -228,14 +274,29 @@ function start(mode,deck,names=[]){
 }
 function ask(){
   const g=game;
-  g.q=g.deck[g.idx];g.order=mix([0,1,2,3]);g.picked=null;g.hint=false;
+  g.q=g.deck[g.idx];g.order=g.q.interactive?[]:mix([0,1,2,3]);g.picked=null;g.hint=false;
+  g.edit=g.q.interactive?Workshop.editor(g.q):null;
   showQuestion(true);
 }
 function clue(val){
   if(!val)return '';
   return `<div class="clue ${val.length>38?'wordy':val.length>19?'medium':''}">${esc(val)}</div>`;
 }
-function displayPuzzle(q){return q.diagram?board(q.diagram):clue(q.clue)}
+function scene(q,solved=false) {
+  const local=lookup.get(q.id);
+  if(!local?.family || local.interactive)return '';
+  return `<div class="scene">${solved?local.solution:local.picture}</div>`;
+}
+function displayPuzzle(q,solved=false){
+  if(q.interactive)return Workshop.board(lookup.get(q.id),undefined);
+  return q.diagram?board(q.diagram):scene(q,solved)||clue(q.clue);
+}
+function showBuild(q,pick,ok) {
+  return `<div class="wk-summary"><strong id="tv-correct" class="${ok?'yes':''}">${ok?'Rätt lösning!':'En lösning'}</strong>
+    ${Workshop.board(q,ok?pick:q.example,'solution')}
+    ${pick!=null&&!ok?`<details><summary>Ditt svar</summary>${Workshop.board(q,pick,'review')}</details>`:''}
+  </div>`;
+}
 // Långa ord bryts mitt i på mobilen om svaren ligger två i bredd. Då läggs de under varandra (.stack).
 const hasLongWord=v=>v.split(/[\s-]+/).some(w=>w.length>6);
 function answerContent(q,i){return q.visual?symbol(q.a[i]):esc(q.a[i])}
@@ -246,21 +307,22 @@ function scoreBar(){
 }
 function progress(){
   const g=game;
-  const title=g.mode==='ladder'?(g.idx===9?'Finalfrågan':g.idx<3?'Uppvärmning':g.idx<6?'Nästa nivå':'Hjärngympa'):g.mode==='duel'?'Duellen':g.mode==='practice'?'Klurskolan':'En chans till';
+  const title=g.mode==='ladder'?(g.idx===9?'Finalfrågan':g.idx<3?'Uppvärmning':g.idx<6?'Nästa nivå':'Hjärngympa'):g.mode==='duel'?'Duellen':g.mode==='practice'?'Klurskolan':g.mode==='studio'?'Pusselverkstan':'En chans till';
   const position=g.mode==='duel'?`Omgång ${1+Math.floor(g.idx/2)} av 6`:`${g.mode==='ladder'?'Steg':'Fråga'} ${g.idx+1} av ${g.deck.length}`;
   return `<div class="progress"><div class="progress-row"><div><strong>${title}</strong><span>${position}</span></div>${scoreBar()}</div>
     <div class="track" aria-hidden="true">${g.deck.map((q,i)=>`<i class="${g.history[i]?g.history[i].ok?'done':'miss':g.idx===i?'current':''}"></i>`).join('')}</div></div>`;
 }
 function showQuestion(fresh=false){
   const g=game,q=g.q,d=g.mode==='duel',answered=g.picked!==null;
-  const who=d?esc(g.names[g.idx%2])+'s tur':cats[q.cat];
+  const who=d?esc(g.names[g.idx%2])+'s tur':q.title||cats[q.cat];
   const body=`<main class="playarea ${fresh?'enter':''}">
     ${progress()}
     <section class="panel question">
       <div class="tags"><span class="tag ${d?'p'+g.idx%2:''}">${d?'Din tur, '+esc(g.names[g.idx%2])+'!':who}</span>
       <span>${d?cats[q.cat]+' · ':''}${ages[q.level]||'Testa knepet'}</span></div>
       <h1 class="${q.q.length>128?'long':q.q.length>75?'mid':''}">${esc(q.q)}</h1>
-      ${displayPuzzle(q)}
+      ${q.interactive ? (answered?showBuild(q,g.picked,q.right(g.picked)):Workshop.form(q,g.edit)) : `
+      ${displayPuzzle(q,answered)}
       <div class="answers ${q.visual?'visual':''} ${!q.visual&&q.a.some(v=>v.length>13)?'wide':''} ${!q.visual&&q.a.some(hasLongWord)?'stack':''}">
         ${g.order.map((v,i)=>{
           const state=!answered?'lift':v===0?'yes':v===g.picked?'no':'neutral';
@@ -268,7 +330,7 @@ function showQuestion(fresh=false){
           return `<button data-do="answer" data-val="${v}" class="answer ${state}" ${answered?'disabled':''}>
           <span class="letter">${mark}</span><span class="value">${answerContent(q,v)}</span>${state==='yes'?'<span class="sr">Rätt svar</span>':state==='no'?'<span class="sr">Ditt svar</span>':''}</button>`;
         }).join('')}
-      </div>
+      </div>`}
       <div id="below">${answered?feedback():g.hint?`<div class="tip">${ico('bulb')}<span>${esc(q.hint)}</span></div>`:`<button class="text-btn" data-do="hint">${ico('bulb')} Visa ledtråd</button>`}</div>
     </section>
   </main>`;
@@ -292,9 +354,9 @@ function hint(){
   g.hint=true;g.hints++;showQuestion();$('#announce').textContent=g.q.hint;
 }
 function answer(val){
-  const g=game;if(!g||g.picked!==null||!g.order.includes(val))return;
+  const g=game;if(!g||g.picked!==null||(g.q.interactive?typeof val!=='string'||!g.q.valid(val):!g.order.includes(val)))return;
   g.picked=val;
-  const ok=val===0,q=g.q;
+  const q=g.q,ok=q.interactive?q.right(val):val===0;
   if(ok){
     data.stars++;g.correct++;g.points[g.idx%2]++;
     if(g.mode!=='duel'){g.streak++;g.longest=Math.max(g.longest,g.streak)}
@@ -308,11 +370,11 @@ function answer(val){
     if(!ok)data.missed.unshift(q.id);
   }
   save();showQuestion();fx(ok?'yes':'no');
-  $('#announce').textContent=(ok?'Rätt! ':'Rätt svar är '+(q.visual?symbolInfo(q.a[0]).name:q.a[0])+'. ')+q.why;
+  $('#announce').textContent=(ok?'Rätt! ':q.interactive?'Så här kan du tänka. ':'Rätt svar är '+(q.visual?symbolInfo(q.a[0]).name:q.a[0])+'. ')+q.why;
   if(ok)celebrate($('.yes'),g.streak>=3?22:10);
 }
 function feedback(){
-  const g=game,last=g.idx===g.deck.length-1,duel=g.mode==='duel',right=g.picked===0;
+  const g=game,last=g.idx===g.deck.length-1,duel=g.mode==='duel',right=g.history.at(-1).ok;
   const headline=right?(g.streak>=3?g.streak+' rätt i rad!':g.hint?'Bra jobbat!':['Snyggt!','Helt rätt!','Du knäckte den!'][g.idx%3]):'Så här löser du den';
   const next=last?'Se resultat':duel?'Ge till '+esc(g.names[(g.idx+1)%2]):g.mode==='ladder'&&g.idx===8?'Till finalen':'Nästa fråga';
   return `<div class="feedback enter">
@@ -330,8 +392,8 @@ function solution(item,i){
   const {q,ok,val,help}=item;
   return `<details class="review">
     <summary><span class="${ok?'good':'oops'}">${ico(ok?'check':'cross')}</span>${i+1}. ${cats[q.cat]}${help?ico('bulb'):''}<span class="plus">+</span></summary>
-    <p><b>${esc(q.q)}</b></p>${displayPuzzle(q)}
-    <div class="review-answers">${!ok?`<span>Ditt svar <b>${answerContent(q,val)}</b></span>`:''}<span>Rätt svar <b>${answerContent(q,0)}</b></span></div>
+    <p><b>${esc(q.q)}</b></p>${q.interactive?showBuild(q,val,ok):`${displayPuzzle(q,true)}
+    <div class="review-answers">${!ok?`<span>Ditt svar <b>${answerContent(q,val)}</b></span>`:''}<span>Rätt svar <b>${answerContent(q,0)}</b></span></div>`}
     <p>${esc(q.why)}</p>
   </details>`;
 }
@@ -346,14 +408,14 @@ function finish(){
   }else if(g.mode==='ladder'){
     const k=bestKey(data.level,data.kind),prev=data.best[k]??-1;data.rounds++;
     data.best[k]=Math.max(prev,g.correct);
-    subtitle=`<p>${prev>=0&&g.correct>prev?'Nytt rekord! ':''}Rekord · ${data.kind==='text'?'Textkluringar':'Blandat'} · ${ages[data.level]} · ${data.best[k]} av 10</p>
+    subtitle=`<p>${prev>=0&&g.correct>prev?'Nytt rekord! ':''}Rekord · ${modes[data.kind]} · ${ages[data.level]} · ${data.best[k]} av 10</p>
     <p>Som mest ${g.longest} rätt i rad · ${g.hints} ${g.hints===1?'ledtråd':'ledtrådar'}</p>`;
   }else if(g.mode==='practice'){
     if(!data.learned.includes(lessonKey(lessonCat)))data.learned.push(lessonKey(lessonCat));
     subtitle=`<p>${deep?'Fördjupningen':'Grundkursen'} i ${cats[lessonCat].toLocaleLowerCase('sv')} är klar. Du har gått igenom ${data.learned.length} av ${lessonCount} lektioner.</p>`;
   }else subtitle=`<p>${full?'Nu sitter det!':'Du kan gå igenom varje lösning här nedanför.'}</p>`;
   save();
-  const again=d?'Revansch':g.mode==='practice'?'Fler övningar':g.mode==='retry'?'Till startsidan':'Ny runda';
+  const again=d?'Revansch':g.mode==='practice'?'Fler övningar':g.mode==='retry'?'Till startsidan':g.mode==='studio'?'Tre till':'Ny runda';
   view('end',headerBar('home')+`<main class="panel core result enter">
     <img class="topper" alt="" src="art/${d?'duel':g.mode==='practice'?'book':'star'}.svg">
     <h1>${title}</h1>
@@ -362,7 +424,7 @@ function finish(){
     <div class="options">
       <button class="action" data-do="again">${ico(g.mode==='retry'?'home':'redo')}${again}</button>
       ${missed.length&&!d?`<button class="light-btn lift" data-do="redo">Öva på missarna (${missed.length})</button>`:''}
-      ${d?'<button class="light-btn lift" data-do="duel">Byt nivåer</button>':g.mode==='practice'?'<button class="light-btn lift" data-do="school">Till Klurskolan</button>':''}
+      ${d?'<button class="light-btn lift" data-do="duel">Byt nivåer</button>':g.mode==='studio'?'<button class="light-btn lift" data-do="studio">Byt pussel</button>':g.mode==='practice'?'<button class="light-btn lift" data-do="school">Till Klurskolan</button>':''}
     </div>
     ${missed.length&&g.mode==='ladder'?`<button class="text-btn" data-do="lesson" data-cat="${missed[0].q.cat}">Lär dig mer om ${cats[missed[0].q.cat].toLocaleLowerCase('sv')}</button>`:''}
     <h2 class="review-title">Så löser du frågorna</h2>${g.history.map(solution).join('')}
@@ -378,7 +440,7 @@ function modal(title,body,close='Stäng'){
 function showStats(){
   modal('Mina resultat',`<p class="starline">${star} ${data.stars} ${data.stars===1?'stjärna':'stjärnor'} · ${data.rounds} ${data.rounds===1?'klurstege':'klurstegar'}</p>
     <h3>Rekord i Klurstegen</h3>
-    <div class="records">${[1,2,3].map(l=>`<div>${ages[l]}<small>Blandat</small><strong>${data.best[l]!=null?data.best[l]+'/10':'–'}</strong><small>Text</small><strong>${data.best[bestKey(l,'text')]!=null?data.best[bestKey(l,'text')]+'/10':'–'}</strong></div>`).join('')}</div>
+    <div class="records">${[1,2,3].map(l=>`<div>${ages[l]}<small>Blandat</small><strong>${data.best[l]!=null?data.best[l]+'/10':'–'}</strong>${['text','picture','build'].map(k=>`<small>${modes[k]}</small><strong>${data.best[bestKey(l,k)]!=null?data.best[bestKey(l,k)]+'/10':'–'}</strong>`).join('')}</div>`).join('')}</div>
     <h3>Rätt per ämne</h3>${Object.entries(cats).map(([id,name])=>`<div class="row"><span>${name}</span><b>${data.played[id]?(data.correct[id]||0)+' av '+data.played[id]:'–'}</b></div>`).join('')}
     <p class="muted">${memory?'Alla som spelar i den här webbläsaren delar resultat. Exempelfrågor i Klurskolan räknas bara som stjärnor.':'Webbläsaren tillåter inte lagring. Resultaten finns kvar så länge spelet är öppet.'}</p>
     ${data.missed.length?`<button class="action" data-do="missed">Öva på missarna (${Math.min(data.missed.length,10)})</button>`:''}`,data.missed.length?'':'Tillbaka');
@@ -392,7 +454,7 @@ function explainIQ(){
   <p>Klurklubben är ett övningsspel. Antalet rätt visar hur det gick på just de här frågorna. Det går inte att räkna om till ett IQ-värde.</p>`,'Jag fattar!');
 }
 function help(){
-  modal('Så spelar du',`<p><b>Klurstegen</b><br>Välj nivå och frågetyp. Blandat ger en fråga från varje ämne. Textkluringar ger tio gåtor, minimysterier, tankevurpor och ordlekar i en runda. Fel svar stoppar inte rundan. Du kan alltid se lösningen efteråt.</p>
+  modal('Så spelar du',`<p><b>Klurstegen</b><br>Välj nivå och frågetyp. Blandat varvar bilder, berättelser, logik och interaktiva pussel. Du kan också välja en hel runda med bara text, bildfrågor eller pussel. I pusslen kan du ångra dig innan du skickar svaret. Fel svar stoppar inte rundan. Du kan alltid se lösningen efteråt.</p>
     <p><b>Klurskolan</b><br>Lär dig ett knep i taget och prova själv. Välj bland tio ämnen med en grundkurs och en fördjupning i varje. De tre sista frågorna följer din valda åldersnivå.</p>
     <p><b>Duellen</b><br>Turas om på samma skärm. Ni får sex olika frågor var inom samma ämnen och kan spela på olika nivåer.</p>
     <p><b>En stjärna per rätt svar</b><br>Ledtrådar är gratis och det finns ingen tidspress. Tryck på stjärnan på startsidan för att se resultat och öva på missar.</p>
@@ -401,28 +463,6 @@ function help(){
 }
 function quit(){
   modal('Avsluta rundan?',`<p>Du behåller dina stjärnor. Om du avslutar nu får du börja om nästa gång.</p><div class="options"><button class="action" data-do="close">Spela vidare</button><button class="light-btn" data-do="leave">Avsluta</button></div>`,'');
-}
-// Korta ljudeffekter, bara efter spelarens eget klick.
-let context;
-function fx(type='pop'){
-  if(!data.sound)return;
-  try{
-    context??=new (window.AudioContext||window.webkitAudioContext)();
-    if(context.state==='suspended')context.resume().catch(()=>{});
-    const yes=type==='yes'||type==='win',no=type==='no';
-    const count=type==='win'?5:yes?2:1;
-    for(let i=0;i<count;i++){
-      const osc=context.createOscillator(),gain=context.createGain();
-      const t=context.currentTime+.006+i*.077,dur=yes?.28:no?.23:.09;
-      osc.type=no?'triangle':'sine';
-      const f=yes?580+i*224:no?290:420;
-      osc.frequency.setValueAtTime(f,t);
-      osc.frequency.exponentialRampToValueAtTime(no?170:yes?f*1.04:670,t+dur*.65);
-      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(yes?.065:.038,t+.008);
-      gain.gain.exponentialRampToValueAtTime(.0001,t+dur);osc.connect(gain);gain.connect(context.destination);
-      osc.start(t);osc.stop(t+dur+.02);
-    }
-  }catch{}
 }
 function celebrate(el,n){
   if(!el||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -452,13 +492,15 @@ function action(b){
     $(`[data-set="${set}"][data-val="${val}"]`).focus({preventScroll:true});save();break;
    }
    case 'sound':
-    data.sound=!data.sound;b.setAttribute('aria-pressed',String(data.sound));b.title=data.sound?'Stäng av ljud':'Sätt på ljud';b.innerHTML=ico(data.sound?'sound':'mute');save();fx();break;
+    data.sound=!data.sound;b.setAttribute('aria-pressed',String(data.sound));b.title=data.sound?'Stäng av ljud':'Sätt på ljud';b.innerHTML=ico(data.sound?'sound':'mute');save();SoundFX.mute(!data.sound);fx('join');break;
    case 'help':help();break;
    case 'close':dialog.close();break;
    case 'iq':explainIQ();break;
    case 'stats':showStats();break;
    case 'home':home();break;
    case 'school':school();break;
+   case 'studio':studio();break;
+   case 'series':seriesRound(cat);break;
    case 'lesson':showLesson(cat);break;
    case 'chapter':showLesson(lessonCat,!!+val);break;
    case 'step':steps(+val);break;
@@ -470,17 +512,28 @@ function action(b){
    case 'hint':hint();break;
    case 'next':next();break;
    case 'quit':quit();break;
-   case 'leave':dialog.close();game?.mode==='practice'?school():home();break;
+   case 'leave':dialog.close();game?.mode==='practice'?school():game?.mode==='studio'?studio():home();break;
    case 'again':
     if(game.mode==='duel')match(true);
     else if(game.mode==='practice')practice(true);
     else if(game.mode==='ladder')ladder();
+    else if(game.mode==='studio')seriesRound(series);
     else home();break;
    case 'redo':retry(game.history.filter(m=>!m.ok).map(m=>m.q));break;
-   case 'missed':dialog.close();retry(data.missed.map(id=>questions.find(q=>q.id===id)));break;
+   case 'missed':dialog.close();retry(data.missed.map(id=>lookup.get(id)));break;
   }
 }
 document.addEventListener('click',e=>{
+  const tile=e.target.closest('button[data-build]');
+  if(tile && !tile.disabled && page==='play' && game?.q.interactive && game.picked===null) {
+    const action=tile.dataset.build;
+    if(action==='send')answer(game.edit.value);
+    else if(Workshop.change(game.q,game.edit,action)){
+      Workshop.update(game.q,game.edit,null,e.detail===0?action:null);
+      fx('tile');
+    }
+    return;
+  }
   const b=e.target.closest('button[data-do]');
   if(b&&!b.disabled)action(b);
 });
@@ -494,6 +547,12 @@ document.addEventListener('keydown',e=>{
   }
   if(page!=='play')return;
   const k=e.key.toLowerCase(),i='1234abcd'.indexOf(k);
-  if(k.length===1&&i>=0&&game.picked===null){e.preventDefault();answer(game.order[i%4])}
+  if(!game.q.interactive&&k.length===1&&i>=0&&game.picked===null){e.preventDefault();answer(game.order[i%4])}
   else if(k==='enter'&&game.picked!==null&&e.target.tagName!=='BUTTON'){e.preventDefault();next()}
 });
+
+bg();
+if(!document.body.hasAttribute('data-tv')) {
+  if(window.location?.hash==='#pussel')studio();
+  else home();
+}

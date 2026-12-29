@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const scripts = ['bank','visual','text','lessons','app','tv/room','tv/realtime','tv/session'];
+const scripts = ['bank','visual','text','lessons','stories','wordplay','scenes','workshop','sound','app','tv/room','tv/realtime','tv/session'];
 const source = scripts.map(name => readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8')).join('\n');
 const live = process.argv.includes('--live');
 const sockets = new Set();
@@ -42,10 +42,10 @@ const sandbox = {
   window:{addEventListener(){},removeEventListener(){}},
   document:{querySelector(){return {};},addEventListener(){},body:{hasAttribute(){return true;}}}
 };
-vm.runInNewContext(source+'\nglobalThis.testAPI={Party,TVSession,questions,cats};',sandbox);
-const {Party:P,TVSession:S,questions,cats} = sandbox.testAPI;
+vm.runInNewContext(source+'\nglobalThis.testAPI={Party,TVSession,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data};',sandbox);
+const {Party:P,TVSession:S,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data} = sandbox.testAPI;
 const person = name=>({id:P.token(),key:P.token(),name,avatar:1});
-const options = {level:2,kind:'mix',count:5,seconds:40};
+const options = {level:2,kind:'text',count:5,seconds:40};
 const room = P.create(options);
 const a = person('Räven'), b = person('Ugglan'), c = person('Grodan');
 const now = Date.now();
@@ -86,7 +86,44 @@ for (let i=0;i<12;i++) assert.equal(P.join(full,P.token(),person('Spelare '+i),n
 assert.ok(P.join(full,P.token(),person('Trångt'),now));
 assert.equal(P.start(full,now+25000),false);
 assert.equal(P.start(full,now),true);
-for (const q of questions) {
+assert.equal(lookup.size,allQuestions.length);
+assert.equal(allQuestions.length,678);
+for (const q of allQuestions) {
+  assert.ok(q.hint && q.why && q.q && cats[q.cat],q.id);
+  if(q.interactive){
+    assert.ok(q.valid(q.example) && q.right(q.example),q.id);
+    assert.ok(!q.right(q.initial),q.id);
+    assert.ok(!q.valid('!'),q.id);
+    for(const mode of ['initial','play','solution']){
+      const markup=Workshop.board(q,mode==='solution'?q.example:q.initial,mode);
+      assert.doesNotMatch(markup,/undefined|NaN|Infinity/,q.id);
+    }
+    const edit=Workshop.editor(q);
+    let moves=[...q.example].map(x=>parseInt(x,36));
+    if(q.family==='trail')moves.shift();
+    if(q.family==='pipes'){
+      moves=[];
+      for(let i=0;i<q.initial.length;i++){
+        let s=q.initial,turns=0;
+        while(s[i]!==q.example[i]){
+          moves.push(i);
+          s=q.move(s,i);
+          assert.ok(++turns<=3,q.id);
+        }
+      }
+    }
+    for(const i of moves)assert.ok(Workshop.change(q,edit,String(i)),q.id);
+    assert.ok(q.right(edit.value),q.id);
+    if(q.family==='lights')assert.ok(q.right([...edit.value].reverse().join('')),q.id);
+    for(const i of moves)assert.ok(Workshop.change(q,edit,'undo'),q.id);
+    assert.equal(edit.value,q.initial);
+  }else{
+    assert.equal(new Set(q.a).size,4,q.id);
+    if(q.family)for(const svg of [q.picture,q.solution]){
+      assert.match(svg,/^<svg/,q.id);
+      assert.doesNotMatch(svg,/undefined|NaN|Infinity/,q.id);
+    }
+  }
   full.deck[0] = q.id;
   for (const phase of ['question','result']) {
     full.phase = phase;
@@ -96,27 +133,52 @@ for (const q of questions) {
     assert.equal('players' in message,false);
     assert.equal('correct' in message,phase==='result');
     assert.equal('why' in message.question,phase==='result');
-    message.question.a[0] = '<img src=x>';
+    assert.doesNotMatch(JSON.stringify(message),/<svg/i);
+    assert.equal(message.question.example,undefined);
+    if(q.interactive)message.pick = '!';
+    else message.question.a[0] = '<img src=x>';
     assert.equal(S.validState(message),false);
   }
 }
-for (const level of [1,2,3]) for (const kind of ['mix','text']) for (const count of [5,10]) {
+for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const count of [5,10]) {
   const s = P.create({...options,level,count,kind});
   P.join(s,a.id,a,now);
   P.start(s,now);
   assert.equal(new Set(s.deck).size,count);
   for (const id of s.deck) {
-    const q = questions.find(q=>q.id===id);
+    const q = lookup.get(id);
     assert.equal(q.level,level);
     assert.ok(cats[q.cat]);
     if (kind==='text') assert.ok(['gata','deckare','vardag','ordlek'].includes(q.cat));
-    const choice = s.order.indexOf(0);
+    if (kind==='picture') assert.ok(q.visual||q.picture);
+    if (kind==='build') assert.ok(q.interactive);
+    const choice = q.interactive?q.example:s.order.indexOf(0);
     P.answer(s,a.id,{turn:s.turn,key:a.key,pick:choice,seq:1},now);
     assert.equal(P.reveal(s,now,true),true);
     P.next(s,now);
   }
   assert.equal(s.phase,'final');
   assert.equal(s.players[0].score,count);
+}
+for(const kind of Object.keys(modes)) for(const level of [1,2,3]){
+  for(const other of [1,2,3])for(let n=0;n<20;n++){
+    const d=duelDeck([level,other],kind);
+    assert.equal(new Set(d).size,12);
+    for(let i=0;i<12;i+=2){
+      assert.equal(d[i].family||d[i].cat,d[i+1].family||d[i+1].cat);
+      assert.equal(d[i].stage,d[i+1].stage);
+      assert.equal(d[i].level,level);assert.equal(d[i+1].level,other);
+    }
+  }
+  data.seen={};
+  const capacity=kind==='picture'?52:kind==='build'?54:kind==='text'?88:50;
+  for(let n=0;n<capacity;n+=10){
+    const deck=ladderDeck(level,kind);
+    for(const [j,q] of deck.entries()){
+      if(n+j<capacity)assert.ok(!data.seen[q.id],q.id);
+      data.seen[q.id]=n+j+1;
+    }
+  }
 }
 console.log('OK • samtliga frågor, facit, låsta rundor, 12 platser, tid, poäng och omspel.');
 
@@ -149,7 +211,7 @@ try {
   await until(()=>seen.every(m=>m.pick!==null));
   x.close(false);
   seen[0]=null;
-  phone(a,0);
+  const reconnected=phone(a,0);
   await until(()=>seen[0]?.pick===good);
   assert.equal(game.players.length,2);
   assert.ok(P.reveal(game,Date.now(),true));
@@ -158,6 +220,19 @@ try {
   assert.equal(seen[0].score,1);
   assert.equal(seen[1].score,0);
   assert.equal(seen[0].correct,good);
+  assert.ok(P.next(game,Date.now()));
+  game.deck[game.index]=Workshop.items.find(q=>q.family==='lights'&&q.example.length===2).id;
+  host.sync();
+  const puzzle=lookup.get(game.deck[game.index]);
+  await until(()=>seen.every(m=>m.question?.id===puzzle.id));
+  reconnected.pick([...puzzle.example].reverse().join(''));
+  y.pick('00');
+  await until(()=>seen.every(m=>m.pick!==null));
+  assert.ok(P.reveal(game,Date.now(),true));
+  host.sync();
+  await until(()=>seen.every(m=>m.phase==='result'));
+  assert.equal(seen[0].score,2);
+  assert.equal(seen[1].score,0);
   assert.deepEqual(errors,[]);
   console.log('OK • två mobiler, återanslutning och gemensamt facit via '+(live?'Supabase Realtime.':'simulerad Broadcast.'));
 } finally {
