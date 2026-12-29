@@ -28,6 +28,31 @@
   }
   const numbers=(right,...near)=>[...new Set([right,...near,right-1,right+1,right-2,right+2,right+3])].filter(x=>x>=0).slice(0,4).map(String);
   const indices=n=>[n+1,...[1,2,3,4].filter(i=>i!==n+1)].map(String);
+  // Varje steg har en färdig slutbild. Därför går det också att bläddra bakåt
+  // och att följa förklaringen med reducerad rörelse eller utan animationer.
+  const lessonStyle=`<style>
+    @keyframes kkScenePop{from{opacity:0;transform:scale(.35)}75%{transform:scale(1.09)}to{opacity:1;transform:scale(1)}}
+    @keyframes kkSceneFlipX{from{transform:scaleX(-1)}to{transform:scaleX(1)}}
+    @keyframes kkSceneFlipY{from{transform:scaleY(-1)}to{transform:scaleY(1)}}
+    @keyframes kkSceneSlide{from{transform:translate(var(--sx),var(--sy)) scale(.75)}to{transform:translate(0,0)}}
+    @keyframes kkSceneDim{from{opacity:1}to{opacity:.18}}
+    @keyframes kkSceneLift{from{transform:translateY(0);opacity:1}to{transform:translateY(-56px);opacity:0}}
+    .kkScenePop,.kkSceneSlide{transform-box:fill-box;transform-origin:center}
+    .kkScenePop{animation:kkScenePop .47s ease-out both}
+    .kkSceneDim{opacity:.18;animation:kkSceneDim .5s ease both}
+    .kkSceneLift{opacity:0;animation:kkSceneLift .65s ease-in both}
+    .kkSceneSlide{animation:kkSceneSlide .9s ease-in-out both}
+    .kkSceneFlipX{animation:kkSceneFlipX 1.15s ease-in-out both}
+    .kkSceneFlipY{animation:kkSceneFlipY 1.15s ease-in-out both}
+    @media(prefers-reduced-motion:reduce){.kkScene *{animation:none!important}}
+  </style>`;
+  const motion=(name,body,delay=0,style='')=>`<g class="kkScene${name}" style="animation-delay:${delay}ms;${style}">${body}</g>`;
+  const pop=(body,delay)=>motion('Pop',body,delay);
+  const stepFrame=(caption,body)=>({caption,html:
+    `<svg xmlns="http://www.w3.org/2000/svg" class="kkScene" role="img" aria-label="${caption}" viewBox="0 0 560 260" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round">`+
+    lessonStyle+rect(2,2,556,256,22,'#f1ecff')+body+'</svg>'});
+  const pill=(x,y,w,text,fill=mint,size=23)=>group(x,y,1,
+    rect(-w/2,-21,w,42,18,fill,2.4)+label(0,8,text,size));
   function put(family,cat,level,i,question,illustrate) {
     // Bilderna byggs vid visning. En mobil behöver bara rita den aktuella frågan.
     return {
@@ -60,9 +85,10 @@
     const alter=(x,ks)=>ks.reduce(change,x);
     const describe=x=>`${x[0]+1} ög${x[0]?'on':'a'}, ${mouths[x[1]]}, arm upp till ${sides[x[2]]}, stjärna till ${sides[x[3]]}`;
     const pair=level===3;
-    let q,hint,why,winner,other,wrong;
+    let q,hint,why,winner,other,wrong,take,child,target=null;
+    const mirror=level===2||(pair&&i>=6);
     if(level===1){
-      const target=i<3?null:[1,0,2,3,2,0][i-3];
+      target=i<3?null:[1,0,2,3,2,0][i-3];
       winner=target===null?ref:change(ref,target);
       q=target===null?'Vilket monster ser precis ut som det översta?':
         ['Vem har bara ändrat antalet ögon?','Vem har bara ändrat munnen?','Vem har bara bytt vilken arm som vinkar?','Vem har bara flyttat stjärnan till den andra antennen?'][target];
@@ -72,7 +98,8 @@
         'Hoppa över den del som ska ändras. Vilket monster har alla de andra detaljerna på rätt plats?';
       why=target===null?'Alla fyra detaljer stämmer. ':'Bara en detalj har ändrats. ';
     }else if(level===2){
-      const extra=i<3?null:[0,1,0,1,0,1][i-3];
+      target=i<3?null:[0,1,0,1,0,1][i-3];
+      const extra=target;
       winner=alter(ref,[2,3]);
       if(extra!==null)winner=change(winner,extra);
       q='Vilket monster är spegelbilden av det översta'+(extra===null?'?':
@@ -82,10 +109,9 @@
       why='I spegeln byter armen och stjärnan sida. '+
         (extra===null?'':'Dessutom ändras '+(extra===0?'antalet ögon. ':'munnen. '));
     }else{
-      const take=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2],[1,2],[0,2],[1,3]][i];
+      take=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2],[1,2],[0,2],[1,3]][i];
       other=alter(ref,[0,1,2,3]);
-      const mirror=i>=6;
-      const child=ref.map((v,j)=>take.includes(j)?v:other[j]);
+      child=ref.map((v,j)=>take.includes(j)?v:other[j]);
       winner=mirror?alter(child,[2,3]):child;
       const traits=take.map(k=>features[k]).join(' och ');
       q=`Barnet ärver ${traits} från monstret till vänster och resten från det till höger. ${mirror?'Vilken bild är barnets spegelbild?':'Vem är barnet?'}`;
@@ -109,7 +135,52 @@
     why+=`Nummer ${correct+1} ${mouths[winner[1]]} och har ${['ett öga','två ögon','tre ögon'][winner[0]]}. `+
       (winner[2]===winner[3]?`Både armen och stjärnan är uppe till ${sides[winner[2]]}.`:
        `Armen är uppe till ${sides[winner[2]]} och stjärnan sitter till ${sides[winner[3]]}.`);
-    return put('monsterklubben','monster',level,i,{q,hint,a:indices(correct),numbered:true,why},render);
+    function walkthrough(){
+      const steps=[];
+      const highlight=(x,parts)=>parts.map((k,j)=>{
+        const [cx,cy,w,h]=[[0,-6,16+10*x[0],14],[0,16,19,12],
+          [x[2]?48:-48,-15,13,13],[x[3]?22:-22,-44,17,17]][k];
+        const ring=(col,width)=>`<rect x="${cx-w}" y="${cy-h}" width="${w*2}" height="${h*2}" rx="10" stroke="${col}" fill="none" stroke-width="${width}"/>`;
+        return pop(ring(ink,4)+ring('white',2),160+j*550);
+      }).join('');
+      const figure=(x,t,body,fill,scale=1.62)=>pill(x,34,152,t,fill)+group(x,162,scale,body);
+      const show=(a,b,parts,note,flip=false)=>{
+        const last=monster(b,color)+highlight(b,parts);
+        steps.push(stepFrame(note,
+          figure(138,pair?'Barnet':mirror&&!flip&&a!==ref?'Spegelbild':'Original',monster(a,color)+highlight(a,parts),'white')+
+          (flip?'<path d="M280 40v185" stroke-dasharray="8 8" stroke-width="4"/>':path('M253 139h53m-15-16 15 16-15 16','none',6))+
+          figure(422,flip?'Spegelbild':'Vi söker',flip?motion('FlipX',last):last,mint)));
+      };
+      if(pair){
+        const rest=seq(4).filter(k=>!take.includes(k));
+        for(const [j,parts] of [take,rest].entries()){
+          const note=parts.map(k=>features[k]).join(' och ');
+          steps.push(stepFrame(`Ta ${note} från föräldern till ${sides[j]}. Se hur de stämmer med barnet i mitten.`,
+            [ref,child,other].map((x,k)=>{
+              const focus=k===1||k===j*2,body=monster(x,color);
+              return figure(94+k*186,['Vänster','Barnet','Höger'][k],focus?body+highlight(x,parts):motion('Dim',body),
+                k===1?mint:'white',1.44);
+            }).join('')));
+        }
+        if(mirror)show(child,winner,[2,3],'Spegla barnet sist. Armen och stjärnan byter sida samtidigt.',true);
+      }else{
+        const first=mirror?alter(ref,[2,3]):ref;
+        if(mirror)show(ref,first,[2,3],'Spegeln byter höger och vänster. Följ armen och stjärnan.',true);
+        if(target!==null){
+          const note=['Antalet ögon ska vara ett annat.','Leta efter en ny mun.','Nu ska den andra armen vinka.','Stjärnan ska sitta på andra sidan.'][target];
+          show(first,winner,[target],note+' Jämför de inringade delarna.');
+        }
+        if(!mirror&&target===null)show(ref,winner,[0,1],'Börja med ansiktet. Räkna ögonen och jämför munnens form.');
+        const parts=(mirror?[0,1]:target===null?[2,3]:seq(4)).filter(k=>k!==target);
+        show(first,winner,parts,'Kontrollera att resten är likadant. Följ ringarna en i taget.');
+      }
+      steps.push(stepFrame(`Nummer ${correct+1} passar. Monstret har ${describe(winner)}.`,
+        pill(280,37,240,'Nummer '+(correct+1))+
+        cards.map((x,j)=>group(73+138*j,143,1,(j===correct?pop:body=>motion('Dim',body))(
+          rect(-64,-66,128,137,20,j===correct?mint:'white',2.8)+monster(x,color)+badge(j,0,77,j===correct)))).join('')));
+      return steps;
+    }
+    return put('monsterklubben','monster',level,i,{q,hint,a:indices(correct),numbered:true,why,walkthrough},render);
   }
 
 
@@ -204,7 +275,59 @@
       factor>1?` ${n} × ${factor} = ${answer} ${unit}.`:'';
     const explain=`Räkna de markerade djuren rad för rad, uppifrån och ner. ${totals.join(' + ')} = ${n}.${calc}`;
     const step=factor>1?factor:1;
-    return put('kalaset','logik',level,i,{q,hint,a:numbers(answer,answer-step,answer+step,step>1?n:answer-2),why:explain},render);
+    function walkthrough(){
+      const steps=[];
+      const s=Math.min(440/cols,238/rows)/88;
+      const y=j=>10+(j+.5)*240/rows;
+      function grid(row){
+        return animals.map((p,j)=>{
+          const r=Math.floor(j/cols),c=j%cols;
+          const item=group(0,7,1,guest(p)),on=r===row;
+          const mark=test(p)?rect(-41,-41,82,82,15,mint,2.5)+item:`<g opacity=".17">${item}</g>`;
+          const draw=on?(test(p)?pop(mark,c*160):motion('Dim',item,c*160)):(r<row?mark:item);
+          return group(6+(c+.5)*440/cols,y(r),s,draw);
+        }).join('')+totals.map((v,r)=>r>row?'':(r===row?x=>pop(x,cols*160):x=>x)(
+          pill(503,y(r),76,String(v),row===r?gold:'white',30))).join('');
+      }
+      for (let r=0;r<rows;r++){
+        const find=level!==3?hint:([
+          'Markera gäster med hatt. Hoppa över alla katter.',
+          'Ta med kaniner med hatt och möss utan hatt.',
+          'Hoppa över grodorna. Vilka andra har bara en av sakerna?',
+          'Katter och möss behöver hatt. De andra behöver glasögon.',
+          'Leta efter gäster som har båda sakerna eller ingen av dem.',
+          'Markera alla som har hatt, glasögon eller båda delarna.',
+          'Vi ska para ihop gäster utan glasögon. Hitta dem först.',
+          'Markera alla med glasögon. De ska åka med i bilarna.',
+          'Hoppa över katterna med hatt. Alla andra ska paddla.'
+        ])[i];
+        const note=r===0?find:r===1?'Fortsätt på nästa rad. Räkna varje träff en gång.':'Kolla även sista raden. Ta med alla som passar in.';
+        steps.push(stepFrame(`${note} Rad ${r+1} ger ${totals[r]}.`,grid(r)));
+      }
+      const matches=animals.filter(test);
+      const equation=totals.join(' + ')+' = '+n;
+      const groupSize=factor===0?2:factor<0?-factor:factor;
+      const bundles=factor<=0?Math.ceil(n/groupSize):n;
+      const perLine=Math.min(6,bundles);
+      const lines=Math.ceil(bundles/perLine);
+      const drawGroups=seq(bundles).map(k=>{
+        const partial=(k+1)*groupSize>n && factor<=0;
+        const m=Math.min(bundles-perLine*Math.floor(k/perLine),perLine);
+        const x=280+(k%perLine-(m-1)/2)*(526/perLine);
+        const y=61+(Math.floor(k/perLine)+.5)*(187/lines);
+        const width=526/perLine-7, height=187/lines-7;
+        const members=factor>0?[matches[k]]:matches.slice(k*groupSize,(k+1)*groupSize);
+        const f=Math.min((width-10)/(members.length*78), (height-8)/(factor>1?114:80),1.2);
+        const heads=members.map((p,j)=>group((j-(members.length-1)/2)*f*78,f*(factor>1?-8:7),f,guest(p))).join('');
+        const chips=factor<=1?'':seq(factor).map(j=>dot((j-(factor-1)/2)*21*f,41*f,8*f,gold,2)).join('');
+        return group(x,y,1,pop(rect(-width/2,-height/2,width,height,13,partial?factor===0?pink:gold:'white',2)+heads+chips,k*78));
+      }).join('');
+      const result=factor===1?equation:factor>1?`${n} × ${factor} = ${answer}`:factor===0?`${answer} par + 1 gäst`:`${n} gäster → ${answer} ${unit}`;
+      const count=factor>1?` Räkna ${factor} gula prickar per gäst.`:'';
+      steps.push(stepFrame('Lägg ihop raderna. '+equation+'.'+count+calc,pop(pill(280,33,336,result,mint,25),600)+drawGroups));
+      return steps;
+    }
+    return put('kalaset','logik',level,i,{q,hint,a:numbers(answer,answer-step,answer+step,step>1?n:answer-2),why:explain,walkthrough},render);
   }
 
 
@@ -215,7 +338,7 @@
     [pink,'#f6789d','#d65386'],
     [lilac,'#9785f2','#7360d0']
   ];
-  function stackView(plan,numbered,palette){
+  function stackView(plan,numbered,palette,locate){
     const tiles=[];
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity;
     plan.forEach((row,v)=>row.forEach((height,u)=>{
@@ -228,14 +351,16 @@
       tiles.push({z:u+v,x,y,height});
     }));
     tiles.sort((a,b)=>a.z-b.z);
+    const scale=Math.min(251/(high-low),302/(right-left));
     const blocks=tiles.map(t=>seq(t.height).map(z=>{
       const [top,l,r]=palette[z];
+      locate?.(t,z,scale*(t.x-(right+left)/2),scale*(t.y-(z+1)*36+13-(high+low)/2));
       return group(t.x,t.y-(z+1)*36,1,
         path('M-42 0L0 18V54L-42 36Z',l,2.4)+path('M42 0L0 18V54L42 36Z',r,2.4)+
         path('M0-18 42 0 0 18-42 0Z',top,2.4)+
         (numbered&&t.height===z+1?label(0,8,t.height,24):''));
     }).join('')).join('');
-    return group(0,0,Math.min(251/(high-low),302/(right-left)),group(-(right+left)/2,-(high+low)/2,1,blocks));
+    return group(0,0,scale,group(-(right+left)/2,-(high+low)/2,1,blocks));
   }
 
   function build(level,i,v=0){
@@ -303,7 +428,95 @@
           path('M-42-11 0 6V29L-42 12Z',palette[z][1])+path('M42-11 0 6V29L42 12Z',palette[z][2]))+
           label(492,y+11,z+1,36);
       }).join('')+label(455,257,'Inga hål',23));
-    return put('klossbygget','rum',level,i,{q,hint,why,a:numbers(answer,answer+1,answer-1,answer>8?answer-3:answer+2)},render);
+    function walkthrough(){
+      const task=10*level+i+1;
+      const sources=new Map();
+      const model=stackView(plan,true,palette,(tile,z,x,y)=>{
+        if(!sources.has(tile))sources.set(tile,[]);
+        sources.get(tile).push([155+.93*x,130+.93*y]);
+      });
+      const steps=[stepFrame('Varje siffra visar hur många klossar som står på varandra. Även dolda klossar räknas.',
+        group(155,130,.93,model)+label(420,36,'Antal staplar',25)+
+        seq(max).map(j=>{
+          const h=max-j;
+          return pop(pill(420,48+(j+.5)*192/max,216,`Höjd ${h} → ${eq(h)} st`,palette[h-1][0],21),j*260);
+        }).join(''))];
+      // Plocka isär bygget från de verkliga skärmpositionerna. Staplarna
+      // behåller sin höjd. För hela lådor behövs även de tomma platserna.
+      const columns=[...sources.values()].sort((a,b)=>a.length-b.length);
+      if(task===26||task===33)while(columns.length<full)columns.push([]);
+      const pitch=Math.min(55,424/columns.length);
+      const pos=(j,z)=>[223+pitch*(j-(columns.length-1)/2),227-47*(z-1)];
+      const bloc=(z,text='',fill=palette[z-1][0])=>rect(-pitch*.44,-18,pitch*.88,36,6,fill,2.4)+
+        (text?label(0,8,text,23):path(`M${-pitch*.44+5}-10h${pitch*.88-10}`,'none',1.4));
+      const slide=([x,y],[a,b],body,delay=0)=>group(a,b,1,motion('Slide',body,delay,`--sx:${x-a}px;--sy:${y-b}px`));
+      const lay=fn=>columns.map((col,j)=>seq(col.length).map(z=>fn(col.length,z+1,j,col[z])).join('')).join('');
+      const counts=(values,delay=0)=>values.map((v,k)=>
+        pop(pill(492,pos(0,k+1)[1],88,`= ${v}`,v?palette[k][0]:'white',21),delay+120*k)).join('');
+      const sumText=floors.join(' + ')+' = '+total;
+      steps.push(stepFrame('Dra ut staplarna bredvid varandra. Nu kan vi räkna varje våning från vänster till höger.',
+        pill(280,36,305,sumText,'white',26)+lay((h,z,j,src)=>slide(src,pos(j,z),bloc(z),58*j))+counts(floors,990)));
+      // Varje ruta som räknas får ett märke. Räkna exakt den del som frågan gäller.
+      const mark=(take,formula,note=why,score=false)=>{
+        const values=Array(max).fill(0);
+        const art=lay((h,z,j)=>{
+          if((task===18||task===29)&&h===z)return group(...pos(j,z),1,motion('Lift',bloc(z),j*61));
+          const value=Number(take(h,z));
+          values[z-1]+=value;
+          return group(...pos(j,z),1,value?pop(bloc(z,score?'+'+value:'✓'),j*70+(z-1)*95):motion('Dim',bloc(z),j*50));
+        });
+        steps.push(stepFrame(note,art+counts(values,580)+pop(pill(280,36,350,formula,mint,26),1150)));
+      };
+      const add=parts=>parts.join(' + ')+' = '+answer;
+      const fill=target=>{
+        const holes=[],spares=[];
+        let art=columns.map((col,j)=>seq(Math.max(target,col.length)).map(k=>{
+          const z=k+1,p=pos(j,z);
+          if(z>target){spares.push(p);return '';}
+          if(z>col.length){holes.push(p);return '';}
+          return group(...p,1,bloc(z));
+        }).join('')).join('');
+        art+=holes.map((p,j)=>j<spares.length?slide(spares[j],p,bloc(target,'↓',sky),j*140):
+          group(...p,1,pop(bloc(1,'+',mint),(spares.length?960:60)+j*46))).join('');
+        const formula=task===27?`${answer} flytt${answer===1?'':'ar'}`:`${target} × ${columns.length} − ${total} = ${answer}`;
+        steps.push(stepFrame(why,art+pop(pill(280,36,350,formula,mint,26),1250)+
+          label(493,153,task===27?'Flytta':'Lägg till',21)+pill(493,194,88,task===27?'↓':'+',task===27?sky:mint)));
+      };
+      switch(task){
+        case 11: mark((h,z)=>z===1&&h===max,answer+' med en kloss över',
+          'Varje hög stapel har en bottenkloss med en kloss ovanpå. Räkna bockarna.'); break;
+        case 29: mark((h,z)=>z===1&&h===max,answer+' med en kloss över'); break;
+        case 18: mark((h,z)=>z<h,answer+' kvar'); break;
+        case 12: case 17: case 22:
+          mark(()=>true,sumText);break;
+        case 13: mark((h,z)=>z===h,add([eq(1),eq(2)]));break;
+        case 14: mark((h,z)=>z===1,n+' på botten');break;
+        case 15: case 24: case 26: case 33: fill(max);break;
+        case 16: mark((h,z)=>z===2,answer+' '+(answer===1?'ost':'ostar'));break;
+        case 19: mark(()=>1,add([eq(2)*2,eq(1)]),why,true);break;
+        case 21: mark((h,z)=>h===2&&z===2,`${floors[1]} − ${floors[2]} = ${answer}`);break;
+        case 23: case 35: case 38: mark((h,z)=>z>1,add(floors.slice(1)));break;
+        case 25: mark(h=>h<3,add([eq(1),2*eq(2)]));break;
+        case 27: fill(2);break;
+        case 28: mark((h,z)=>z===3?2:1,add([total,eq(3)]),why,true);break;
+        case 31: mark((h,z)=>z>2,add(floors.slice(2)));break;
+        case 32: mark((h,z)=>z===h?(h>2?5:2):0,add([n*2,3*floors[2]]),why,true);break;
+        case 36: fill(3);break;
+        case 37: mark((h,z)=>z>1&&z<h,add([eq(3),eq(4)*2]));break;
+        case 34: case 39: {
+          const cubes=task===39,amount=cubes?2*total:total,need=cubes?8:4;
+          const unit=cubes?stackView([[2,2],[2,2]],false,palette):stackView([[4]],false,palette);
+          const noun=cubes?'kuber':'torn';
+          const art=seq(answer).map(j=>group(280+(j-(answer-1)/2)*(510/answer),127,
+            Math.min(cubes ? .39 : .49,480/(answer*230)),pop(unit,j*180))).join('');
+          steps.push(stepFrame(why,pill(280,36,345,`${amount} klossar i grupper om ${need}`,'white')+
+            art+pop(pill(280,224,312,`${answer} ${noun} · ${amount%need} över`),1110)));
+          break;
+        }
+      }
+      return steps;
+    }
+    return put('klossbygget','rum',level,i,{q,hint,why,a:numbers(answer,answer+1,answer-1,answer>8?answer-3:answer+2),walkthrough},render);
   }
 
 
@@ -404,7 +617,46 @@
       path('M259 63h42m-11-11 11 11-11 11','none',6)+
       group(381,62,1,sheet('punch',single))+label(487,73,'Hål',32)+
       sorted.map((spots,j)=>panel(j,solved&&correct===j,sheet('plain',spots,solved&&correct===j))).join(''));
-    return put('halpapper','rum',level,i,{q,hint,why,a:indices(correct),numbered:true},render);
+    function walkthrough(){
+      const cell=218/Math.max(w,h);
+      const centered=body=>group(146-w*cell/2,130-h*cell/2,1,body);
+      const border=rect(0,0,w*cell,h*cell,2,'none',3);
+      const paint=(list,fill,holes,punch=false)=>list.map(k=>{
+        const x=(k%w)*cell,y=Math.floor(k/w)*cell;
+        const spot=dot(x+cell/2,y+cell/2,cell*.29,single.includes(k)?ink:pink,2.4);
+        return rect(x,y,cell,cell,1,fill,1.8)+(holes.includes(k)?punch?pop(spot,holes.indexOf(k)*330):spot:'');
+      }).join('');
+      const dash=(x,y,X,Y)=>`<path d="M${x} ${y}L${X} ${Y}" stroke-dasharray="6 6" stroke-width="4"/>`;
+      const text=(title,eq)=>label(401,94,title,26)+pop(pill(401,147,227,eq,mint,27),550);
+      const base=cells.filter(inside);
+      const startHoles=single.length===1?'det svarta hålet':'de svarta hålen';
+      const steps=[stepFrame(`Vik in ${direction}. Börja med ${startHoles} i den gula delen.`,
+        centered(paint(cells,'#d7d4e4',[])+paint(base,gold,single,true)+border)+text('Stansa',single.length+' hål'))];
+      let open=base;
+      // Fäll ut i omvänd ordning. Flikens grupp roterar runt just den kant
+      // som veks in, även när fliken täcker mindre än halva pappret.
+      for(const horizontal of [false,true]){
+        if(horizontal?!fx:!fy)continue;
+        const ax=horizontal?(fx>0?x0:x1)*cell:0,ay=horizontal?0:(fy>0?y0:y1)*cell;
+        const flap=cells.filter(k=>!open.includes(k)&&(horizontal||k%w>=x0&&k%w<x1));
+        const a=open.filter(k=>answer.includes(k)).length,b=flap.filter(k=>answer.includes(k)).length;
+        const art=paint(cells,'#d7d4e4',[])+paint(open,'#fff7dd',answer)+paint(base,gold,single)+
+          group(ax,ay,1,motion(horizontal?'FlipX':'FlipY',group(-ax,-ay,1,paint(flap,'#fffae7',answer))))+
+          (horizontal?dash(ax,0,ax,h*cell):dash(x0*cell,ay,x1*cell,ay))+border;
+        const edge=horizontal?side:fy>0?'uppåt':'nedåt';
+        const note=b===a?'Varje hål får en tvilling lika långt från vecket.':
+          'Spegla bara de hål som fliken täckte.';
+        steps.push(stepFrame(`Vik ut ${horizontal?'åt ':''}${edge}. ${note}`,
+          centered(art)+text('Fäll ut',`${a} + ${b} = ${a+b}`)));
+        open=open.concat(flap);
+      }
+      steps.push(stepFrame(`Börja med ${startHoles}. Med de rosa hålen blir det ${answer.length} hål. Det stämmer med bild ${correct+1}.`,
+        centered(paint(cells,'#fff7dd',answer)+border)+
+        group(405,113,1.3,rect(-75,-74,150,154,17,'white',2.2)+sheet('plain',answer,true)+
+          pop(pill(0,65,136,'Bild '+(correct+1),mint),350))));
+      return steps;
+    }
+    return put('halpapper','rum',level,i,{q,hint,why,a:indices(correct),numbered:true,walkthrough},render);
   }
 
   for(let level=1;level<=3;level++){

@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const scripts = ['bank','visual','text','lessons','stories','wordplay','scenes','workshop','sound','app','tv/room','tv/realtime','tv/session'];
+const scripts = ['bank','visual','text','lessons','stories','wordplay','scenes','workshop','sound','app',
+  'walk-patterns','walk-cases','walk-stories','walk','tv/kluris','tv/room','tv/realtime','tv/session'];
 const source = scripts.map(name => readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8')).join('\n');
 const live = process.argv.includes('--live');
 const sockets = new Set();
@@ -40,9 +41,10 @@ const sandbox = {
   crypto,console,queueMicrotask,setTimeout,clearTimeout,setInterval,clearInterval,
   WebSocket:live?WebSocket:Socket,
   window:{addEventListener(){},removeEventListener(){}},
-  document:{querySelector(){return {};},addEventListener(){},body:{hasAttribute(){return true;}}}
+  document:{querySelector(){return {addEventListener(){}};},addEventListener(){},body:{hasAttribute(){return true;}}}
 };
-vm.runInNewContext(source+'\nglobalThis.testAPI={Party,TVSession,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data};',sandbox);
+vm.runInNewContext(source+'\nglobalThis.testAPI={Party,TVSession,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data,Walk,Kluris,StoryClues,CaseClues};',sandbox);
+const {Walk,Kluris,StoryClues,CaseClues}=sandbox.testAPI;
 const {Party:P,TVSession:S,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data} = sandbox.testAPI;
 const person = name=>({id:P.token(),key:P.token(),name,avatar:1});
 const options = {level:2,kind:'text',count:5,seconds:40};
@@ -57,7 +59,21 @@ assert.ok(P.join(room,a.id,person('Någon'),now));
 assert.equal(P.join(room,b.id,b,now),'');
 assert.equal(P.join(room,c.id,c,now),'');
 assert.equal(room.players.length,3);
+const clothes=new Set();
+for(let k=0;k<P.looks;k++) {
+  const svg=Kluris.draw(k);
+  assert.doesNotMatch(svg,/undefined|NaN|Infinity/);
+  clothes.add(svg);
+}
+assert.equal(clothes.size,216);
+const style={type:'style',avatar:215,turn:room.turn,key:a.key,seq:1};
+const who=room.players[0];
+assert.ok(P.dress(room,who,style,now));
+assert.ok(!P.dress(room,who,{...style,avatar:0},now));
+for (const avatar of [216,-1,0.5,'1',NaN]) assert.ok(!P.dress(room,who,{...style,avatar,seq:2},now));
+assert.equal(P.snapshot(room,who,now).avatar,215);
 assert.equal(P.start(room,now),true);
+assert.ok(!P.dress(room,who,{...style,turn:room.turn,seq:2},now));
 assert.equal(room.until,now+40000);
 assert.ok(P.join(room,P.token(),person('Sen'),now));
 assert.equal(room.deck.length,5);
@@ -88,8 +104,23 @@ assert.equal(P.start(full,now+25000),false);
 assert.equal(P.start(full,now),true);
 assert.equal(lookup.size,allQuestions.length);
 assert.equal(allQuestions.length,678);
+let frames=0, shown=0;
 for (const base of allQuestions) for (let v=0;v<(base.vary?12:1);v++) {
   const q = sandbox.questionVersion(base.id,v);
+  const slides=Walk.frames(q);
+  assert.ok(slides.length>=3,base.id);
+  for(const frame of slides){
+    assert.ok(frame.html && frame.caption,base.id);
+    assert.doesNotMatch(frame.html+frame.caption,/NaN|undefined|Infinity|<script|data-build=/,base.id);
+    frames++;
+  }
+  shown++;
+  if(!q.family && ['gata','ordlek','vardag','deckare'].includes(q.cat)) {
+    const quotes=StoryClues[q.id]||CaseClues[q.id];
+    assert.ok(quotes?.length>=2,q.id);
+    const ranges=quotes.map(t=>[q.q.indexOf(t),q.q.indexOf(t)+t.length]).sort((a,b)=>a[0]-b[0]);
+    ranges.forEach(([start,end],i)=>assert.ok(start>=0&&end>start&&(!i||start>=ranges[i-1][1]),q.id));
+  }
   assert.equal(q.id,base.id);
   if(q.visual) {
     for(const code of [...q.diagram.split(' '),...q.a])assert.ok(sandbox.symbolInfo(code,v).name);
@@ -153,6 +184,7 @@ for (const base of allQuestions) for (let v=0;v<(base.vary?12:1);v++) {
     assert.equal(S.validState(message),false);
   }
 }
+console.log('OK •',clothes.size,'figurer,',shown,'varianter och',frames,'steg i de animerade förklaringarna.');
 for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const count of [5,10]) {
   const s = P.create({...options,level,count,kind});
   P.join(s,a.id,a,now);
@@ -168,7 +200,21 @@ for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const c
     if (kind==='build') assert.ok(q.interactive);
     const choice = q.interactive?q.example:s.order.indexOf(0);
     P.answer(s,a.id,{turn:s.turn,key:a.key,pick:choice,seq:1},now);
-    assert.equal(P.reveal(s,now,true),true);
+    const last=P.isLast(s), byClock=last && count===10;
+    const lockedAt=byClock?s.until:now;
+    assert.equal(P.reveal(s,lockedAt,!byClock),true);
+    if(last) {
+      assert.equal(s.phase,'countdown');
+      const snap=P.snapshot(s,s.players[0],lockedAt);
+      assert.ok(S.validState(snap));
+      assert.equal(snap.score,count-1);
+      assert.ok(!snap.question && !('correct' in snap));
+      assert.ok(!P.answer(s,a.id,{turn:s.turn,key:a.key,pick:choice,seq:2},lockedAt+100));
+      assert.ok(!P.next(s,lockedAt));
+      assert.ok(!P.reveal(s,lockedAt+2999,true));
+      assert.ok(P.reveal(s,lockedAt+3000));
+      assert.ok(!P.reveal(s,lockedAt+4000));
+    }
     P.next(s,now);
   }
   assert.equal(s.phase,'final');
@@ -217,6 +263,9 @@ try {
   await until(()=>host.online);
   const x = phone(a,0), y = phone(b,1);
   await until(()=>seen.filter(m=>m?.phase==='lobby').length===2);
+  x.style(22); x.style(87); x.style(214);
+  await until(()=>game.players.some(p=>p.id===a.id&&p.avatar===214) && seen[0].styleSeq===3);
+  assert.equal(seen[0].avatar,214);
   assert.ok(P.start(game,Date.now()));
   host.sync();
   await until(()=>seen.every(m=>m.phase==='question'));
