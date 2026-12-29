@@ -2,6 +2,13 @@
 // Game rules and simulation: flight, spray, scoring, threats, crash.
 const thresholds=[150,700,2000,4200,8000], fallen=new Map(), wrecks=new Map();
 let combo=0,comboTime=0,bestCombo=0,feathers=3,shield=0,carsHit=0,best=0;
+// V2 went live here, and everybody started over: no score from before counts, neither in the shared list (fetchScores()) nor on this
+// device, which is cleared once. Clothes, feats and lap times stay. To start over again: move the time forward.
+const season='2026-12-29T11:07:00Z';
+if(save.text('season')!==season){
+ const kept=save.json('scores',[]).filter(s=>s&&s.date>=Date.parse(season));
+ save.put('scores',kept);save.put('best',String(cleanRows(kept).reduce((top,s)=>Math.max(top,s.points),0)));save.put('season',season);
+}
 best=save.num('best');
 const numberFormat=new Intl.NumberFormat('sv-SE'),number=n=>numberFormat.format(n); // one formatter, made once: toLocaleString builds a new one on every call
 // ---- Topplista: one list for everybody, kept in Supabase. The browser keeps its own copy as well,
@@ -16,7 +23,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function board(){return testSite?scores:shared||scores;} // the test site keeps its own list
 function fetchScores(){
  sharedAt=Date.now();
- return fetch(scoreApi+'?select=name,points,stars&order=points.desc,created_at.asc&limit=20',{headers:{apikey:scoreKey}})
+ return fetch(scoreApi+'?select=name,points,stars&created_at=gte.'+season+'&order=points.desc,created_at.asc&limit=20',{headers:{apikey:scoreKey}})
   .then(r=>r.ok?r.json():Promise.reject(r.status)).then(list=>{if(Array.isArray(list))shared=cleanRows(list);return shared;}).catch(()=>null);
 }
 fetchScores().then(()=>{if($('view').dataset.name==='scores'&&!$('view').hidden)openView('scores');});
