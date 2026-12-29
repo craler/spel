@@ -125,6 +125,7 @@ for (const q of allQuestions) {
     }
   }
   full.deck[0] = q.id;
+  full.order=sandbox.answerOrder(q);
   for (const phase of ['question','result']) {
     full.phase = phase;
     const message = JSON.parse(JSON.stringify(P.snapshot(full,full.players[0],now)));
@@ -135,6 +136,10 @@ for (const q of allQuestions) {
     assert.equal('why' in message.question,phase==='result');
     assert.doesNotMatch(JSON.stringify(message),/<svg/i);
     assert.equal(message.question.example,undefined);
+    if(['monsterklubben','halpapper'].includes(q.family)){
+      assert.deepEqual(message.question.a,['1','2','3','4'],q.id);
+      if(phase==='result')assert.equal(message.correct,Number(q.a[0])-1,q.id);
+    }
     if(q.interactive)message.pick = '!';
     else message.question.a[0] = '<img src=x>';
     assert.equal(S.validState(message),false);

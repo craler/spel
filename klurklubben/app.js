@@ -91,6 +91,12 @@ function mix(list){
   for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}
   return copy;
 }
+function answerOrder(q){
+  if(q.interactive)return [];
+  const indexes=[0,1,2,3];
+  // Numrerade bilder är redan blandade. Knapparna ska följa bilden från vänster.
+  return q.numbered ? indexes.sort((i,j)=>Number(q.a[i])-Number(q.a[j])) : mix(indexes);
+}
 function draw(cat,level,stage,picked,allowOtherStages=false){
   const pool=questions.filter(q=>q.cat===cat&&q.level===level&&!picked.includes(q));
   const options=allowOtherStages?pool:pool.filter(q=>q.stage===stage);
@@ -274,7 +280,7 @@ function start(mode,deck,names=[]){
 }
 function ask(){
   const g=game;
-  g.q=g.deck[g.idx];g.order=g.q.interactive?[]:mix([0,1,2,3]);g.picked=null;g.hint=false;
+  g.q=g.deck[g.idx];g.order=answerOrder(g.q);g.picked=null;g.hint=false;
   g.edit=g.q.interactive?Workshop.editor(g.q):null;
   showQuestion(true);
 }
