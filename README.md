@@ -24,15 +24,14 @@ Klurspel för en eller två spelare på samma skärm: 288 frågor i tio ämnen o
 - `poster.svg` visas på startsidan. `poster.jpg` är samma bild för delningar och hemskärmen.
 - Typsnitten Lilita One och Nunito har öppen licens (SIL OFL), som ligger i `fonts/`.
 
-## Launchpad Legends (`launchpad/`) – kommer snart
+## Launchpad Legends (`launchpad/`)
 
 Ett spel för en Novation Launchpad Mini MK3. Allt spelas i knapparnas ljus; skärmen visar regler, poäng och en klickbar spegel av plattan.
 Körs i Chrome eller Edge på en dator, och bör fungera i Chrome på en Android-telefon med en USB-C-adapter (OTG), men det är inte provat. Safari och alla webbläsare på iPhone/iPad saknar Web MIDI. Koppla in plattan med USB, öppna sidan och tillåt MIDI.
 
 Knapparna på Mini MK3: rutnätet 8 × 8, översta raden (▲ ▼ ◀ ▶ Session Drums Keys User) och högerkolumnen (8 knappar, den nedersta heter Stop Solo Mute). Alla är fyrkantiga, och spegeln på skärmen ritar dem likadant.
 
-På startsidan visas kortet som **Kommer snart** och går inte att klicka på (`soon: true` i `index.html`).
-För att testa: öppna startsidan med `?test=1` eller gå direkt till `launchpad/`. Ta bort `soon: true` när spelet ska släppas.
+Kortet på startsidan är släppt och har NYTT-etikett (`isNew: true` i `index.html`). Vill man dölja det igen sätter man `soon: true`, då visas det som Kommer snart och går bara att öppna med `?test=1`.
 
 | Fil | Innehåll |
 | --- | --- |
@@ -82,11 +81,27 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | --- | --- |
 | `js/core.js` | Hjälpfunktioner och delat speltillstånd |
 | `js/audio.js` | Ljud: syntade toner och `audio/samples.mp3` (krasch + vingslag) |
-| `js/city.js` | Stadens kvarter: hus, parker, torg, mat, staty, bröllop |
-| `js/world.js` | Fotgängare, trafik och kedjekrockar, höken, stridsvagnar, polishelikoptern |
-| `js/events.js` | Händelser på torgen: konsert, parad och bilsalong |
-| `js/game.js` | Regler och simulering: flygning, bajs, poäng, hot, krasch |
+| `js/plan.js` | Stadsplanen: vilka stadsdelar som ligger var, flodens väg, broarna, vägen under hjulen (`groundAt`, `deckAt`) |
+| `js/city.js` | Stadens kvarter: hus, parker, torg, mat, staty, bröllop, byggda efter planen |
+| `js/world.js` | Båtar, bollspel, krockade bilar, stridsvagnar, polishelikoptern |
+| `js/walkers.js` | De som går och springer: egen takt, sällskap, pauser, övergångsställen, jakten på duvan |
+| `js/traffic.js` | Trafiken: varje bil har en egen förare. Fart, avstånd, svängar, trafikljus, väjning, ärenden vid trottoaren |
+| `js/events.js` | Händelser på stan: demonstration, konsert, parad, bilsalong och stadslopp. Vad som händer, vem som gör vad och musiken |
+| `js/fest.js` | Hur händelserna ser ut: scen, plakat, banderoller, ballongduva, konfetti |
+| `js/places.js` | Broar, landmärken, hamnen och båtarna: vad man kan krocka med och hur det ser ut |
+| `js/flight.js` | Flygmodellen: allt som avgör hur duvan känns att flyga, med alla trimvärden i tabellen `FLIGHT` överst |
+| `js/ragdoll.js` | Den döda duvan: en slapp kropp med leder som faller, studsar och blir liggande efter hur den kraschade. Trimvärdena står i tabellen `DOLL` |
+| `js/chili.js` | Chilin: var nästa dyker upp, hur länge den stannar och vad den gör med duvan |
+| `js/food.js` | Maten: var brödsmulor, korv och pizza ligger och vilket bajs de ger, med modellerna |
+| `js/thermals.js` | Uppvindarna: vilka skorstenar de står över, hur de lyfter, och ångan och svalorna i dem |
+| `js/birds.js` | Andra fåglar: måsar, småduvor, kråkor, svanar och flyttfåglar i V (bara att titta på) |
+| `js/balloon.js` | Hur luftballongerna ser ut |
+| `js/rings.js` | Ringbanan: banan, klockan, varven som sparas och skickas som länk, tavlorna, ringarna och spökduvan |
+| `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
+| `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
+| `js/wind.js` | Luften i hög fart: strimmor, vingspetsspår, ringar, vind och gatudamm, med egna shaders |
 | `js/gl.js` | WebGL 2-rendering: ljus, skuggor, fasader, mark, himmel |
+| `js/post.js` | Ultra: framkallar bilden i efterhand (hörnskugga, studsande sol, strålar, glöd, exponering, skärpedjup). Alla reglage står i `darkroom` och `prints` högst upp |
 | `js/looks.js` | Garderoben: upplåsbara prylar att bära, deras 3D-modeller och tyg, sparade i webbläsaren |
 | `js/render.js` | Kamera, duvan, 3D-scenen och 2D-lagret (sikte, varningar, HUD) |
 | `js/main.js` | Tangentbord, pekskärm, tips och spel-loopen |
@@ -97,29 +112,66 @@ Bra att veta:
 
 - Ljud: inspelade filer i `audio/` (bajs, splatt vid träff och nedslag, hök, kanonskott, träffmarkör, stadsbrus), resten syntas i `js/audio.js` (vind, vissling, billarm, motorljud från de fyra närmaste bilarna).
 - Ljudnivåer som ändras varje bildruta går via `setParam()` i `audio.js`, som bara skickar verkliga ändringar. Det var det som gjorde spelet hackigt efter en lång paus.
-- Kameran (C) växlar mellan bakom, ovanifrån och duvans ögon (`camView`, `setCamera()` i `render.js`).
+- Flygningen (`flight.js`): spelaren styr riktningen, farten följer av energin. Höjd blir fart och fart blir höjd, luften och svängar tar lite, och bara vingslag ger ny energi (inget över 25 m/s). Marschfarten är 17,5 m/s (`cruise`), och gränserna runt den i `FLIGHT`, `pigeon.js` och `wind.js` är satta efter den: ändras den mycket ska de följa med.
+  I ett dyk styr duvan med vingarna på glänt (`diveTurn`, `shutTurn`, `shutLean`).
+  Pil upp dyker 54°. Släpper man planar duvan ut mjukt och håller den höjd hon har, hur lågt det än är. Ingenting hjälper henne undan marken eller husen: släpp eller dra upp i tid.
+  Siktets ring blir röd strax innan det är för sent (`late`). Mer fart kvar efter ett dyk: sänk `d1` och `d2`.
+- Fart kommer bara av höjd. Shift/DYK fäller in vingarna och duvan faller som en kastad sten (`heavier` gör den tyngre än så) efter en hård knuff på vägen in (`foldPush`), och med spaken nedåt tar den i lite till, med vingarna öppna eller infällda (`steerDown`, `openDive`, `openFrom`). Så länge Shift hålls dyker den, även med spaken uppåt (`shutTip` välter den ur en snabb stigning). Shift ska vara minst 30 % snabbare än bara spaken. När man släpper slungas duvan vidare, mer ju längre och fortare den föll (`slingFull`, `slingTime`, `slingPush`). `rushNow()` (0–1) är hur fort det *känns*: kameran, vinden, ljudet och Ultras kantsudd går efter den.
+  Uppåt tar luften tillbaka det dyket gav: `upHeavy` bromsar en snabb stigning, `upBend` gör övergången från plant till uppåt mjuk, och slungan verkar bara framåt. Utan det steg duvan högre än den startade.
+  Vingarna har en enda kraft för både svängen och uppdraget: `turnGrip` gör att duvan svänger lika mycket som den lutar från första stund, `turnShare` att den lutar mindre när kraften redan går åt uppåt, och `turnWhip` att den aldrig snärtar runt. En sväng i hög fart kostar fart (`turnCost`, `turnEase`), så bågen drar ihop sig av sig själv.
+  I 1 och 2 faller duvan med infällda vingar som en kastad sten: bara tyngdkraften och luftens motstånd (`shutTop`), ingen vinkel den styr mot.
+- Kraschen (`startCrash()`/`advanceCrash()` i `game.js`) är inte animerad. `limpDoll()` tar över duvans verkliga läge, fart, rotation och vingslag, och sedan bestämmer fysiken: kroppen, huvudet, stjärten, fötterna och vingarna krockar var för sig
+  med mark, hus, bilar, träd och broar, och flyter i vatten. Bilden blir grå och ordet ”wasted” kommer efter 0,9 s. Skylten med orsaken kommer först på slutskärmen.
+- Luften (`wind.js`) är inte målad på bilden utan hänger i världen, så hus skymmer den. Strimmorna står stilla och kortet räknar ut dem, spåren följer vingspetsarnas verkliga väg, och ringarna kommer vid sparken och när spurten slår i toppen.
+  Snabbast har färre strimmor och varken vind eller damm. Med ”minska rörelse” i systemet försvinner strimmorna och vinden.
+- Kameran (C) växlar mellan bakom duvan (`flyCamera()`, siffrorna i `chaseCam`) och duvans ögon, bredvid kinden (`camView` 0 och 2, `setCamera()` i `render.js`).
 - Bajset kommer ur gumpen (`birdPoint()`/`payload()` i `game.js`). En skarp sväng slungar det utåt, och träffytan växer när duvan stiger och krymper i dyk (`spreadNow()`).
+- Så ritas det (`goo.js`): strålen är ett band per droppe som shadern gör runt, med midjor som smalnar och släpper (`buildJets()`). En fläck är en enda ruta där shadern räknar ut form, tjocklek och glans.
+  Den skrivs en gång när den landar (`layStain()`), är blöt i en halv minut och torkar sedan. Fläckarnas sexton former räknas ut på grafikkortet medan menyn visas (`bakeSplats()`).
+  Det som träffas (bil, människa, buss, stridsvagn, staty) ritas en gång till med samma modell, och då syns bara kladdet (`coat()`): det passar därför vad som helst och följer med. Färgerna finns i `gooKinds` (`looks.js`).
 - Topplistan är gemensam och ligger i Supabase (tabellen `scores`, se `scoreApi` i `game.js`). Går den inte att nå visas datorns egen lista.
-- Hemlig luftbroms på Q (visas inte i spelet): vingarna framåt, stjärten utfälld, nosen upp (`brake` i `simulate()`).
+- Broms på Q och dyk på Shift. På datorn står de som skyltar till höger och lyser när de hålls in (`#keys`, `keySigns()` i `main.js`); på mobilen är de knappar (`#t-brake`, `#t-dive`, `thumbButtons`): vingarna framåt, stjärten utfälld, nosen upp (`brake` i `simulate()`). Vingarna slår så hårt som det behövs (`bird.work` i `flight.js`): för fullt så länge det finns fart att bli av med eller duvan faller, sedan allt lugnare ner till `brakeCalm`. Tummen kan ligga i skarven mellan två knappar, men aldrig på DYK och BROMS samtidigt.
+- Generalrepetitionen (`rehearsals` i `gl.js`): ett grafikkort gör klart en shader först när den ritas för första gången, och då stod bilden stilla vid första träffen. Därför ritas allt sådant (fläck, kladd, stråle, rök, fjädrar, vind, affischer) en gång på en osynlig plats medan menyn visas. En ny effekt med egen shader eller egen blandning ska in i listan.
 - Polishelikoptern är avstängd (`heliEnabled=false` i `world.js`). Den finns i `updateHeli()` (`world.js`) och `drawHeli()` (`render.js`). Rotorerna är genomskinliga skivor med utsmetade bladstreck (`veil`-batchen i `gl.js`).
 - Pekskärmens spak är analog med dödzon och mjuk kurva (`steer()` i `main.js`).
 - Hökens skugga är en egen platt siluett som bara ritas i skuggkartan (`hawkShadow()` i `render.js`).
-- Fyra tider på dygnet (`skies` i `gl.js`), en ny för varje flygning. Natten är borttagen men koden för den finns kvar (`night` i himlen, `nightLights()` i `render.js`). Fönsterputsarna är avstängda (`b.cleaner` i `city.js`), och en femtedel av fotgängarna är borttagna (`gather()` i `world.js`).
-- Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad konsert, parad eller bilsalong på ett torg framåt, minst 220 m från andra pågående händelser (högst två åt gången). En pil visar vägen de första 12 sekunderna, och tillräckligt många träffar innan tiden går ut ger en stor bonus.
-- Stridsvagnar (bromsar, svänger på stället, rekyl) finns i `updateTanks()` (`world.js`), näten i `updateThreats()` (`game.js`) och `drawNet()`/`drawSnare()` (`render.js`).
+- Fyra tider på dygnet (`skies` i `gl.js`), en ny för varje flygning. Natten är borttagen men koden för den finns kvar (`night` i himlen, `nightLights()` i `render.js`). Fönsterputsarna är avstängda (`b.cleaner` i `city.js`), och en femtedel av fotgängarna är borttagna (`walkersOf()` i `walkers.js`).
+- Trafiken (`traffic.js`): gatorna är ett rutnät av korsningar (`nodeAt`) och sträckor (`streetAt`), med högertrafik åt båda hållen. Varje bil har egen fart (`pace`), gasfot (`power`), avstånd (`gap`) och
+  reaktionstid (`react`). `drive()` håller avstånd, bromsar och svänger; `letIn()` avgör vem som får köra in i en korsning (trafikljus, högerregeln, vänstersväng väntar, aldrig in om det är fullt på andra sidan).
+  `streetLimit` och `streetCars` säger hur fort och hur tätt det kör i varje stadsdel. Trafikljusen räknas ut ur klockan (`lightAt`) och ritas på hörnens lyktstolpar (`drawSignals()` i `render.js`).
+- Fotgängarna (`walkers.js`): `stroll()` är den egna promenaden, `hunt()` jakten. Den som ska över gatan väntar tills `clearToCross()` säger att det är fritt, och bilarna släpper fram dem (`zebras`). Ingen ändrar sig medan
+  en klick är på väg ner mot dem (`doomed`), så att siktet går att lita på.
+- Folk som går och springer: `strideOf()` i `walkers.js` mäter hur fort var och en verkligen rör sig och ger steglängd, takt, riktning och armar, så att fötterna följer marken. Själva steget ritas i `folk()` i `shaders.js`.
+- Staden (`plan.js`): 64 × 64 kvarter som läggs ut av en plan och sedan upprepas. Planen är alltid densamma, så att den som spelar kan lära sig hitta. Stadsdelar (`ZONE`): Innerstaden, Gamla stan, City, Miljonprogrammet, Villastaden, Hamnen och Storparken, med egna hus, färger, torg och landmärken. Två städer med höghus och två gamla stadskärnor ligger vid vattnet (`townAt`), runt dem Innerstaden, och utåt lägre hus, miljonprogram, villor och skog. Hamnen finns bara som två rader kvarter längs utvalda kajer (`harbours`), och varje kran har ett fartyg vid kajen. Kvarteren i `city.js` slumpas ur stadsdelens egna sorter. Testet på hashen i `test/run.js` larmar om någon råkar ändra staden.
+- Floden går genom staden med kajer, sjöar och 76 broar i fyra slag (`bridges`, `kind` 0 stenvalv, 1 stålbåge, 2 snedkabel, 3 hängbro). Allt som står på marken frågar `groundAt(x,z)` hur högt den ligger, och allt över vägen byggs ur `bridgeFrame()`, som både ritas och krockas med.
+- Händelser (`events.js`): när duvan har flugit 230–400 m sedan förra händelsen startar en slumpad händelse framåt, utom synhåll och minst 220 m från andra pågående (högst två åt gången). `eventKinds` säger hur många träffar som krävs, hur lång tid det tar och vad det ger. Tågen går på gatan (`march()`), och gatan är avstängd för bilar under tiden (`shutStreet()` i `traffic.js`). De som träffas blir liggande, grannarna hoppar undan, och när målet är nått springer resten därifrån. En pil visar vägen de första 12 sekunderna. `startEvent('konsert')` i konsolen startar en viss sort.
+- Stridsvagnar (bromsar, svänger på stället, rekyl) finns i `updateTanks()` (`world.js`), näten i `updateThreats()` (`game.js`). Hur de ser ut och rör sig står i `net.js`: riktiga nät av knutar och tråd med en blytyngd i varje hörn, som simuleras men inte påverkar om man blir träffad. Hur hårt nätet håller står i `FLIGHT` (`netHeavy`, `netHold`, `netBig`, `netLimp`, `netWeak`): i nätet går det bara nedåt, och efteråt är vingarna svaga en stund.
 - Bedrifter sparas i webbläsaren (`feats` i `game.js`), liksom rekord och antal flygningar.
-- Affischen `poster.jpg` visas på startsidan.
-- Chili (`b.chili` i `city.js`, `eatChili()` i `game.js`, `chiliMesh()` i `render.js`): svävar över ungefär vart trettionde kvarter. Den som flyger in i den får tio sekunders obegränsat
-  bajs som sprutar av sig självt (bredare, orange, tanken töms inte), och gumpen böjs ner och skakar (`rumpBend()`). Inga chilis finns de första 20 sekunderna
-  av en flygning eller den närmaste halvminuten efter att en har gått ur kroppen (`chiliBack`), och den uppätna växer tillbaka efter två minuter (`chiliGrown()`).
+- Affischen `poster-v2.jpg` (den förra finns kvar som `poster.jpg`) visas på startsidan.
+- Chili (`chili.js`, ritas i `render.js`): en i taget, på en ny slumpad plats framför duvan, helst bakom ett hus så att ingen ser den dyka upp. `chiliSpots` säger var (tak, gata, ovanpå en bil som kör, under en bro, uppe i skyn),
+  hur ofta och hur länge den räcker: 10 s på ett tak, upp till 14 s där den är svår att nå. Samma sorts plats kommer aldrig två gånger i rad. Den väntar i 38 s (klockan står när duvan är nära) och blinkar innan den försvinner.
+  Första kommer efter 9–20 s, nästa 24–52 s efter att förra har slutat verka, och varje träff kortar väntan med 0,8 s (`hurryChili()`). Bajset sprutar av sig självt (tanken töms inte) och duvan flyger som en raket på det.
+  Trycket kommer i stötar (`squeeze()` ger `bird.gush`, 0–1): ju hårdare, desto mer fart (`gushTop` i `flight.js`, uppåt bara `gushUp` av den), tjockare stråle, bredare ring och djupare nertryckt gump (`rumpNow()`). Elden runt strålen ritas i `afterburn()` i `goo.js`.
+- Korset på kyrktornen (`b.cross` i `city.js`, `crossUnder()` i `game.js`) ger 100 poäng och ett klockslag, en gång per kyrka och flygning.
+- Under broarna: undersidan (`underDeck()` i `places.js`) krockas bara med duvans rygg (`headRoom`). Den som stiger mjukt in i den slår i huvudet och glider vidare (`scrape()`), bara en hård stigning kostar en fjäder. Kameran duckar med (`roofOver()` i `render.js`).
 - Garderoben (`looks.js`, `#wardrobe` i `index.html`): en egen skärm med duvan på en scen som går att vrida, flikar per plats (huvud, ögon, hals, rygg, bajs), brickor med
   miniatyrer som renderas från 3D-modellen (`makeThumb()`), sällsynthet och framsteg mot upplåsning. Låsta prylar går att prova men inte bära. Nya upplåsningar visas efter flygningen (`lookNews()`).
+- Mat (`food.js`): upp till fem bitar ligger på torg, trottoarer och platta tak framför duvan. Det räcker att svepa inom 3 m. Tanken fylls och bajset ändras: smulor sprider (9 s), korv ger tre stora klumpar som var och en
+  träffar alla i ringen (ett tryck per klump), och pizza är segt (12 s): fläckarna ligger kvar i 45 s, en räcker för att en fotgängare ska fastna och två för en bil. Siffrorna står i `foodKinds`. Chili går före, maten väntar tills den är slut.
+- Uppvindar (`thermals.js`): över var tredje kvarter med hus står en pelare av varm luft, alltid på samma ställen. Den lyfter duvan upp till 17 m/s utan att kosta fart, nästan inget med hopfällda vingar. `warmAir` säger hur många, breda och höga de är och hur mycket som syns (`shows`). Ångan börjar lika bred som skorstenens eller fläktens mynning (`flue`).
+- Ringbanan (`rings.js`) är ett eget spelläge (`racing`): samma stad, men inga hot, händelser, mål eller poäng, och inget av det räknas i det vanliga spelet. Banan står i `course.rings`, och kameran ligger rakt bakom duvan (`chaseCam.race`). Ett varv sparas som duvans plats fyra gånger i sekunden,
+  packas till knappt tusen tecken (`packLap`) och skickas till en kompis som `#varv=…` i adressen. `unpackLap` släpper bara in varv som verkligen går genom ringarna på den tid de påstår. Ändras banan slutar gamla varv att gälla, och `houseLap` måste flygas om.
 - Upplåsningarna räknas i `stats` (sparas i webbläsaren): poäng totalt, flest stjärnor, klarade händelser, uppätna chili, träffade fotgängare, krockade bilar och bästa
   poäng innan första fjädern tappades (`countFlight()`, `hurt()`). En ny pryl är en rad i `lookList`, en `build…`-funktion, en rad i `drawLook()` och en vy i `thumbView`.
 - Prylarnas modeller byggs en gång (`rigid()`), i en enklare version under flygning och i full detalj i menyer och garderob (`lookDetail()`). Varje bildruta flyttas de bara med huvudet.
-  Mantel, halsduksändar och pannbandets band är riktigt tyg (Verlet, `updateCape()`/`stepChain()`) som hålls utanför kroppen med `pushOutOfBird()`.
+  Mantel, halsduksändar, slips, toarulle och pannbandets band är riktigt tyg (Verlet, `updateCape()`/`stepChain()`, ritas av `ribbonEnd()`) som hålls utanför kroppen med `pushOutOfBird()`.
+  Vad en pryl är gjord av (stickat, filt, läder, sammet, päls, borstad metall, ädelsten, glitter …) väljs ur `made` och räknas ut i shadern (batchen `attire`), utan texturer. Jetpackens lågor är samma eld som chilins (`jetFlame()` i `goo.js`).
+- Alla js-filer delar samma namnrymd: två funktioner med samma namn i olika filer gör att den sista vinner utan ett ord. `test/run.js` säger ifrån.
+- Det som inte är hus (kranar, fartyg, broar, torn, båtar, kajer) har material `MADE` (2,2): modellen säger med `mesh.as(STONE)` och så vidare vad varje del är gjord av, och `built()` i shadern ger den rost, fogar, veck, plank eller glas. Fler former behövs då inte.
 - Material väljs med färgens alfa (`gl.js`): 0 matt, 1 fasad, 2 självlysande, 3 tyg (ljusare i kanten), −1 blankt, −2 metall (speglar himmel och mark). Batcherna `cloth`, `gloss`, `metal` och `aglow` (lyser själv: gloria, lågor) används av prylarna.
-- Grafik (Inställningar): Auto, Snygg, Snabb eller Snabbast (`quality`/`gfx` i `core.js`, `setLevel()` i `main.js`).
+- Grafik (Inställningar): Auto, Ultra, Snygg, Snabb eller Snabbast (`quality`/`gfx` i `core.js`, `setLevel()` i `main.js`).
+  Ultra (`ultra`, nivå −1) ritar samma scen som Snygg men i linjärt ljus med 16 bitar per färg (`#define ULTRA` i shaderna), och `post.js` gör bilden klar. Alfakanalen säger hur stor del av ljuset som kommer rakt från solen (`direct`), så att hörnen bara mörknar i skuggan.
+  Auto tar bara till Ultra på en stark dator (minst sex kärnor, aldrig telefon eller surfplatta) när Snygg gått lugnt i 26 s, och backar för gott om det hackar (`fagelbajs.autoCeil`). Klarar kortet inte Ultra finns valet inte (`canUltra()` i `gl.js`).
   Snabb: mindre skuggkarta med ett sampel, 9 × 9 kvarter, enklare duvkropp och shaders, lägre upplösning. Snabbast: inga riktiga skuggor (mjuka skuggfläckar i stället, `blob()` i `render.js`),
   7 × 7 kvarter och tätare dis, människor bara inom 80 m, ännu lägre upplösning och ingen rök.
 - Auto (`keepPace()` i `main.js`) går direkt till Snabbast om bildrutorna kommer för långsamt, och provar sedan nivåerna ovanför en i taget när det går lugnt. En ändring behålls bara om den
@@ -131,10 +183,10 @@ Så hålls bildrutorna billiga (bra att känna till innan något läggs till):
   Rörliga föremål prövas ett och ett mot bilden (`inView()`).
 - Skuggorna från allt som står still ligger i en egen skuggkarta som bara ritas om när duvan flugit 32 m eller något ändrats (`staticShadow()` i `gl.js`, `shadowDirty`).
   Varje bildruta kopieras den och bara det som rör sig ritas ovanpå.
-- Detaljnivå efter avstånd: träd, människor, bilar och bajsfläckar har en enkel modell längre bort; lyktstolpar och fläckarnas upphöjda delar ritas bara nära.
+- Detaljnivå efter avstånd: träd, människor och bilar har en enkel modell längre bort; lyktstolpar ritas bara nära.
 - Ritordning: hus och föremål först, sedan mark, sist himmel. De dyraste pixlarna (mark och himmel) räknas då bara där de syns.
 - Text på 2D-lagret ritas en gång till en liten bild och stämplas sedan ut (`text()` i `render.js`). Text med kontur var tidigare den enskilt dyraste delen av en bildruta.
-- Inget skapas i onödan varje bildruta: fotgängare (`walkersOf()`), bilar (`carFor()`) och duvans kropp (`bodyData()`) görs en gång och uppdateras på plats.
+- Inget skapas i onödan varje bildruta: fotgängare (`walkersOf()`), bilar (`addCar()`) och duvans kropp (`bodyData()`) görs en gång och uppdateras på plats.
 
 Trimvärden att känna till: stjärngränser `thresholds` (game.js), riskbonus och kombo i `award()` (game.js),
 tankens påfyllning `recharge()` och hökens fart `updateHawk()` (world.js), kvarterstyper i `city.js`.

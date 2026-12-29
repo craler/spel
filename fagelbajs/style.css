@@ -1,197 +1,698 @@
+/* Duv-Diarré. The interface is the city's own road signs, with the meaning they have on the street, and a pigeon has got at them.
+
+   In four parts: 1 what they all share, 2 what is seen while flying, 3 the menus, the pause and the end of a flight, 4 the wardrobe.
+
+   The colours
+     --bla    blue: do this, and what is yours (points, feathers, the name of the game)
+     --gron   green, the motorway: the way forward (every arrow sign), and the missions and levels that lie along it. Also "yes"
+     --orange orange with black, the detour: here for a while only. Events, the chili, and what is new
+     --brun   brown, the tourist sign: worth a visit. The wardrobe and the feats
+     --vit    white: lists, facts, fields to fill in
+     --gul    yellow with a red edge (--rod): look out. Only for danger: wanted, pull up, the hawk, the parking ticket
+     red      stop: nothing left to drop
+     white road paint (.malad): what is written straight on the picture
+
+   The measures. Everything is drawn for three pictures: .pc a computer, 768 high; .wide a phone on its side, 390 high; .tall a phone held upright, 390 wide.
+   main.js (fit) gives <html> the one that suits the window, and --u: how many pixels one of the pixels of that picture is here. So calc(86*var(--u)) is 86 on the drawing.
+
+   The letters. Skylt: Overpass, a relative of the American road sign face, 500-900. Blankett: Overpass Mono, what somebody has filled in on a form. Cut down to what Swedish needs (fonts/),
+   and moved so that capitals stand exactly in the middle of the line: line-height 1 is enough everywhere. */
+
+/* ============================== 1. WHAT THEY ALL SHARE ============================== */
+
+@font-face{font-family:Skylt;src:url(fonts/skylt.woff2) format("woff2");font-weight:500 900;font-display:swap}
+@font-face{font-family:Blankett;src:url(fonts/blankett.woff2) format("woff2");font-weight:600;font-display:swap}
 *{box-sizing:border-box}
-:root{--glass:#10141bd9;--gold:#ffd24a;--ink:#10141b;--red:#ff5d4f}
+:root{--bla:#15458c;--bla-tryck:#0f3470;--vit:#f4f4ee;--svart:#14171b;--gul:#ffce1f;--rod:#c9202b;--gron:#006a45;--gron-tryck:#004d32;--orange:#ff9421;--brun:#6d3d1e;--brun-tryck:#522c13;--natt:10,19,38;--u:1px;
+ --ljus:640;--mork:740; /* light letters on dark look bolder than dark on light, so white text is a step thinner, as on real signs */
+ --skylt:Skylt,"Arial Narrow",system-ui,sans-serif;--blankett:Blankett,ui-monospace,Menlo,Consolas,monospace;
+ --glass:#10141bd9;--gold:#ffd24a;--ink:#10141b;--red:#ff5d4f} /* (the last row is the old look: gone when nothing uses it any more) */
 html,body{height:100%;margin:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-body{background:#b8a590;color:#fff;font:600 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+body{background:#10131a;color:var(--vit);font:var(--ljus) 16px/1.3 var(--skylt);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;display:block;width:100vw;height:100dvh}
+.bygger{background:linear-gradient(#6f8fbd,#c9c6c8 62%,#8f8a86)}.bygger canvas{visibility:hidden}
 #overlay2d{pointer-events:none}
 button{cursor:pointer;font:inherit;color:inherit}
-button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg,symbol{overflow:visible}
+.tn{font-variant-numeric:tabular-nums}
+/* The sign: a plate with a printed line at an even distance from its edge. --r corner, --o distance, --b how thick the line is. */
+.skylt{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));position:relative;background-color:var(--bla);color:var(--vit);font-weight:var(--ljus);border-radius:var(--r)}
+.skylt::before{content:"";position:absolute;inset:var(--o);border:var(--b) solid;border-radius:calc(var(--r) - var(--o));pointer-events:none}
+.skylt.vit{background-color:var(--vit);color:var(--svart);font-weight:var(--mork)}
+.skylt.gron{background-color:var(--gron)}.skylt.brun{background-color:var(--brun)}.skylt.stopp{background-color:var(--rod)}
+.skylt.orange{background-color:var(--orange);color:var(--svart);font-weight:var(--mork)}
+.skylt.gul{background-color:var(--gul);color:var(--svart);font-weight:var(--mork)}.skylt.gul::before{border-color:var(--rod)}
+/* In the menus the plate has the sun of the city on it, and a shadow. In the air it is flat. */
+.lyse{background-image:linear-gradient(168deg,rgba(255,255,255,.17),rgba(255,255,255,0) 48%,rgba(0,0,0,.1));box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 2px 3px rgba(var(--natt),.35),4px 10px 22px rgba(var(--natt),.28)}
+.lyse.vit{background-image:linear-gradient(168deg,rgba(255,255,255,.55),rgba(255,255,255,0) 40%,rgba(30,40,60,.1))}
+.luft{box-shadow:0 1px 3px rgba(var(--natt),.45)}
+/* The arrow sign, green: always and only the way forward. One picture that is stretched in the middle; its height (--h) sets everything else. */
+.pil{--h:calc(72*var(--u));height:var(--h);border-style:solid;border-width:0 calc(var(--h)*.54) 0 calc(var(--h)*.2);border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.25' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.17'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.12'/%3E%3C/linearGradient%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='%23006a45'/%3E%3Cpath fill-rule='evenodd' d='M4 9A5 5 0 0 1 9 4L105.79 4A3 3 0 0 1 108.06 5.04L133.6 34.69A2 2 0 0 1 133.6 37.31L108.06 66.96A3 3 0 0 1 105.79 68L9 68A5 5 0 0 1 4 63ZM7 9A2 2 0 0 1 9 7L105.42 7A0.8 0.8 0 0 1 106.03 7.28L130.31 35.48A0.8 0.8 0 0 1 130.31 36.52L106.03 64.72A0.8 0.8 0 0 1 105.42 65L9 65A2 2 0 0 1 7 63Z' fill='%23f7f7f2'/%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='url(%23g)'/%3E%3C/svg%3E") 0 39 0 14.4 fill/0 calc(var(--h)*.5417) 0 calc(var(--h)*.2) stretch;
+ color:var(--vit);font-weight:var(--ljus);text-align:left;white-space:nowrap;position:relative;transition:transform .12s ease-out}
+.pil:hover{border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.25' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.17'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.12'/%3E%3C/linearGradient%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='%23008558'/%3E%3Cpath fill-rule='evenodd' d='M4 9A5 5 0 0 1 9 4L105.79 4A3 3 0 0 1 108.06 5.04L133.6 34.69A2 2 0 0 1 133.6 37.31L108.06 66.96A3 3 0 0 1 105.79 68L9 68A5 5 0 0 1 4 63ZM7 9A2 2 0 0 1 9 7L105.42 7A0.8 0.8 0 0 1 106.03 7.28L130.31 35.48A0.8 0.8 0 0 1 130.31 36.52L106.03 64.72A0.8 0.8 0 0 1 105.42 65L9 65A2 2 0 0 1 7 63Z' fill='%23fff'/%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='url(%23g)'/%3E%3C/svg%3E");transform:translateX(5px)}
+.pil:active{border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3Cpath d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63Z' fill='%23004d32'/%3E%3Cpath fill-rule='evenodd' d='M4 9A5 5 0 0 1 9 4L105.79 4A3 3 0 0 1 108.06 5.04L133.6 34.69A2 2 0 0 1 133.6 37.31L108.06 66.96A3 3 0 0 1 105.79 68L9 68A5 5 0 0 1 4 63ZM7 9A2 2 0 0 1 9 7L105.42 7A0.8 0.8 0 0 1 106.03 7.28L130.31 35.48A0.8 0.8 0 0 1 130.31 36.52L106.03 64.72A0.8 0.8 0 0 1 105.42 65L9 65A2 2 0 0 1 7 63Z' fill='%23f7f7f2'/%3E%3C/svg%3E");transform:translateX(5px) scale(.985)}
+.pil::after{content:"";position:absolute;display:none;inset:-6px calc(var(--h)*-.54 - 7px) -6px calc(var(--h)*-.2 - 6px);border-style:solid;border-width:0 calc(var(--h)*.6) 0 calc(var(--h)*.26);border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='72' viewBox='0 0 140 72'%3E%3Cpath fill-rule='evenodd' d='M0 9A9 9 0 0 1 9 0L105.79 0A7 7 0 0 1 111.09 2.43L136.63 32.08A6 6 0 0 1 136.63 39.92L111.09 69.57A7 7 0 0 1 105.79 72L9 72A9 9 0 0 1 0 63ZM3 9A6 6 0 0 1 9 3L105.79 3A4 4 0 0 1 108.82 4.39L134.36 34.04A3 3 0 0 1 134.36 37.96L108.82 67.61A4 4 0 0 1 105.79 69L9 69A6 6 0 0 1 3 63Z' fill='%23fff'/%3E%3C/svg%3E") 0 39 0 14.4 fill/0 calc(var(--h)*.6) 0 calc(var(--h)*.26) stretch;pointer-events:none}
+.pil:focus-visible{outline:0}
+.pil:focus-visible::after{display:block}
 
-/* ---- HUD: numbers sit straight on the picture with a soft shadow, no boxes ---- */
-.hud{position:fixed;pointer-events:none;transition:opacity .3s;text-shadow:0 2px 0 #0009,0 0 16px #000b;font-variant-numeric:tabular-nums}
-.hud small{display:block;font-size:11px;font-weight:800;letter-spacing:.18em;opacity:.85}
-.hud b{display:block;font-size:46px;font-weight:900;line-height:1;letter-spacing:-.02em}
-#score{left:20px;top:14px}
-#chip{display:inline-block;margin-top:9px;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:900;letter-spacing:.1em;text-shadow:none}
-#chip:empty{display:none}#chip.warn{background:var(--red);color:#fff}
-#clock{right:20px;top:14px;text-align:right}
-#clock.hurry b{color:var(--red);animation:pulse .5s infinite alternate}
-#top{left:50%;top:12px;width:min(44vw,480px);transform:translateX(-50%);text-align:center}
-#stars{font-size:22px;line-height:1;letter-spacing:.22em;color:var(--gold)}
-#meter{height:8px;margin:7px 0 5px;border-radius:99px;background:#0009;box-shadow:0 0 0 1px #fff3;overflow:hidden}
-#meter-fill{width:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#f4a644,#ffe363);transition:width .18s ease-out}
-#status{left:20px;bottom:18px}
-#feathers{display:flex;gap:6px;margin:4px 0 12px}
-#feathers svg{width:24px;height:44px;fill:#fff;stroke:none;filter:drop-shadow(0 2px 3px #000a);transform:rotate(14deg);transition:opacity .3s,transform .3s}
-#feathers .q{fill:none;stroke:#7d8798;stroke-width:1.3;stroke-linecap:round}
-#feathers svg.lost{opacity:.22;transform:rotate(14deg) scale(.8)}
-#reserve{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:900;letter-spacing:.14em}
-#tank{width:min(260px,34vw);height:20px;border-radius:99px;background:#0009;box-shadow:0 0 0 1px #fff3;overflow:hidden}
-#tank i{display:block;width:100%;height:100%;border-radius:99px;background:#f4f1e6}
-#reserve.low{animation:pulse .6s infinite alternate}#reserve.low #tank i{background:var(--gold)}
-#reserve.hot{color:#ff9a3a}#reserve.hot #tank i{background:linear-gradient(90deg,#ff5d2a,#ffb020)}
-@keyframes pulse{to{opacity:.45}}
-.tools{position:fixed;right:18px;bottom:18px;display:flex;gap:2px;padding:4px;border-radius:12px;background:var(--glass);backdrop-filter:blur(6px)}
-.tools button{padding:6px 10px;border:0;border-radius:8px;background:transparent;font-size:13px}.tools button:hover{background:#fff2}
+/* A round sign: do this. White edge, blue field (roundSign in signs.js). On BAJSA the edge is the gauge as well. */
+.rund{--d:calc(60*var(--u));width:var(--d);height:var(--d);position:relative;color:var(--vit);display:block;border-radius:50%}
+.rund>svg{display:block;width:100%;height:100%}
+/* Painted on the picture instead of printed on a plate. */
+.malad{color:#fff;font-weight:740;text-shadow:0 0 1px rgb(var(--natt)),1px 0 1px rgba(var(--natt),.8),-1px 0 1px rgba(var(--natt),.8),0 1px 1px rgba(var(--natt),.8),0 -1px 1px rgba(var(--natt),.8),0 1px 5px rgba(var(--natt),.75)}
+/* Movements: transform and opacity only, never in a loop. Signs are put up, a big word grows out of a small sign, the ticket is printed, the stamp hits. */
+@keyframes upp{from{transform:translateY(-12px);opacity:0}}
+@keyframes fall{from{transform:perspective(260px) rotateX(-86deg)}}
+@keyframes vax{from{transform:scale(.26)}}
+@keyframes slam{from{transform:scale(1.9);opacity:0}}
+@keyframes skriv{0%{transform:translateY(-104%)}24%,32%{transform:translateY(-66%)}54%,62%{transform:translateY(-30%)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 
-/* ---- Big moments: one line that slams in, with a quieter explanation under it ---- */
-#feedback{position:fixed;left:0;right:0;top:20%;padding:0 4vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s}
-#feedback.on{opacity:1}
-#feedback strong{display:block;font-size:clamp(26px,4.8vw,58px);font-weight:900;font-style:italic;line-height:1;text-transform:uppercase;text-shadow:0 3px 0 #000a,0 0 28px #000c}
-#feedback.on strong{animation:slam .28s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes slam{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
-#feedback span{display:inline-block;margin-top:10px;padding:5px 16px;border-radius:999px;background:var(--glass);font-size:14px;font-weight:700}
-#feedback.alert strong{color:var(--gold)}#feedback.hurt strong{color:var(--red)}#feedback.hot strong{color:#ff7a1a}
-#tip{position:fixed;left:50%;bottom:22px;max-width:min(92vw,520px);padding:9px 18px;border-radius:999px;background:var(--glass);font-size:14.5px;text-align:center;transform:translateX(-50%);opacity:0;transition:opacity .4s;pointer-events:none}
+/* ============================== 2. WHAT IS SEEN WHILE FLYING ============================== */
+
+/* A few flat signs round the edges; the middle belongs to the bird and the ring.
+   --m: how far they keep from the edge. --st --sr --sb --sl: the same, clear of the notch and the home bar (--t --r --b --l, see Touch below). --kn: the two buttons on a phone. */
+body{--m:calc(24*var(--u));--kn:max(46px,calc(44*var(--u)));--st:max(var(--t,0px),var(--m));--sr:max(var(--r,0px),var(--m));--sb:max(var(--b,0px),var(--m));--sl:max(var(--l,0px),var(--m))}
+.wide body{--m:calc(12*var(--u));--sl:max(var(--l,0px),calc(20*var(--u)));--sr:max(var(--r,0px),calc(20*var(--u)))}
+.tall body{--m:calc(14*var(--u))}
+.hud{position:fixed;margin:0;padding:0;line-height:1;white-space:nowrap;pointer-events:none;transition:opacity .15s}
+.hud[hidden],.hud [hidden]{display:none!important}
+body.menu .hud,body.crashed .hud,body.replay .hud{visibility:hidden}
+/* The dark edges when the hawk is near, and the red flash of a hit */
+
+/* ---- Points, and the feathers: they are the lives. For every feather that is lost the sign hangs a little worse; with one left it has lost a screw. */
+#score{left:var(--sl);top:var(--st);height:calc(56*var(--u));padding:0 calc(20*var(--u));display:flex;align-items:center;gap:calc(18*var(--u));transform-origin:calc(12*var(--u)) calc(12*var(--u));transition:transform .55s cubic-bezier(.3,2.9,.5,1)}
+#points{font-size:calc(37*var(--u));font-weight:var(--ljus);letter-spacing:-.005em}
+#feathers{display:flex;gap:calc(7*var(--u))}
+#feathers svg{display:block;width:calc(15*var(--u));height:calc(34*var(--u));transition:opacity .4s,transform .5s ease-in}
+#feathers .lost{opacity:.38;transform:translateY(calc(6*var(--u))) rotate(34deg)}
+#score.kvar2{transform:rotate(1deg)}#score.kvar1{transform:rotate(2.6deg)}
+#score.kvar1::after{content:"";position:absolute;right:calc(9*var(--u));top:calc(9*var(--u));width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background:#0a1326}
+/* On the ring course the same sign is the clock. */
+#lap-n{display:none;font-size:calc(19*var(--u));opacity:.86}body.bana #lap-n{display:block}body.bana #points{min-width:2.3em}
+body.bana :is(#feathers,#meter,#goal,#goal-list,#tank,.nedslag){display:none!important}
+#extras .fore{color:#8df0a8;font-weight:inherit}#extras .efter{color:#ffd23a;font-weight:inherit}
+/* ---- Small signs under it: combo and what the height pays, and what is on at a square nearby */
+#extras{left:var(--sl);top:calc(var(--st) + 65*var(--u));max-width:calc(100vw - var(--sl) - var(--sr));display:flex;flex-wrap:wrap;gap:calc(6*var(--u))}
+#extras .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(34*var(--u));padding:0 calc(12*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(18*var(--u));transform-origin:50% 0;animation:fall .18s ease-out backwards}
+#extras svg{display:block;width:calc(20*var(--u));height:calc(20*var(--u));margin-left:calc(-2*var(--u))}
+/* ---- Wanted: blue until the first star, then yellow, and dirtier for every star. The next star fills up as the chaos grows. */
+#meter{left:50%;top:var(--st);height:calc(56*var(--u));padding:0 calc(20*var(--u));display:flex;align-items:center;transform:translateX(-50%)}
+#stars{display:flex;gap:calc(5*var(--u))}
+#stars svg{display:block;position:relative;width:calc(26*var(--u));height:calc(26*var(--u))}
+#stars .kladd,#feedback .kladd{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:hidden;border-radius:inherit}
+/* ---- The mission that is closest, as a bus line; for the first seconds all three of them on a board */
+#goal{right:var(--sr);top:var(--st);width:calc(262*var(--u));height:calc(56*var(--u));padding:calc(10*var(--u)) calc(20*var(--u)) 0}
+#goal p{margin:0;font-size:calc(17*var(--u))}#goal b{font-weight:inherit}
+#goal-line{margin-top:calc(8*var(--u))}#goal-line svg{display:block;width:100%;height:auto}
+#goal.won{animation:upp .26s cubic-bezier(.2,.9,.3,1)}
+#goal-list{--r:calc(10*var(--u));--o:calc(4*var(--u));right:var(--sr);top:var(--st);padding:calc(13*var(--u)) calc(20*var(--u));display:grid;gap:calc(9*var(--u));list-style:none;font-size:calc(18*var(--u));opacity:0;transform:perspective(500px) rotateX(-90deg);transform-origin:50% 0;transition:transform .22s ease-in,opacity .05s .2s}
+#goal-list.on{opacity:1;transform:none;transition:none}
+#goal-list li{display:flex;align-items:center;gap:calc(10*var(--u))}
+#goal-list i{display:grid;place-items:center;width:calc(24*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--gron);color:var(--vit);font:750 calc(16*var(--u))/1 var(--skylt)}
+#goal-list b{margin-left:auto;padding-left:calc(14*var(--u));font-weight:inherit;opacity:.72}
+/* ---- The poop: the white edge of the round sign is how much is left. On a phone that is the button BAJSA. */
+#tank{right:var(--sr);bottom:var(--sb);--d:calc(76*var(--u))}
+body.touch #tank{display:none}
+
+/* ---- Big words: they grow out of the wanted sign and stand where it stood. --n: how wide the word is, in letters' heights; a long one is written smaller. The small plate under it has the punch line. */
+#feedback,#warn{left:0;right:0;top:var(--st);display:grid;justify-items:center;opacity:0;--s:calc(92*var(--u));--room:calc(100vw - 620*var(--u))}
+#feedback>div{display:grid;justify-items:end;gap:calc(6*var(--u))}
+#feedback p,#warn p{margin:0;display:flex;align-items:center}
+#feedback.on,#warn.on{opacity:1}
+#feedback .ord{--r:.14em;--o:.055em;--b:.043em;height:1.217em;padding:0 .41em;gap:.27em;font-size:min(var(--s),calc(var(--room)/var(--n)));font-weight:820;letter-spacing:-.01em;transform-origin:50% 28%}
+#feedback .ord:not(.gul){font-weight:700;padding-left:.3em}#feedback .ord.orange{font-weight:820}#feedback .ord.utan{padding-left:.41em}
+#feedback .ord svg{display:block;width:.63em;height:.63em}#feedback .ord .stj{display:flex;gap:.085em}#feedback .ord .rund{--d:.92em}#feedback .ord .rund svg,#feedback .ord .tri svg{width:100%;height:100%}#feedback .ord .tri{width:.98em;height:.9em}
+#feedback .under{--r:calc(7*var(--u));height:calc(40*var(--u));padding:0 calc(20*var(--u));font-size:calc(20*var(--u));transform-origin:calc(14*var(--u)) calc(10*var(--u))}
+#feedback .under i{font-style:normal;white-space:pre}#feedback .ord.gul{padding-right:.62em}#feedback .ord .kladd{left:auto;width:1.3em;height:100%}#feedback .kladd .fl,#feedback .kladd .ri{transform-box:fill-box}
+#feedback .ord.prick{height:1.32em;padding-top:.1em}
+#feedback.on .ord{animation:vax .26s cubic-bezier(.2,1.25,.4,1) backwards}#feedback.on .under{animation:gunga .7s .2s ease-out backwards}
+#feedback.on .kladd .fl{transform-origin:50% 50%;animation:slam .12s .75s ease-in backwards}#feedback.on .kladd .ri{transform-origin:50% 0;animation:rinn 1.7s .87s cubic-bezier(.2,.6,.5,1) backwards}
+@keyframes gunga{0%{transform:rotate(38deg);opacity:0}30%{transform:rotate(-7deg);opacity:1}55%{transform:rotate(4deg)}78%{transform:rotate(-1.6deg)}100%{transform:none}}
+@keyframes rinn{from{transform:scaleY(0)}}
+/* A warning stands in the same place for as long as it lasts. */
+#warn p{--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(3*var(--u));height:calc(68*var(--u));padding:0 calc(24*var(--u)) 0 calc(18*var(--u));gap:calc(14*var(--u));font-size:calc(40*var(--u));font-weight:800;letter-spacing:-.005em}
+#warn.on p{animation:vax .16s cubic-bezier(.2,1.25,.4,1)}
+#warn svg{display:block;width:calc(52*var(--u));height:calc(48*var(--u))}#warn svg svg{width:auto;height:auto}
+#feedback.on~#meter,#warn.on~#meter,#goal-list.on~#goal{opacity:0}
+
+/* ---- Keyboard: the two keys that fly. The same round signs as on a phone, over the poop, each with its key beside it; both light up while they are held. */
+#keys{right:var(--sr);bottom:calc(var(--sb) + 88*var(--u));display:grid;gap:calc(9*var(--u));justify-items:end}
+#keys button{display:flex;align-items:center;gap:calc(9*var(--u));padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;transition:transform .08s}
+#keys .rund{--d:calc(76*var(--u))}
+#keys kbd{display:grid;place-items:center;height:calc(34*var(--u));min-width:calc(34*var(--u));padding:0 calc(9*var(--u));border-radius:calc(6*var(--u));background:var(--vit);color:var(--svart);font:800 calc(19*var(--u))/1 var(--skylt);box-shadow:0 calc(4*var(--u)) 0 #a9b0bb,0 calc(5*var(--u)) calc(7*var(--u)) #0a132688}
+#keys .held{transform:scale(.95)}#keys .held kbd{background:var(--orange);transform:translateY(calc(3*var(--u)));box-shadow:0 calc(1*var(--u)) 0 #a85d10}#keys .held circle:first-of-type{fill:#2a68c4}
+body.touch #keys,.wide #keys,.tall #keys{display:none}
+
+/* ---- Keyboard: the two keys nobody guesses, on small signs for the first seconds of the first flights and when the mouse is moved */
+.tools{right:calc(var(--sr) + 88*var(--u));bottom:var(--sb);display:flex;gap:calc(6*var(--u));opacity:0}
+.tools.on,.tools:focus-within{opacity:1}
+.tools button{border:0;pointer-events:none}.tools.on button,.tools:focus-within button{pointer-events:auto}
+.tools .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(38*var(--u));padding:0 calc(13*var(--u)) 0 calc(8*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(17*var(--u))}
+.tools svg{display:none}
+.tools kbd{display:grid;place-items:center;width:calc(24*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--bla);font:800 calc(16*var(--u))/1 var(--skylt)}
+.tools button:active{background-color:var(--bla-tryck);transform:scale(.97)}
+/* What to try next: a white plate with a fact on it, at the bottom */
+#tip{--r:calc(7*var(--u));left:50%;bottom:var(--sb);max-width:92vw;padding:calc(12*var(--u)) calc(20*var(--u));font-size:calc(19*var(--u));line-height:1.2;text-align:center;transform:translateX(-50%);opacity:0;transition:opacity .4s}
 #tip.on{opacity:1}
-#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,transparent 36%,#1a0408a6 78%,#000d 125%)}
+/* The test site's own buttons */
+
+/* ---- A phone. On its side: everything smaller, the mission makes room for the two buttons. */
+.wide #score,.wide #meter,.wide #goal,.tall #score,.tall #meter,.tall #goal{--r:calc(7*var(--u));height:calc(44*var(--u))}
+.wide #score,.tall #score{padding:0 calc(14*var(--u));gap:calc(13*var(--u))}
+.wide #points,.tall #points{font-size:calc(28*var(--u))}
+.wide #feathers,.tall #feathers{gap:calc(5*var(--u))}.wide #feathers svg,.tall #feathers svg{width:calc(12.5*var(--u));height:calc(28*var(--u))}
+.wide #extras{top:calc(var(--st) + 51*var(--u));gap:calc(5*var(--u))}
+.wide #extras .skylt,.tall #extras .skylt{height:calc(29*var(--u));padding:0 calc(10*var(--u));font-size:calc(15.5*var(--u));gap:calc(6*var(--u))}
+.wide #extras svg,.tall #extras svg{width:calc(16*var(--u));height:calc(16*var(--u))}
+.wide #meter,.tall #meter{padding:0 calc(14*var(--u))}.wide #stars,.tall #stars{gap:calc(4*var(--u))}.wide #stars svg,.tall #stars svg{width:calc(21*var(--u));height:calc(21*var(--u))}
+.wide #goal,.tall #goal{padding:calc(8*var(--u)) calc(15*var(--u)) 0}.wide #goal p,.tall #goal p{font-size:calc(15*var(--u))}.wide #goal-line,.tall #goal-line{margin-top:calc(5*var(--u))}
+.wide body{--gw:min(calc(190*var(--u)),calc(100vw - var(--sl) - var(--sr) - 2*var(--kn) - 337*var(--u)))}.wide #goal{width:var(--gw)}
+.wide #meter{left:auto;right:calc(var(--sr) + 2*var(--kn) + 26*var(--u) + var(--gw));transform:none}
+.wide #goal-list,.tall #goal-list{--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(11*var(--u)) calc(16*var(--u));gap:calc(7*var(--u));font-size:calc(15.5*var(--u))}
+.wide #goal-list i,.tall #goal-list i{width:calc(20*var(--u));height:calc(20*var(--u));font-size:calc(13.5*var(--u))}
+.wide #feedback,.wide #warn{left:calc(var(--sl) + var(--pw,150px) + 12*var(--u));right:calc(var(--sr) + 2*var(--kn) + 15*var(--u));--s:calc(54*var(--u));--room:calc(100vw - var(--sl) - var(--sr) - var(--pw,150px) - 2*var(--kn) - 31*var(--u))}
+.wide #feedback>div{gap:calc(4*var(--u))}.wide #feedback.on~#extras .orange{opacity:0}.wide #feedback .under i{display:none}
+.wide #feedback .under,.tall #feedback .under{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(30*var(--u));padding:0 calc(14*var(--u));font-size:calc(15.5*var(--u))}
+.wide #warn p,.tall #warn p{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(44*var(--u));padding:0 calc(16*var(--u)) 0 calc(11*var(--u));gap:calc(9*var(--u));font-size:calc(26*var(--u))}
+.wide #warn svg,.tall #warn svg{width:calc(34*var(--u));height:calc(31*var(--u))}
+.wide #feedback.on~#goal,body.touch #feedback.on~#goal,body.touch #feedback.on~#goal-list,body.touch #warn.on~#goal,.wide #feedback.on~#goal-list,.wide #warn.on~#goal,.tall #feedback.on~#goal,.tall #feedback.on~#goal-list,.tall #feedback.on~#extras,.tall #warn.on~#goal{opacity:0}
+/* High up, where the bird is at the top of the picture (stepAside in render.js): to the right of it, in the place of the mission. */
+.pc #feedback.vid,.pc #warn.vid{left:51.5vw;right:var(--sr);--room:calc(48.5vw - var(--sr) - 8*var(--u))}
+.wide #feedback.vid,.wide #warn.vid,.pc body.touch #feedback.vid,.pc body.touch #warn.vid{left:51.5vw;right:calc(var(--sr) + 2*var(--kn) + 15*var(--u));--room:calc(48.5vw - var(--sr) - 2*var(--kn) - 23*var(--u))}
+.wide #warn.vid p{padding:0 calc(11*var(--u)) 0 calc(9*var(--u));gap:calc(6*var(--u));font-size:calc(19*var(--u))}.pc body.touch #warn.vid p{font-size:calc(30*var(--u))}
+#feedback.vid.on~#goal,#feedback.vid.on~#goal-list,#warn.vid.on~#goal,#warn.vid.on~#goal-list{opacity:0}
+/* Upright: two rows, the wanted sign and the mission in the second one. */
+.tall #meter,.tall #goal{top:calc(var(--st) + 50*var(--u))}.tall #meter{left:var(--sl);transform:none}
+.tall #goal{width:min(calc(200*var(--u)),calc(100vw - 190*var(--u)))}.tall #goal-list{top:calc(var(--st) + 100*var(--u));left:var(--sl);right:var(--sr)}
+.tall #extras{top:calc(var(--st) + 101*var(--u));gap:calc(5*var(--u))}
+.tall #feedback,.tall #warn{top:calc(var(--st) + 50*var(--u));--s:calc(46*var(--u));--room:calc(100vw - 32*var(--u))}
+.tall #feedback>div{justify-items:center;gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em;justify-content:center}.tall #feedback .ord.gul{padding-right:.45em}.tall #feedback .ord.prick{padding-top:.08em}
+/* Two real buttons instead of keys, in the top right corner */
+body.touch .tools,.wide .tools,.tall .tools{top:var(--st);right:var(--sr);bottom:auto;opacity:1}
+body.touch .tools button,.wide .tools button,.tall .tools button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));width:var(--kn);height:var(--kn);padding:0;justify-content:center;pointer-events:auto}
+body.touch .tools svg,.wide .tools svg,.tall .tools svg{display:block;width:calc(var(--kn)*.45);height:calc(var(--kn)*.45)}
+body.touch .tools kbd,body.touch .tools span,.wide .tools kbd,.wide .tools span,.tall .tools kbd,.tall .tools span{display:none}
+body.touch #goal,body.touch #goal-list,.wide #goal,.wide #goal-list{right:calc(var(--sr) + 2*var(--kn) + 14*var(--u))}.tall body #goal,.tall body #goal-list{right:var(--sr)}
+
+/* ---- Touch */
+/* The distances to the edges of the screen, clear of the notch and the home bar. #touch carries them as padding so that main.js can read them (safeEdge). */
+body.touch{--t:max(8px,env(safe-area-inset-top));--r:max(14px,env(safe-area-inset-right));--b:max(20px,calc(env(safe-area-inset-bottom) + 6px));--l:max(16px,env(safe-area-inset-left))}
+#touch{inset:0;padding:var(--t) var(--r) var(--b) var(--l);-webkit-touch-callout:none}
+#steer-zone,#thumb-zone{position:absolute;bottom:0;pointer-events:auto;touch-action:none}
+#steer-zone{left:0;width:45%;height:65%}
+#thumb-zone{right:0;width:min(54%,calc(var(--r) + 196px));height:calc(var(--b) + 206px)}
+#stick{position:absolute;left:calc(var(--l) + 6px);bottom:calc(var(--b) + 6px);width:144px;height:144px}
+#stick>svg{display:block;opacity:.8}#stick.on>svg{opacity:1}
+#knob{position:absolute;left:42px;top:42px;--d:60px}
+/* The two circles just touch. A thumb on the seam holds both, see thumbHolds in main.js. */
+#thumb-zone .rund{position:absolute;transition:transform .08s}
+#t-fire{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 6px);--d:104px}
+#t-dive{right:calc(var(--r) + 86px);bottom:calc(var(--b) + 84px);--d:84px}
+#t-brake{right:calc(var(--r) + 10px);bottom:calc(var(--b) + 118px);--d:68px}
+#thumb-zone .held{transform:scale(.93)}#thumb-zone .held circle:first-of-type{fill:var(--bla-tryck)}
+/* Words to read stay between the thumbs, or above them on a phone held upright. */
+body.touch #tip{bottom:calc(var(--sb) - 6px);width:max-content;max-width:calc(100vw - 380px);padding:8px 14px;font-size:14px;white-space:normal}
+.tall body.touch #tip{bottom:calc(var(--sb) + 186px);max-width:92vw}
+.pc body.touch #tip{font-size:calc(19*var(--u))}
+
+/* ---- What closes in: the eye of the hawk on the edges, and what it is like to be hit */
+#dread{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,#05070f1f 18%,#05070f8c 62%,#04050af0 118%)}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px #e3263c}
 #flash.on{animation:hurt .6s ease-out}@keyframes hurt{from{opacity:.9}to{opacity:0}}
+/* The hawk: one white blink while everything stands still, then the edges close in for a moment, and let go again. (Only opacity moves, so that nothing is painted anew.) */
+#flash.worst{animation:struck 1.1s ease-out;box-shadow:inset 0 0 15vmax 1vmax #20030890,inset 0 0 5vmax 1vmax #a3121f90}
+#flash.worst::before{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:blink .11s ease-out}
+@keyframes struck{0%,12%{opacity:1}40%{opacity:.7}100%{opacity:0}}@keyframes blink{from{opacity:.85}to{opacity:0}}
 
-/* ---- Crash ---- */
-#crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font-size:clamp(38px,8vw,104px);font-weight:900;line-height:1.1;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none}
+/* ============================== 3. THE MENUS, THE PAUSE AND THE END OF A FLIGHT ============================== */
+
+/* The start and the pause are signs on a post at the left; what goes with them stands at the right: the controls, the bus stop, or the page that was asked for in the white table.
+   A phone held upright has all of it in one column. The end of a flight is a parking ticket with a second side.
+   --s, --st, --sb: how far the signs keep from the sides, the top and the bottom, clear of the notch and the home bar. */
+#overlay{--s:calc(56*var(--u));--st:calc(48*var(--u));--sb:calc(24*var(--u));position:fixed;inset:0;color:var(--svart);font-weight:var(--mork);line-height:1}
+.wide #overlay{--s:max(calc(20*var(--u)),env(safe-area-inset-left),env(safe-area-inset-right));--st:calc(16*var(--u));--sb:max(calc(14*var(--u)),env(safe-area-inset-bottom))}
+.tall #overlay{--s:calc(20*var(--u));--st:max(calc(24*var(--u)),env(safe-area-inset-top) + calc(6*var(--u)));--sb:max(calc(18*var(--u)),env(safe-area-inset-bottom) + calc(4*var(--u)))}
+#overlay[hidden],.panel [hidden]{display:none!important}
+#overlay.fresh{pointer-events:none}
+.panel{position:absolute;inset:0;display:grid;padding:var(--st) var(--s) var(--sb);overflow:hidden;grid-template:auto auto auto minmax(0,1fr)/calc(496*var(--u)) minmax(0,1fr);column-gap:calc(52*var(--u))}
+.wide .panel{grid-template-columns:calc(316*var(--u)) minmax(0,1fr);column-gap:calc(20*var(--u))}
+.tall .panel{grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr)}
+.panel[data-kind=pause]{background:rgba(var(--natt),.5)}
+:where(.panel,.lapp) :is(h1,h2,p,ul,ol){margin:0;padding:0;list-style:none;font:inherit;letter-spacing:inherit}
+:where(.panel) :is(button,input){margin:0;letter-spacing:inherit}
+:where(.panel) button:where(:not(.pil)){border:0;border-radius:0}
+.panel button:where(:not(.skylt,.back)){background:none}
+:where(.panel) .skylt{border-radius:var(--r)}
+body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for who uses the keys, not for everybody who opens the page */
+
+/* The post */
+.stolpe{position:absolute;left:calc(var(--s) + calc(28*var(--u)));top:calc(var(--st) - calc(16*var(--u)));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:calc(3*var(--u)) 0 calc(6*var(--u)) rgba(var(--natt),.25)}
+.v2{position:absolute;z-index:1;top:calc(-9*var(--u));right:calc(14*var(--u));padding:calc(6*var(--u)) calc(11*var(--u)) calc(4*var(--u));border:calc(2.5*var(--u)) solid var(--svart);border-radius:calc(6*var(--u));outline:calc(2.5*var(--u)) solid var(--orange);background:var(--orange);color:var(--svart);font-size:calc(27*var(--u));font-weight:820;font-style:normal;line-height:1;letter-spacing:0;transform:rotate(7deg);box-shadow:0 calc(3*var(--u)) calc(7*var(--u)) rgba(var(--natt),.5)} /* what is new, on a plate of its own */
+.panel:not([data-kind=menu]) .v2{display:none}
+.namn{position:relative;grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr) calc(84*var(--u));gap:calc(8*var(--u))}
+.panel :is(.gata,.nr){--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(3*var(--u));height:calc(112*var(--u));display:flex;flex-direction:column;justify-content:center;font-weight:var(--ljus);white-space:nowrap}
+.panel .gata{padding:0 calc(30*var(--u));font-size:calc(63*var(--u));letter-spacing:-.012em;transform-origin:calc(34*var(--u)) calc(16*var(--u));cursor:pointer}
+.gata small{margin:calc(2*var(--u)) 0 calc(7*var(--u)) calc(3*var(--u));font-size:calc(15*var(--u));font-weight:600;letter-spacing:.01em}
+.nr{align-items:center;transform-origin:calc(16*var(--u)) calc(16*var(--u))}
+.nr small{margin:calc(2*var(--u)) 0 calc(5*var(--u));font-size:calc(15*var(--u));font-weight:600}
+.nr b{font-size:calc(58*var(--u));font-weight:inherit;line-height:.9}
+.panel .info{grid-column:1/-1;height:calc(40*var(--u));padding:0 calc(30*var(--u));display:flex;justify-content:space-between;align-items:center;font-size:calc(18*var(--u));white-space:nowrap}
+.info i{font-style:normal}
+/* The bolts that hold the signs, and what happens when only one of them is left. */
+:is(.gata,.nr)::after{content:"";position:absolute;inset:calc(10*var(--u));pointer-events:none;--n:radial-gradient(circle at 50% 38%,#e9edef 0 18%,#9aa3a9 46%,#59626a 60%,#0000 64%);background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--n) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+.los::after{background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+.nr.los{transform:rotate(4.5deg)}.gata.los{transform:rotate(2.4deg)}
+.panel #go{grid-area:2/1;width:100%;margin-top:calc(22*var(--u));--h:calc(88*var(--u));padding-left:calc(12*var(--u));font-size:calc(42*var(--u))}
+/* The white table: the ways to everything else. */
+/* The other way to play has a sign of its own beside the big one, in the menu only. */
+.panel[data-kind=menu] #go{width:calc(100% - 172*var(--u))}
+#ringgo{display:none}.panel[data-kind=menu] #ringgo{grid-area:2/1;justify-self:end;margin-top:calc(22*var(--u));width:calc(160*var(--u));height:calc(88*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));--b:calc(2.5*var(--u));display:grid;place-content:center;justify-items:center;gap:calc(5*var(--u));color:var(--vit);font-size:calc(20*var(--u));animation:upp .26s .08s cubic-bezier(.2,.9,.3,1) backwards}
+#ringgo svg{display:block;width:calc(36*var(--u));height:calc(36*var(--u))}
+@media(hover:hover){#ringgo:hover{filter:brightness(1.18)}}#ringgo:focus-visible{outline:3px solid var(--gul);outline-offset:3px}
+#nav{grid-area:3/1;margin-top:calc(14*var(--u));padding:calc(8*var(--u)) calc(12*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#nav::after{content:"";position:absolute;left:50%;top:calc(18*var(--u));bottom:calc(18*var(--u));width:calc(2*var(--u));margin-left:calc(-1*var(--u));background:currentColor;opacity:.16}
+#nav :is(button,a){position:relative;display:flex;align-items:center;height:calc(40*var(--u));padding:0 calc(18*var(--u));border-radius:calc(5*var(--u));color:inherit;font-size:calc(19*var(--u));font-weight:var(--mork);text-decoration:none;white-space:nowrap;outline:0}
+#nav .ruta{--f:var(--bla);flex:none;display:grid;place-items:center;width:calc(26*var(--u));height:calc(26*var(--u));margin:0 calc(10*var(--u)) 0 calc(-8*var(--u));border-radius:calc(5*var(--u));background:var(--f);color:var(--vit);box-shadow:inset 0 0 0 calc(1.5*var(--u)) var(--f),inset 0 0 0 calc(2.6*var(--u)) currentColor}
+#nav .ruta svg{display:block;width:calc(15.5*var(--u));height:calc(15.5*var(--u))}
+#nav .ruta.brun{--f:var(--brun)}#nav .ruta.gron{--f:var(--gron)}#nav .ruta.gul{--f:var(--gul);color:var(--svart);box-shadow:inset 0 0 0 calc(1.2*var(--u)) var(--f),inset 0 0 0 calc(2.8*var(--u)) var(--rod)}
+#nav .on{background:var(--bla);color:var(--vit);font-weight:var(--ljus)}#nav :is([data-view=looks],[data-view=feats]).on{background:var(--brun)}
+#nav :focus-visible{outline:3px solid var(--bla);outline-offset:-3px}
+@media(hover:hover){#nav :is(button,a):hover{background:var(--bla);color:var(--vit);font-weight:var(--ljus)}#nav :is([data-view=looks],[data-view=feats]):hover{background:var(--brun)}}
+/* The controls, as the three signs they are */
+.tider{margin:0;padding:0;list-style:none;display:grid}
+.tider li{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u));min-height:calc(34*var(--u));border-bottom:calc(1.5*var(--u)) solid rgba(10,19,38,.12)}.tider li:last-child{border:0}
+.tider li>span{display:flex;align-items:center;gap:calc(9*var(--u))}.tider b{font-weight:inherit}.tider .fick b::after{content:" ✓"}
+.medalj{flex:none;display:inline-block;width:1.05em;height:1.05em;margin-left:.15em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,#fff0 45%),#c58a4e;box-shadow:inset 0 0 0 .13em rgba(10,19,38,.28)}.medalj.silver{background-color:#b9c0c9}.medalj.guld{background-color:#f2b705}.medalj.ingen{background:none}
+.panel .knappar{display:flex;flex-wrap:wrap;gap:calc(10*var(--u));margin:calc(14*var(--u)) 0 0}.panel .knappar button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:max(calc(46*var(--u)),42px);padding:0 calc(18*var(--u));color:var(--vit);font-size:calc(18*var(--u))}
+.panel>div>.bana-tavla{grid-template-rows:auto auto;align-content:start}.panel .bana-tavla .tavla{display:block;padding:calc(12*var(--u)) calc(22*var(--u)) calc(16*var(--u));font-size:calc(20*var(--u))}.bana-tavla .tavelhuvud{min-height:calc(54*var(--u))}.panel .bana-tavla.mal .tavelhuvud{font-size:calc(34*var(--u))}.blad .pil[data-ring]{width:calc(100% - 4*var(--u));margin:calc(6*var(--u)) 0 calc(14*var(--u));--h:calc(64*var(--u));padding-left:calc(8*var(--u));font-size:calc(28*var(--u))}
+.lank{width:100%;height:max(calc(46*var(--u)),42px);font-size:16px;padding:0 10px}
+#brief{grid-area:1/2/-1/3;justify-self:end;align-self:end}
+.panel[data-kind=menu] #brief{margin-bottom:calc(20*var(--u))}
+.styr{display:flex;gap:calc(10*var(--u))}
+.styr li{width:calc(118*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u))}
+.panel .styr .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));width:100%;height:calc(46*var(--u));display:grid;place-content:center;gap:calc(4*var(--u));text-align:center;font-size:calc(17*var(--u));font-weight:var(--ljus)}
+.styr small{font-size:calc(13.5*var(--u));font-weight:600}
+.styr+.styr{margin-top:calc(10*var(--u))}.panel .styr .skylt.vit{height:calc(32*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(9*var(--u));font-size:calc(15.5*var(--u));font-weight:var(--mork)}
+.tang{display:grid;place-items:center;min-width:calc(18*var(--u));height:calc(18*var(--u));padding:0 calc(4*var(--u));border-radius:calc(3.5*var(--u));background:var(--svart);color:var(--vit);font-size:calc(12.5*var(--u));font-weight:700}
+
+/* The pause: a bus stop. The missions are the lines, with stops, and the pigeon is the bus. */
+.hallplats{display:grid;grid-template-rows:calc(56*var(--u)) minmax(0,1fr);gap:calc(8*var(--u));height:100%}
+.panel[data-kind=pause] #brief{width:min(calc(560*var(--u)),100%);height:min(calc(420*var(--u)),100%);align-self:start}
+.panel .tavelhuvud{--r:calc(10*var(--u));--o:calc(4*var(--u));display:flex;align-items:center;justify-content:space-between;padding:0 calc(30*var(--u));font-size:calc(26*var(--u));font-weight:var(--ljus);white-space:nowrap}
+.tavelhuvud small{font-size:calc(16*var(--u));font-weight:600}
+.tavla{--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(2.5*var(--u));padding:0 calc(32*var(--u));display:grid;grid-template-rows:repeat(3,1fr)}
+.tavla li{align-self:center;min-width:0}
+.tavla p{display:flex;justify-content:space-between;gap:calc(12*var(--u));margin-bottom:calc(14*var(--u));font-size:calc(21*var(--u))}
+.linje{position:relative;height:calc(32*var(--u));margin:0 calc(8*var(--u))}
+.linje::before,.linje u{content:"";position:absolute;left:0;top:50%;width:100%;height:calc(2.5*var(--u));transform:translateY(-50%);background:var(--gron);opacity:.5}
+.linje u{height:calc(7.4*var(--u));opacity:1}
+.linje i{position:absolute;top:50%;width:calc(16*var(--u));height:calc(16*var(--u));margin:calc(-8*var(--u)) 0 0 calc(-8*var(--u));border:calc(2.5*var(--u)) solid var(--gron);border-radius:50%;background:var(--vit)}
+.linje i.on{background:var(--gron)}
+.linje span{position:absolute;top:50%;width:calc(32*var(--u));height:calc(32*var(--u));margin:calc(-16*var(--u)) 0 0 calc(-16*var(--u));border-radius:50%;box-shadow:0 0 0 calc(3*var(--u)) var(--vit)}
+.linje svg{display:block;width:100%;height:100%}
+
+/* A page: a sign with its name, blue or (the feats) brown, and a white one with what it says. The sign stays, what is on it scrolls. */
+#view{grid-area:1/2/-1/3;justify-self:end;width:min(calc(600*var(--u)),100%);min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:calc(56*var(--u)) minmax(0,auto);align-content:start;gap:calc(8*var(--u));margin-bottom:calc(24*var(--u))}
+.panel.sida #brief{display:none}
+#view .tavelhuvud{padding-right:calc(9*var(--u))}
+#view .tavelhuvud small{min-width:0;margin:calc(4*var(--u)) auto 0 calc(14*var(--u));opacity:.86;line-height:1.15;text-wrap:balance}#view .tavelhuvud :is(h2,b,button){flex:none}
+#view[data-name=feats] .tavelhuvud{background-color:var(--brun)}
+.bak{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));width:calc(40*var(--u));height:calc(40*var(--u));display:grid;place-items:center;border-radius:calc(6*var(--u))}
+.bak svg{width:calc(24*var(--u));height:calc(24*var(--u))}
+.bak:focus-visible{outline-offset:calc(-3*var(--u))}
+@media(hover:hover){.bak:hover{background:#ffffff2e!important}}
+.blad{--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(2.5*var(--u));display:grid;grid-template-rows:minmax(0,1fr);padding:calc(9*var(--u))}
+.blad>div{overflow:auto;padding:calc(15*var(--u)) calc(20*var(--u)) calc(18*var(--u));overscroll-behavior:contain;font-size:calc(17*var(--u));line-height:1.32}
+.blad :is(.cause,.liten){font-size:calc(14.5*var(--u));font-weight:600;color:#3d4248}
+.blad p+p{margin-top:calc(8*var(--u))}
+.panel .back{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(1.5*var(--u));position:relative;min-height:max(calc(40*var(--u)),40px);margin:calc(12*var(--u)) calc(8*var(--u)) 0 0;padding:0 calc(18*var(--u));border-radius:var(--r);background:var(--bla);color:var(--vit);font-size:calc(16*var(--u));font-weight:var(--ljus)}
+.panel .back::before{content:"";position:absolute;inset:var(--o);border:var(--b) solid;border-radius:calc(var(--r) - var(--o))}
+.panel :is(.back,.val):active{background-color:var(--bla-tryck)}.panel .spara:active{background-color:var(--gron-tryck)}
+.panel :is(.back,.val):focus-visible,.spara:focus-visible,.vand-lank:focus-visible{outline:3px solid var(--bla);outline-offset:2px}
+/* The high scores */
+.lista li{display:flex;align-items:center;gap:calc(12*var(--u));height:calc(34*var(--u));border-bottom:calc(1.5*var(--u)) solid rgba(20,23,27,.12)}
+.lista li:last-child{border:0}
+.lista em{--d:calc(26*var(--u));display:grid;place-items:center;flex:none;width:calc(30*var(--u));height:calc(23*var(--u));border-radius:calc(4*var(--u));background:var(--bla);color:var(--vit);font-style:normal;font-size:calc(14.5*var(--u));font-weight:700;box-shadow:inset 0 0 0 calc(1.5*var(--u)) var(--bla),inset 0 0 0 calc(2.7*var(--u)) var(--vit)}
+.lista span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.lista i{display:flex;gap:calc(1.5*var(--u))}.lista i svg{width:calc(14*var(--u));height:calc(14*var(--u))}
+.lista b{min-width:3.6em;text-align:right;font-weight:inherit}
+.lista .me{margin:0 calc(-8*var(--u));padding:0 calc(8*var(--u));border-radius:calc(5*var(--u));background:var(--gul)}
+/* Rows with a box to cross: missions and feats */
+.kryss svg,.bedrifter svg{flex:none;width:calc(18*var(--u));height:calc(18*var(--u))}
+.blad .niva{margin-bottom:calc(10*var(--u))}.blad .niva p{display:flex;justify-content:space-between;margin-bottom:calc(6*var(--u));font-size:calc(18*var(--u))}.blad .linje{height:calc(22*var(--u))}
+.blad .kryss li>div{display:flex;align-items:center;gap:calc(10*var(--u));height:calc(29*var(--u));font-size:calc(17*var(--u))}.blad .kryss span{margin-left:auto;white-space:nowrap}
+:is(.wide,.tall) .blad .kryss li>div{font-size:calc(15.5*var(--u))}
+.rubrik{margin-top:calc(18*var(--u))}
+.bedrifter{display:grid;grid-template-columns:1fr 1fr;gap:calc(9*var(--u)) calc(20*var(--u));margin-top:calc(9*var(--u));padding-top:calc(14*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
+.bedrifter li{display:flex;gap:calc(9*var(--u));font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}
+.bedrifter b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
+.bedrifter svg{margin-top:calc(1*var(--u))}
+.rubrik{display:flex;justify-content:space-between;align-items:baseline;gap:calc(12*var(--u))}
+/* Settings */
+.setting{display:flex;align-items:center;justify-content:space-between;gap:calc(12*var(--u));min-height:max(calc(54*var(--u)),48px);border-bottom:calc(1.5*var(--u)) solid rgba(20,23,27,.12);font-size:calc(19*var(--u))}
+.panel .val{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(1.5*var(--u));min-width:calc(190*var(--u));height:max(calc(40*var(--u)),40px);padding:0 calc(16*var(--u));border-radius:var(--r);background-color:var(--bla);font-size:calc(16.5*var(--u));font-weight:var(--ljus);white-space:nowrap}
+.setting+.cause{margin-top:calc(12*var(--u))}
+/* How to play: every rule beside the sign that says it in the air */
+.regler li{display:grid;grid-template-columns:calc(46*var(--u)) minmax(0,1fr);gap:calc(14*var(--u));align-items:center;min-height:calc(58*var(--u));padding:calc(5*var(--u)) 0;font-size:calc(16*var(--u));font-weight:600;line-height:1.3}
+.regler b{font-weight:800}
+.regler .rund,.regler .skylt{--d:calc(46*var(--u))}
+.regler .skylt{--r:calc(7*var(--u));--o:calc(2.5*var(--u));--b:calc(2*var(--u));display:grid;place-items:center;width:calc(46*var(--u));height:calc(46*var(--u))}
+.regler .skylt svg{width:calc(27*var(--u));height:calc(27*var(--u))}
+
+.lapp{--v:calc(var(--u)*var(--k,1));--p:calc(18*var(--v));--h:calc(8*var(--v));position:absolute;right:var(--s);bottom:calc(106*var(--u));width:calc(460*var(--v));container-type:inline-size;isolation:isolate;color:var(--svart);font-weight:var(--mork);line-height:1}
+.lapp::before{content:"";position:absolute;z-index:-1;inset:calc(3*var(--v)) calc(2*var(--v)) calc(1*var(--v));box-shadow:0 calc(2*var(--v)) calc(3*var(--v)) rgba(var(--natt),.4),calc(5*var(--v)) calc(12*var(--v)) calc(20*var(--v)) rgba(var(--natt),.34)}
+.huvud,.blankett,.talong{background:var(--gul);padding:0 var(--p)}
+.huvud{transform-origin:0 0}
+.lapp header{display:flex;align-items:center;gap:calc(10*var(--v));height:calc(43*var(--v));font-size:calc(19*var(--v))}
+.lapp header i{display:grid;place-items:center;width:calc(26*var(--v));height:calc(26*var(--v));border-radius:calc(4*var(--v));background:var(--bla);color:var(--vit);font-size:calc(19*var(--v));font-style:normal;font-weight:750}
+.lapp header small{margin-left:auto;font-size:calc(13*var(--v));font-weight:600}
+.lapp :is(h2,strong){display:block;margin:calc(3*var(--v)) 0 0 -.037em;padding-bottom:calc(15*var(--v));font-size:calc(108*var(--v));font-size:calc((100cqi - 2*var(--p))*.2566);line-height:.7;font-weight:900;letter-spacing:-.022em;white-space:nowrap}
+.lapp h2{height:calc(.7em + calc(15*var(--v)));padding:0}
+.ifylld{font:600 calc(17*var(--v))/1 var(--blankett);letter-spacing:-.03em}
+/* The crash: the picture loses its colour and one word comes up across it. */
+#crash-banner{position:fixed;top:43%;left:0;right:0;padding:.12em 0;text-align:center;background:#17131788;color:#d94352;font:900 clamp(38px,8vw,104px)/1.1 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:-.055em;text-shadow:0 3px #260e18;pointer-events:none;z-index:2}
+#crash-banner[hidden]{display:none}
 #crash-banner:not([hidden]){animation:reveal-word .85s ease-out both}
 @keyframes reveal-word{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 body.crashed canvas{animation:lose-color 2.5s ease-in-out both}
 @keyframes lose-color{from{filter:grayscale(0) contrast(1)}to{filter:grayscale(1) contrast(1.1)}}
-body.crashed .tools,body.crashed #feedback,body.crashed .hud,body.crashed #tip,body.crashed #touch{visibility:hidden}
 
-/* ---- Menu, pause and summary ---- */
-#overlay{position:fixed;inset:0;display:grid;align-content:center;padding:5vw;background:#0b0e1466}
-#overlay[hidden]{display:none}
-.panel{width:min(410px,100%);max-height:92dvh;overflow:auto;padding:28px;border-radius:20px;background:#10141bf2;box-shadow:0 20px 60px #0009,0 0 0 1px #fff2}
-.kicker{font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--gold)}
-h1{margin:8px 0 14px;font-size:clamp(40px,6vw,60px);font-weight:900;font-style:italic;line-height:.95;letter-spacing:-.03em}
-#brief{margin:0 0 18px;color:#cfd5de;font-weight:500}
-#brief ul{margin:0;padding:0;list-style:none}
-#brief>ul>li{position:relative;padding:4px 0 4px 20px}
-#brief>ul>li::before{content:"";position:absolute;left:2px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
-#brief b{color:#fff;font-weight:700}
-#record{margin:0 0 14px;color:var(--gold);font-size:13px;font-weight:700}#record:empty{display:none}
-#go{width:100%;padding:13px;border:0;border-radius:12px;background:var(--gold);color:var(--ink);font-size:16px;font-weight:900}
-.pitch-switch{width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:#aab3bf;font-size:13px;text-decoration:underline}
-.keys{margin:12px 0 0;color:#8d97a5;font-size:12.5px}
-.panel a{display:inline-block;margin-top:14px;color:#aab3bf;font-size:13px}
-.cause{margin:0 0 6px;color:#aab3bf}
-.score{margin:0;font-size:54px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.score small{color:#aab3bf;font-size:15px;font-weight:700}
-.score em{display:inline-block;margin-left:10px;padding:3px 10px;border-radius:6px;background:var(--gold);color:var(--ink);font-size:12px;font-style:normal;font-weight:900;letter-spacing:.1em;vertical-align:middle}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
-.stats div{padding:8px 10px;border-radius:10px;background:#ffffff0f}
-.stats dt{color:#8d97a5;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
-.stats dd{margin:2px 0 0;font-size:19px;font-weight:800}
-.rank{margin:0;color:#aab3bf}#brief .rank b{color:var(--gold)}
-.scores{margin:10px 0 0;padding:0;list-style:none;counter-reset:place;font-size:13.5px;font-variant-numeric:tabular-nums}
-.scores li{display:flex;gap:8px;align-items:baseline;padding:3px 8px;border-radius:6px;counter-increment:place;color:#cfd5de}
-.scores li::before{content:counter(place)".";width:1.6em;color:#8d97a5}
-.scores span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scores i{color:var(--gold);font-style:normal;font-size:11px}.scores b{color:#fff}
-.scores li.me{background:var(--gold);color:var(--ink)}.scores li.me b,.scores li.me i,.scores li.me::before{color:var(--ink)}
-#save{margin:14px 0 0;padding:12px;border-radius:12px;background:#ffd24a1f;box-shadow:inset 0 0 0 1px #ffd24a66}
-#save label{display:block;margin-bottom:8px;color:var(--gold);font-size:13px;font-weight:700}
-#save div{display:flex;gap:8px}
-#name{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:700;user-select:text;-webkit-user-select:text}
-#save button{padding:9px 16px;border:0;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:900}
-.feats{margin:12px 0 0;font-size:13px;color:#8d97a5}#feats .feats{margin:0 0 14px}
-.feats summary{cursor:pointer;color:#cfd5de;font-weight:700}
-.feats ul{margin:8px 0 0;padding:0;list-style:none;columns:2;column-gap:14px}
-.feats li{padding:3px 0 3px 18px;position:relative;break-inside:avoid;opacity:.6}
-.feats li::before{content:"";position:absolute;left:1px;top:8px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px #8d97a5}
-.feats li.done{opacity:1}.feats li.done::before{background:var(--gold);box-shadow:none}
-.feats li b{display:block;color:#fff;font-weight:700}
+/* The ticket: a yellow form with white fields to fill in, a perforation, and a stub for the name. Everything on it is in --v, so that a long one can be printed smaller (fitTicket in game.js). */
+.panel[data-kind=end]{display:block;padding:0;--v:calc(var(--u)*var(--k,1))}
+.panel[data-kind=end] :is(.stolpe,.namn,#nav){display:none}
+.remsa{overflow:hidden}
+.blankett:not(:last-child){background:radial-gradient(circle var(--h) at 0 100%,#0000 97%,var(--gul)) 0 0/51% 100% no-repeat,radial-gradient(circle var(--h) at 100% 100%,#0000 97%,var(--gul)) 100% 0/51% 100% no-repeat}
+.talong{position:relative;padding-top:calc(14*var(--v));padding-bottom:calc(16*var(--v));background:radial-gradient(circle var(--h) at 0 0,#0000 97%,var(--gul)) 0 0/51% 100% no-repeat,radial-gradient(circle var(--h) at 100% 0,#0000 97%,var(--gul)) 100% 0/51% 100% no-repeat}
+.talong::before{content:"";position:absolute;left:calc(14*var(--v));right:calc(14*var(--v));top:calc(-1*var(--v));border-top:calc(2*var(--v)) dashed rgba(20,23,27,.55)}
+.falt{display:grid;grid-template-columns:1fr 1fr;gap:calc(4*var(--v))}
+.falt>*{position:relative;min-width:0;padding:calc(7*var(--v)) calc(12*var(--v)) calc(9*var(--v));background:var(--vit)}
+.falt .hel{grid-column:1/-1}
+.lapp .falt small{display:block;margin-bottom:calc(7*var(--v));font-size:calc(12*var(--v));font-weight:600;color:#3d4248}
+.summa{display:flex;align-items:baseline;gap:calc(9*var(--v));font-size:calc(20*var(--v))}
+.summa b{font-size:calc(50*var(--v));font-weight:820;line-height:.86;letter-spacing:-.01em}
+.stampel{position:absolute;right:calc(16*var(--v));top:calc(19*var(--v));padding:calc(8*var(--v)) calc(11*var(--v));border:calc(2.5*var(--v)) solid;border-radius:calc(5*var(--v));transform:rotate(-7deg);color:var(--rod);font-size:calc(18*var(--v));font-style:normal;font-weight:820;white-space:nowrap;opacity:.92}
+.stampel.tom{padding:0;border:0;transform:none;top:auto;bottom:calc(10*var(--v));color:#3d4248;font-size:calc(15*var(--v));font-weight:600}
+.niva p{display:flex;justify-content:space-between;margin-bottom:calc(9*var(--v));font-size:calc(17*var(--v))}
+.niva em{padding:calc(3*var(--v)) calc(7*var(--v));margin:calc(-3*var(--v)) 0;border-radius:calc(4*var(--v));background:var(--gron);color:var(--vit);font-style:normal;font-weight:var(--ljus);font-size:calc(15*var(--v))}
+.lapp .linje{--u:var(--v);height:calc(18*var(--v));margin:0 calc(7*var(--v))}.lapp .linje i{width:calc(14*var(--v));height:calc(14*var(--v));margin:calc(-7*var(--v)) 0 0 calc(-7*var(--v))}
+.lapp .kryss svg{width:calc(18*var(--v));height:calc(18*var(--v))}
+.lapp .kryss li{display:grid;overflow:hidden;height:calc(25*var(--v));font-size:calc(16*var(--v))}
+.lapp .kryss li>div{grid-area:1/1;display:flex;align-items:center;gap:calc(10*var(--v));white-space:nowrap}
+.lapp .kryss span{margin-left:auto}
+.lapp .kryss em{padding:calc(3*var(--v)) calc(6*var(--v));border-radius:calc(4*var(--v));background:var(--orange);color:var(--svart);font-size:calc(13*var(--v));font-style:normal;font-weight:700}
+.lapp .nytt{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--v))}
+.lapp .nytt .ifylld{font-size:calc(19*var(--v))}.lapp .nytt .ifylld span{font-size:.72em}.lapp .nytt .vag{flex:0 0 46%;font-size:calc(13*var(--v))}
+.lapp .nytt .pil{--h:calc(44*var(--v));padding:0 0 0 calc(4*var(--v));font-size:calc(17*var(--v))}
+.lapp .nytt .pil::before{content:"";position:absolute;inset:calc(-7*var(--v)) calc(-22*var(--v)) calc(-7*var(--v)) calc(-14*var(--v))}
+.lapp .fin{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--v));height:calc(33*var(--v));font-size:calc(13*var(--v));font-weight:600}
+.skrivet{display:flex;align-items:center;gap:calc(7*var(--v))}.skrivet svg{width:calc(23*var(--v));height:calc(23*var(--v));transform:rotate(14deg)}
+.baksida header{position:relative}.baksida .kladd{overflow:visible}
+.vand-lank{position:relative;flex:none;padding:0;color:inherit;font-size:calc(13*var(--v));font-weight:750;text-decoration:underline;text-underline-offset:.2em}
+.vand-lank::before{content:"";position:absolute;inset:max(calc(-14*var(--v)),-14px) calc(-16*var(--v))}
+.talong label{display:block;margin-bottom:calc(11*var(--v));font-size:calc(17*var(--v))}
+.talong>small{position:absolute;right:var(--p);top:calc(17*var(--v));font-size:calc(13*var(--v));font-weight:600}
+.rad{display:flex;gap:calc(8*var(--v))}
+.reg{flex:1;display:flex;min-width:0;height:calc(52*var(--v));overflow:hidden;border:calc(2*var(--v)) solid var(--svart);border-radius:calc(7*var(--v));background:var(--vit)}
+.reg i{flex:none;display:flex;align-items:flex-end;justify-content:center;width:calc(24*var(--v));padding-bottom:calc(7*var(--v));background:var(--bla);color:var(--vit);font-size:calc(15*var(--v));font-style:normal;font-weight:700}
+.reg:focus-within{outline:3px solid var(--bla);outline-offset:1px}
+.panel #name{flex:1;min-width:0;padding:0 calc(14*var(--v));border:0;outline:0;background:none;color:inherit;font-family:inherit;font-size:max(16px,calc(24*var(--v)));font-weight:760;letter-spacing:.03em;user-select:text;-webkit-user-select:text}
+#name::placeholder{color:#626970;opacity:1;font-weight:600}
+.panel .spara{background-color:var(--gron);--r:calc(7*var(--v));--o:calc(3*var(--v));--b:calc(2*var(--v));height:calc(52*var(--v));padding:0 calc(22*var(--v));font-size:calc(19*var(--v))}
+#saved{display:grid;align-content:center;gap:calc(9*var(--v));font-size:calc(19*var(--v))}#saved small{position:static;font-size:calc(13*var(--v));font-weight:600}
+.panel[data-kind=end] #go{position:absolute;right:var(--s);bottom:calc(24*var(--u));width:calc(460*var(--v));margin:0;--h:calc(72*var(--u));font-size:calc(33*var(--u))}
+/* The other side: the rest of the numbers and the list */
+.panel:not(.vand) #more,.panel.vand #brief,.panel.sida #more{display:none}
+.baksida,.baksida .blankett{display:flex;flex-direction:column}.baksida .blankett{flex:1;min-height:0}
+.baksida .falt{flex:1;min-height:0;grid-template:auto auto auto minmax(0,1fr) auto/repeat(3,1fr)}
+#board{overflow:auto;overscroll-behavior:contain;padding-top:calc(3*var(--v));padding-bottom:calc(3*var(--v))}
+.baksida .ifylld{font-size:calc(16*var(--v))}
+.baksida .lista{--u:var(--v)}
+.baksida .lista li{height:calc(29*var(--v));font-size:calc(16*var(--v))}
+.baksida .plats{grid-column:1/3}
+.panel[data-kind=end] #view{position:absolute;right:var(--s);top:calc(20*var(--u));bottom:calc(106*var(--u));width:calc(560*var(--u));margin:0}
+.lankar{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(12*var(--v));padding:calc(5*var(--v)) calc(8*var(--v))}
+.lankar button{height:max(calc(34*var(--v)),34px);padding:0 calc(8*var(--v));border-radius:calc(4*var(--v));color:inherit;font-size:calc(16*var(--v));font-weight:var(--mork);text-align:left}
+.lankar button:focus-visible{outline:0;background:var(--bla)!important;color:var(--vit)}
+@media(hover:hover){.lankar button:hover{background:var(--bla)!important;color:var(--vit)}}
 
-body.menu .hud,body.menu #tip{opacity:0}
-@media(max-height:700px){.panel{padding:20px 24px}h1{margin:6px 0 10px;font-size:40px}#brief{margin-bottom:12px;font-size:14px}#brief>ul>li{padding:2px 0 2px 20px}.keys{margin-top:8px}.panel a{margin-top:8px}}
+/* What the pigeon has left on the signs (splatSign in signs.js). Inside the plate, and never on a letter that has to be read. */
+.kladd{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.kladd svg{position:absolute;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);overflow:visible}
+.kladd .ny{animation:klet .11s ease-out}
+.kladd .rinn{stroke-dasharray:100}.kladd .ny .rinn{animation:rinn-m 6s .2s cubic-bezier(.2,.5,.3,1) backwards}.kladd .ny .droppe{animation:droppe 6s .2s cubic-bezier(.2,.5,.3,1) backwards}
+@keyframes klet{from{transform:scale(.3)}60%{transform:scale(1.14)}}
+@keyframes rinn-m{from{stroke-dashoffset:100}}@keyframes droppe{from{transform:translateY(var(--fall))}}
 
-#nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-#nav button,.back,.setting button{padding:9px;border:0;border-radius:10px;background:#ffffff14;font-size:13.5px;font-weight:700}
-#nav button:hover,.back:hover,.setting button:hover{background:#ffffff26}
-#view{margin:0 0 18px;color:#cfd5de;font-weight:500}#view[hidden],#brief[hidden]{display:none}
-#view h2{margin:0 0 10px;color:#fff;font-size:20px}#view ul{margin:0 0 12px;padding:0;list-style:none}#view>ul>li{padding:3px 0}#view b{color:#fff}
-.back{margin-top:14px}
-.setting{display:flex;align-items:center;justify-content:space-between;padding:6px 0}.setting button{min-width:120px}
-.keyboard{display:flex;gap:22px;align-items:flex-end;justify-content:center;margin:4px 0 6px}
-.row{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
-.key{display:flex;flex-direction:column;align-items:center;gap:3px;margin-bottom:6px}
-.key kbd{display:grid;place-items:center;width:46px;height:44px;border-radius:9px;background:linear-gradient(#fdfdfd,#d4d8de);box-shadow:0 3px 0 #8d97a5;color:var(--ink);font:800 15px system-ui,sans-serif}
-.key.wide kbd{width:118px}.key span{color:var(--gold);font-size:11.5px;font-weight:800;letter-spacing:.04em}
-.hint{margin:6px 0 0;text-align:center;color:#8d97a5;font-size:12px}.best{margin:12px 0 0;text-align:center;color:var(--gold);font-size:13px;font-weight:700}
-.pads{display:flex;gap:18px;justify-content:center;text-align:center;font-size:12px;color:var(--gold);font-weight:800}
-.pads i{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 5px;border:2px solid #fff8;border-radius:50%;color:#fff;font-style:normal;font-size:11px}.pads .pad{background:radial-gradient(circle,#fffc 32%,transparent 34%)}
+/* ---- A phone on its side */
+.wide .stolpe,.tall .stolpe{width:calc(8*var(--u))}
+.wide .stolpe{left:calc(var(--s) + calc(22*var(--u)));top:calc(7*var(--u))}
+.wide .v2{top:calc(-11*var(--u));right:calc(-5*var(--u));padding:calc(3.5*var(--u)) calc(6*var(--u)) calc(2*var(--u));border-width:calc(1.8*var(--u));outline-width:calc(1.8*var(--u));font-size:calc(16*var(--u))}
+.wide .namn{grid-template-columns:minmax(0,1fr) calc(58*var(--u));gap:calc(6*var(--u))}
+.wide .panel :is(.gata,.nr){--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u));height:calc(66*var(--u))}
+.wide .panel .gata{padding:0 calc(18*var(--u));font-size:calc(43*var(--u))}.wide .gata small{display:none}
+.wide .nr small{margin-bottom:calc(3*var(--u));font-size:calc(12*var(--u))}.wide .nr b{font-size:calc(34*var(--u))}
+.wide .panel .info{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(30*var(--u));padding:0 calc(18*var(--u));font-size:calc(15*var(--u))}
+:is(.wide,.tall) :is(.gata,.nr)::after{inset:calc(7*var(--u));background-size:calc(5*var(--u)) calc(5*var(--u))}
+:is(.wide,.tall) .info .pcbara{display:none}
+.wide .panel #go{margin-top:calc(8*var(--u));--h:calc(64*var(--u));padding-left:calc(5*var(--u));font-size:calc(30*var(--u))}
+.wide .panel[data-kind=menu] #go{width:calc(100% - 112*var(--u))}.wide .panel[data-kind=menu] #ringgo{margin-top:calc(8*var(--u));width:calc(104*var(--u));height:calc(64*var(--u));gap:calc(3*var(--u));font-size:calc(15.5*var(--u))}
+.tall .panel[data-kind=menu] #go{width:calc(100% - 124*var(--u))}.tall .panel[data-kind=menu] #ringgo{grid-area:3/1;margin-top:0;width:calc(114*var(--u));height:calc(70*var(--u));gap:calc(3*var(--u));font-size:calc(16.5*var(--u))}
+:is(.wide,.tall) #ringgo svg{width:calc(28*var(--u));height:calc(28*var(--u))}
+.wide #nav{margin-top:calc(8*var(--u));padding:calc(6*var(--u)) calc(7*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u))}
+:is(.wide,.tall) #nav .ruta{margin-right:calc(8*var(--u))}:is(.wide,.tall) #nav :is(button,a){height:max(calc(44*var(--u)),44px);padding:0 calc(6*var(--u)) 0 calc(12*var(--u));font-size:calc(16.5*var(--u))}
+.wide .panel[data-kind=menu] #brief{margin-bottom:calc(4*var(--u))}
+.wide .styr{gap:calc(6*var(--u))}
+:is(.wide,.tall) .styr li{width:calc(74*var(--u));gap:calc(5*var(--u))}
+:is(.wide,.tall) .styr .rund{--d:calc(50*var(--u))}
+:is(.wide,.tall) .panel .styr .skylt{height:calc(28*var(--u));font-size:calc(15*var(--u))}
+.wide .panel[data-kind=pause] #brief{width:min(calc(440*var(--u)),100%);height:min(calc(332*var(--u)),100%)}
+:is(.wide,.tall) .hallplats{grid-template-rows:calc(42*var(--u)) minmax(0,1fr);gap:calc(6*var(--u))}
+:is(.wide,.tall) .panel .tavelhuvud{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));padding:0 calc(20*var(--u));font-size:calc(19*var(--u))}
+:is(.wide,.tall) .tavelhuvud small{font-size:calc(14*var(--u))}.tall #view .tavelhuvud{white-space:nowrap}.tall #view .tavelhuvud small{white-space:normal;margin:0 auto 0 calc(12*var(--u));font-size:calc(13*var(--u))}
+:is(.wide,.tall) :is(.tavla,.blad){--r:calc(9*var(--u));--o:calc(4*var(--u));--b:calc(2*var(--u))}
+:is(.wide,.tall) .tavla{padding:0 calc(20*var(--u))}
+:is(.wide,.tall) .tavla p{margin-bottom:calc(8*var(--u));font-size:calc(16.5*var(--u))}
+:is(.wide,.tall) .panel>div>.hallplats .linje{height:calc(26*var(--u));margin:0 calc(7*var(--u))}
+:is(.wide,.tall) .hallplats .linje i{width:calc(14*var(--u));height:calc(14*var(--u));margin:calc(-7*var(--u)) 0 0 calc(-7*var(--u))}
+:is(.wide,.tall) .hallplats .linje span{width:calc(27*var(--u));height:calc(27*var(--u));margin:calc(-13.5*var(--u)) 0 0 calc(-13.5*var(--u))}
+.wide #view{width:min(calc(440*var(--u)),100%);margin:0}
+:is(.wide,.tall) #view{grid-template-rows:max(calc(46*var(--u)),46px) minmax(0,auto);gap:calc(6*var(--u))}
+:is(.wide,.tall) #view .tavelhuvud{padding-right:calc(1*var(--u))}
+:is(.wide,.tall) .bak{width:max(calc(44*var(--u)),44px);height:max(calc(44*var(--u)),44px)}
+:is(.wide,.tall) .blad{padding:calc(7*var(--u))}:is(.wide,.tall) .blad>div{padding:calc(10*var(--u)) calc(13*var(--u)) calc(14*var(--u));font-size:calc(16*var(--u))}
+:is(.wide,.tall) .panel .val{min-width:calc(150*var(--u));height:max(calc(44*var(--u)),44px);font-size:calc(15.5*var(--u))}
+:is(.wide,.tall) .setting{font-size:calc(17*var(--u))}
+:is(.wide,.tall) .bedrifter{grid-template-columns:1fr}
+/* The ticket beside the pigeon, and the way on under it: WASTED and the reason share a line. */
+.wide .panel .lapp{--p:calc(12*var(--v));--h:calc(6*var(--v));top:calc(12*var(--u));bottom:auto;width:calc(392*var(--v))}
+.wide .panel .huvud{position:absolute;z-index:1;left:0;top:0;background:none;pointer-events:none}
+.wide .panel .lapp header{gap:calc(7*var(--v));height:calc(27*var(--v));padding-top:calc(2*var(--v));font-size:calc(14.5*var(--v))}.wide .panel .lapp header i{width:calc(18*var(--v));height:calc(18*var(--v));border-radius:calc(3*var(--v));font-size:calc(13.5*var(--v))}
+.wide .panel h2{height:auto;margin-top:calc(8*var(--v));font-size:calc(48.4*var(--v))}
+.wide .panel .lapp .blankett{padding-top:calc(27*var(--v))}
+.wide .panel .baksida .blankett{padding-top:0}
+.wide .remsa .falt{grid-template-columns:calc(189*var(--v)) minmax(0,1fr);gap:calc(3*var(--v))}
+.wide .falt>*{padding:calc(5*var(--v)) calc(10*var(--v)) calc(7*var(--v))}
+.wide .lapp .falt small{margin-bottom:calc(5*var(--v));font-size:calc(11.5*var(--v))}
+.wide .falt .ifylld{font-size:calc(15*var(--v))}
+.wide .orsak{grid-area:1/2;min-height:calc(47*var(--v))}.wide .fordon{display:none}
+.wide .summa{gap:calc(7*var(--v));font-size:calc(16*var(--v))}.wide .summa b{font-size:calc(33*var(--v))}
+.wide .avgift{display:flex;align-items:center;gap:calc(14*var(--v));height:calc(42*var(--v));padding-top:0;padding-bottom:0}.wide .lapp .avgift small{margin:0}
+.wide .stampel{right:calc(10*var(--v));top:calc(7*var(--v));padding:calc(5*var(--v)) calc(8*var(--v));border-width:calc(2*var(--v));font-size:calc(14*var(--v))}.wide .stampel.tom{bottom:calc(14*var(--v))}
+.wide .niva{display:grid;grid-template-columns:auto minmax(calc(60*var(--v)),1fr);align-items:center;gap:calc(14*var(--v));height:calc(30*var(--v));padding-top:0;padding-bottom:0}
+.wide .niva p{margin:0;font-size:calc(14*var(--v));gap:calc(8*var(--v))}.wide .niva p span+span{display:none}.wide .niva em{font-size:calc(12.5*var(--v))}
+.wide .lapp .kryss li{height:calc(20*var(--v));font-size:calc(14*var(--v))}.wide .lapp .kryss em{padding:calc(2*var(--v)) calc(5*var(--v));font-size:calc(11.5*var(--v))}.wide .lapp .kryss li>div{gap:calc(8*var(--v))}.wide .lapp .kryss svg{width:calc(14*var(--v));height:calc(14*var(--v))}
+.wide .lapp .nytt{height:calc(40*var(--v));padding-top:0;padding-bottom:0}.wide .lapp .nytt>div:first-child{display:flex;align-items:center;gap:calc(12*var(--v));min-width:0}.wide .lapp .nytt small{margin:0;font-size:calc(13*var(--v));white-space:nowrap}
+.wide .lapp .nytt .pil{--h:calc(32*var(--v));padding:0 calc(2*var(--v)) 0 calc(3*var(--v));font-size:calc(14*var(--v))}.wide .lapp .nytt .pil::before{inset:-10px calc(-22*var(--v)) -10px calc(-14*var(--v))}
+.wide .lapp .fin{height:calc(26*var(--v));font-size:calc(12*var(--v))}.wide .vand-lank{font-size:calc(12.5*var(--v))}
+.wide .talong{padding-top:calc(9*var(--v));padding-bottom:calc(12*var(--v))}.wide .talong label{margin-bottom:calc(7*var(--v));font-size:calc(14.5*var(--v))}.wide .talong>small{top:calc(10.5*var(--v));font-size:calc(12*var(--v))}
+.wide .panel :is(.reg,.spara){height:max(calc(44*var(--v)),42px)}.wide .panel #name{padding:0 calc(11*var(--v));font-size:max(16px,calc(19*var(--v)))}.wide .panel .spara{padding:0 calc(18*var(--v));font-size:calc(16.5*var(--v))}
+.wide .reg i{width:calc(20*var(--v));font-size:calc(13*var(--v))}
+.wide .panel[data-kind=end] #go{right:auto;left:var(--s);bottom:var(--sb);width:min(calc(300*var(--u)),100vw - 2*var(--s) - calc(404*var(--v)));--h:calc(62*var(--u));padding-left:calc(7*var(--u));font-size:calc(29*var(--u))}
+.wide .panel[data-kind=end] #view{top:calc(12*var(--u));bottom:var(--sb);width:calc(392*var(--u))}
+.wide .baksida .falt{grid-template:auto auto minmax(0,1fr) auto/repeat(4,1fr)}.wide .baksida .plats{grid-column:1/3}
+.wide .baksida .lista li{height:calc(24*var(--v));font-size:calc(14.5*var(--v))}.wide .baksida .smalt{display:none}.wide .lankar{display:flex;justify-content:space-between;padding:0 calc(3*var(--v))}.wide .lankar button{font-size:calc(13.5*var(--v));padding:0 calc(7*var(--v))}
+/* ---- A phone held upright */
+.tall .stolpe{left:calc(44*var(--u));top:calc(var(--st) - calc(10*var(--u)))}
+.tall .v2{top:calc(-12*var(--u));right:calc(-2*var(--u));padding:calc(4.5*var(--u)) calc(8*var(--u)) calc(3*var(--u));font-size:calc(20*var(--u))}
+.tall .namn{grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
+.tall .panel :is(.gata,.nr){--r:calc(10*var(--u));--o:calc(4*var(--u));--b:calc(2.5*var(--u));height:calc(86*var(--u))}
+.tall .panel .gata{padding:0 calc(20*var(--u));font-size:calc(46*var(--u))}.tall .gata small{margin:calc(1*var(--u)) 0 calc(5*var(--u)) calc(2*var(--u));font-size:calc(13*var(--u))}
+.tall .nr small{margin-bottom:calc(4*var(--u));font-size:calc(13*var(--u))}.tall .nr b{font-size:calc(42*var(--u))}
+.tall .panel .info{--r:calc(7*var(--u));height:calc(36*var(--u));padding:0 calc(20*var(--u));font-size:calc(16.5*var(--u))}
+.tall .panel #go{grid-area:3/1;margin-top:0;--h:calc(70*var(--u));padding-left:calc(4.5*var(--u));font-size:calc(33*var(--u))}
+.tall #nav{grid-area:4/1;margin-top:calc(12*var(--u));padding:calc(7*var(--u)) calc(8*var(--u));--r:calc(9*var(--u))}
+.tall .panel[data-kind=menu] #brief{grid-area:5/1;justify-self:stretch;margin:calc(14*var(--u)) 0 0}
+.tall .styr{justify-content:space-between}.tall .styr li{width:calc(112*var(--u))}
+.tall .panel[data-kind=pause] #brief{grid-area:2/1;justify-self:stretch;width:auto;height:min(calc(292*var(--u)),100% - calc(24*var(--u)));margin-top:calc(12*var(--u))}
+.tall #view{grid-area:1/1/-1/2;width:100%;margin:0}
+.tall .panel.sida>:not(#view,#go),.tall .panel.sida:not([data-kind=end])>#go{display:none}
+.tall .panel .lapp{--p:calc(14*var(--v));--h:calc(7*var(--v));left:calc(16*var(--u));right:calc(16*var(--u));bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
+.tall .panel .lapp header{height:calc(42*var(--v));font-size:calc(17*var(--v))}.tall .panel .lapp header i{width:calc(23*var(--v));height:calc(23*var(--v));font-size:calc(17*var(--v))}
+.tall .falt>*{padding:calc(7*var(--v)) calc(10*var(--v)) calc(9*var(--v))}
+.tall .falt .ifylld{font-size:calc(14*var(--v));letter-spacing:-.035em}:is(.wide,.tall) #cause span{display:block}
+.tall .summa{font-size:calc(18*var(--v))}.tall .summa b{font-size:calc(43*var(--v))}
+.tall .stampel{right:calc(12*var(--v));top:calc(18*var(--v));padding:calc(7*var(--v)) calc(9*var(--v));font-size:calc(16*var(--v))}
+.tall .niva p{font-size:calc(15.5*var(--v))}
+.tall .lapp .kryss li{font-size:calc(14.5*var(--v))}.tall .lapp .kryss li>div{gap:calc(8*var(--v))}
+.tall .lapp .fin{font-size:calc(12*var(--v))}
+.tall .talong{padding-bottom:calc(15*var(--v))}.tall .talong label{margin-bottom:calc(9*var(--v));font-size:calc(16*var(--v))}.tall .talong>small{top:calc(16*var(--v));font-size:calc(12*var(--v))}
+.tall .panel :is(.reg,.spara){height:max(calc(48*var(--v)),44px)}.tall .panel #name{padding:0 calc(11*var(--v));font-size:max(16px,calc(21*var(--v)))}.tall .panel .spara{padding:0 calc(17*var(--v));font-size:calc(18*var(--v))}
+.tall .panel[data-kind=end] #go{left:calc(16*var(--u));right:calc(16*var(--u));bottom:var(--sb);width:auto;--h:calc(68*var(--u));padding-left:calc(8*var(--u));font-size:calc(30*var(--u))}
+.tall .panel[data-kind=end] #view{left:calc(16*var(--u));right:calc(16*var(--u));top:var(--st);bottom:calc(var(--sb) + calc(76*var(--u)));width:auto}
 
-/* ---- Touch ---- */
-#touch{position:fixed;inset:0;pointer-events:none}#touch[hidden]{display:none}
-#stick{position:absolute;left:22px;bottom:26px;width:144px;height:144px;border:2px solid #fff6;border-radius:50%;background:#14181f99;pointer-events:auto;touch-action:none}
-#knob{position:absolute;left:42px;top:42px;width:60px;height:60px;border-radius:50%;background:#fffc}
-#touch button{position:absolute;right:22px;width:96px;height:96px;border:2px solid #fff8;border-radius:50%;background:#14181f99;font-weight:900;pointer-events:auto;touch-action:none}
-#t-fire{bottom:26px}#t-dive{right:96px;bottom:134px;width:78px;height:78px}
-#touch button.held{background:#ffd24acc;color:var(--ink)}
-body.touch .tools{top:76px;right:14px;bottom:auto}body.touch .tools button{padding:5px 8px;font-size:12px}
-body.touch #status{left:50%;bottom:14px;transform:translateX(-50%)}body.touch #feathers{justify-content:center}
-body.touch #tip{bottom:84px}body.touch .keys{display:none}
-@media(max-width:760px),(max-height:460px){.hud b{font-size:32px}#top{width:min(40vw,320px)}#stars{font-size:17px}.panel{padding:20px}h1{font-size:38px}.stats dd{font-size:16px}.score{font-size:42px}}
+/* What moves. The signs are put up; the head of the ticket shrinks into place, the rest is printed out of it, and then the stamp hits (it is allowed to miss a little). */
+.namn>*,.panel #go,#nav,#brief>.styr,#brief>.hallplats,#view>*{animation:upp .26s cubic-bezier(.2,.9,.3,1) backwards}
+.panel #go{animation-delay:.05s}#nav,#brief>.hallplats{animation-delay:.1s}#brief>.styr{animation-delay:.16s}
+.nr.los{animation:gung 1.5s .1s ease-out backwards}.panel .panel .gung{animation:gungo .8s ease-out!important}
+@keyframes gung{0%{transform:translateY(-12px) rotate(24deg);opacity:0}18%{transform:rotate(-9deg);opacity:1}38%{transform:rotate(13deg)}58%{transform:rotate(-.5deg)}78%{transform:rotate(6.4deg)}}
+@keyframes gungo{0%{transform:rotate(0)}14%{transform:rotate(3.4deg)}34%{transform:rotate(-2.2deg)}54%{transform:rotate(1.4deg)}76%{transform:rotate(-.6deg)}}
+.panel[data-kind=end] #go{animation-delay:.5s}
+.huvud{animation:krymp .24s cubic-bezier(.3,.1,.3,1) backwards}
+@keyframes krymp{from{transform:scale(1.3);opacity:0}}
+.remsa>div{animation:skriv .56s .2s linear backwards}
+.lapp::before{animation:tona .2s .7s backwards}@keyframes tona{from{opacity:0}}
+.wide .huvud{animation:none}.wide .panel .lapp:not(.baksida){animation:skriv .56s linear backwards}.wide .remsa>div{animation:none}
+.stampel:not(.tom){animation:slag .13s .86s ease-in backwards}@keyframes slag{from{transform:rotate(-7deg) scale(2.2);opacity:0}}
+.swap>div:first-child{animation:goal-out .3s 2.4s ease-in both}.swap>div:last-child{animation:goal-in .3s 2.6s ease-out both}
+@keyframes goal-out{to{transform:translateY(-100%);opacity:0}}@keyframes goal-in{from{transform:translateY(100%);opacity:0}}
+.baksida{animation:vandning .22s ease-out}@keyframes vandning{from{transform:scaleX(.04)}}
 
-/* ---- Garderoben: a screen of its own. The picture behind shows the bird; beside it are the tabs, the tiles and what is picked. ---- */
-#wardrobe{position:fixed;inset:0;z-index:6;display:grid;grid-template:auto minmax(0,1fr)/minmax(300px,410px) minmax(0,1fr);grid-template-areas:"head head" "side stage";pointer-events:none}
-#wardrobe[hidden]{display:none}#wardrobe>*{pointer-events:auto}
+/* The crash and the replay have the screen to themselves. */
+body.menu :is(.tools,#feedback,#touch),body.paus #overlay2d,body.crashed :is(.tools,#feedback,.hud,#tip,#touch),body.replay :is(.tools,.hud,#tip,#touch){visibility:hidden}
+
+/* Ljudnivåer, on the test site */
+.vols{display:grid;gap:calc(9*var(--u));margin:calc(4*var(--u)) 0 calc(10*var(--u))}.vols label{display:grid;grid-template-columns:1fr 1.2fr calc(48*var(--u));align-items:center;gap:calc(10*var(--u));font-size:calc(16*var(--u))}
+.vols input{width:100%;accent-color:var(--bla)}.vols b{text-align:right}
+#volcode{display:block;margin-top:calc(10*var(--u));padding:calc(10*var(--u)) calc(12*var(--u));border:calc(1.5*var(--u)) solid var(--svart);border-radius:calc(5*var(--u));font:600 calc(13*var(--u))/1.5 var(--blankett);user-select:text;-webkit-user-select:text;word-break:break-word}
+
+/* ============================== 4. THE WARDROBE ============================== */
+
+/* The city's lost property office. On the post: what this is, the five shelves, what lies on the one that is chosen, and the way on. Beside them the bird, and the form for what it has on.
+   --s, --st, --sb: how far the signs keep from the sides, the top and the bottom, as in the menus. */
+#wardrobe{--s:calc(56*var(--u));--st:calc(48*var(--u));--sb:calc(24*var(--u));position:fixed;inset:0;z-index:6;pointer-events:none;line-height:1}
+.wide #wardrobe{--s:max(calc(20*var(--u)),env(safe-area-inset-left),env(safe-area-inset-right));--st:calc(12*var(--u));--sb:max(calc(12*var(--u)),env(safe-area-inset-bottom))}
+.tall #wardrobe{--s:calc(20*var(--u));--st:max(calc(24*var(--u)),env(safe-area-inset-top) + calc(6*var(--u)));--sb:max(calc(18*var(--u)),env(safe-area-inset-bottom) + calc(4*var(--u)))}
+#wardrobe[hidden]{display:none}
+#wardrobe>*{position:absolute;margin:0;pointer-events:auto}
+:where(#wardrobe button){border:0;padding:0;background:none;letter-spacing:inherit}
+#wardrobe button:not(.pil):focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5px rgba(var(--natt),.5)}#wardrobe button.tile:focus-visible{outline-color:var(--brun);box-shadow:none}
 body.wardrobe #overlay,body.wardrobe .hud,body.wardrobe .tools,body.wardrobe #touch,body.wardrobe #tip,body.wardrobe #feedback,body.wardrobe #crash-banner{display:none}
 body.wardrobe canvas{animation:none;filter:none} /* in full colour, also when it is opened from the grey screen after a crash */
-#w-head{grid-area:head;display:flex;align-items:center;gap:14px;padding:12px 18px;background:linear-gradient(#0b0e14e6,#0b0e1400)}
-#w-head h2{margin:0;font-size:clamp(22px,3.4vw,34px);font-weight:900;font-style:italic;letter-spacing:-.02em;text-shadow:0 2px 0 #0008}
-#w-head span{margin-left:auto;padding:5px 12px;border-radius:99px;background:var(--glass);color:var(--gold);font-size:13px;font-weight:800}
-#w-back,#w-actions button,#w-note button{padding:9px 14px;border:0;border-radius:10px;background:#ffffff1f;font-size:13.5px;font-weight:700}
-#w-back:hover,#w-actions button:hover{background:#ffffff33}
-#w-stage{grid-area:stage;position:relative;cursor:grab;touch-action:none;background:radial-gradient(ellipse 75% 70% at 50% 50%,#0000 45%,#0b0e1455 100%)}#w-stage.held{cursor:grabbing}
-#w-stage span{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:var(--glass);color:#cfd5de;font-size:12px;font-weight:700;transition:opacity .4s;white-space:nowrap}
-#w-stage.used span{opacity:0}
-#w-side{grid-area:side;display:flex;flex-direction:column;gap:12px;min-height:0;margin:0 0 14px 14px;padding:14px;border-radius:18px;background:#10141bf2;box-shadow:0 20px 60px #0009,0 0 0 1px #fff2;overflow:auto}
-#w-tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:#ffffff0f}
-#w-tabs button{position:relative;flex:1;min-width:0;padding:7px 2px 5px;border:0;border-radius:9px;background:none;color:#aab3bf;font-size:13px;font-weight:800}
-#w-tabs small{display:block;font-size:10.5px;font-weight:700;opacity:.75}
-#w-tabs button.on{background:var(--gold);color:var(--ink)}
-#w-tabs button.news::after,#nav button.news::after{content:"";position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #10141b}
-#nav button{position:relative}
-#w-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
-.tile{--c:#8d97a5;position:relative;aspect-ratio:1;padding:0;border:2px solid color-mix(in srgb,var(--c) 55%,#10141b);border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 38%,#141a24),#141a24 70%);overflow:hidden;transition:transform .12s}
-.tile:hover{transform:translateY(-2px)}
-.tile.r2{--c:#4fbf6b}.tile.r3{--c:#4a9df0}.tile.r4{--c:#b06cf0}.tile.r5{--c:#ffb928}
+#wardrobe .stolpe{left:calc(var(--s) + calc(28*var(--u)));top:calc(var(--st) - calc(16*var(--u)));bottom:0;width:calc(11*var(--u));border-radius:calc(5*var(--u)) calc(5*var(--u)) 0 0;background:linear-gradient(90deg,#6d757c,#c3c9cc 34%,#a3aaae 58%,#5e666d);box-shadow:calc(3*var(--u)) 0 calc(6*var(--u)) rgba(var(--natt),.25);pointer-events:none}
+/* What this is. Beside it how much has been handed out: that sign hangs by one bolt, and swings when it is pressed. */
+#w-head{left:var(--s);top:var(--st);width:calc(496*var(--u));display:grid;grid-template-columns:minmax(0,1fr) calc(112*var(--u));gap:calc(8*var(--u))}
+#w-head h2,#w-count,#w-tabs button,#w-actions button{background-color:var(--brun)}
+#w-head h2,#w-count{margin:0;--r:calc(12*var(--u));--o:calc(5*var(--u));--b:calc(3*var(--u));height:calc(112*var(--u));display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+#w-head h2{padding:0 calc(30*var(--u));font-size:calc(63*var(--u));letter-spacing:-.012em;font-weight:var(--ljus)}
+#w-head h2 small{margin:calc(2*var(--u)) 0 calc(7*var(--u)) calc(3*var(--u));font-size:calc(15*var(--u));font-weight:600;letter-spacing:.01em}
+#w-count{align-items:center;transform-origin:calc(14*var(--u)) calc(14*var(--u));transform:rotate(3.4deg)}
+#w-count small{font-size:calc(15*var(--u));font-weight:600}#w-count b{margin:calc(5*var(--u)) 0 calc(3*var(--u));font-size:calc(50*var(--u));font-weight:var(--ljus);line-height:.9}
+/* The bolts, as in the menus. The second one of the count has been gone for a while. */
+#w-head h2::after,#w-count::after{content:"";position:absolute;inset:calc(10*var(--u));pointer-events:none;--n:radial-gradient(circle at 50% 38%,#e9edef 0 18%,#9aa3a9 46%,#59626a 60%,#0000 64%);--h:radial-gradient(circle,rgba(var(--natt),.8) 0 44%,#0000 52%);background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--n) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+#w-count::after{background:var(--n) 0 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat,var(--h) 100% 0/calc(7*var(--u)) calc(7*var(--u)) no-repeat}
+#w-count.gung{animation:w-gung 1.7s ease-out}
+@keyframes w-gung{0%{transform:rotate(-7deg)}18%{transform:rotate(11deg)}38%{transform:rotate(-1.5deg)}58%{transform:rotate(6deg)}78%{transform:rotate(2deg)}100%{transform:rotate(3.4deg)}}
+/* The five shelves. The chosen one is white, like the board under it. */
+#w-tabs{left:var(--s);top:calc(var(--st) + calc(122*var(--u)));width:calc(496*var(--u));height:calc(72*var(--u));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(6*var(--u))}
+#w-tabs button{--r:calc(9*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));display:grid;place-content:center;justify-items:center;gap:calc(6*var(--u));font-size:calc(16*var(--u));transition:transform .12s ease-out}
+#w-tabs svg{width:calc(32*var(--u));height:calc(32*var(--u))}
+#w-tabs button:hover{background-color:#86502b}#w-tabs button.on{background-color:var(--vit);color:var(--svart);font-weight:var(--mork)}#w-tabs button:active{transform:scale(.97)}
+#wardrobe .nyhet{position:absolute;padding:calc(4*var(--u)) calc(6*var(--u));border-radius:calc(4*var(--u));background:var(--orange);color:var(--svart);font-size:calc(12*var(--u));font-weight:780;font-style:normal;line-height:1;box-shadow:0 1px 3px rgba(var(--natt),.5)}
+#w-tabs .nyhet{right:calc(-4*var(--u));top:calc(-5*var(--u))}
+#nav button.news::after{content:"Ny";margin-left:.6em;padding:.24em .45em .2em;border-radius:.3em;background:var(--orange);color:var(--svart);font-weight:780;font-size:.72em;vertical-align:.08em}
+/* What lies on the shelf. The last place is empty but for a note. */
+#w-side{left:var(--s);top:calc(var(--st) + calc(202*var(--u)));bottom:calc(var(--sb) + calc(82*var(--u)));width:calc(496*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));padding:calc(13*var(--u))}
+#w-grid{height:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(6*var(--u))}
+#w-grid.fa{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;padding:calc(4*var(--u));border-radius:calc(7*var(--u));color:var(--svart);font-weight:var(--mork)}
+.tile i{position:relative;flex:1;min-height:0;display:grid;place-content:center;border-radius:calc(4*var(--u));background:#d5dade;overflow:hidden}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.tile img[src]{opacity:1}
-.tile b{position:absolute;left:0;right:0;bottom:0;padding:14px 3px 5px;background:linear-gradient(#0000,#0b0e14e6 60%);font-size:11px;font-weight:800;line-height:1.08;text-align:center;overflow-wrap:anywhere;hyphens:auto}
-.tile.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold),0 0 18px color-mix(in srgb,var(--c) 70%,#0000)}
-.tile.locked img{filter:grayscale(.85) brightness(.6)}
-.tile em{position:absolute;top:5px;right:5px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:99px;font-size:11px;font-weight:900;font-style:normal}
-.tile em.lock{background:#0b0e14d9}.tile em.lock svg{width:12px;height:12px;fill:#cfd5de}
-.tile em.worn{background:var(--gold);color:var(--ink)}.tile em.new{background:var(--red);color:#fff}
-.tile u,#w-info u{position:absolute;left:8px;right:8px;bottom:24px;height:4px;border-radius:2px;background:#0b0e14cc;overflow:hidden;text-decoration:none}
-.tile u s,#w-info u s{display:block;height:100%;background:var(--gold)}
-.tile.none{border-style:dashed}.tile.none i{position:absolute;left:50%;top:42%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #8d97a5;border-radius:50%}
-.tile.none i::after{content:"";position:absolute;left:50%;top:-12%;width:3px;height:124%;background:#8d97a5;transform:translateX(-50%) rotate(45deg)}
-#w-info{padding:12px 14px;border-radius:12px;background:#ffffff0d}
-#w-info h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;font-size:19px;font-weight:900}
-#w-info p{margin:0 0 6px;color:#cfd5de;font-size:13.5px;line-height:1.4}#w-info p:last-child{margin:0}
-.rar{--c:#8d97a5;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 28%,#10141b);color:var(--c);font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
-.rar.r2{--c:#4fbf6b}.rar.r3{--c:#4a9df0}.rar.r4{--c:#b06cf0}.rar.r5{--c:#ffb928}
-#w-info .state{display:flex;align-items:center;gap:6px;color:#fff;font-weight:700}#w-info .state svg{width:14px;height:14px;fill:var(--gold);flex:none}
-#w-info .state span{margin-left:auto;color:var(--gold);font-variant-numeric:tabular-nums}#w-info .state.ok{color:#6dff85}
-#w-info u{position:static;display:block;height:6px;margin:0 0 8px;background:#ffffff1f}
-#w-info .hint{color:#8d97a5;font-size:12px}
-#w-actions{display:flex;gap:8px;margin-top:auto}#w-actions button{flex:1}
-#w-note{margin:0;color:#8d97a5;font-size:12px}#w-note button{padding:4px 9px;font-size:11.5px;margin-left:4px}
-.unlock{margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#ffd24a1f;color:#fff;font-size:13.5px;box-shadow:inset 0 0 0 1px #ffd24a66}.unlock b{display:block;color:var(--gold);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
-/* On a narrow, upright screen the bird is on top and the tiles run in one row underneath it. */
-@media(max-width:720px) and (orientation:portrait){
- #wardrobe{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"head" "stage" "side"}
- #w-side{margin:0;border-radius:18px 18px 0 0;max-height:56dvh;gap:9px;padding:12px}
- #w-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:88px;overflow-x:auto;padding-bottom:4px}
- #w-actions{margin-top:0}
-}
-/* On a low, wide screen (a phone on its side) everything is tighter and the panel scrolls. */
-@media(max-height:480px){
- #wardrobe{grid-template-columns:minmax(260px,330px) minmax(0,1fr)}
- #w-head{padding:6px 12px}#w-side{margin:0 0 6px 8px;padding:9px;gap:7px}#w-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
- #w-info{padding:8px 10px}#w-info h3{font-size:16px}#w-info p{font-size:12.5px}
-}
+.tile b{height:calc(25*var(--u));display:grid;place-content:center;font-size:calc(14.5*var(--u));font-weight:inherit;white-space:nowrap}
+@media(hover:hover){.tile:hover{background:rgba(109,61,30,.16)}}
+.tile.on{background:var(--brun);color:var(--vit);font-weight:var(--ljus)}
+.tile .rund{--d:calc(58*var(--u))}.fa .tile .rund{--d:calc(76*var(--u))}
+.tile em{position:absolute;right:calc(4*var(--u));top:calc(4*var(--u));display:none}
+.tile .las{padding:calc(4*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--svart)}.tile .las svg{width:calc(13*var(--u));height:calc(13*var(--u));display:block}.tile.locked .las{display:block}
+.tile .ja{width:calc(24*var(--u));height:calc(24*var(--u));border-radius:50%;background:var(--gron);color:var(--vit);box-shadow:0 0 0 calc(2*var(--u)) var(--vit);place-content:center}.tile .ja svg{width:calc(15*var(--u));height:calc(15*var(--u))}.tile.worn .ja{display:grid}
+.tile.new .nyhet{display:block}.tile.worn .nyhet{display:none}
+.tile u{position:absolute;left:calc(6*var(--u));right:calc(6*var(--u));bottom:calc(6*var(--u));height:calc(6*var(--u));border-radius:calc(3*var(--u));background:var(--vit);box-shadow:0 0 0 calc(1*var(--u)) var(--vit)}.tile u s{display:block;height:100%;border-radius:inherit;background:var(--gron)}
+.hyllan{display:grid;place-content:center;grid-column:span var(--fri);margin:0;padding:calc(6*var(--u)) calc(8*var(--u));color:#3d4248;font:600 calc(13*var(--u))/1.35 var(--blankett);letter-spacing:-.02em;text-align:center}.fa .hyllan{grid-column:span var(--fri3)}
+#w-back{left:var(--s);bottom:var(--sb);width:calc(496*var(--u));font-size:calc(33*var(--u));padding-left:calc(12*var(--u))}
+/* The bird is turned by dragging: the roundabout sign says so, until it has been done. */
+#w-stage{left:calc(var(--s) + calc(496*var(--u)));right:0;top:calc(36*var(--u));bottom:calc(var(--sb) + calc(166*var(--u)));cursor:grab;touch-action:none}#w-stage.held{cursor:grabbing}
+#w-stage p{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:calc(10*var(--u));margin:0;font-size:calc(17*var(--u));white-space:nowrap;pointer-events:none;transition:opacity .4s}#w-stage .rund{--d:calc(40*var(--u))}#w-stage.used p{opacity:0}
+#w-actions{right:var(--s);top:var(--st);display:flex;gap:calc(8*var(--u))}
+#w-actions button{height:calc(44*var(--u));padding:0 calc(18*var(--u));font-size:calc(17*var(--u))}#w-actions button:hover{background-color:#86502b}#w-actions button:active{background-color:var(--brun-tryck);transform:scale(.97)}
+/* The form for what is on the bird: what it is, and what it takes or that it has been handed out. */
+#w-info{left:calc(var(--s) + calc(520*var(--u)));right:var(--s);bottom:var(--sb);min-height:calc(154*var(--u));--r:calc(10*var(--u));--o:calc(4*var(--u));padding:calc(22*var(--u)) calc(28*var(--u)) calc(20*var(--u));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);gap:0 calc(53*var(--u))}
+#w-info::after{content:"";position:absolute;left:53.4%;top:calc(22*var(--u));bottom:calc(20*var(--u));width:calc(2*var(--u));background:currentColor;opacity:.16}
+#w-info>div{display:flex;flex-direction:column;min-width:0;position:relative}
+#w-info small{display:flex;align-items:center;gap:calc(7*var(--u));margin:0 0 calc(9*var(--u));color:#3d4248;font-size:calc(13*var(--u));font-weight:600;white-space:nowrap}
+#w-info small u{text-decoration:none}#w-info small svg{width:calc(12*var(--u));height:calc(12*var(--u))}#w-info small span{display:flex;gap:calc(1.5*var(--u))}
+#w-info h3{margin:0 0 calc(11*var(--u));font-size:calc(34*var(--u));font-weight:780;letter-spacing:-.01em;white-space:nowrap}
+#w-info p{margin:0;font:600 calc(15.5*var(--u))/1.36 var(--blankett);letter-spacing:-.02em}
+#w-info .krav{display:flex;justify-content:space-between;gap:calc(14*var(--u));margin:0 0 calc(11*var(--u));font:var(--mork) calc(18*var(--u))/1.2 var(--skylt);letter-spacing:0}#w-info .krav b{font-weight:inherit;white-space:nowrap}
+#w-info .krav+svg{width:100%;height:auto}
+#w-info .fin{margin-top:auto;padding-top:calc(4*var(--u));font:600 calc(13*var(--u))/1.25 var(--skylt);letter-spacing:0;color:#3d4248}
+#wardrobe .stampel{position:absolute;right:calc(4*var(--u));top:calc(16*var(--u));transform:rotate(-5deg);padding:calc(9*var(--u)) calc(12*var(--u));border:calc(2.5*var(--u)) solid;border-radius:calc(5*var(--u));color:var(--rod);font-size:calc(20*var(--u));font-weight:820;font-style:normal;white-space:nowrap;animation:none}
+#wardrobe .stampel.nu{animation:w-slag .13s .12s ease-in backwards}#wardrobe .prov{display:none}
+@keyframes w-slag{from{transform:rotate(-5deg) scale(2.1);opacity:0}}
+/* The row in the ticket when nothing new has come in (the rest of it is with the ticket, part 3): what is closest, and how far there is left. */
+.nast .vag{flex:0 0 47%;font-size:calc(13*var(--v,var(--u)))}.nast .vag p{display:flex;justify-content:space-between;gap:.6em;margin:0 0 .55em;line-height:1.15}.nast .vag span+span{white-space:nowrap}.nast .vag svg{display:block;width:100%;height:auto}
+/* (on a phone on its side the row of the ticket is low: the same as elsewhere, set tighter, and the name takes no more than it needs) */
+.wide .lapp .nast>div:first-child{display:block;flex:none}.wide .lapp .nast small{margin:0 0 calc(3*var(--v,var(--u)));font-size:calc(11*var(--v,var(--u)));line-height:1}
+.wide .lapp .nast .ifylld{white-space:nowrap}.wide .lapp .nast .vag{flex:1 1 0;min-width:0;font-size:calc(11.5*var(--v,var(--u)))}.wide .nast .vag p{margin:0 0 .25em}
 
-/* Ljudnivåer */
-.vols{display:grid;gap:6px;margin:4px 0 8px}.vols label{display:grid;grid-template-columns:1fr 1.2fr 44px;align-items:center;gap:10px;font-size:13.5px}
-.vols input{width:100%;accent-color:var(--gold)}.vols b{text-align:right;font-variant-numeric:tabular-nums}
-#volcode{display:block;padding:8px 10px;border-radius:8px;background:#ffffff12;font-size:12px;line-height:1.5;user-select:text;-webkit-user-select:text;word-break:break-word}
+/* ---- A phone on its side: the same, but the shelf scrolls ---- */
+.wide #wardrobe .stolpe{left:calc(var(--s) + calc(22*var(--u)));top:calc(var(--st) - calc(9*var(--u)));width:calc(8*var(--u))}
+.wide #w-head{width:calc(340*var(--u));grid-template-columns:minmax(0,1fr) calc(66*var(--u));gap:calc(6*var(--u))}
+.wide #w-head h2,.wide #w-count{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(48*var(--u))}
+.wide #w-head h2{padding:0 calc(16*var(--u));font-size:calc(31*var(--u))}.wide #w-head h2 small,.wide #w-count small:first-child,.tall #w-count small:first-child{display:none}
+.wide #w-count b{margin:0 0 calc(2*var(--u));font-size:calc(22*var(--u))}.wide #w-count small{font-size:calc(11*var(--u))}.wide #w-head h2::after,.wide #w-count::after{inset:calc(6*var(--u))}
+.wide #w-tabs{top:calc(var(--st) + calc(54*var(--u)));width:calc(340*var(--u));height:max(44px,calc(46*var(--u)));gap:calc(4*var(--u))}
+.wide #w-tabs button{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));gap:calc(3*var(--u));font-size:calc(12.5*var(--u))}.wide #w-tabs svg{width:calc(20*var(--u));height:calc(20*var(--u))}
+.wide #wardrobe .nyhet,.tall #wardrobe .nyhet{padding:calc(3*var(--u)) calc(5*var(--u));font-size:calc(10.5*var(--u))}
+.wide #w-side{top:calc(var(--st) + calc(60*var(--u)) + max(44px,calc(46*var(--u))));bottom:calc(var(--sb) + calc(58*var(--u)));width:calc(340*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(7*var(--u)) calc(8*var(--u))}
+.wide #w-grid,.wide #w-grid.fa{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:calc((100% - calc(5*var(--u)))/1.7);gap:calc(3*var(--u));overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+.wide .tile{padding:calc(3*var(--u))}.wide .tile b{height:calc(20*var(--u));font-size:calc(11*var(--u))}.wide .tile .rund,.wide .fa .tile .rund{--d:calc(46*var(--u))}
+.wide .tile .las svg,.tall .tile .las svg{width:calc(10*var(--u));height:calc(10*var(--u))}.wide .tile .ja,.tall .tile .ja{width:calc(20*var(--u));height:calc(20*var(--u))}.wide .tile .ja svg,.tall .tile .ja svg{width:calc(12*var(--u));height:calc(12*var(--u))}
+.wide .hyllan,.wide .fa .hyllan{grid-column:span var(--fri);font-size:calc(12*var(--u))}
+.wide #w-back{width:calc(340*var(--u));--h:calc(52*var(--u));font-size:calc(25*var(--u));padding-left:calc(5*var(--u))}
+.wide #w-stage{left:calc(var(--s) + calc(346*var(--u)));top:calc(var(--st) + calc(34*var(--u)));bottom:calc(var(--sb) + calc(106*var(--u)))}
+.wide #w-stage p{bottom:calc(9*var(--u));font-size:calc(14*var(--u));gap:calc(7*var(--u))}.wide #w-stage .rund{--d:calc(30*var(--u))}
+.wide #w-actions,.tall #w-actions{gap:calc(5*var(--u))}.wide #w-actions button,.tall #w-actions button{height:max(44px,calc(40*var(--u)));padding:0 calc(14*var(--u));font-size:calc(14.5*var(--u));--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u))}
+.wide #w-info{left:calc(var(--s) + calc(352*var(--u)));min-height:calc(102*var(--u));--r:calc(8*var(--u));--o:calc(3*var(--u));padding:calc(12*var(--u)) calc(15*var(--u)) calc(10*var(--u));grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:0 calc(24*var(--u))}
+.wide #w-info::after{left:59%;top:calc(12*var(--u));bottom:calc(11*var(--u));width:calc(1.5*var(--u))}
+.wide #w-info small{margin-bottom:calc(6*var(--u));font-size:calc(11*var(--u));gap:calc(5*var(--u))}.wide #w-info small svg{width:calc(9*var(--u));height:calc(9*var(--u))}.wide #w-info small u{display:none}
+.wide #w-info h3{margin-bottom:calc(7*var(--u));font-size:calc(23*var(--u))}.wide #w-info p{font-size:calc(12*var(--u));line-height:1.3}.wide #w-info .krav{margin-bottom:calc(7*var(--u));font-size:calc(13.5*var(--u));line-height:1.15}.wide #w-info .krav b{position:absolute;right:0;top:0;font-size:calc(11*var(--u))}.wide #w-info .k2 small{font-size:calc(10.5*var(--u))}.wide #w-info .fin{font-size:calc(10.5*var(--u));line-height:1.2}
+.wide #wardrobe .stampel{right:0;top:calc(-2*var(--u));padding:calc(5*var(--u)) calc(7*var(--u));border-width:calc(2*var(--u));font-size:calc(14*var(--u))}
+
+/* ---- A phone held upright: the bird on top, the shelf in one row that is swiped sideways ---- */
+.tall #wardrobe .stolpe{left:calc(44*var(--u));top:calc(var(--st) - calc(10*var(--u)));width:calc(8*var(--u))}
+.tall #w-head{width:auto;right:var(--s);grid-template-columns:minmax(0,1fr) calc(74*var(--u));gap:calc(6*var(--u))}
+.tall #w-head h2,.tall #w-count{--r:calc(9*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));height:calc(62*var(--u))}
+.tall #w-head h2{padding:0 calc(18*var(--u));font-size:calc(32*var(--u))}.tall #w-head h2 small{font-size:calc(11.5*var(--u));margin:calc(2*var(--u)) 0 calc(5*var(--u)) calc(1*var(--u))}
+.tall #w-count b{margin:0 0 calc(3*var(--u));font-size:calc(28*var(--u))}.tall #w-count small{font-size:calc(12*var(--u))}.tall #w-head h2::after,.tall #w-count::after{inset:calc(7*var(--u))}
+.tall #w-back{width:auto;right:var(--s);--h:calc(56*var(--u));font-size:calc(27*var(--u));padding-left:calc(6*var(--u))}
+.tall #w-side{right:var(--s);width:auto;top:auto;bottom:calc(var(--sb) + calc(62*var(--u)));height:calc(112*var(--u));--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(6*var(--u)) 0}
+.tall #w-grid,.tall #w-grid.fa{display:flex;gap:calc(2*var(--u));margin:0 calc(5*var(--u));padding:0 calc(3*var(--u));overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+.tall .tile{flex:0 0 calc(94*var(--u));padding:calc(4*var(--u))}.tall .tile b{height:calc(20*var(--u));font-size:calc(12.5*var(--u))}.tall .tile .rund,.tall .fa .tile .rund{--d:calc(52*var(--u))}
+.tall .hyllan{flex:0 0 calc(150*var(--u));font-size:calc(12*var(--u))}
+.tall #w-tabs{right:var(--s);width:auto;top:auto;bottom:calc(var(--sb) + calc(180*var(--u)));height:calc(52*var(--u));gap:calc(4*var(--u))}
+.tall #w-tabs button{--r:calc(7*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));gap:calc(4*var(--u));font-size:calc(13.5*var(--u))}.tall #w-tabs svg{width:calc(23*var(--u));height:calc(23*var(--u))}
+.tall #w-info{left:var(--s);bottom:calc(var(--sb) + calc(238*var(--u)));height:calc(166*var(--u));min-height:0;--r:calc(9*var(--u));--o:calc(3*var(--u));padding:calc(14*var(--u)) calc(18*var(--u)) calc(12*var(--u));grid-template:auto 1fr/minmax(0,1fr);gap:calc(8*var(--u))}
+.tall #w-info::after{display:none}
+.tall #w-info small{margin-bottom:calc(5*var(--u));font-size:calc(11.5*var(--u))}.tall #w-info small svg{width:calc(10*var(--u));height:calc(10*var(--u))}
+.tall #w-info h3{margin-bottom:calc(6*var(--u));font-size:calc(26*var(--u))}.tall #w-info p{font-size:calc(13.5*var(--u));line-height:1.3}.tall #w-info .krav{margin-bottom:calc(6*var(--u));font-size:calc(14.5*var(--u));line-height:1.15}.tall #w-info .vem::before{content:"Utlämnat till: "}.tall #w-info .fin{padding:0}
+.tall #w-info .k2{position:static}.tall #w-info .k2 small,.tall #w-info .krav~.fin{display:none}
+.tall #w-stage{left:0;top:calc(var(--st) + calc(64*var(--u)));bottom:calc(var(--sb) + calc(410*var(--u)))}
+.tall #w-stage p{font-size:calc(14.5*var(--u));gap:calc(8*var(--u))}.tall #w-stage .rund{--d:calc(32*var(--u))}
+.tall #w-actions{left:var(--s);top:calc(var(--st) + calc(71*var(--u)));justify-content:space-between;pointer-events:none}.tall #w-actions button{pointer-events:auto}
+.tall #wardrobe .stampel{right:calc(13*var(--u));top:calc(25*var(--u));padding:calc(7*var(--u)) calc(9*var(--u));border-width:calc(2*var(--u));font-size:calc(16*var(--u))}.tall #wardrobe .prov{display:block;font-size:calc(13.5*var(--u))}
+
+@media(prefers-reduced-motion:no-preference){
+ #w-head,#w-tabs,#w-side,#w-info,#w-actions,#w-back{animation:upp .26s cubic-bezier(.2,.9,.3,1) backwards}
+ #w-tabs{animation-delay:.05s}#w-side{animation-delay:.09s}#w-back,#w-info{animation-delay:.14s}#w-actions{animation-delay:.18s}
+}
