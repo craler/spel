@@ -10,12 +10,15 @@ const geom={
 const dice=['','5','19','159','1379','13579','134679','1235789','12346789','123456789'];
 const loc=['','uppe till vänster','uppe i mitten','uppe till höger','i mitten till vänster','i mitten','i mitten till höger','nere till vänster','nere i mitten','nere till höger'];
 const dirs=['upp','snett uppåt åt höger','åt höger','snett nedåt åt höger','ned','snett nedåt åt vänster','åt vänster','snett uppåt åt vänster'];
-function symbolInfo(code){
+const pictureColors=['#ff85a6','#a68aff','#ffda40','#69e0c3','#79caff','#ffa654','#fe7a79'];
+function symbolInfo(code,v=0){
+  const tone=(i,base)=>v?pictureColors[(i+v)%pictureColors.length]:base;
+  const fill=k=>tone('CSTDH'.indexOf(k),geom[k][2]);
   const first=code[0], mod=code.slice(1);
   let name,s;
-  const dot=(x,y,r=5,color='#6545d7')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke-width="1.7"/>`;
+  const dot=(x,y,r=5,color=tone(2,'#6545d7'))=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke-width="1.7"/>`;
   if(geom[first]){
-    const [n,d,c]=geom[first],size=mod.includes('s')?.55:1,open=mod.includes('o');
+    const [n,d]=geom[first],c=fill(first),size=mod.includes('s')?.55:1,open=mod.includes('o');
     name=(size<1?'liten ':'')+(open?'tom ':'fylld ')+n;
     s=`<g transform="scale(${size})" fill="${open?'white':c}" stroke-width="${3/size}">${d}</g>`;
   }else if(first==='n'||first==='m'){
@@ -25,36 +28,90 @@ function symbolInfo(code){
     [...dots].map(v=>dot((((+v-1)%3)-1)*17,(Math.floor((+v-1)/3)-1)*17,5.6)).join('');
   }else if(first==='a'){
     name='Pil '+dirs[+mod];
-    s=`<path transform="rotate(${45*mod})" d="M0-23 17-3H7V21H-7V-3H-17Z" fill="#68d9c1"/>`;
+    s=`<path transform="rotate(${45*mod})" d="M0-23 17-3H7V21H-7V-3H-17Z" fill="${tone(3,'#68d9c1')}"/>`;
   }else if(first==='b'){
     const bars=['M0-22V22','M-16 16 16-16','M-22 0H22','M-16-16 16 16'];
     name='Streck '+[...mod].map(x=>['lodrätt','snett uppåt','vågrätt','snett nedåt'][x]).join(', ');
-    s=`<path stroke-width="5" d="${[...mod].map(v=>bars[v]).join(' ')}"/>`;
+    s=`<path stroke="${['#241b46','#7334ad','#165394','#b02d55','#006654'][v%5]}" stroke-width="5" d="${[...mod].map(v=>bars[v]).join(' ')}"/>`;
   }else if(first==='f'||first==='g'){
     const left=first==='g';
     name=`Flagga med toppen ${dirs[+mod]}, tyget åt ${left?'vänster':'höger'} sett från foten mot toppen`;
-    s=`<g transform="rotate(${45*mod}) scale(${left?-1:1} 1)"><path d="M-10 21V-19H15L9-10 15-2H-10" fill="#ff827e"/><path d="M-16 21h12" stroke-width="5"/></g>`;
+    s=`<g transform="rotate(${45*mod}) scale(${left?-1:1} 1)"><path d="M-10 21V-19H15L9-10 15-2H-10" fill="${tone(0,'#ff827e')}"/><path d="M-16 21h12" stroke-width="5"/></g>`;
   }else if(first==='w'){
     name=`Pil ${dirs[+mod[0]]}, prick ${loc[mod[1]]}`;
-    s=`<path transform="rotate(${45*mod[0]})" d="M0-15 10-2H4V14H-4V-2H-10Z" fill="#ffca27" stroke-width="2.4"/>`+
+    s=`<path transform="rotate(${45*mod[0]})" d="M0-15 10-2H4V14H-4V-2H-10Z" fill="${tone(4,'#ffca27')}" stroke-width="2.4"/>`+
     dot((mod[1]-1)%3*20-20,Math.floor((mod[1]-1)/3)*20-20,5);
   }else if(first==='p'){
     name='Två figurer, '+[...mod].map(v=>geom[v][0]).join(' följd av ');
-    s=[...mod].map((v,i)=>`<g fill="${geom[v][2]}" transform="translate(${i?14:-14} 0) scale(.52)" stroke-width="4">${geom[v][1]}</g>`).join('');
+    s=[...mod].map((k,i)=>`<g fill="${fill(k)}" transform="translate(${i?14:-14} 0) scale(.52)" stroke-width="4">${geom[k][1]}</g>`).join('');
   }else if(first==='?'){name='Lucka';s='<text text-anchor="middle" y="13" fill="#6d44cf" font-family="Lilita,sans-serif" font-size="39" stroke="none">?</text>'}
   else throw new Error('Okänd bild '+code);
   return {name,s};
 }
-function symbol(code){
-  const {name,s}=symbolInfo(code);
+function symbol(code,v=0){
+  const {name,s}=symbolInfo(code,v);
   return `<svg role="img" aria-label="${name}" viewBox="0 0 60 60" fill="none" stroke="#241b46" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1"><g transform="translate(30 30)">${s}</g></svg>`;
 }
-function board(str){
+function board(str,v=0){
   const cells=str.split(' '),cols=cells.length===9?3:cells.length;
-  return `<div class="board ${cols===3&&cells.length===9?'matrix':''}" style="--cols:${cols}">${cells.map(c=>`<span class="${c==='?'?'missing':''}">${symbol(c)}</span>`).join('')}</div>`;
+  return `<div class="board ${cols===3&&cells.length===9?'matrix':''}" style="--cols:${cols}">${cells.map(c=>`<span class="${c==='?'?'missing':''}">${symbol(c,v)}</span>`).join('')}</div>`;
+}
+// Behåll regeln. Flytta samma symbol på tavlan, bland svaren och i förklaringen.
+function pictureVersion(base,v) {
+  const change=(fn,why,hint=base.hint,q=base.q)=>({...base,why,hint,q,
+    diagram:base.diagram.split(' ').map(code=>code==='?'?code:fn(code)).join(' '),
+    a:base.a.map(fn)});
+  const swaps=['CSTDH','HTDCS','TDHSC','DHCST','SCDHT','TCDSH','HSDTC','STHCD','DTSHC','CHTSD','TSCHD','SHDTC'];
+  const name=k=>geom[swaps[v]['CSTDH'.indexOf(k)]][0];
+  const shape=code=>code.replace(/[CSTDH]/g,k=>swaps[v]['CSTDH'.indexOf(k)]);
+  const reasons={
+    'monster-1-01':`Säg raden högt. Först ${name('C')}, sedan ${name('S')}. Paret upprepas och nästa form är ${name('S')}.`,
+    'monster-1-03':`Gruppen är ${name('C')}, ${name('C')}, ${name('T')}. De två första syns igen. Nu är det dags för formen ${name('T')}.`,
+    'monster-1-05':`I varje rad är alla tre figurerna likadana. I sista raden har de formen ${name('S')}.`,
+    'monster-1-06':`Varje kolumn har sin egen form. Både ovanför och under luckan är formen ${name('T')}.`,
+    'monster-1-08':`Former i tur och ordning är ${name('C')}, ${name('T')}, ${name('S')}. Tom och fylld turas om. Nu behövs en fylld figur med formen ${name('S')}.`,
+    'monster-2-01':`Varje grupp är ${name('H')}, ${name('S')}, ${name('S')}. Nästa grupp börjar alltså med formen ${name('H')}.`,
+    'monster-2-03':`Varje rad behöver ${name('C')}, ${name('T')} och ${name('D')}. Formen ${name('C')} saknas i sista raden och i högra kolumnen.`,
+    'monster-2-04':`Varje rad har samma form. I mittenraden är det ${name('D')}. Mittenkolumnen behöver en stor, tom figur.`,
+    'monster-2-06':`Varje par börjar med det förra parets högra figur. Bara ett alternativ börjar med formen ${name('H')}.`,
+    'monster-3-02':`Varje rad och kolumn har tre former och tre utföranden. Sista raden saknar formen ${name('T')} och en liten fylld figur. Kombinera dem.`,
+    'monster-3-03':`Ta vänster figur från första rutan och höger figur från andra rutan. Då får du ${name('D')} följd av ${name('T')}.`,
+    'rum-1-05':`Byt plats på de två figurerna. Nu är det ${name('H')} till vänster och ${name('C')} till höger.`
+  };
+  if (reasons[base.id]) return change(shape,reasons[base.id]);
+  if (base.id==='monster-1-04') return change(shape,
+    `Stor och liten turas om. Alla figurer är fyllda, så det blir en stor fylld figur med formen ${name('H')}.`,
+    'Säg både storlek och om figuren är fylld.','Vilken storlek ska nästa figur ha?');
+  const turns={
+    'rum-1-01':'Ett halvt varv ger motsatt riktning.',
+    'rum-1-02':'Pilen växlar mellan två motsatta håll.',
+    'rum-1-06':'Varje steg är ett kvarts varv medurs.',
+    'rum-2-01':'Ett kvarts varv medurs är tre timmar på en klocka.',
+    'rum-2-03':'Räkna även de sneda riktningarna. Varje steg är ett åttondels varv medurs.',
+    'rum-2-05':'Följ plats 1, 3, 5 och 7. Mellan dem går pilen ett åttondels varv medurs.',
+    'rum-3-04':'Hoppen är 1, 2, 3 och 4 åttondelar medurs. Nästa hopp är 5 åttondelar.'
+  };
+  if (turns[base.id]) {
+    const shift=base.level===1||base.id==='rum-2-01'?2*v:v;
+    const rotate=code=>'a'+((+code[1]+shift)%8);
+    return change(rotate,turns[base.id]+' Därför pekar nästa pil '+dirs[rotate(base.a[0])[1]]+'.',
+      base.id==='rum-2-01'?'Tänk att pilen är en klockvisare. Flytta den tre timmar framåt.':base.hint);
+  }
+  if (['monster-1-02','monster-1-07','monster-2-02'].includes(base.id)) {
+    const add=code=>'n'+(+code[1]+v%4),answer=add(base.a[0])[1];
+    const why={'monster-1-02':'Varje ny bild får en prick till.',
+      'monster-1-07':'Antalet ökar med ett både åt höger och nedåt.',
+      'monster-2-02':'Lägg till två och ta bort en växelvis. Nu ska vi lägga till två.'};
+    return change(add,why[base.id]+' Nästa bild ska ha '+answer+' prickar.');
+  }
+  return {...base};
 }
 function visual(cat,level,rows){
-  addQuestions(rows.map(([q,diagram,answers,hint,why],i)=>({id:cat+'-'+level+'-'+String(i+1).padStart(2,'0'),cat,level,q,diagram,a:answers.split(' '),hint,why,visual:true})));
+  addQuestions(rows.map(([q,diagram,answers,hint,why],i)=>{
+    const base={id:cat+'-'+level+'-'+String(i+1).padStart(2,'0'),cat,level,q,diagram,a:answers.split(' '),hint,why,visual:true};
+    base.vary=v=>pictureVersion(base,v);
+    return base;
+  }));
 }
 const nextShape='Vilken figur står på tur?', lastCell='Vilken bild ska ersätta frågetecknet?',nextArrow='Åt vilket håll pekar nästa pil?';
 visual('monster',1,[
