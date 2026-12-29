@@ -2,6 +2,28 @@
 
 Kornhalls spelhörna: små webbspel som körs direkt i webbläsaren, utan byggsteg. Startsidan `index.html` listar spelen.
 
+## Klurklubben (`klurklubben/`)
+
+Klurspel för en eller två spelare på samma skärm: 288 frågor i tio ämnen och tre åldersnivåer (7–9, 10–12 och 13+ år). Klurstegen (tio frågor med stigande svårighet), Klurskolan (tio ämnen med grundkurs och fördjupning) och Duellen (sex frågor var). Fungerar med mus, pekskärm och tangentbord (1–4 eller A–D, Enter går vidare).
+
+| Fil | Innehåll |
+| --- | --- |
+| `bank.js` | Frågor: ordpar och koder, luringar, talserier och logik. `addQuestions()` tar emot frågor från alla filer |
+| `visual.js` | Bildfrågor (mönster, vridningar, speglingar) och bildalfabetet de ritas med (`symbolInfo()`) |
+| `text.js` | Textkluringar: gåtor, minimysterier, tankevurpor och ordlekar |
+| `lessons.js` | Klurskolans genomgångar: `lessons` (grunder) och `advanced` (fördjupning) |
+| `app.js` | Spellägen, lottning (`draw()`, `ladderDeck()`, `duelDeck()`), ledtrådar, rättning, ljud och resultat |
+
+- Rätt svar står alltid först i `a`. Spelet blandar svaren när frågan visas.
+- Varje ämne har åtta frågor per nivå, tolv för textkluringarna. `stage` 0–2 är svårigheten inom nivån. I `bank.js` och `visual.js` räknas den ut från numret i `id`, så de lättaste ska ligga först.
+- Frågor man inte har sett kommer först, sedan de som var längst sedan (`data.seen`).
+- Kontrollera i talserier att inget av de felaktiga svaren går att motivera med en annan regel.
+- Svar med ord längre än sex bokstäver läggs under varandra på mobilen (`hasLongWord()`), annars bryts de mitt i ordet.
+- Resultat, rekord och missade frågor sparas bara i webbläsaren (`klurklubben.1`). Smeknamnen i Duellen sparas inte.
+- Skripten och stilen har `?v=...` i `index.html`. Byt värdet när du ändrar filerna.
+- `poster.svg` visas på startsidan. `poster.jpg` är samma bild för delningar och hemskärmen.
+- Typsnitten Lilita One och Nunito har öppen licens (SIL OFL), som ligger i `fonts/`.
+
 ## Launchpad Legends (`launchpad/`) – kommer snart
 
 Ett spel för en Novation Launchpad Mini MK3. Allt spelas i knapparnas ljus; skärmen visar regler, poäng och en klickbar spegel av plattan.
