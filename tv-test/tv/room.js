@@ -3,6 +3,10 @@
 // En enda klocka och ett facit, båda finns hos spelledaren.
 const Party = (() => {
   const maxPlayers = 12;
+  const looks = 6*6*6; // form, färg och pynt i tv/kluris.js
+  const validLook = n => Number.isInteger(n) && n>=0 && n<looks;
+  const isLast = s => s.index>=0 && s.index+1===s.deck.length;
+  const revealTime = 3000;
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const random = n => crypto.getRandomValues(new Uint8Array(n));
   const code = () => Array.from(random(8), b => alphabet[b % alphabet.length]).join('');
@@ -35,13 +39,24 @@ const Party = (() => {
     }
     if (s.phase !== 'lobby') return 'Spelet pågår. Häng med i nästa omgång!';
     if (s.players.length >= maxPlayers) return 'Rummet är fullt.';
-    const name = nickname(msg.name);
+    let name = nickname(msg.name);
     if (!name) return 'Skriv ett smeknamn med bokstäver eller siffror.';
-    if (s.players.some(p => p.name.toLocaleLowerCase('sv') === name.toLocaleLowerCase('sv')))
-      return 'Namnet är upptaget. Prova ett annat!';
-    s.players.push({id, key:msg.key, name, avatar:Number.isInteger(msg.avatar) && msg.avatar >= 0 && msg.avatar < 8 ? msg.avatar : 0,
-      score:0, last:now, pick:null, seq:0});
+    const taken = () => s.players.some(p => p.name.toLocaleLowerCase('sv') === name.toLocaleLowerCase('sv'));
+    if (taken() && !msg.autoName) return 'Namnet är upptaget. Prova ett annat!';
+    for (let i=2; taken(); i++) name=nickname(msg.name).slice(0,10)+' '+i;
+    let avatar=validLook(msg.avatar)?msg.avatar:0;
+    // Undvik likadana figurer vid inträde. Därefter väljer spelaren fritt.
+    while (s.players.some(p=>p.avatar===avatar)) avatar=(avatar+6)%looks;
+    s.players.push({id,key:msg.key,name,avatar,styleSeq:0,score:0,last:now,pick:null,seq:0});
     return '';
+  }
+  function dress(s,p,m,now) {
+    if (s.phase!=='lobby' || m.turn!==s.turn || p.key!==m.key || !validLook(m.avatar) ||
+        !Number.isSafeInteger(m.seq) || m.seq<=(p.styleSeq||0)) return false;
+    p.avatar=m.avatar;
+    p.styleSeq=m.seq;
+    p.last=now;
+    return true;
   }
 
   function start(s, now) {
@@ -76,7 +91,16 @@ const Party = (() => {
     return true;
   }
   function reveal(s, now, early = false) {
-    if (s.phase !== 'question' || (now < s.until && !(early && s.players.every(p => p.pick !== null)))) return false;
+    if (s.phase==='countdown') {
+      if (now<s.until) return false;
+    } else {
+      if (s.phase !== 'question' || (now < s.until && !(early && s.players.every(p => p.pick !== null)))) return false;
+      if (isLast(s)) {
+        s.phase='countdown';
+        s.until=now+revealTime;
+        return true;
+      }
+    }
     s.phase = 'result';
     for (const p of s.players) if (status(s,p) === 'right') p.score++;
     return true;
@@ -100,6 +124,7 @@ const Party = (() => {
     const out = {type:'state', phase:s.phase, turn:s.turn, index:s.index, total:s.settings.count,
       seconds:s.settings.seconds, remaining:Math.max(0,s.until-now), version:s.version,
       name:p.name, avatar:p.avatar, score:p.score, pick:p.pick, seq:p.seq};
+    if (s.phase==='lobby') out.styleSeq=p.styleSeq||0;
     if (s.phase === 'question' || s.phase === 'result') {
       const q = question(s);
       // Bara id och variant för de lokalt ritade pusslen. Varken SVG, draghistorik
@@ -119,5 +144,5 @@ const Party = (() => {
   }
 
   return {code,token,validID,validCode,nickname,maxPlayers,online,rank,status,question,
-    create,join,start,answer,reveal,next,lobby,snapshot};
+    looks,validLook,dress,isLast,revealTime,create,join,start,answer,reveal,next,lobby,snapshot};
 })();

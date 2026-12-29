@@ -99,6 +99,20 @@ const Workshop = (() => {
     (axes&&i%w===0?`<i class="wk-rowmark" style="top:${(i/w+.5)*100/h}%">${i/w+1}</i>`:''))}</div>`;
   const badge = n=>`<b class="wk-n">${n}</b>`;
   const caption = t=>`<div class="wk-cap">${esc(t)}</div>`;
+
+  // En pausbar bild per steg. Allt hämtas från just den variant som spelades.
+  const gold='#ffda3d', mint='#89efcd', outline='#241b46';
+  const box=(x,y,w,h,fill,r=10,stroke=outline,line=2.6)=>
+    `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${line}"/>`;
+  const txt=(x,y,str,size=25,fill=outline,cls='')=>
+    `<text class="${cls}" x="${x}" y="${y+size*.34}" font-size="${size}" fill="${fill}">${esc(str)}</text>`;
+  const number=(x,y,n)=>box(x,y,27,27,'#fffbee',14)+txt(x,y,n,18);
+  const place=(x,y,body)=>`<g transform="translate(${x} ${y})">${body}</g>`;
+  const pic=(art,x,y,size)=>art?art.replace('<svg ',`<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" overflow="hidden" `):'';
+  const motion=(name,body,wait=0,style='')=>`<g class="wp-${name}" style="--wait:${wait}s;${style}">${body}</g>`;
+  function frame(w,h,caption,body){
+    return {caption,html:`<svg xmlns="http://www.w3.org/2000/svg" class="wk-story" role="img" aria-label="${esc(caption)}" viewBox="0 0 ${w} ${h}">${body}</svg>`};
+  }
   const trailMaps = [
     [4,3,"9567b","1a","5"],
     [4,3,"56210","48","6"],
@@ -199,6 +213,44 @@ const Workshop = (() => {
       hint:'Räkna också bakåt från planeten. Vilken stjärna behöver du ta sist?',
       why:`Gå från raketen så här  ${unpack(example).slice(1).map((b,i)=>direction(digits.indexOf(example[i]),b)).join(' ')}. Då slipper du både stenarna och att korsa ditt eget spår.`,
       initial:start,example,valid,right,
+      walkthrough(){
+        const path=unpack(example), to=b=>[b%w*72+36,Math.floor(b/w)*72+36];
+        const picture=(last,prev,caption)=>{
+          const ground=repeat(w*h,i=>{
+            const key=digits[i],at=example.indexOf(key),[x,y]=to(i);
+            const art=key===start?rocket:key===end?planet:walls.includes(key)?rock:stars.includes(key)?starIcon:'';
+            const square=box(x,y,66,66,walls.includes(key)?'#1b153c':'#594598',11,'#7463bd',1.5);
+            const active=at>=0&&at<=last;
+            const lit=active?box(x,y,66,66,'#b3f4fd',11,at===last?gold:'#fff',at===last?4:1.6):'';
+            const icon=pic(art,x,y,53);
+            const focus=(!last&&stars.includes(key))||(at===last&&art);
+            return square+(at>prev&&lit?motion('add',lit,(at-prev)*.22):lit)+
+              (focus?motion('pop',icon,(last-prev)*.22):icon);
+          });
+          const route=path.slice(1,last+1).map((b,j)=>{
+            const a=path[j],[x,y]=to(a), [u,v]=to(b);
+            const wait=(j-prev)*.22, dx=(u-x)/72,dy=(v-y)/72;
+            const spine=`<path d="M${x+24*dx} ${y+24*dy}L${u-24*dx} ${v-24*dy}" pathLength="1" stroke="#1469aa" stroke-linecap="round" stroke-width="8" ${j>=prev?`class="wp-draw" style="--wait:${wait}s"`:''}/>`;
+            const tag=stars.includes(example[j+1])||j+1===steps;
+            const mark=tag?number(u+20,v+19,j+1):txt(u,v,j+1,29);
+            return spine+(j>=prev?motion('pop',mark,wait+.17):mark);
+          }).join('');
+          return frame(72*w+12,72*h+12,caption,box(36*w+6,36*h+6,72*w+10,72*h+10,'#251c54',16)+place(6,6,ground+route));
+        };
+        const frames=[picture(0,0,'Planera vägen via stjärnorna. Spara planeten till sista steget.')];
+        let prev=0;
+        for(let i=1;i<=steps;i++){
+          if(!stars.includes(example[i]) && i<steps && i-prev<4)continue;
+          const arrows=path.slice(prev+1,i+1).map((b,j)=>direction(path[prev+j],b)).join(' ');
+          const left=steps-i, n=[...stars].filter(k=>example.indexOf(k)<=i).length;
+          const note=!left?`Framme på exakt ${steps} steg! Vi har tagit alla stjärnor utan att korsa spåret.`:
+            stars.includes(example[i])?`Stjärna ${n} av ${stars.length}! Nu har vi ${left===1?'ett':left} steg kvar.`:
+            `Gå runt stenarna och undvik de blå rutorna. ${left} steg kvar.`;
+          frames.push(picture(i,prev,arrows+'   '+note));
+          prev=i;
+        }
+        return frames;
+      },
       move(s,i) {
         const c=digits[i],at=s.indexOf(c);
         if (at!==-1) return s.slice(0,at+1);
@@ -250,6 +302,46 @@ const Workshop = (() => {
       hint:'Börja med hörnen. Ett rör får aldrig sluta mot en kant utan öppning.',
       why:`Följ det blå spåret från vänster. Varje rör måste möta nästa öppning. Här går vattnet genom alla ${count} rör innan det rinner ut.`,
       initial,example,valid,
+      walkthrough(){
+        // Gå i vattnets ordning. Vridningarna härleds från samma drag som på mobilen.
+        const route=[...flow(example).connected];
+        const picture=(s,caption,turn=-1,n=0,finish=false)=>{
+          const connected=[...flow(s).connected];
+          const cells=unpack(s).map((mask,i)=>{
+            const x=i%w*68+34,y=Math.floor(i/w)*68+34;
+            const edge=box(0,0,66,66,'#7361b7',9,'#433273',2);
+            if(!mask)return place(x,y,box(0,0,14,14,'#9682dd',7));
+            const dry=pic(pipePic(mask,false),0,0,68);
+            const wet=pic(pipePic(mask,true),0,0,68);
+            const index=connected.indexOf(i);
+            const from=connected.indexOf(turn);
+            const part=index<0?dry:finish||from>=0&&index>=from?
+              dry+motion('add',wet,finish?index*.075:(index-from)*.07+.31*n):wet;
+            // Centrera rotationen i rutan, även för en böj med två korta armar.
+            const piece=turn===i?motion('turn',edge+part,0,`--angle:${-90*n}deg;--duration:${.31*n}s`)+
+              box(0,0,62,62,'none',10,gold,5):edge+part;
+            const tag=i===start?box(-56,0,41,33,'#86eaff',8)+txt(-56,0,'IN',19):
+              i===end?box(56,0,41,33,finish?mint:gold,8)+txt(56,0,'UT',19):'';
+            return place(x,y,piece+tag);
+          }).join('');
+          return frame(w*68+100,h*68+16,caption,box(w*34+50,h*34+8,w*68+10,h*68+10,'#433273',14)+place(50,8,cells));
+        };
+        let s=initial;
+        const frames=[picture(s,'Börja vid IN. Följ öppningarna och leta efter första stoppet.')];
+        for(const [j,i] of route.entries()){
+          if(s[i]===example[i])continue;
+          let n=0;
+          while(s[i]!==example[i]&&n<3){s=this.move(s,i);n++;}
+          const target=j===route.length-1?'mot UT':({'1':'åt höger','-1':'åt vänster'})[route[j+1]-i]||
+            (route[j+1]<i?'uppåt':'nedåt');
+          const times=['','en gång','två gånger','tre gånger'][n];
+          const input=!j?'från IN':({'1':'från höger','-1':'från vänster'})[route[j-1]-i]||
+            (route[j-1]<i?'uppifrån':'nerifrån');
+          frames.push(picture(s,`Tryck ${times} på det markerade röret. Vattnet kommer ${input} och ska ${target}.`,i,n));
+        }
+        frames.push(picture(s,`Följ det blå spåret. Vattnet går genom alla ${count} rör och når UT!`,-1,0,true));
+        return frames;
+      },
       right(s){if(!valid(s))return false; const f=flow(s);return f.exit && f.connected.size===count;},
       move(s,i){const mask=digits.indexOf(s[i]);return !mask?s:s.slice(0,i)+digits[(mask*2%16)+(mask>>3)]+s.slice(i+1);},
       describe(s){return `${flow(s).connected.size} av ${count} rör har vatten`;},
@@ -277,6 +369,41 @@ const Workshop = (() => {
       hint:`Börja med ${names[0]}. Lampor som påverkas två gånger återgår till hur de var från början.`,
       why:`Tryck på ${names.join(' → ')}. Varje mörk lampa växlar ett udda antal gånger. De redan tända växlar ett jämnt antal gånger eller inte alls.`,
       initial:'',example,valid,right:s=>valid(s)&&dark(s)===0,
+      walkthrough(){
+        const sequence=unpack(example);
+        const picture=(j,caption)=>{
+          const s=example.slice(0,j),now=dark(s),pressed=sequence[j-1];
+          const before=pressed===undefined?now:dark(s.slice(0,-1));
+          const cells=repeat(w*h,i=>{
+            const x=i%w*74+36,y=Math.floor(i/w)*74+36;
+            const coords=(i<w?txt(x,-10,'ABCD'[i],23):'')+(i%w===0?txt(-12,y,i/w+1,23):'');
+            const light=mask=>{
+              const on=!(mask&(1<<i));
+              return box(0,0,68,68,on?gold:'#9e8aca',13)+
+                `<g style="--glass:${on?'#fffbd7':'#6f6093'}">${pic(lamp,0,0,59)}</g>`;
+            };
+            const affected=(before^now)&(1<<i), k=s.indexOf(digits[i]);
+            const center=i===pressed;
+            const body=affected?light(before)+motion('light',light(now),center?.12:.29)+
+              box(0,0,64,64,'none',11,center?'#f34388':'#fff',center?6:3):light(now);
+            return coords+place(x,y,body+(k>=0?number(23,22,k+1):''));
+          });
+          return frame(w*74+42,h*74+42,caption,
+            box(w*37+31,h*37+31,w*74+12,h*74+12,'#4b3488',18)+place(31,31,cells));
+        };
+        const frames=[picture(0,'Ett tryck växlar lampan och grannarna i ett kors. Lampor snett intill ändras inte.')];
+        sequence.forEach((i,j)=>{
+          const before=dark(example.slice(0,j));
+          const change=arr(w*h,k=>k).filter(k=>masks[i]&(1<<k));
+          const gain=change.filter(k=>before&(1<<k)).length,loss=change.length-gain;
+          const message=loss? `${gain} tänds och ${loss} släcks. De släckta lamporna kan tändas igen.`:
+            `Alla ${gain} markerade lampor tänds.`;
+          frames.push(picture(j+1,`Tryck på ${names[j]}. ${message}`));
+        });
+        frames.push(picture(sequence.length+1,sequence.length===1?'Alla lyser! Ett tryck nådde precis de lampor som var släckta.':
+          'Alla lyser! Två växlingar av samma lampa tar ut varandra.'));
+        return frames;
+      },
       move(s,i){return i>=0&&i<w*h&&s.length<example.length?s+digits[i]:s;},
       describe:s=>`${s.length} av ${example.length} tryck`,
       render(s,play,solved) {
@@ -364,6 +491,56 @@ const Workshop = (() => {
       hint:`${clueText(strongest)} ${reason}`,
       why:`${animals[example[0]]} står först och ${animals[example.at(-1)].toLowerCase()} sist. ${clueText(strongest)} ${reason}`,
       describe,right:s=>s===example,
+      walkthrough(){
+        // Stryk alla köer som bryter mot en ledtråd. En enda möjlig figur i en
+        // kolumn betyder att dess plats är säker även om flera köer återstår.
+        function permutations(s) {
+          if(!s.length)return [''];
+          return [...s].flatMap(c=>permutations(s.replace(c,'')).map(rest=>c+rest));
+        }
+        function matches(s,[op,a,b]){
+          const pos=s.indexOf(a), delta=s.indexOf(b)-pos;
+          return {p:pos===+b,a:delta===1,b:delta>0,c:Math.abs(delta)===2,
+            d:Math.abs(delta)===1,e:delta===2}[op];
+        }
+        const n=list.length, width=n*94+20;
+        let possible=permutations(digits.slice(0,n));
+        const options=()=>arr(n,i=>[...new Set(possible.map(order=>order[i]))]);
+        const picture=(caption,before=[],clue='')=>{
+          const columns=options().map((choices,i)=>{
+            const fixed=choices.length===1;
+            const symbol=(k,x,y,size)=>txt(x,y,figures[k],size,outline,'wp-animal');
+            const up=before[i]||[], fresh=fixed&&up.length>1;
+            const animals=fixed?symbol(choices[0],0,0,55):
+              repeat(n,j=>{
+                const k=String(j),x=(j%2-.5)*36,y=(Math.floor(j/2)-(Math.ceil(n/2)-1)/2)*38;
+                if(!choices.includes(k))return up.includes(k)?motion('pop',place(x,y,
+                  '<path d="M-8 -8L8 8M8 -8L-8 8" stroke="#c43267" stroke-width="5" stroke-linecap="round"/>'),.13):'';
+                const involved=clue[1]===k||(clue[0]!=='p'&&clue[2]===k);
+                const icon=symbol(k,x,y,29);
+                return involved?motion('pop',box(x,y,35,35,gold,9,outline,1.7)+icon,.08*i):icon;
+              });
+            const panel=box(0,0,86,138,fixed?mint:'#ede8ff',15,outline,3)+animals;
+            const changed=up.length>choices.length;
+            return place(57+i*94,113,txt(0,-95,i+1,28)+
+              (changed?motion(fresh?'pop':'light',panel,.07*i):panel));
+          }).join('');
+          const left=possible.length===1?'Bara en kö passar!':possible.length+' möjliga köer';
+          const counter=motion('pop',box(width/2,215,238,38,gold,18)+txt(width/2,215,left,23),.32);
+          return frame(width,240,caption,columns+counter);
+        };
+        const frames=[picture('Varje kolumn visar vilka djur som kan stå där. Vi tar en ledtråd i taget.')];
+        for(const clue of [strongest,...clues.filter(c=>c!==strongest)]){
+          const before=options();
+          possible=possible.filter(s=>matches(s,clue));
+          const after=options();
+          const fixed=after.findIndex((a,i)=>a.length===1&&before[i].length>1);
+          const tip=fixed>=0&&clue[0]!=='p'? ` Då måste ${animals[after[fixed][0]].toLowerCase()} stå på plats ${fixed+1}.`:
+            possible.length===1?' Nu är alla platser klara!':clue===strongest?' '+reason:' Stryk köer som inte passar.';
+          frames.push(picture(clueText(clue)+tip,before,clue));
+        }
+        return frames;
+      },
       render(s,play,solved){return `<div class="wk-queue">${rules}${slotLine(figures,s,animals,play)}</div>`;}
     };
   });
@@ -426,6 +603,16 @@ const Workshop = (() => {
     ['TIMGLAS','Min sand rinner från den ena halvan till den andra medan tiden går.','Sista delen kan man dricka ur.'],
     ['TÄLJARE','I ett bråk står jag ovanför strecket.','Första delen är något man kan göra med en kniv och en pinne.']
   ];
+  // Välj en bit som passar ledtråden. Börja ibland mitt i ordet eller på slutet.
+  const pieces={
+    KRABBA:'BB KRA A',MÅNE:'MÅ NE',GLASS:'SS GLA',PILOT:'PIL OT',SKUGGA:'GG SKU A',
+    NYCKEL:'NY CK EL',RAKET:'RAK ET',VANTE:'V ANTE',BANAN:'B AN AN',
+    ISKUB:'IS KUB',REGNBÅGE:'REGN BÅGE',KOMPASS:'SS KOM PA',MELODI:'DI MELO',
+    TANDLÖS:'LÖS TAND',EKOLOD:'EKO LOD',FLUGA:'FL UG A',BOKMÄRKE:'BOK MÄRKE',
+    FJÄRIL:'FJÄ RIL',SILUETT:'TT SI LUE',PALINDROM:'ROM PAL IND',HORISONT:'ONT HORI S',
+    PARAPLY:'PLY PARA',LABYRINT:'LAB Y RINT',SYMMETRI:'SY MM ETRI',REFLEX:'X RE FLE',
+    TIMGLAS:'GLAS TIM',TÄLJARE:'TÄLJA RE'
+  };
   add('words','Ordbygget','ordlek',words,(word,q,hint,v)=>{
     // Lika bokstäver får byta plats även i det rätta svaret.
     const symbols=Array.from(word);
@@ -439,6 +626,33 @@ const Workshop = (() => {
       ...uniqueOrder(word.length),q,hint,example,describe,
       guide:'Tryck på bokstäverna i rätt ordning. Använd alla en gång.',
       why:wordFacts[words.findIndex(row=>row[0]===word)],
+      walkthrough(){
+        const n=word.length, width=n*61+20, x=i=>40+i*61;
+        const placed=new Set();
+        const picture=(caption,current=[])=>{
+          const tile=(i,y,text,fill)=>box(x(i),y,54,68,fill,10)+txt(x(i),y,text,36);
+          const slots=repeat(n,i=>{
+            const src=example.indexOf(String(i));
+            const bank=placed.has(src)?tile(i,161,'','#e9dff9'):tile(i,161,shuffled[i],gold);
+            return bank+(placed.has(i)&&!current.includes(i)?tile(i,46,symbols[i],mint):tile(i,46,'·','#fffdf3'));
+          });
+          const moving=current.map((i,j)=>motion('move',tile(i,46,symbols[i],mint),j*.15,
+            `--x:${x(+example[i])-x(i)}px;--y:115px`)).join('');
+          return frame(width,207,caption,slots+moving);
+        };
+        const frames=[picture(hint)];
+        let unused=word;
+        for(const piece of pieces[word].split(' ')){
+          const start=unused.indexOf(piece);
+          const current=arr(piece.length,j=>j+start);
+          current.forEach(i=>placed.add(i));
+          unused=unused.replace(piece,'·'.repeat(piece.length));
+          const where=start===0?'först':start+piece.length===n?'sist':`med början på plats ${start+1}`;
+          const line=placed.size===n?`${word}! ${this.why}`:`Lägg ${piece} ${where}. Vilka bokstäver har du kvar?`;
+          frames.push(picture(line,current));
+        }
+        return frames;
+      },
       right(s){return this.valid(s) && describe(s)===word;},
       render(s,play){return slotLine(shuffled,s,shuffled,play,true);}
     };
@@ -495,6 +709,46 @@ const Workshop = (() => {
       guide:'Varje frukt står för ett tal. Tryck in ditt svar.',
       hint:clues[0].length>1?`Dela ${result(clues[0])} med ${clues[0].length}. Då får du värdet på ${labels[icon('a')].toLowerCase()}.`:`Byt ut ${labels[icon('a')].toLowerCase()} mot talet på första raden.`,
       why:`${values.join(' ')}${last.length>1?' Sista raden blir '+substitute(last)+' = '+example+'.':''}`,
+      walkthrough(){
+        const picture=(expr,known,caption,final=false)=>{
+          const symbols=format(expr).split(' ');
+          const width=Math.max(356,(symbols.length+2)*57+20);
+          const start=width/2-(symbols.length+1)*28;
+          const line=symbols.map((ch,j)=>{
+            const x=start+j*56;
+            if(!'abc'.includes(ch))return txt(x,49,ch,32);
+            const show=known>'abc'.indexOf(ch);
+            const visible=pic(fruit[icon(ch)],x,49,66);
+            if(!show)return visible;
+            const value=box(x,123,54,52,mint,11)+txt(x,123,prices[ch],31);
+            return visible+motion('pop',value,.09*j);
+          }).join('');
+          const x=start+symbols.length*56;
+          const answer=final?motion('pop',box(x+56,123,54,52,gold)+txt(x+56,123,example,31),.82):'';
+          const signs=symbols.map((s,i)=>'abc'.includes(s)?'':txt(start+i*56,123,s,32)).join('');
+          const finish=final?signs+txt(x,123,'=',32)+answer:'';
+          const formula=known&&!final?values[known-1].split(' ger ')[1].slice(0,-1):'';
+          const summary=known&&!final?motion('pop',box(width/2,194,width-16,56,gold,15)+
+            pic(fruit[icon('abc'[known-1])],41,194,44)+txt(width/2+18,194,'= '+formula,25),.42):'';
+          return frame(width,known&&!final?232:final?164:107,caption,line+txt(x,49,'=',32)+
+            txt(x+56,49,final?'?':result(expr),33)+finish+summary);
+        };
+        const frames=[picture(clues[0],0,this.hint)];
+        clues.forEach((expr,i)=>{
+          const key='abc'[i],label=labels[icon(key)],n=expr.split(key).length-1;
+          const known=result(expr.replaceAll(key,''));
+          let tip;
+          if(expr.length===1)tip='Här kan vi läsa av talet direkt.';
+          else if(expr.endsWith('-'+key))tip=`Från ${known} till ${result(expr)}. Hur mycket tog vi bort?`;
+          else if(!known)tip=`Dela ${result(expr)} lika mellan ${n} frukter.`;
+          else tip=(known>0?`Dra bort ${known}.`:`Lägg tillbaka ${-known}.`)+(n>1?` Dela sedan med ${n}.`:'');
+          frames.push(picture(expr,i+1,`${tip} ${label} är ${label==='Bananen'?'värd':'värt'} ${prices[key]}.`));
+        });
+        frames.push(picture(last,clues.length,last.length===1?
+          `Hämta värdet direkt. Svaret är ${example}.`:
+          `Byt ut frukterna på sista raden. ${substitute(last)} = ${example}.`,true));
+        return frames;
+      },
       valid:s=>/^(0|[1-9]\d?)$/.test(s),right:s=>s===example,describe:s=>s,
       move(s,i){return s.length===2||s==='0'?String(i):s+i;},
       render(s,play,solved){

@@ -1,0 +1,110 @@
+/* Kluris på mobilen och bland deltagarna på TV:n. */
+.kk-figure{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.kk-bob{transform-origin:200px 228px}
+.kk-eyes{transform-origin:195px 164px}
+.kk-feet{transform-origin:200px 240px}
+.kk-dresser{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(8px,1.55svh,16px);padding:clamp(14px,4vw,25px);text-align:center}
+.kk-ready,.kk-status,.kk-label,.kk-random,.kk-menu button,.kk-plain,.kk-drop{display:flex;align-items:center;justify-content:center}
+.kk-ready{gap:5px;font-weight:1000;font-size:1rem;background:var(--green);border:2px solid;border-radius:20px;padding:3px 13px;width:max-content;margin:auto}
+.kk-dresser h1{font-size:clamp(1.7rem,4svh,2.4rem);overflow-wrap:anywhere}
+.kk-preview{position:relative;background:radial-gradient(#907bdc2b 1.5px,transparent 1.6px) center / 15px 15px,#efeaff;border:2px solid #d5c7e9;border-radius:20px}
+#kk-model{margin:auto;width:min(75%,clamp(120px,24svh,225px));padding:5px 0}
+.kk-random{background:var(--yellow);border:2.5px solid var(--ink);box-shadow:0 3px var(--ink);border-radius:16px;width:46px;height:46px;position:absolute;bottom:10px;right:10px}
+.kk-random .ui{width:26px;height:26px}
+.kk-label{justify-content:space-between;font-size:1rem;margin-bottom:5px;font-weight:900;color:#73539b}
+.kk-label b{color:var(--ink);font:1.13rem var(--title)}
+.kk-menu{display:grid;width:100%;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,1.6vw,9px)}
+.kk-menu button{position:relative;min-height:44px;aspect-ratio:1;width:100%;max-height:68px;padding:2px;background:#f2ecff;border-radius:24%;border:2px solid #dfd4fa}
+.kk-menu .kk-figure{width:100%;height:100%;min-width:0}
+.kk-menu button[aria-pressed=true]{background:var(--yellow);box-shadow:0 3px var(--ink);border-color:var(--ink)}
+.kk-menu button:active,.kk-random:active{transform:translateY(3px);box-shadow:none}
+.kk-drop{background:var(--kk-color);width:83%;aspect-ratio:1;border:2px solid var(--ink);border-radius:100%;box-shadow:inset 0 -4px 0 #241b4614,inset 0 4px 0 #ffffff60}
+.kk-drop .ui{visibility:hidden;width:62%}
+.kk-menu button[aria-pressed=true] .kk-drop .ui{visibility:visible}
+.kk-status{font-size:.94rem;color:#524074;text-align:left;gap:10px;margin-top:3px}
+.kk-status .ui{width:17px}
+#tv-join .kk-menu{margin-top:5px}
+.tv-face{display:inline-block;width:2em;line-height:0;flex-shrink:0}
+.tv-row .tv-face{width:1.75em}
+.tv-who .tv-face{width:42px}
+.tv-chip .tv-face{width:clamp(47px,4vw,70px)}
+#tv-players{padding:9px;gap:8px;align-items:stretch}
+#tv-players[data-size=large] .tv-chip{flex-direction:column;justify-content:center;position:relative;padding:0 5px 6px;max-width:23%;border-radius:18px;gap:0;min-width:19%}
+#tv-players[data-size=large] .tv-face{width:clamp(80px,11vh,148px);max-width:100%}
+#tv-players[data-size=large] .tv-chip .ui{position:absolute;top:3px;right:3px;width:14px}
+#tv-players[data-size=small] .tv-chip{font-size:clamp(.95rem,1.18vw,1.2rem);gap:4px;padding-block:2px}
+#tv-players[data-size=small] .tv-face{width:42px}
+#tv-award,.kk-lineup{display:flex;align-items:center;justify-content:center}
+#tv-award .tv-face{width:clamp(70px,14vh,200px)}
+.kk-result-actions{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.kk-result-actions .light-btn{font-size:clamp(1rem,1.3vw,1.35rem)}
+.kk-clock[aria-pressed=true] .kk-slash{display:none}
+.kk-clock[aria-pressed=false]{background:#e2d9f9}
+@media(min-width:761px) and (orientation:landscape){
+ .tv-room{gap:clamp(7px,1.1vh,18px)}
+ .tv-room .tv-settings{gap:clamp(8px,1.45vh,20px)}
+ .tv-room #tv-kind-tip:empty{display:none}
+ .tv-room,.tv-invite{padding-block:clamp(16px,2.3vh,28px)}
+}
+@media(max-width:760px){
+ #tv-players[data-size=large] .tv-chip{min-width:36%;max-width:46%}
+ .kk-dresser{padding:13px 15px}
+ [data-tv][data-view=guest] #root:has(.kk-dresser){gap:13px;padding-block:11px max(16px,env(safe-area-inset-bottom))}
+ .tv-who .tv-face{width:36px}
+ .tv-who{max-width:78%;overflow-wrap:anywhere}
+ .tv-wait .tv-who{max-width:100%}
+ .tv-row .tv-face{width:39px}
+ [data-view=host] .tv-head{grid-template-columns:auto 1fr auto}
+ [data-view=host] .tv-head strong{white-space:normal}
+ .kk-result-actions .light-btn{font-size:1rem}
+ #tv-award .tv-face{max-width:18vw}
+ #tv-join{padding:18px 12px}
+}
+@media(max-height:710px) and (max-width:760px){
+ #kk-model{width:min(65%,18svh)}
+ .kk-status{font-size:.85rem}
+ .kk-dresser{gap:7px}
+ .kk-menu button{max-height:49px}
+ .kk-label{margin-bottom:3px}
+}
+/* Den sista frågan, tre låsta slag och prisutdelningen. */
+body.kk-finale:before{background:
+ radial-gradient(ellipse at 50% 30%,#7943ce88 0,transparent 62%),
+ conic-gradient(from 156deg at 92% -8%,transparent,#e0adff24 16deg,transparent 43deg),
+ conic-gradient(from 350deg at 7% -10%,transparent 124deg,#ffdf9044 150deg,transparent 183deg),
+ linear-gradient(#170f33,#28165d 65%,#140c2b)}
+.kk-finale #doodles{background-image:radial-gradient(#fff4c861 1px,transparent 1.6px);background-size:27px 27px}
+.kk-finale .tv-head strong,.kk-suspense h1{color:var(--yellow);filter:drop-shadow(0 1px 5px #ffe38f42)}
+.kk-finale .tv-head strong:before,.kk-finale .tv-head strong:after{content:"✦";font-size:.67em;padding-inline:.52em;vertical-align:10%}
+.kk-finale .tv-final,.kk-finale .tv-question,.kk-finale .tv-mobile-pad,.kk-finale .tv-explain{box-shadow:0 6px var(--ink),0 0 0 4px #ffda3d,0 0 42px #fbc36259}
+.kk-finale .tv-track i{background:var(--yellow)}
+.kk-finale .tv-last .tv-track i{background:#ff7487}
+.kk-suspense{min-height:70svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh}
+.kk-suspense h1{font-size:clamp(2.4rem,5vw,7.5rem);text-shadow:0 5px var(--ink)}
+.kk-suspense p{font-size:1.45rem;color:var(--paper)}
+.kk-count{width:min(39vh,60vw);aspect-ratio:1;border-radius:50%;border:5px solid var(--ink);display:grid;place-items:center;background:var(--yellow);box-shadow:0 0 0 8px white,0 0 0 14px #b58aff,0 0 70px #ef9aff91}
+.kk-count b{font:min(29vh,47vw)/1 var(--title);color:var(--ink)}
+.kk-lineup{width:100%;flex-wrap:wrap}
+.kk-lineup .tv-face{width:min(7vw,12vh,130px)}
+@media(max-width:480px){
+ .kk-finale .tv-head strong:before,.kk-finale .tv-head strong:after{content:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .kk-preview .kk-bob,.tv-chip .kk-bob,#tv-award .kk-bob,.kk-lineup .kk-bob{animation:kk-float 2.8s ease-in-out infinite}
+ .kk-preview .kk-feet,.tv-chip .kk-feet,#tv-award .kk-feet{animation:kk-kick 2.8s infinite ease-in-out}
+ .kk-preview .kk-eyes,.tv-chip .kk-eyes{animation:kk-blink 4.7s infinite}
+ .tv-chip:nth-child(even) .kk-bob,.kk-lineup .tv-face:nth-child(even) .kk-bob{animation-delay:-1s}
+ .tv-chip:nth-child(3n) .kk-bob{animation-delay:-1.6s}
+ .tv-chip .tv-face,#kk-model .kk-figure{animation:kk-pop .4s cubic-bezier(.15,.83,.4,1.62)}
+ .kk-finale .tv-final #tv-award,.kk-finale .tv-final .tv-row{animation:kk-rise .52s ease backwards}
+ .kk-finale .tv-final .tv-row{animation-delay:.26s}
+ .kk-finale .tv-final .tv-winner{animation-delay:.52s}
+ .tv-last #tv-seconds{animation:kk-tap 1s infinite}
+ .kk-finale .tv-head strong{animation:kk-rise .45s ease-out}
+}
+@keyframes kk-float{50%{transform:translateY(-7px) rotate(4deg)}}
+@keyframes kk-kick{50%{transform:rotate(-9deg)}}
+@keyframes kk-blink{0%,55%,60%,100%{transform:scaleY(1)}57.5%{transform:scaleY(.08)}}
+@keyframes kk-pop{from{transform:scale(.7) translateY(8%)}}
+@keyframes kk-tap{0%,22%,100%{transform:scale(1)}8%{transform:scale(1.055)}}
+@keyframes kk-rise{from{opacity:0;transform:translateY(10px) scale(.93)}}

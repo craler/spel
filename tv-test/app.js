@@ -345,7 +345,7 @@ function scoreBar(){
 }
 function progress(){
   const g=game;
-  const title=g.mode==='ladder'?(g.idx===9?'Finalfrågan':g.idx<3?'Uppvärmning':g.idx<6?'Nästa nivå':'Hjärngympa'):g.mode==='duel'?'Duellen':g.mode==='practice'?'Klurskolan':g.mode==='studio'?'Pusselverkstan':'En chans till';
+  const title=g.mode==='ladder'?(g.idx===9?'Den stora finalen':g.idx<3?'Uppvärmning':g.idx<6?'Nästa nivå':'Hjärngympa'):g.mode==='duel'?'Duellen':g.mode==='practice'?'Klurskolan':g.mode==='studio'?'Pusselverkstan':'En chans till';
   const position=g.mode==='duel'?`Omgång ${1+Math.floor(g.idx/2)} av 6`:`${g.mode==='ladder'?'Steg':'Fråga'} ${g.idx+1} av ${g.deck.length}`;
   return `<div class="progress"><div class="progress-row"><div><strong>${title}</strong><span>${position}</span></div>${scoreBar()}</div>
     <div class="track" aria-hidden="true">${g.deck.map((q,i)=>`<i class="${g.history[i]?g.history[i].ok?'done':'miss':g.idx===i?'current':''}"></i>`).join('')}</div></div>`;
@@ -416,7 +416,7 @@ function feedback(){
   const headline=right?(g.streak>=3?g.streak+' rätt i rad!':g.hint?'Bra jobbat!':['Snyggt!','Helt rätt!','Du knäckte den!'][g.idx%3]):'Så här löser du den';
   const next=last?'Se resultat':duel?'Ge till '+esc(g.names[(g.idx+1)%2]):g.mode==='ladder'&&g.idx===8?'Till finalen':'Nästa fråga';
   return `<div class="feedback enter">
-    <div><h2>${headline} ${right?star:''}</h2><p>${esc(g.q.why)}</p></div>
+    <div><h2>${headline} ${right?star:''}</h2><p>${esc(g.q.why)}</p>${Walk.button(g.idx)}</div>
     <button id="next" class="action" data-do="next">${next}</button>
   </div>`;
 }
@@ -432,7 +432,7 @@ function solution(item,i){
     <summary><span class="${ok?'good':'oops'}">${ico(ok?'check':'cross')}</span>${i+1}. ${cats[q.cat]}${help?ico('bulb'):''}<span class="plus">+</span></summary>
     <p><b>${esc(q.q)}</b></p>${q.interactive?showBuild(q,val,ok):`${displayPuzzle(q,true)}
     <div class="review-answers">${!ok?`<span>Ditt svar <b>${answerContent(q,val)}</b></span>`:''}<span>Rätt svar <b>${answerContent(q,0)}</b></span></div>`}
-    <p>${esc(q.why)}</p>
+    <p>${esc(q.why)}</p>${Walk.button(i)}
   </details>`;
 }
 function finish(){
@@ -533,6 +533,11 @@ function action(b){
     data.sound=!data.sound;b.setAttribute('aria-pressed',String(data.sound));b.title=data.sound?'Stäng av ljud':'Sätt på ljud';b.innerHTML=ico(data.sound?'sound':'mute');save();SoundFX.mute(!data.sound);fx('join');break;
    case 'help':help();break;
    case 'close':dialog.close();break;
+   case 'walk':{
+     const q=game?.history[+val]?.q;
+     if(q) Walk.open(q);
+     break;
+   }
    case 'iq':explainIQ();break;
    case 'stats':showStats();break;
    case 'home':home();break;
