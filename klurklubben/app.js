@@ -109,6 +109,38 @@ function draw(cat,level,stage,picked,allowOtherStages=false){
 const modes={mix:'Blandat', text:'Bara text', picture:'Bildfrågor', build:'Pussel'};
 const allQuestions=[...questions,...Workshop.items];
 const lookup=new Map(allQuestions.map(q=>[q.id,q]));
+// Behåll fråge-id för statistiken. En liten variantkod återskapar tavlan på varje enhet.
+const versionCount=12;
+const variants=new Map();
+function questionVersion(id,v=0) {
+  const q=lookup.get(id);
+  if (!q || !Number.isInteger(v) || v<0 || v>=versionCount) return;
+  if (!v) return q;
+  if (!q.vary) return;
+  const recent=variants.get(id);
+  if (recent?.variant===v) return recent;
+  const copy=q.vary(v);
+  copy.variant=v;
+  variants.set(id,copy);
+  return copy;
+}
+function freshVersion(q) {
+  if (!q?.vary) return q;
+  const last=data.variants??={};
+  const prev=last[q.id]===undefined?null:questionVersion(q.id,last[q.id]);
+  const keyOf=item=>item.interactive?item.example:item.a[0];
+  // Låt rätt svar variera när samma uppgift återkommer.
+  let picked;
+  for (const v of mix(Array.from({length:versionCount},(_,i)=>i))) {
+    if (v===last[q.id]) continue;
+    const item=questionVersion(q.id,v);
+    if (!prev || keyOf(item)!==keyOf(prev)) { picked=item;break; }
+    if (item.visual && (v%7)===(last[q.id]%7)) continue;
+    picked??=item;
+  }
+  last[q.id]=picked.variant||0;
+  return picked;
+}
 const groupKey=q=>q.family||q.cat;
 function selection(q,kind) {
   if(kind==='build')return !!q.interactive;
@@ -280,7 +312,7 @@ function start(mode,deck,names=[]){
 }
 function ask(){
   const g=game;
-  g.q=g.deck[g.idx];g.order=answerOrder(g.q);g.picked=null;g.hint=false;
+  g.q=freshVersion(g.deck[g.idx]);g.order=answerOrder(g.q);g.picked=null;g.hint=false;
   g.edit=g.q.interactive?Workshop.editor(g.q):null;
   showQuestion(true);
 }
@@ -289,13 +321,13 @@ function clue(val){
   return `<div class="clue ${val.length>38?'wordy':val.length>19?'medium':''}">${esc(val)}</div>`;
 }
 function scene(q,solved=false) {
-  const local=lookup.get(q.id);
+  const local=questionVersion(q.id,q.variant);
   if(!local?.family || local.interactive)return '';
   return `<div class="scene">${solved?local.solution:local.picture}</div>`;
 }
 function displayPuzzle(q,solved=false){
-  if(q.interactive)return Workshop.board(lookup.get(q.id),undefined);
-  return q.diagram?board(q.diagram):scene(q,solved)||clue(q.clue);
+  if(q.interactive)return Workshop.board(questionVersion(q.id,q.variant),undefined);
+  return q.diagram?board(q.diagram,q.variant):scene(q,solved)||clue(q.clue);
 }
 function showBuild(q,pick,ok) {
   return `<div class="wk-summary"><strong id="tv-correct" class="${ok?'yes':''}">${ok?'Rätt lösning!':'En lösning'}</strong>
@@ -305,7 +337,7 @@ function showBuild(q,pick,ok) {
 }
 // Långa ord bryts mitt i på mobilen om svaren ligger två i bredd. Då läggs de under varandra (.stack).
 const hasLongWord=v=>v.split(/[\s-]+/).some(w=>w.length>6);
-function answerContent(q,i){return q.visual?symbol(q.a[i]):esc(q.a[i])}
+function answerContent(q,i){return q.visual?symbol(q.a[i],q.variant):esc(q.a[i])}
 function scoreBar(){
   const g=game,d=g.mode==='duel';
   if(d)return `<div class="scoreline">${g.names.map((name,i)=>`<div class="counter p${i} ${g.idx%2===i?'turn':''}"><span>${esc(name)}</span> <b>${g.points[i]}</b></div>`).join('')}</div>`;

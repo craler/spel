@@ -13,7 +13,7 @@ const Party = (() => {
     ? v.normalize('NFC').replace(/[^\p{L}\p{N} -]/gu, '').replace(/ +/g,' ').trim().slice(0,14) : '';
   const online = (p, now) => now - p.last < 24000;
   const rank = (s,p) => 1 + s.players.filter(other => other.score > p.score).length;
-  const question = s => lookup.get(s.deck[s.index]);
+  const question = s => questionVersion(s.deck[s.index],s.variant);
   const status = (s,p) => {
     if(p.pick === null)return 'missed';
     const q=question(s);
@@ -21,7 +21,7 @@ const Party = (() => {
   };
 
   function create(settings) {
-    return {phase:'lobby', players:[], deck:[], order:[], index:-1, turn:token(),
+    return {phase:'lobby', players:[], deck:[], order:[], index:-1, variant:0, turn:token(),
       settings, until:0, hint:false, version:0};
   }
 
@@ -55,7 +55,9 @@ const Party = (() => {
     s.phase = 'question';
     s.turn = token();
     s.index++;
-    s.order = answerOrder(question(s));
+    const q=freshVersion(lookup.get(s.deck[s.index]));
+    s.variant=q.variant||0;
+    s.order = answerOrder(q);
     s.hint = false;
     s.until = now + s.settings.seconds * 1000;
     for (const p of s.players) { p.pick = null; p.seq = 0; }
@@ -100,11 +102,12 @@ const Party = (() => {
       name:p.name, avatar:p.avatar, score:p.score, pick:p.pick, seq:p.seq};
     if (s.phase === 'question' || s.phase === 'result') {
       const q = question(s);
-      // Enbart id för de lokalt ritade pusslen. Varken SVG, draghistorik
+      // Bara id och variant för de lokalt ritade pusslen. Varken SVG, draghistorik
       // eller facit skickas medan deltagarna arbetar med frågan.
       out.question = q.interactive ? {id:q.id,interactive:true} :
         {id:q.id,q:q.q,diagram:q.diagram,clue:q.clue,visual:!!q.visual,
           cat:q.cat,a:s.order.map(i=>q.a[i])};
+      if (q.variant) out.question.variant=q.variant;
       if (s.hint) out.question.hint = q.hint;
       if (s.phase === 'result') {
         out.correct = q.interactive ? q.example : s.order.indexOf(0);
@@ -115,6 +118,6 @@ const Party = (() => {
     return out;
   }
 
-  return {code,token,validID,validCode,nickname,maxPlayers,online,rank,status,
+  return {code,token,validID,validCode,nickname,maxPlayers,online,rank,status,question,
     create,join,start,answer,reveal,next,lobby,snapshot};
 })();

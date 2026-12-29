@@ -88,7 +88,12 @@ assert.equal(P.start(full,now+25000),false);
 assert.equal(P.start(full,now),true);
 assert.equal(lookup.size,allQuestions.length);
 assert.equal(allQuestions.length,678);
-for (const q of allQuestions) {
+for (const base of allQuestions) for (let v=0;v<(base.vary?12:1);v++) {
+  const q = sandbox.questionVersion(base.id,v);
+  assert.equal(q.id,base.id);
+  if(q.visual) {
+    for(const code of [...q.diagram.split(' '),...q.a])assert.ok(sandbox.symbolInfo(code,v).name);
+  }
   assert.ok(q.hint && q.why && q.q && cats[q.cat],q.id);
   if(q.interactive){
     assert.ok(q.valid(q.example) && q.right(q.example),q.id);
@@ -125,11 +130,14 @@ for (const q of allQuestions) {
     }
   }
   full.deck[0] = q.id;
+  full.variant=q.variant||0;
   full.order=sandbox.answerOrder(q);
   for (const phase of ['question','result']) {
     full.phase = phase;
     const message = JSON.parse(JSON.stringify(P.snapshot(full,full.players[0],now)));
     assert.ok(S.validState(message),q.id);
+    assert.ok(!S.validState({...message,question:{...message.question,variant:777}}));
+    assert.equal(P.question(JSON.parse(JSON.stringify(full))).why,q.why);
     assert.equal('key' in message,false);
     assert.equal('players' in message,false);
     assert.equal('correct' in message,phase==='result');
@@ -151,7 +159,8 @@ for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const c
   P.start(s,now);
   assert.equal(new Set(s.deck).size,count);
   for (const id of s.deck) {
-    const q = lookup.get(id);
+    const q = P.question(s);
+    assert.equal(q.id,id);
     assert.equal(q.level,level);
     assert.ok(cats[q.cat]);
     if (kind==='text') assert.ok(['gata','deckare','vardag','ordlek'].includes(q.cat));
@@ -191,7 +200,8 @@ const code = P.code(), game=P.create(options);
 const seen = [], errors = [], clients=[];
 const host = S.host(code,game,false,{connection(){},save(){},change(){}});
 const until = async predicate=>{
-  for (let i=0;i<(live?200:20);i++) {
+  // Två svar från samma mobil kan köas i upp till 140 ms.
+  for (let i=0;i<(live?200:150);i++) {
     if (predicate()) return;
     if (errors.length) throw Error(errors.join(', '));
     await wait(live?60:5);
@@ -227,8 +237,9 @@ try {
   assert.equal(seen[0].correct,good);
   assert.ok(P.next(game,Date.now()));
   game.deck[game.index]=Workshop.items.find(q=>q.family==='lights'&&q.example.length===2).id;
+  game.variant=3;
   host.sync();
-  const puzzle=lookup.get(game.deck[game.index]);
+  const puzzle=P.question(game);
   await until(()=>seen.every(m=>m.question?.id===puzzle.id));
   reconnected.pick([...puzzle.example].reverse().join(''));
   y.pick('00');

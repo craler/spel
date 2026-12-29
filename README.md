@@ -34,6 +34,8 @@ Välj Stjärnjakten, Rörmokaren, Ljuslabbet, Djurkön, Ordbygget eller Fruktmat
 
 I TV-läget stannar utkast och ångrade drag på spelarens egen enhet. Datorn får det svar spelaren skickar och kontrollerar det med pusslets egna regler. Två olika lösningar kan ge rätt, exempelvis om man trycker på lamporna i olika ordning. Varken illustrationerna eller lösningsbilderna behöver skickas mellan enheterna.
 
+I bildfrågor och pussel kan färger, symboler, tal och placeringar ändras från en omgång till nästa. Spelet sparar den senaste varianten per fråga på den enhet som väljer frågor. Spelledaren skickar variantens nummer till varje deltagare. Samma nummer återskapar bilden, ledtråden och facit efter en omladdning.
+
 ### TV-kväll
 
 Spelledaren öppnar **Klurklubben → TV-kväll → Skapa spelrum** på datorn. Spegla skärmen till TV:n med AirPlay, Cast eller HDMI och välj gärna helskärm i spelet. Låt värdfliken vara öppen i förgrunden.
@@ -45,6 +47,10 @@ Spelledaren öppnar **Klurklubben → TV-kväll → Skapa spelrum** på datorn. 
 5. Gå tillbaka till samma lobby för en ny match eller välj **Avsluta** för att stänga rummet.
 
 Högtalarknappen slår av och på ljudet på den aktuella enheten. De fem sista sekunderna hörs bara på värddatorn.
+
+Spelledarens lobby spelar fem låtar i slumpad ordning. Spelaren nere till höger har paus, nästa låt och ett eget volymreglage. Dra till noll för att behålla bara speleffekterna. Volymen och låtordningen sparas i webbläsaren. Efter en omladdning kan du behöva trycka på spelknappen. När spelet börjar tonar musiken ut. Mobilerna hämtar ingen musik.
+
+Musiken i `klurklubben/tv/music/` är Aisle Thots, Patience (instrumental) och Awkward (instrumental) av Skipp Whitman, What Floor av idokay samt Supermarket Slide av Lance Conrad. Låtlistan finns i `tv/music.js`. Kör `node klurklubben/test/music.mjs` för att testa spelaren.
 
 #### Prova grenen före publicering
 
