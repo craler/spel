@@ -109,7 +109,7 @@
     why+=`Nummer ${correct+1} ${mouths[winner[1]]} och har ${['ett öga','två ögon','tre ögon'][winner[0]]}. `+
       (winner[2]===winner[3]?`Både armen och stjärnan är uppe till ${sides[winner[2]]}.`:
        `Armen är uppe till ${sides[winner[2]]} och stjärnan sitter till ${sides[winner[3]]}.`);
-    put('monsterklubben','monster',level,i,{q,hint,a:indices(correct),why},render);
+    put('monsterklubben','monster',level,i,{q,hint,a:indices(correct),numbered:true,why},render);
   }
 
 
@@ -397,7 +397,7 @@
       path('M259 63h42m-11-11 11 11-11 11','none',6)+
       group(381,62,1,sheet('punch',single))+label(487,73,'Hål',32)+
       sorted.map((spots,j)=>panel(j,solved&&correct===j,sheet('plain',spots,solved&&correct===j))).join(''));
-    put('halpapper','rum',level,i,{q,hint,why,a:indices(correct)},render);
+    put('halpapper','rum',level,i,{q,hint,why,a:indices(correct),numbered:true},render);
   }
 
   for(let level=1;level<=3;level++){

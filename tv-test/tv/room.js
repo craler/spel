@@ -55,7 +55,7 @@ const Party = (() => {
     s.phase = 'question';
     s.turn = token();
     s.index++;
-    s.order = question(s).interactive ? [] : mix([0,1,2,3]);
+    s.order = answerOrder(question(s));
     s.hint = false;
     s.until = now + s.settings.seconds * 1000;
     for (const p of s.players) { p.pick = null; p.seq = 0; }
