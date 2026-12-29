@@ -14,10 +14,77 @@ const Workshop = (() => {
   function add(family,title,cat,maps,make) {
     maps.forEach((map,i)=>{
       const level = Math.floor(i/9)+1;
-      const task = make(...map);
-      items.push({id:'bygg-'+family+'-'+level+'-'+(i%9+1),level,stage:Math.floor(i/3)%3,
-        family,title,cat,interactive:true, ...task});
+      const vary=v=>({id:'bygg-'+family+'-'+level+'-'+(i%9+1),level,stage:Math.floor(i/3)%3,
+        family,title,cat,interactive:true,vary,...make(...changedMap(family,map,v,i),v)});
+      items.push(vary(0));
     });
+  }
+  function shuffle(list,seed) {
+    const copy=[...list];
+    for(let i=copy.length-1;i>0;i--) {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const j=Math.floor((i+1)*seed/4294967296);
+      [copy[i],copy[j]]=[copy[j],copy[i]];
+    }
+    return copy;
+  }
+  function changedMap(family,map,v,i) {
+    if (!v || family==='words') return map;
+    if (family==='queue') {
+      const [solution,animals,clues]=map;
+      const order=shuffle(arr(animals.length,k=>k),v*4219+i*3989);
+      const key=k=>order.indexOf(Number(k));
+      const newList=order.map(k=>(animals[k]+v)%beasts.length);
+      const rules=clues.map(([op,a,b])=>op+key(a)+(op==='p'?b:key(b)));
+      return [[...solution].map(key).join(''),newList,shuffle(rules,v*1789+i)];
+    }
+    if (family==='fruit') {
+      // Flytta alla priser lika långt. Differenser förblir positiva och varje rad är lösbar.
+      const [a,b,c,lines,last]=map;
+      const shift=1+(v-1)%4;
+      return [a+shift,b?b+shift:0,c?c+shift:0,lines,last];
+    }
+    // Tre symmetriska nybörjarbanor ser likadana ut i spegeln.
+    // Växla med en bana som kräver lika många tryck.
+    if (family==='lights' && [1,6,8].includes(i) && (v&4)) map=lightsMaps[i-1];
+    const [w,h,first,second,third,fourth]=map;
+    const flipX=!!(v&1), flipY=!!(v&2);
+    const index=n=>{
+      const x=n%w,y=Math.floor(n/w);
+      return (flipY?h-1-y:y)*w+(flipX?w-1-x:x);
+    };
+    const path=s=>unpack(s).map(i=>digits[index(i)]).join('');
+    if (family==='trail') {
+      // Omvänd färdriktning ger ytterligare en lösbar bana.
+      const route=path(first);
+      return [w,h,v&4?[...route].reverse().join(''):route,path(second),path(third)];
+    }
+    if (family==='lights') {
+      let mask=0;
+      for(let j=0;j<w*h;j++) if(first&(1<<j))mask|=1<<index(j);
+      return [w,h,mask,path(second)];
+    }
+    // Spegla både rutornas platser och rörens öppningar. IN ska alltid vara till vänster.
+    function transform(layout) {
+      return repeat(w*h,k=>{
+        let m=digits.indexOf(layout[index(k)]);
+        if(flipX)m=(m&5)|((m&2)<<2)|((m&8)>>2);
+        if(flipY)m=(m&10)|((m&1)<<2)|((m&4)>>2);
+        return digits[m];
+      });
+    }
+    const start=index(flipX?second:first),end=index(flipX?first:second);
+    const solution=transform(fourth);
+    let initial=transform(third);
+    if(v>=4) {
+      const turns=(v>>2);
+      initial=unpack(initial).map((mask,j)=>{
+        if(mask && (j+v)%3===0)mask=((mask<<turns)|(mask>>(4-turns)))&15;
+        return digits[mask];
+      }).join('');
+      if(initial===solution)initial=transform(third);
+    }
+    return [w,h,start,end,initial,solution];
   }
   const glyph = body=>`<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#241b46" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">${body}</svg>`;
   const rocket = glyph('<g transform="rotate(42 32 32)"><path d="M25 42Q12 50 32 61q18-12 7-19" fill="#ff9d51"/><path d="M27 27Q9 32 12 50l18-9h5l17 9Q56 28 35 27Z" fill="#ff789b"/><path d="M32 3Q13 19 24 45h16Q51 19 32 3Z" fill="#fffbed"/><circle cx="32" cy="25" r="6" fill="#59d1fe"/><path d="M25 14h14M24 39h16"/></g>');
@@ -359,12 +426,12 @@ const Workshop = (() => {
     ['TIMGLAS','Min sand rinner från den ena halvan till den andra medan tiden går.','Sista delen kan man dricka ur.'],
     ['TÄLJARE','I ett bråk står jag ovanför strecket.','Första delen är något man kan göra med en kniv och en pinne.']
   ];
-  add('words','Ordbygget','ordlek',words,(word,q,hint)=>{
-    // Fast blandning. Lika bokstäver får byta plats även i det rätta svaret.
+  add('words','Ordbygget','ordlek',words,(word,q,hint,v)=>{
+    // Lika bokstäver får byta plats även i det rätta svaret.
     const symbols=Array.from(word);
     const order=arr(word.length,i=>i).sort((a,b)=>Math.sin((a+1)*word.charCodeAt(a))-Math.sin((b+1)*word.charCodeAt(b)));
-    const shuffled=order.map(i=>symbols[i]);
-    if(shuffled.join('')===word)shuffled.reverse();
+    const shuffled=v?shuffle(symbols,v*24551+word.charCodeAt(0)):order.map(i=>symbols[i]);
+    if(shuffled.join('')===word)shuffled.push(shuffled.shift());
     const available=shuffled.slice();
     const example=symbols.map(letter=>{const i=available.indexOf(letter);available[i]='';return i;}).join('');
     const describe=s=>[...s].map(i=>shuffled[i]).join('');
@@ -394,7 +461,10 @@ const Workshop = (() => {
     [6,10,8,'aaa abb cab','ca-b'], [6,4,5,'aa bb-a cc-b','bac-c'], [4,5,10,'aaa bb-a cc-b','cca-b'],
     [7,9,4,'aaa abb-a ca-b','bc-a'], [10,7,8,'aa bb-a cc-a','aac-b'], [7,10,5,'aaa bb-a cc-a','aba-c']
   ];
-  add('fruit','Fruktmatte','tal',market,(a,b,c,lines,last)=>{
+  add('fruit','Fruktmatte','tal',market,(a,b,c,lines,last,v)=>{
+    const icon=ch=>('abc'.indexOf(ch)+v)%3;
+    const labels=['Äpplet','Päronet','Bananen'];
+    const types=['äpple','päron','banan'];
     const clues=lines.split(' ');
     const prices={a,b,c};
     function result(str) {
@@ -409,21 +479,21 @@ const Workshop = (() => {
     const format=str=>str.replace('-', ' − ').split(' ').map(part=>[...part].join(' + ')).join(' ');
     const substitute=str=>format(str).replace(/[abc]/g,ch=>prices[ch]);
     const values=clues.map((expr,i)=>{
-      const key='abc'[i],label=['Äpplet','Päronet','Bananen'][i];
+      const key='abc'[i],label=labels[icon(key)];
       const n=expr.split(key).length-1;
       const before=result(expr.replaceAll(key,''));
       const value=prices[key];
       const diff=expr.endsWith('-'+key) ? before+' − '+result(expr) :
         before>0 ? result(expr)+' − '+before : before<0 ? result(expr)+' + '+(-before) : String(result(expr));
-      if(expr.length===1)return label+' är värt '+value+'.';
+      if(expr.length===1)return label+' ger '+value+'.';
       const calc=n===1 ? diff : (before ? '('+diff+')' : diff)+' ÷ '+n;
       return label+' ger '+calc+' = '+value+'.';
     });
-    const equation=(str,v,show)=>`<div class="wk-eq">${format(str).replace(/[abc]/g,ch=>`<span role="img" aria-label="${{a:'äpple',b:'päron',c:'banan'}[ch]}">${fruit['abc'.indexOf(ch)]}${show?badge(prices[ch]):''}</span>`)} = <b>${v}</b></div>`;
+    const equation=(str,v,show)=>`<div class="wk-eq">${format(str).replace(/[abc]/g,ch=>`<span role="img" aria-label="${types[icon(ch)]}">${fruit[icon(ch)]}${show?badge(prices[ch]):''}</span>`)} = <b>${v}</b></div>`;
     return {
       initial:'',example, q:'Vilket tal ska stå på sista raden?',
       guide:'Varje frukt står för ett tal. Tryck in ditt svar.',
-      hint:clues[0].length>1?`Dela ${result(clues[0])} med ${clues[0].length}. Då får du värdet på ett äpple.`:'Byt ut äpplet mot talet på första raden.',
+      hint:clues[0].length>1?`Dela ${result(clues[0])} med ${clues[0].length}. Då får du värdet på ${labels[icon('a')].toLowerCase()}.`:`Byt ut ${labels[icon('a')].toLowerCase()} mot talet på första raden.`,
       why:`${values.join(' ')}${last.length>1?' Sista raden blir '+substitute(last)+' = '+example+'.':''}`,
       valid:s=>/^(0|[1-9]\d?)$/.test(s),right:s=>s===example,describe:s=>s,
       move(s,i){return s.length===2||s==='0'?String(i):s+i;},

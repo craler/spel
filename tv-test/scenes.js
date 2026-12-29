@@ -16,7 +16,7 @@
   const badge=(i,x,y,ok)=>dot(x,y,16,ok?mint:ink,2)+label(x,y+8,i+1,24,ok?ink:'white');
   const panel=(i,ok,inside)=>group(73+138*i,196,1,
     rect(-65,-64,130,128,17,ok?'#aff7dc':'white',ok?5:2)+inside+badge(i,0,65,ok));
-  // Samma talföljd på alla enheter. Slumpen bestämmer bara placeringar och distraktorer.
+  // Samma variant ger identiska motiv, tal och svar på alla enheter.
   function random(seed){
     let state=seed;
     return n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state*n/4294967296)};
@@ -30,10 +30,10 @@
   const indices=n=>[n+1,...[1,2,3,4].filter(i=>i!==n+1)].map(String);
   function put(family,cat,level,i,question,illustrate) {
     // Bilderna byggs vid visning. En mobil behöver bara rita den aktuella frågan.
-    addQuestions([{
+    return {
       id:`sc-${family}-${level}-${i+1}`, family,cat,level,stage:Math.floor(i/3),...question,
       get picture(){return illustrate(false)}, get solution(){return illustrate(true)}
-    }]);
+    };
   }
 
   // Monsterklubben. Fyra egenskaper som kan följas var för sig.
@@ -52,10 +52,10 @@
     return antennas+arms+rect(-26,27,19,15,6,ink)+rect(7,27,19,15,6,ink)+face;
   }
   const features=['ögon','mun','armar','stjärna'];
-  function aliens(level,i) {
-    const r=random(408903+level*297+i*318);
-    const color=colors[(i+2*level)%colors.length];
-    const ref=[i%3,(Math.floor(i/3)+i)%3,r(2),r(2)];
+  function aliens(level,i,v=0) {
+    const r=random(408903+level*297+i*318+v*9127);
+    const color=colors[(i+2*level+v)%colors.length];
+    const ref=[(i+v)%3,(Math.floor(i/3)+i+Math.floor(v/3))%3,r(2),r(2)];
     const change=(x,k)=>x.map((v,j)=>j===k?(v+1)%(j<2?3:2):v);
     const alter=(x,ks)=>ks.reduce(change,x);
     const describe=x=>`${x[0]+1} ög${x[0]?'on':'a'}, ${mouths[x[1]]}, arm upp till ${sides[x[2]]}, stjärna till ${sides[x[3]]}`;
@@ -109,7 +109,7 @@
     why+=`Nummer ${correct+1} ${mouths[winner[1]]} och har ${['ett öga','två ögon','tre ögon'][winner[0]]}. `+
       (winner[2]===winner[3]?`Både armen och stjärnan är uppe till ${sides[winner[2]]}.`:
        `Armen är uppe till ${sides[winner[2]]} och stjärnan sitter till ${sides[winner[3]]}.`);
-    put('monsterklubben','monster',level,i,{q,hint,a:indices(correct),numbered:true,why},render);
+    return put('monsterklubben','monster',level,i,{q,hint,a:indices(correct),numbered:true,why},render);
   }
 
 
@@ -139,8 +139,8 @@
       sides(d=>dot(d*dx,ey,3.8)+dot(d*dx+1,ey-1,1,'white'))+smile+mouth+
       (hat?path(`M-12 -17L0 -40L12 -17Z`,gold,2.4)+path('M-6-28h12l3 6H-9Z',pink,1.4)+dot(0,-40,4.7,pink,2):'');
   }
-  function party(level,i){
-    const r=random(21595+level*1113+i*73);
+  function party(level,i,v=0){
+    const r=random(21595+level*1113+i*73+v*12491);
     const cols=[0,4,5,6][level],rows=level===1?2:3;
     const cat=p=>p.kind===0, bunny=p=>p.kind===1, mouse=p=>p.kind===2, frog=p=>p.kind===3;
     const tasks=[
@@ -204,7 +204,7 @@
       factor>1?` ${n} × ${factor} = ${answer} ${unit}.`:'';
     const explain=`Räkna de markerade djuren rad för rad, uppifrån och ner. ${totals.join(' + ')} = ${n}.${calc}`;
     const step=factor>1?factor:1;
-    put('kalaset','logik',level,i,{q,hint,a:numbers(answer,answer-step,answer+step,step>1?n:answer-2),why:explain},render);
+    return put('kalaset','logik',level,i,{q,hint,a:numbers(answer,answer-step,answer+step,step>1?n:answer-2),why:explain},render);
   }
 
 
@@ -215,7 +215,7 @@
     [pink,'#f6789d','#d65386'],
     [lilac,'#9785f2','#7360d0']
   ];
-  function stackView(plan,numbered){
+  function stackView(plan,numbered,palette){
     const tiles=[];
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity;
     plan.forEach((row,v)=>row.forEach((height,u)=>{
@@ -229,7 +229,7 @@
     }));
     tiles.sort((a,b)=>a.z-b.z);
     const blocks=tiles.map(t=>seq(t.height).map(z=>{
-      const [top,l,r]=faces[z];
+      const [top,l,r]=palette[z];
       return group(t.x,t.y-(z+1)*36,1,
         path('M-42 0L0 18V54L-42 36Z',l,2.4)+path('M42 0L0 18V54L42 36Z',r,2.4)+
         path('M0-18 42 0 0 18-42 0Z',top,2.4)+
@@ -238,13 +238,18 @@
     return group(0,0,Math.min(251/(high-low),302/(right-left)),group(-(right+left)/2,-(high+low)/2,1,blocks));
   }
 
-  function build(level,i){
+  function build(level,i,v=0){
     const plans=[
       ['211 110','221 100','211 111','221 210','221 211','222 210','211 210 100','222 211 110','221 221 111'],
       ['321 221 100','322 211 110','332 331 111','321 221 210','332 322 210','332 321 111','321 321 310','331 321 210','333 321 221'],
       ['432 331 220','433 322 311','4321 3211 2211','443 332 321','432 431 220','4321 3211 3110','433 332 321','443 321 321','4432 4321 3211']
     ];
-    const plan=plans[level-1][i].split(' ').map(row=>Array.from(row,Number));
+    // Bevara uppgifter som kräver ett särskilt format eller lika många ettor och treor.
+    const options=level===2 && i===6 ? [plans[1][6],'332 321 110','332 322 111','322 222 210','332 331 111'] :
+      level===3 && i===2 ? [plans[2][2],'4332 3221 2110','4432 3211 2100','4322 3221 2211'] : plans[level-1];
+    const which=(options.indexOf(plans[level-1][i])+v)%options.length;
+    const palette=faces.map((_,j)=>faces[(j+v)%faces.length]);
+    const plan=options[which].split(' ').map(row=>Array.from(row,Number));
     const heights=plan.flat().filter(Boolean).sort((a,b)=>a-b);
     const max=Math.max(...heights),total=sum(heights),n=heights.length;
     const eq=k=>heights.filter(h=>h===k).length;
@@ -255,9 +260,9 @@
     const full=plan.length*plan[0].length;
     const tasks=[
       [
-        ['Hur många klossar har en annan kloss ovanpå sig?',total-n,'Varje stapel har en topp. Under vilka toppar finns en kloss till?',`Bara en stapel har två våningar. Bottenklossen där har en kloss ovanpå sig.`],
+        ['Hur många klossar har en annan kloss ovanpå sig?',total-n,'Varje stapel har en topp. Under vilka toppar finns en kloss till?',`I varje dubbelstapel finns en kloss med en annan ovanpå sig. Räkna taken på våning två. De är ${eq(2)}.`],
         ['Hur många klossar behövs till hela bygget?',total,'Räkna en våning i taget. Glöm inte botten under de höga tornen.',countWhy],
-        ['Det regnar rakt ner. Hur många klossar får regn på ovansidan?',n,'Leta efter alla platta tak, både höga och låga.',`Varje stapel har ett tak. De fem låga taken och det enda höga taket ger sex blöta ovansidor.`],
+        ['Det regnar rakt ner. Hur många klossar får regn på ovansidan?',n,'Leta efter alla platta tak, både höga och låga.',`Varje stapel har ett tak. Räkna alla tak. ${eq(1)} + ${eq(2)} = ${n} blöta ovansidor.`],
         ['Hur många klossar är det på bottenvåningen?',n,'Varje stapel börjar med en kloss på golvet.',`Du ser ${eq(1)} enkla staplar och ${eq(2)} dubbla. De behöver en bottenkloss var, alltså ${n}.`],
         ['Alla staplar ska bli två klossar höga. Hur många klossar saknas?',2*n-total,'Leta efter de låga taken.',fillWhy],
         ['En mus lägger en ost under varje kloss på våning två. Hur många ostar går åt?',floors[1],'Leta efter taken på våning två.',`En ost i varje dubbelstapel. Det finns ${floors[1]} sådana, alltså ${floors[1]} ostar.`],
@@ -270,7 +275,7 @@
         ['Hur många klossar har bygget sammanlagt?',total,'Räkna taken och använd siffrorna i nyckeln för att se staplarnas höjder.',countWhy],
         ['Hur många klossar ligger högre än bottenvåningen?',total-n,'Räkna varje kloss på våning två och sedan de på våning tre.',`På våning två finns ${floors[1]} klossar, även under de högsta taken. På våning tre finns ${floors[2]}. Summan blir ${total-n}.`],
         ['Varje stapel ska bli tre klossar hög. Hur många behöver du hämta?',3*n-total,'Låga staplar saknar två klossar. Mellanhöga saknar en.',fillWhy],
-        ['Ta bort varje stapel som är tre klossar hög. Hur många klossar blir kvar?',total-3*eq(3),'Räkna bara enkla och dubbla staplar.',`Kvar står en enkelstapel och fyra dubbelstaplar. Det blir ${eq(1)} + ${2*eq(2)} = ${total-3*eq(3)} klossar.`],
+        ['Ta bort varje stapel som är tre klossar hög. Hur många klossar blir kvar?',total-3*eq(3),'Räkna bara enkla och dubbla staplar.',`Räkna en per låg stapel och två per mellanhög. Det blir ${eq(1)} + ${2*eq(2)} = ${total-3*eq(3)} klossar.`],
         ['Hur många klossar behövs för att fylla ut bygget till en stor kub på 3 × 3 × 3?',27-total,'En hel kub har nio klossar i var och en av tre våningar.',`Bygget har ${floors.join(' + ')} = ${total} klossar. Till en kub behövs 27. Du saknar ${27-total}.`],
         ['Flytta en toppkloss i taget. Hur många flyttar krävs minst för att alla befintliga staplar ska bli lika höga?',eq(3),'Sikta på två klossar i varje stapel. Vem har en extra och vem saknar en?',`${eq(3)} höga staplar kan lämna en var till ${eq(1)} låga. Då får alla två klossar. Alla de höga måste ändras, så ${eq(3)} flyttar är bäst.`],
         ['Du får en poäng per kloss och en extra per stapel med tre. Vad blir poängen?',total+eq(3),'Räkna hela bygget först. Lägg sedan till bonusen för de högsta tornen.',`Våningarna ger ${floors.join(' + ')} = ${total}. De ${eq(3)} högsta staplarna ger extra poäng, alltså ${total+eq(3)} totalt.`],
@@ -290,21 +295,21 @@
     ];
     const [q,answer,hint,why]=tasks[level-1][i];
     const render=solved=>svg('Trappbyggnad utan hål under klossarna. Staplarnas höjd radvis från de bakre hörnen. '+plan.map(row=>row.join(', ')).join('. '),
-      rect(5,4,340,272,24,'#ede7ff')+group(175,140,1,stackView(plan,solved))+
+      rect(5,4,340,272,24,'#ede7ff')+group(175,140,1,stackView(plan,solved,palette))+
       rect(355,4,200,272,24,'#d7f6f1')+label(455,35,'Våning',26)+
       seq(max).map(j=>{
         const z=max-1-j, y=45+((j+.5)*179/max);
-        return group(411,y,.76,path('M-42-11 0-28 42-11 0 6Z',faces[z][0])+
-          path('M-42-11 0 6V29L-42 12Z',faces[z][1])+path('M42-11 0 6V29L42 12Z',faces[z][2]))+
+        return group(411,y,.76,path('M-42-11 0-28 42-11 0 6Z',palette[z][0])+
+          path('M-42-11 0 6V29L-42 12Z',palette[z][1])+path('M42-11 0 6V29L42 12Z',palette[z][2]))+
           label(492,y+11,z+1,36);
       }).join('')+label(455,257,'Inga hål',23));
-    put('klossbygget','rum',level,i,{q,hint,why,a:numbers(answer,answer+1,answer-1,answer>8?answer-3:answer+2)},render);
+    return put('klossbygget','rum',level,i,{q,hint,why,a:numbers(answer,answer+1,answer-1,answer>8?answer-3:answer+2)},render);
   }
 
 
   // Hålpapper. Varje punkt är en cell på den hopvikta gula delen.
   // Positiva tal viker in från vänster eller uppifrån, negativa från höger eller nerifrån.
-  function fold(level,i){
+  function fold(level,i,v=0){
     const cards=[
       [
         [4,4,2,0,'10'], [4,4,0,2,'21'], [4,4,-2,0,'12'],
@@ -320,9 +325,11 @@
         [6,5,-2,-2,'00 22 31'], [5,6,2,-1,'04 21 12'], [6,6,-2,2,'10 20 33']
       ]
     ];
-    const [w,h,fx,fy,holes]=cards[level-1][i];
+    const [w,h,dx0,dy0,holes]=cards[level-1][i];
+    // Spegla både viklinjen och hålen, innan frågan och facit skapas.
+    const fx=v&1?-dx0:dx0,fy=v&2?-dy0:dy0;
     const x0=Math.max(fx,0),x1=w+Math.min(fx,0),y0=Math.max(fy,0),y1=h+Math.min(fy,0);
-    const marks=holes.split(' ').map(m=>[(+m[0])+x0,(+m[1])+y0]);
+    const marks=holes.split(' ').map(([x,y])=>[v&1?x1-1-x:x0+Number(x),v&2?y1-1-y:y0+Number(y)]);
     const reflect=(x,n,d)=>{
       if(!d)return [x];
       const mirror=2*(d>0?d:n+d)-1-x;
@@ -331,7 +338,7 @@
     const unfold=pts=>pts.flatMap(([x,y])=>reflect(y,h,fy).flatMap(v=>reflect(x,w,fx).map(u=>v*w+u)));
     const single=marks.map(([x,y])=>y*w+x);
     const answer=unfold(marks);
-    const r=random(18293+2431*level+137*i);
+    const r=random(18293+2431*level+137*i+v*11317);
     const same=(xs,ys)=>xs.length===ys.length&&xs.every(x=>ys.includes(x));
     const choices=[answer];
     function offer(xs){
@@ -397,15 +404,15 @@
       path('M259 63h42m-11-11 11 11-11 11','none',6)+
       group(381,62,1,sheet('punch',single))+label(487,73,'Hål',32)+
       sorted.map((spots,j)=>panel(j,solved&&correct===j,sheet('plain',spots,solved&&correct===j))).join(''));
-    put('halpapper','rum',level,i,{q,hint,why,a:indices(correct),numbered:true},render);
+    return put('halpapper','rum',level,i,{q,hint,why,a:indices(correct),numbered:true},render);
   }
 
   for(let level=1;level<=3;level++){
     for(let i=0;i<9;i++){
-      aliens(level,i);
-      party(level,i);
-      build(level,i);
-      fold(level,i);
+      for (const make of [aliens,party,build,fold]) {
+        const vary=v=>Object.assign(make(level,i,v),{vary});
+        addQuestions([vary(0)]);
+      }
     }
   }
 })();

@@ -44,7 +44,8 @@
     stage.style.transform = '';
     stage.parentElement.style.height = '';
     if (window.innerWidth < 760 || window.innerWidth < window.innerHeight) return;
-    const available = window.innerHeight - stage.parentElement.getBoundingClientRect().top - 18;
+    const bottom = $('#tv-music')?.getBoundingClientRect().top || window.innerHeight;
+    const available = bottom - stage.parentElement.getBoundingClientRect().top - 18;
     const scale = Math.min(1,Math.max(.55,available/stage.offsetHeight));
     if (scale < 1) {
       stage.style.transform = `scale(${scale})`;
@@ -134,7 +135,7 @@
     code = resume?.code || (demo ? 'TEST2345' : Party.code());
     room = resume?.room || Party.create({level:data.level,kind:data.kind,count:demo?5:10,seconds:40});
     hash('vard');
-    link = base+'#'+code;
+    link = base+'?v=4#'+code;
     if (!demo && !localOnly) {
       const qr = qrcode(0,'M');
       qr.addData(link);
@@ -206,8 +207,11 @@
     const heading = room.phase === 'lobby' ? 'TV-kväll' : room.phase === 'final' ? 'Klurklubben' : counts;
     const view = room.phase === 'lobby' ? lobby() : room.phase === 'question' ? hostQuestion() :
       room.phase === 'result' ? hostResult() : finalScreen();
-    mount(header(heading,sound()+fullscreen(),exit())+warning+`<main class="tv-shell"><div id="tv-stage">${view}</div></main>`,'host');
-    if (room.phase === 'lobby') updateLobby();
+    const waiting = room.phase === 'lobby';
+    if (!waiting) LobbyMusic.leave(true);
+    mount(header(heading,sound()+fullscreen(),exit())+warning+`<main class="tv-shell"><div id="tv-stage">${view}</div></main>`+
+      (waiting ? LobbyMusic.controls : ''),'host');
+    if (waiting) { LobbyMusic.enter(); updateLobby(); }
     if (room.phase === 'question') { updateCount(); tick(); }
     if (room.phase === 'final') { celebrate($('#tv-award'),44); fx('win'); }
     if (room.phase === 'result') {
@@ -258,7 +262,7 @@
     return `<div class="tv-puzzle"><h1 class="${q.q.length>130?'tv-long':q.q.length>70?'tv-mid':''}">${esc(q.q)}</h1>${displayPuzzle(q)}</div>`;
   }
   function tip(q) { return `<p class="tv-tip">${ico('bulb')}${esc(q.hint)}</p>`; }
-  const currentQuestion = () => lookup.get(room.deck[room.index]);
+  const currentQuestion = () => Party.question(room);
   function hostQuestion() {
     const q = currentQuestion();
     return `<section class="panel tv-question enter ${q.interactive?'is-build':''}">
@@ -289,7 +293,7 @@
       <h2>Så kan du tänka</h2><p>${esc(q.why)}</p></div>`;
   }
   function correct(q,i,v) {
-    const solved = q.diagram ? board(q.diagram.replace('?',q.a[v])) : scene(q,true)||clue(q.clue);
+    const solved = q.diagram ? board(q.diagram.replace('?',q.a[v]),q.variant) : scene(q,true)||clue(q.clue);
     return `<div class="tv-solution">
       <div id="tv-correct"><b>${letters[i]}</b>${answerContent(q,v)} ${ico('check')}</div>
       ${solved}
@@ -363,7 +367,7 @@
   }
   function showGuest(m,waiting,justPicked = false) {
     if (m.turn!==latest?.turn) {
-      editing=m.question?.interactive ? Workshop.editor(lookup.get(m.question.id),m.pick) : null;
+      editing=m.question?.interactive ? Workshop.editor(questionVersion(m.question.id,m.question.variant),m.pick) : null;
       sentBuild=m.pick;
     }
     latest = m;
@@ -375,7 +379,7 @@
       lastScreen = screen;
       const title = m.phase==='lobby' ? 'Lobbyn' : m.phase==='final' ? 'Resultat' : `${m.index+1} av ${m.total}`;
       const name = `<b class="tv-who">${face(m.avatar)}${esc(m.name)}</b>`;
-      const q = m.question, local=lookup.get(q?.id);
+      const q = m.question, local=questionVersion(q?.id,q?.variant);
       let body;
       if (m.phase === 'lobby') {
         body = `<section class="panel tv-wait enter">${tvImage}<h1>Du är med!</h1>${name}
@@ -416,7 +420,7 @@
     if (m.phase === 'question') {
       const picked = waiting?.pick ?? m.pick;
       if (m.question.interactive) {
-        const task=lookup.get(m.question.id);
+        const task=questionVersion(m.question.id,m.question.variant);
         if (sentBuild!==picked) {
           sentBuild=picked;
           Workshop.update(task,editing,picked);
@@ -444,7 +448,7 @@
   }
   function moveTile(button,keyboard) {
     if(role!=='guest'||latest?.phase!=='question'||!latest.question?.interactive||Date.now()>=guestUntil)return;
-    const task=lookup.get(latest.question.id), action=button.dataset.build;
+    const task=questionVersion(latest.question.id,latest.question.variant), action=button.dataset.build;
     if (action==='send') {
       if (!task.valid(editing.value)||editing.value===sentBuild)return;
       session.pick(editing.value);
@@ -456,6 +460,7 @@
     }
   }
   function stop(end) {
+    LobbyMusic.leave();
     clearInterval(clock);
     session?.close(end);
     session = null;
@@ -529,6 +534,11 @@
     }
   });
   document.addEventListener('click',async e=>{
+    // app.js har redan bytt högtalarens ikon när klicket kommer hit.
+    if (e.composedPath?.().some(node=>node.id==='sound') || e.target.closest('#sound')) {
+      LobbyMusic.sync();
+      return;
+    }
     const tile=e.target.closest('button[data-build]');
     if(tile&&!tile.disabled){ moveTile(tile,e.detail===0); return; }
     const b = e.target.closest('[data-tv-act]');
@@ -590,6 +600,7 @@
     }
   });
   window.addEventListener('pagehide',()=>{
+    LobbyMusic.leave();
     clearInterval(clock);
     if (session && role==='host') saveRoom();
     session?.close(false);

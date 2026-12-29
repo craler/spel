@@ -160,7 +160,7 @@ const TVSession = (() => {
         m.seconds<=0 || m.remaining<0 || m.avatar<0 || m.avatar>=8) return false;
     if (m.phase === 'final') return Number.isInteger(m.rank);
     if (m.phase === 'lobby') return true;
-    const q = m.question, original = lookup.get(q?.id);
+    const q = m.question, original = questionVersion(q?.id,q?.variant);
     if (!original || (q.hint && q.hint !== original.hint)) return false;
     if (m.phase === 'result' && q.why!==original.why) return false;
     if (original.interactive) {

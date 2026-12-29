@@ -274,3 +274,49 @@
   .tv-building .wk-board{--size:54px}
 }
 
+
+/* Bara spelledaren ser musikspelaren. fit() reserverar platsen under lobbyn. */
+[data-view=host] #root:has(#tv-music){padding-bottom:calc(79px + env(safe-area-inset-bottom))}
+#tv-music{
+  position:fixed;right:max(3vw,12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;
+  box-sizing:border-box;max-width:calc(100% - 24px);width:max-content;padding:5px 15px 5px 6px;
+  display:flex;align-items:center;gap:10px;border:3px solid var(--ink);border-radius:100px;
+  color:var(--ink);background:var(--paper);box-shadow:0 4px var(--ink);
+  font-weight:950;line-height:1.15
+}
+#tv-music button{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:50%}
+#tv-music .music-toggle{background:var(--yellow);border:2.5px solid var(--ink);box-shadow:0 2px var(--ink);margin-bottom:2px}
+#tv-music button:hover:not(:disabled){background:var(--green)}
+#tv-music button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+#tv-music button:disabled{opacity:.42}
+#tv-music .music-next{width:34px}
+.music-song{width:155px;min-width:0;display:grid;gap:1px}
+.music-song b,.music-song small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-song b{font-size:1rem;font-weight:1000}
+.music-song small{font-size:.82rem;color:#60507c;font-weight:850}
+.music-level{display:flex;align-items:center;gap:7px;min-width:0;border-left:2px solid #d5c7e9;padding-left:12px}
+.music-level .ui{color:var(--purple)}
+.music-percent{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;font-size:.94rem;white-space:nowrap}
+#tv-music input[type=range]{
+  --fill:linear-gradient(to right,var(--purple) 0 var(--level),#e3dbfa var(--level) 100%);
+  -webkit-appearance:none;appearance:none;background:transparent;accent-color:var(--purple);
+  width:clamp(115px,11vw,168px);min-width:56px;display:block;cursor:pointer;height:36px;margin:0;
+  border-radius:12px;touch-action:pan-y
+}
+#tv-music input::-webkit-slider-runnable-track{height:11px;background:var(--fill);border:2px solid var(--ink);border-radius:12px}
+#tv-music input::-moz-range-track{height:7px;background:var(--fill);border:2px solid var(--ink);border-radius:12px}
+#tv-music input::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;margin-top:-7px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);box-shadow:0 2px var(--ink)}
+#tv-music input::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);box-shadow:0 2px var(--ink)}
+@media(max-width:550px){
+  #tv-music{gap:5px;padding-right:10px;width:calc(100% - 24px)}
+  .music-level{gap:4px;padding-left:7px}
+  .music-level .ui{display:none}
+  .music-song{flex:1}
+  #tv-music input[type=range]{width:clamp(60px,23vw,120px)}
+  .music-percent{font-size:.83rem}
+}
+@media(max-width:365px){
+  .music-percent{display:none}
+  .music-song b{font-size:.9rem}
+  #tv-music .music-next{width:28px}
+}
