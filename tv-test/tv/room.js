@@ -1,0 +1,110 @@
+'use strict';
+
+// En enda klocka och ett facit, båda finns hos spelledaren.
+const Party = (() => {
+  const maxPlayers = 12;
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const random = n => crypto.getRandomValues(new Uint8Array(n));
+  const code = () => Array.from(random(8), b => alphabet[b % alphabet.length]).join('');
+  const token = () => Array.from(random(16), b => b.toString(16).padStart(2, '0')).join('');
+  const validID = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
+  const validCode = s => /^[A-HJ-NP-Z2-9]{8}$/.test(s);
+  const nickname = v => typeof v === 'string'
+    ? v.normalize('NFC').replace(/[^\p{L}\p{N} -]/gu, '').replace(/ +/g,' ').trim().slice(0,14) : '';
+  const online = (p, now) => now - p.last < 24000;
+  const rank = (s,p) => 1 + s.players.filter(other => other.score > p.score).length;
+  const status = (s,p) => p.pick === null ? 'missed' : p.pick === s.order.indexOf(0) ? 'right' : 'wrong';
+
+  function create(settings) {
+    return {phase:'lobby', players:[], deck:[], order:[], index:-1, turn:token(),
+      settings, until:0, hint:false, version:0};
+  }
+
+  function join(s, id, msg, now) {
+    if (!validID(id) || !validID(msg.key)) return 'Försök ansluta igen.';
+    const player = s.players.find(p => p.id === id);
+    if (player) {
+      if (player.key !== msg.key) return 'Den platsen är upptagen.';
+      player.last = now;
+      return '';
+    }
+    if (s.phase !== 'lobby') return 'Spelet pågår. Häng med i nästa omgång!';
+    if (s.players.length >= maxPlayers) return 'Rummet är fullt.';
+    const name = nickname(msg.name);
+    if (!name) return 'Skriv ett smeknamn med bokstäver eller siffror.';
+    if (s.players.some(p => p.name.toLocaleLowerCase('sv') === name.toLocaleLowerCase('sv')))
+      return 'Namnet är upptaget. Prova ett annat!';
+    s.players.push({id, key:msg.key, name, avatar:Number.isInteger(msg.avatar) && msg.avatar >= 0 && msg.avatar < 8 ? msg.avatar : 0,
+      score:0, last:now, pick:null, seq:0});
+    return '';
+  }
+
+  function start(s, now) {
+    if (s.phase !== 'lobby' || !s.players.length || !s.players.every(p => online(p,now))) return false;
+    const {level,kind,count} = s.settings;
+    const deck = ladderDeck(level,kind);
+    s.deck = (count === 5 ? [0,2,4,6,9].map(i => deck[i]) : deck).map(q => q.id);
+    ask(s,now);
+    return true;
+  }
+  function ask(s, now) {
+    s.phase = 'question';
+    s.turn = token();
+    s.index++;
+    s.order = mix([0,1,2,3]);
+    s.hint = false;
+    s.until = now + s.settings.seconds * 1000;
+    for (const p of s.players) { p.pick = null; p.seq = 0; }
+  }
+  function answer(s, id, msg, now) {
+    if (s.phase !== 'question' || now >= s.until || msg.turn !== s.turn) return false;
+    const p = s.players.find(p => p.id === id);
+    if (!p || p.key !== msg.key || !Number.isInteger(msg.pick) || msg.pick < 0 || msg.pick > 3 ||
+        !Number.isSafeInteger(msg.seq) || msg.seq <= p.seq) return false;
+    p.pick = msg.pick;
+    p.seq = msg.seq;
+    p.last = now;
+    return true;
+  }
+  function reveal(s, now, early = false) {
+    if (s.phase !== 'question' || (now < s.until && !(early && s.players.every(p => p.pick !== null)))) return false;
+    s.phase = 'result';
+    for (const p of s.players) if (status(s,p) === 'right') p.score++;
+    return true;
+  }
+  function next(s, now) {
+    if (s.phase !== 'result') return false;
+    if (s.index + 1 === s.deck.length) s.phase = 'final';
+    else ask(s,now);
+    return true;
+  }
+  function lobby(s) {
+    const players = s.players;
+    for (const p of players) { p.score = 0; p.pick = null; p.seq = 0; }
+    Object.assign(s, create(s.settings), {players, version:s.version});
+  }
+
+  // Skicka bara det som just den här spelaren behöver just nu.
+  function snapshot(s,p,now) {
+    // Ett omladdat värdfönster får inte hamna bakom det senaste svaret på mobilen.
+    s.version = Math.max(s.version+1,now);
+    const out = {type:'state', phase:s.phase, turn:s.turn, index:s.index, total:s.settings.count,
+      seconds:s.settings.seconds, remaining:Math.max(0,s.until-now), version:s.version,
+      name:p.name, avatar:p.avatar, score:p.score, pick:p.pick, seq:p.seq};
+    if (s.phase === 'question' || s.phase === 'result') {
+      const q = questions.find(q => q.id === s.deck[s.index]);
+      out.question = {q:q.q, diagram:q.diagram, clue:q.clue, visual:!!q.visual,
+        cat:q.cat, a:s.order.map(i => q.a[i])};
+      if (s.hint) out.question.hint = q.hint;
+      if (s.phase === 'result') {
+        out.correct = s.order.indexOf(0);
+        out.question.why = q.why;
+      }
+    }
+    if (s.phase === 'final') out.rank = rank(s,p);
+    return out;
+  }
+
+  return {code,token,validID,validCode,nickname,maxPlayers,online,rank,status,
+    create,join,start,answer,reveal,next,lobby,snapshot};
+})();
