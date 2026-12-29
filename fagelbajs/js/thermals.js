@@ -1,13 +1,14 @@
 'use strict';
 // Warm air. Over some of the chimneys and fans in the city it rises in a column, and lifts whoever flies through it: height for nothing, to dive from. The same places in every
 // flight. What gives them away is the shimmer of rising air, and from further off the swifts that circle in it, as they do.
-const warmAir={share:.3,wide:9,tall:38,top:72,lift:14,shows:.31}; // how many blocks of houses have one; how far out from its middle it reaches (m); how high over the roof and over the street it goes; how fast it rises in the middle (m/s); and how much of it is seen
-// The column over a block, {x, z, y0, y1, seed}, or null. It is worked out once for each block and kept there.
+const warmAir={share:.3,wide:9,tall:38,top:72,lift:17,shows:.17}; // how many blocks of houses have one; how far out from its middle it reaches (m); how high over the roof and over the street it goes; how fast it rises in the middle (m/s); and how much of it is seen
+// The column over a block, {x, z, y0, y1, seed, flue}, or null; flue: how wide the hole is that it comes out of (its radius, m). It is worked out once for each block and kept there.
 function warmOver(b){
  if(b.warm!==undefined)return b.warm;b.warm=null;if(b.type||!b.blds.length||hash(b.i,b.j,611)>warmAir.share)return null;
- const at=[];dressBlock(b,(list,x,y,z,yaw,sx,sy,sz,col,mat,seed)=>{const wall=Math.floor(seed)%16;if(list==='vent')at.push([x,y+.7*sy,z]);else if(list==='roofs'&&(wall===WALL.chimney||wall===WALL.machine))at.push([x+sx/2,y+sy,z+sz/2]);});
- const [x,y,z]=at.length?at[Math.floor(hash(b.i,b.j,612)*at.length)]:[0,99,0];if(y>warmAir.top-22)return null;
- return b.warm={x,z,y0:y,y1:Math.min(warmAir.top,y+warmAir.tall),seed:hash(b.i,b.j,613)};
+ const at=[];dressBlock(b,(list,x,y,z,yaw,sx,sy,sz,col,mat,seed)=>{const wall=Math.floor(seed)%16;const c=Math.cos(yaw||0),s=Math.sin(yaw||0);
+  if(list==='vent')at.push([x+(-.62*c+.18*s)*sx,y+.72*sy,z+(.62*s+.18*c)*sz,.2*sx]);else if(list==='roofs'&&(wall===WALL.chimney||wall===WALL.machine))at.push([x+sx/2,y+sy,z+sz/2,Math.min(.3,.3*Math.min(sx,sz))]);}); // (of a vent it is the mushroom, see ventMesh() in houses.js)
+ const [x,y,z,flue]=at.length?at[Math.floor(hash(b.i,b.j,612)*at.length)]:[0,99,0];if(y>warmAir.top-22)return null;
+ return b.warm={x,z,flue,y0:y,y1:Math.min(warmAir.top,y+warmAir.tall),seed:hash(b.i,b.j,613)};
 }
 // How fast the air rises at a point, m/s: most in the middle, nothing at the edge, and it dies away towards the top.
 function risingAir(x,y,z){
@@ -24,15 +25,15 @@ function updateWarmth(dt){
 // ---- The picture of it: thin wisps that wind their way up, worked out by the card alone, and the swifts.
 const warmVS=()=>`#version 300 es
 layout(location=0) in vec2 aPos;layout(location=4) in vec4 iSeed; // along it 0..1 and which side; where it starts, which way round, how far out, and what it is like
-uniform mat4 uVP;uniform vec4 uCol,uHow;out vec3 vP;out vec4 vC; // uCol: x, z, where it begins and how tall it is; uHow: how wide, how much shows, a pixel at one metre, the time
+uniform mat4 uVP;uniform vec4 uCol,uHow;uniform float uFlue;out vec3 vP;out vec4 vC; // uCol: x, z, where it begins and how tall it is; uHow: how wide, how much shows, a pixel at one metre, the time. uFlue: the radius of the chimney's mouth
 ${LIGHT}
-vec3 way(float h,vec4 q){if(q.w>.62){float r=.3+uHow.x*.55*h;return vec3(uCol.x+sin(h*9.+q.y*50.-uHow.w*.7)*r,uCol.z+h*uCol.w,uCol.y+cos(h*7.+q.x*50.-uHow.w*.6)*r);}float a=q.y*6.2832+h*(4.+5.*q.w)+uHow.w*.22,r=uHow.x*(.12+.8*q.z)*(.45+.55*smoothstep(0.,.3,h))+.35*sin(h*17.+q.x*40.+uHow.w);return vec3(uCol.x+cos(a)*r,uCol.z+h*uCol.w,uCol.y+sin(a)*r);}
+vec3 way(float h,vec4 q){if(q.w>.62){float r=uFlue*.45+uHow.x*(.1*h+.75*h*h),a=h*7.+q.y*50.-uHow.w*.6;return vec3(uCol.x+sin(a)*r+7.*h*h,uCol.z+h*uCol.w,uCol.y+cos(a)*r);}float a=q.y*6.2832+h*(4.+5.*q.w)+uHow.w*.22,r=uHow.x*(.12+.8*q.z)*smoothstep(-.1,.45,h)+.35*smoothstep(0.,.2,h)*sin(h*17.+q.x*40.+uHow.w);return vec3(uCol.x+cos(a)*r,uCol.z+h*uCol.w,uCol.y+sin(a)*r);}
 void main(){
  bool steam=iSeed.w>.62; // what comes out of the chimney: thick and white to begin with, thinner as it climbs, and gone half-way up. The rest is only air
  float at=fract(iSeed.x+uHow.w*(steam?.075+.05*iSeed.z:.13+.09*iSeed.w)),t=at;if(steam)at*=.62;float h=clamp(at+(aPos.x-.5)*(steam?.09+.26*at:.13+.12*iSeed.w),0.,1.);
  vec3 p=way(h,iSeed),d=way(h+.01,iSeed)-p,e=uEye-p;float far=length(e);vec3 side=cross(d,e);side/=max(length(side),1e-3);
- float w=steam?.5+5.*at:.15+.45*iSeed.z*iSeed.w,px=far*uHow.z,wide=max(w,px);
- vC=vec4(tone(fogged((uSkyCol*.8+uSunCol*.62)*vec3(1.06,.98,.86),p)),uHow.y*(steam?1.5*smoothstep(0.,.04,t)*pow(1.-t,1.25):(.55+.75*iSeed.w)*smoothstep(0.,.05,at)*(1.-smoothstep(.7,.97,at)))*min(1.,w/px+.25)*smoothstep(1.5,7.,far));
+ float w=steam?uFlue*.75+3.2*at+3.*at*at:.15+.45*iSeed.z*iSeed.w,px=far*uHow.z,wide=max(w,px);
+ vC=vec4(tone(fogged((uSkyCol*.8+uSunCol*.62)*vec3(1.06,.98,.86),p)),uHow.y*(steam?1.35*smoothstep(0.,.03,t)*pow(1.-t,1.5):(.55+.75*iSeed.w)*smoothstep(0.,.05,at)*(1.-smoothstep(.7,.97,at)))*min(1.,w/px+.25)*smoothstep(1.5,7.,far));
  vP=vec3(aPos,iSeed.w);gl_Position=uVP*vec4(p+side*aPos.y*wide,1.);
 }`;
 const WARM_FS=`#version 300 es
@@ -57,7 +58,7 @@ const warmth=(()=>{
   },
   draw(trial){
    if(!near.length&&!trial)return;if(!vao)make();const p=warm(gfx);lightUniforms(p);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(vao);
-   for(const [far,w] of trial?[[0,{x:trial[0],z:trial[2],y0:trial[1],y1:trial[1]+1}]]:near){gl.uniform4f(p.u.uCol,w.x,w.z,w.y0,w.y1-w.y0);gl.uniform4f(p.u.uHow,warmAir.wide*.8,warmAir.shows*(1-ramp(far,130,190)),1/(scale*density),elapsed%4096);
+   for(const [far,w] of trial?[[0,{x:trial[0],z:trial[2],flue:.2,y0:trial[1],y1:trial[1]+1}]]:near){gl.uniform4f(p.u.uCol,w.x,w.z,w.y0,w.y1-w.y0);gl.uniform1f(p.u.uFlue,w.flue);gl.uniform4f(p.u.uHow,warmAir.wide*.8,warmAir.shows*(1-ramp(far,130,190)),1/(scale*density),elapsed%4096);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*steps+2,Math.ceil(most[gfx]*(1-.5*ramp(far,40,160))));}
    gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.useProgram(progMesh.p);
   }};

@@ -446,12 +446,7 @@ const M={
  people:versions(figure),peopleShade:shadeFigure(),umbrella:umbrellaMesh(),dog:dogMesh(),pram:pramMesh(),
  cars:Object.fromEntries([...Object.keys(carKinds),'cab','lorry','bus'].map(k=>[k,versions(n=>vehicleMesh(k,n))])),carShades:carShades(),
  box:new Mesh().box(0,0,0,1,1,1,WHITE,1).build(),
- // A hot-air balloon: a teardrop envelope in alternating coloured and cream gores, with a skirt at the mouth.
- balloon:(()=>{const m=new Mesh(),cream=rgb('#efe6d2'),prof=[[.16,-1],[.2,-.9],[.34,-.74],[.66,-.36],[.9,0],[1,.36],[.93,.66],[.66,.9],[.3,.985],[0,1]],n=16;
-  const at=(k,i)=>{const a=i*tau/n;return [prof[k][0]*Math.cos(a),prof[k][1],prof[k][0]*Math.sin(a)];};
-  for(let i=0;i<n;i++)for(let k=1;k<prof.length;k++){const tint=(i%2===0)!==(k>6);m.quad(at(k-1,i),at(k-1,i+1),at(k,i+1),at(k,i),tint?WHITE:cream,tint?1:0);}
-  for(let i=0;i<n;i++)m.quad(at(0,i),at(0,i+1),[at(0,i+1)[0]*.9,-1.07,at(0,i+1)[2]*.9],[at(0,i)[0]*.9,-1.07,at(0,i)[2]*.9],WHITE,1);
-  return m.build();})(),
+ balloon:balloonMeshes(), // (balloon.js)
  // Police helicopter, nose towards +z: white with a blue band, dark glass, tail boom, fin and skids.
  // Police helicopter, nose towards +z: white with a blue and yellow checkered band, a framed canopy, doors with windows,
  // an engine housing with exhausts, a tapered tail boom with stabilisers and fin, skids, and a searchlight turret.
@@ -479,7 +474,8 @@ const M={
  // Street furniture (props.js), and a plain version of each for the faster levels.
  lamp:lampMesh(),table:tableMesh(),stall:stallMesh(),bench:benchMesh(),statue:statueMesh(),bed:bedMesh(),kerb:kerbMesh(),bikes:bikesMesh(),
  plain:{lamp:lampMesh(1),table:tableMesh(1),stall:stallMesh(1),bench:benchMesh(1),statue:statueMesh(1),bed:bedMesh(1),kerb:kerbMesh(1)},
- chili:chiliMesh(),food:foodMeshes(),swift:swiftMesh(),
+ chili:chiliMesh(),food:foodMeshes(),swift:swiftMesh(),birds:birdMeshes(), // (birds.js)
+
  dome:(()=>{const m=new Mesh();for(let j=0;j<3;j++)for(let i=0;i<9;i++){const q=(a,b)=>{const t=a*tau/9,u=b*Math.PI/6,n=[Math.sin(u)*Math.cos(t),Math.cos(u),Math.sin(u)*Math.sin(t)];return [n,n];};
   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)];for(const k of [0,1,2,0,2,3])m.v(c[k][0],c[k][1],WHITE,1);}return m.build();})(),
 };
@@ -531,7 +527,7 @@ function splatMesh(upright,simple){
 }
 M.cube.cull=M.house.cull=true;
 const statics=[M.house,M.cube,M.lamp,M.table,M.stall,M.bench,M.statue,M.gable,M.vent,M.mast,M.cafe,M.balcony,M.bikes,M.bed,M.kerb,...Object.values(M.plain)];
-const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,M.balloon,M.chili,...Object.values(M.food),M.swift,M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
+const moving=[...M.people,M.umbrella,M.dog,M.pram,...Object.values(M.cars).flat(),...M.tank,...M.turret,M.heli,M.box,...M.balloon.near,...M.balloon.far,M.balloon.basket,M.chili,...Object.values(M.food),M.swift,...Object.values(M.birds),M.ball,M.blob,M.dot,M.dome], shades=[M.peopleShade,...Object.values(M.carShades),...M.tankShade]; // (shades are only drawn into the shadow map)
 forgeFest();forgePlaces(); // the models of the districts add themselves to both lists (places.js)
 const decals=[gooStains,gooCoats,gooJets]; // (goo.js)
 // ---- What the camera can see. A ball of radius r round a point is in view unless it lies wholly outside one side of the picture.
@@ -638,7 +634,7 @@ function strand(p,q,w0,w1,col){
  goo.fan([[p[0]-u[0]*a,p[1]-u[1]*a,p[2]-u[2]*a],[p[0]+u[0]*a,p[1]+u[1]*a,p[2]+u[2]*a],[m[0]+u[0]*c,m[1]+u[1]*c,m[2]+u[2]*c],[m[0]-u[0]*c,m[1]-u[1]*c,m[2]-u[2]*c]],col);
  goo.fan([[m[0]-u[0]*c,m[1]-u[1]*c,m[2]-u[2]*c],[m[0]+u[0]*c,m[1]+u[1]*c,m[2]+u[2]*c],[q[0]+u[0]*b,q[1]+u[1]*b,q[2]+u[2]*b],[q[0]-u[0]*b,q[1]-u[1]*b,q[2]-u[2]*b]],col);
 }
-const dogCoat=['#8a5a30','#1f1b19','#c9a878','#e4ddd0','#4a3324'].map(rgb), splatCol=[...rgb('#f4f1e6')], bits=rgb('#4f4a26'), amber=rgb('#ffb020'), balloonPaint=['#d8362c','#f0b828','#2f7fc0','#3fa060','#e8742a'], rope=rgb('#c9a56a');
+const dogCoat=['#8a5a30','#1f1b19','#c9a878','#e4ddd0','#4a3324'].map(rgb), splatCol=[...rgb('#f4f1e6')], bits=rgb('#4f4a26'), amber=rgb('#ffb020'), rope=rgb('#c9a56a');
 function buildMoving(){
  spot.on=0;goo.mat=gooMat;for(const m of moving)m.clear();for(const m of shades)m.clear();for(const m of decals)m.clear();dyn.n=0;omen.n=0;goo.n=0;glow.n=0;veil.n=0;patches.n=0;for(const t of extraBatches)t.n=0;
  {const l=Math.hypot(sky.dir[0],sky.dir[2])||1;shadeX=-sky.dir[0]/l;shadeZ=-sky.dir[2]/l;shadeYaw=Math.atan2(shadeX,shadeZ);}
@@ -700,7 +696,7 @@ function buildMoving(){
   if(!held)for(let i=1;i<4;i++){const q=.09*(1-i/4);M.dot.add(x-o.vx*i*.03,y-o.vy*i*.03,z-o.vz*i*.03,0,q,q,q,splatCol,gooMat);}
  }
  netting.fill(); // the nets: net.js
- warmth.fill(); // rising air: thermals.js
+ warmth.fill();otherBirds.fill(); // rising air and those who fly in it: thermals.js, birds.js
  ringArt.fill(); // the ghost on the ring course: rings.js
  // Something to eat (food.js). It flies up to the beak when it is snapped up.
  for(const f of foods)if(inView(f.x,f.y,f.z,2)){const t=f.got?clamp((elapsed-f.got)/.2,0,1):0,k=1.75*(1-.8*t),q=t&&birdPoint([0,.2,.4]);M.food[f.kind].add(t?mix(f.x,q[0],t):f.x,t?mix(f.y,q[1],t):f.y+.02,t?mix(f.z,q[2],t):f.z,f.yaw+t*5,k,k,k);}
@@ -711,22 +707,13 @@ function buildMoving(){
   for(let n=0;n<3;n++){const a=t*2.6+n*tau/3;M.dot.add(c.x+Math.cos(a)*1.9,y+.7*Math.sin(a*1.7+n),c.z+Math.sin(a)*1.9,0,.09,.09,.09,amber,2);}
  }
 
- // Star targets with their props: rowing boats on the canal, hot-air balloons.
+ // Star targets with their props: rowing boats on the canal.
  for(let i=Math.floor(bird.x/tile)-3;i<=Math.floor(bird.x/tile)+3;i++)for(let j=Math.floor(bird.z/tile)-3;j<=Math.floor(bird.z/tile)+3;j++){
   const b=block(i,j);
   if(b.type===3)for(const [n,q] of boatsAt(b).entries())placeMeshes.rowing.add(q.x,WATER+.04,q.z,q.yaw,1,1,1,rgb(n?'#2f5d7a':'#8a5a34'),MADE);
  }
  drawPlaces();
- for(const q of balloons()){
-  const paint=rgb(balloonPaint[Math.floor(q.hue*40)%balloonPaint.length]),sway=.2*Math.sin(elapsed*.5+q.hue*9);
-  M.balloon.add(q.x,q.y+7,q.z,q.hue*9+elapsed*.05,5.5,6.6,5.5,paint);
-  // Wicker basket with a rim, two passengers and a burner that flares now and then.
-  M.box.add(q.x-.8+sway,q.y-2.3,q.z-.8,0,1.6,1.15,1.6,rgb('#8a6436'));M.box.add(q.x-.88+sway,q.y-1.2,q.z-.88,0,1.76,.12,1.76,rgb('#4a3520'));
-  for(const sx of [-.35,.35])M.ball.add(q.x+sx+sway,q.y-.85,q.z+.1*sx,0,.17,.19,.17,rgb(sx<0?'#dba27e':'#8a5a3c'));
-  if((elapsed*.35+q.hue*5)%1<.35)M.ball.add(q.x+sway*.5,q.y+.1,q.z,0,.22,.5+.2*Math.sin(elapsed*30),.22,amber,2);
-  for(const [sx,sz] of [[-1,-1],[1,-1],[1,1],[-1,1]])ribbon([q.x+sx*.8+sway,q.y-1.1,q.z+sz*.8],[q.x+sx*.62,q.y+.45,q.z+sz*.62],.03);
-  if(scored.has(q.id))coat(M.balloon,4.6,6.6,.3,0,q.hue*9,Math.floor(q.hue*997),elapsed-3,false);
- }
+ drawBalloons(); // (balloon.js)
  if(tanks.length||wanted>3)forgeTanks();
  for(const t of tanks)drawTank(t); // (tank.js)
  for(let i=Math.floor(bird.x/tile)-2;i<=Math.floor(bird.x/tile)+2;i++)for(let j=Math.floor(bird.z/tile)-2;j<=Math.floor(bird.z/tile)+2;j++){
@@ -965,7 +952,7 @@ function showWarning(){
  }else if(!warnNow&&warnShown&&(state!=='play'||elapsed<=bannerUntil||elapsed-warnedAt>.25&&elapsed-warnSince>.8||elapsed<warnSince)){warnShown='';el.classList.remove('on');}
  warnNow='';
 }
-const shadowCasters=[M.umbrella,...shades,M.heli,M.box,M.balloon,placeMeshes.rowing,M.chili,...Object.values(M.food),...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
+const shadowCasters=[M.umbrella,...shades,M.heli,M.box,...M.balloon.near,...M.balloon.far,placeMeshes.rowing,M.chili,...Object.values(M.food),...Object.values(M.birds),...Object.values(festMeshes),pigeonShade,dyn,omen,goo,...extraBatches];
 const solidScene=[...statics,...moving,pigeon,hawkBird,dyn,goo,...extraBatches];
 function draw3D(){
  frustumSetup();

@@ -137,7 +137,15 @@ body.touch #tank{display:none}
 #warn svg{display:block;width:calc(52*var(--u));height:calc(48*var(--u))}#warn svg svg{width:auto;height:auto}
 #feedback.on~#meter,#warn.on~#meter,#goal-list.on~#goal{opacity:0}
 
-/* ---- Keyboard: the three keys nobody guesses, on small signs for the first seconds of the first flights and when the mouse is moved */
+/* ---- Keyboard: the two keys that fly. The same round signs as on a phone, over the poop, each with its key beside it; both light up while they are held. */
+#keys{right:var(--sr);bottom:calc(var(--sb) + 88*var(--u));display:grid;gap:calc(9*var(--u));justify-items:end}
+#keys button{display:flex;align-items:center;gap:calc(9*var(--u));padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;transition:transform .08s}
+#keys .rund{--d:calc(76*var(--u))}
+#keys kbd{display:grid;place-items:center;height:calc(34*var(--u));min-width:calc(34*var(--u));padding:0 calc(9*var(--u));border-radius:calc(6*var(--u));background:var(--vit);color:var(--svart);font:800 calc(19*var(--u))/1 var(--skylt);box-shadow:0 calc(4*var(--u)) 0 #a9b0bb,0 calc(5*var(--u)) calc(7*var(--u)) #0a132688}
+#keys .held{transform:scale(.95)}#keys .held kbd{background:var(--orange);transform:translateY(calc(3*var(--u)));box-shadow:0 calc(1*var(--u)) 0 #a85d10}#keys .held circle:first-of-type{fill:#2a68c4}
+body.touch #keys,.wide #keys,.tall #keys{display:none}
+
+/* ---- Keyboard: the two keys nobody guesses, on small signs for the first seconds of the first flights and when the mouse is moved */
 .tools{right:calc(var(--sr) + 88*var(--u));bottom:var(--sb);display:flex;gap:calc(6*var(--u));opacity:0}
 .tools.on,.tools:focus-within{opacity:1}
 .tools button{border:0;pointer-events:none}.tools.on button,.tools:focus-within button{pointer-events:auto}
@@ -185,7 +193,7 @@ body.touch #tank{display:none}
 body.touch .tools,.wide .tools,.tall .tools{top:var(--st);right:var(--sr);bottom:auto;opacity:1}
 body.touch .tools button,.wide .tools button,.tall .tools button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));width:var(--kn);height:var(--kn);padding:0;justify-content:center;pointer-events:auto}
 body.touch .tools svg,.wide .tools svg,.tall .tools svg{display:block;width:calc(var(--kn)*.45);height:calc(var(--kn)*.45)}
-body.touch .tools kbd,body.touch .tools span,body.touch #brake,.wide .tools kbd,.wide .tools span,.wide #brake,.tall .tools kbd,.tall .tools span,.tall #brake{display:none}
+body.touch .tools kbd,body.touch .tools span,.wide .tools kbd,.wide .tools span,.tall .tools kbd,.tall .tools span{display:none}
 body.touch #goal,body.touch #goal-list,.wide #goal,.wide #goal-list{right:calc(var(--sr) + 2*var(--kn) + 14*var(--u))}.tall body #goal,.tall body #goal-list{right:var(--sr)}
 
 /* ---- Touch */

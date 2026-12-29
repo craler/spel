@@ -73,6 +73,8 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/chili.js` | Chilin: var nästa dyker upp, hur länge den stannar och vad den gör med duvan |
 | `js/food.js` | Maten: var brödsmulor, korv och pizza ligger och vilket bajs de ger, med modellerna |
 | `js/thermals.js` | Uppvindarna: vilka skorstenar de står över, hur de lyfter, och ångan och svalorna i dem |
+| `js/birds.js` | Andra fåglar: måsar, småduvor, kråkor, svanar och flyttfåglar i V (bara att titta på) |
+| `js/balloon.js` | Hur luftballongerna ser ut |
 | `js/rings.js` | Ringbanan: banan, klockan, varven som sparas och skickas som länk, tavlorna, ringarna och spökduvan |
 | `js/game.js` | Regler och simulering: bajs, poäng, hot, krasch |
 | `js/goo.js` | Hur bajset ser ut: strålen, stänket, fläckarna och kladdet på bilar och folk, med egna shaders |
@@ -107,7 +109,7 @@ Bra att veta:
   Den skrivs en gång när den landar (`layStain()`), är blöt i en halv minut och torkar sedan. Fläckarnas sexton former räknas ut på grafikkortet medan menyn visas (`bakeSplats()`).
   Det som träffas (bil, människa, buss, stridsvagn, staty) ritas en gång till med samma modell, och då syns bara kladdet (`coat()`): det passar därför vad som helst och följer med. Färgerna finns i `gooKinds` (`looks.js`).
 - Topplistan är gemensam och ligger i Supabase (tabellen `scores`, se `scoreApi` i `game.js`). Går den inte att nå visas datorns egen lista.
-- Broms på Q, och på mobilen knappen BROMS bredvid DYK (`#t-brake`, `thumbButtons` i `main.js`): vingarna framåt, stjärten utfälld, nosen upp (`brake` i `simulate()`). Vingarna slår så hårt som det behövs (`bird.work` i `flight.js`): för fullt så länge det finns fart att bli av med eller duvan faller, sedan allt lugnare ner till `brakeCalm`. Tummen kan ligga i skarven mellan två knappar, men aldrig på DYK och BROMS samtidigt.
+- Broms på Q och dyk på Shift. På datorn står de som skyltar till höger och lyser när de hålls in (`#keys`, `keySigns()` i `main.js`); på mobilen är de knappar (`#t-brake`, `#t-dive`, `thumbButtons`): vingarna framåt, stjärten utfälld, nosen upp (`brake` i `simulate()`). Vingarna slår så hårt som det behövs (`bird.work` i `flight.js`): för fullt så länge det finns fart att bli av med eller duvan faller, sedan allt lugnare ner till `brakeCalm`. Tummen kan ligga i skarven mellan två knappar, men aldrig på DYK och BROMS samtidigt.
 - Generalrepetitionen (`rehearsals` i `gl.js`): ett grafikkort gör klart en shader först när den ritas för första gången, och då stod bilden stilla vid första träffen. Därför ritas allt sådant (fläck, kladd, stråle, rök, fjädrar, vind, affischer) en gång på en osynlig plats medan menyn visas. En ny effekt med egen shader eller egen blandning ska in i listan.
 - Polishelikoptern är avstängd (`heliEnabled=false` i `world.js`). Den finns i `updateHeli()` (`world.js`) och `drawHeli()` (`render.js`). Rotorerna är genomskinliga skivor med utsmetade bladstreck (`veil`-batchen i `gl.js`).
 - Pekskärmens spak är analog med dödzon och mjuk kurva (`steer()` i `main.js`).
@@ -135,7 +137,7 @@ Bra att veta:
   miniatyrer som renderas från 3D-modellen (`makeThumb()`), sällsynthet och framsteg mot upplåsning. Låsta prylar går att prova men inte bära. Nya upplåsningar visas efter flygningen (`lookNews()`).
 - Mat (`food.js`): upp till fem bitar ligger på torg, trottoarer och platta tak framför duvan. Det räcker att svepa inom 3 m. Tanken fylls och bajset ändras: smulor sprider (9 s), korv ger tre stora klumpar som var och en
   träffar alla i ringen (ett tryck per klump), och pizza är segt (12 s): fläckarna ligger kvar i 45 s, en räcker för att en fotgängare ska fastna och två för en bil. Siffrorna står i `foodKinds`. Chili går före, maten väntar tills den är slut.
-- Uppvindar (`thermals.js`): över var tredje kvarter med hus står en pelare av varm luft, alltid på samma ställen. Den lyfter duvan upp till 14 m/s utan att kosta fart, nästan inget med hopfällda vingar. `warmAir` säger hur många, breda och höga de är.
+- Uppvindar (`thermals.js`): över var tredje kvarter med hus står en pelare av varm luft, alltid på samma ställen. Den lyfter duvan upp till 17 m/s utan att kosta fart, nästan inget med hopfällda vingar. `warmAir` säger hur många, breda och höga de är och hur mycket som syns (`shows`). Ångan börjar lika bred som skorstenens eller fläktens mynning (`flue`).
 - Ringbanan (`rings.js`) är ett eget spelläge (`racing`): samma stad, men inga hot, händelser, mål eller poäng, och inget av det räknas i det vanliga spelet. Banan står i `course.rings`, och kameran ligger rakt bakom duvan (`chaseCam.race`). Ett varv sparas som duvans plats fyra gånger i sekunden,
   packas till knappt tusen tecken (`packLap`) och skickas till en kompis som `#varv=…` i adressen. `unpackLap` släpper bara in varv som verkligen går genom ringarna på den tid de påstår. Ändras banan slutar gamla varv att gälla, och `houseLap` måste flygas om.
 - Upplåsningarna räknas i `stats` (sparas i webbläsaren): poäng totalt, flest stjärnor, klarade händelser, uppätna chili, träffade fotgängare, krockade bilar och bästa

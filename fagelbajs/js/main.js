@@ -48,7 +48,7 @@ const views={
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
-  rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Snabbaste vägen till full fart. Släpp, och du slungas vidare. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
+  rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Snabbaste vägen till full fart. Släpp, och farten är din en bra stund. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
   rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid '+thresholds[0]+' poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
@@ -170,6 +170,9 @@ function showTouch(){
 }
 // What stands on the buttons. The white edge of BAJSA is the gauge, see poopGauge in render.js.
 knob.innerHTML=roundSign('kors',{size:62});$('t-dive').innerHTML=roundSign('fart',{size:46,y:-11.5,text:'DYK'});$('t-brake').innerHTML=roundSign('broms',{size:44,y:-11.5,text:'BROMS'});
+for(const [id,code,sign,text] of [['k-dive','ShiftLeft','fart','DYK'],['k-brake','KeyQ','broms','BROMS']]){ // the same signs on a computer, with their keys; the mouse can hold them as well
+ const el=$(id);el.lastChild.innerHTML=roundSign(sign,{size:46,y:-11.5,text});el.onmousedown=e=>e.preventDefault();el.onpointerdown=e=>{e.preventDefault();if(state!=='play')return;el.setPointerCapture(e.pointerId);pressKey(code);};el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>liftKey(code);
+}
 if(touchMode)showTouch();
 addEventListener('touchstart',showTouch,{once:true,passive:true});
 touchUI.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); // no magnifier, double-tap zoom, long-press menu or swipe back from the edge
@@ -257,9 +260,12 @@ function showTips(){
  if(performance.now()<tipSwap)return;
  el.textContent=text;el.classList.toggle('on',!!text);
 }
-// The keys nobody guesses (Q, C, P) have small signs in the corner for the first seconds of the first flights, and whenever somebody reaches for the mouse.
+// The signs of the two keys that fly are lit while they are held. The keys nobody guesses (C, P) have small signs in the corner for the first seconds of the first flights, and whenever somebody reaches for the mouse.
 let mouseAt=-1e9;addEventListener('pointermove',e=>{if(e.pointerType==='mouse')mouseAt=performance.now();},{passive:true});
-function keySigns(){document.querySelector('.tools').classList.toggle('on',state==='play'&&(flights<=3&&elapsed<14||performance.now()-mouseAt<2500));}
+function keySigns(){
+ $('k-dive').classList.toggle('held',keys.has('ShiftLeft')||keys.has('ShiftRight'));$('k-brake').classList.toggle('held',keys.has('KeyQ'));
+ document.querySelector('.tools').classList.toggle('on',state==='play'&&(flights<=3&&elapsed<14||performance.now()-mouseAt<2500));
+}
 // The picture is rendered at up to 1.5 device pixels. If the machine cannot keep up, the resolution steps down.
 let density=topDensity(),frameTime=1/60,lastTune=0;
 let ink=1; // the same for the signs that are drawn on top of it: letters and thin rings stay sharp also where the city is drawn coarser
@@ -376,5 +382,5 @@ document.querySelector('.panel').addEventListener('input',e=>{
 });
 document.querySelector('.panel').addEventListener('change',e=>{const r=e.target.closest('input[data-vol]');if(r)audition(r.dataset.vol);});
 document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('button[data-volreset]'))return;Object.assign(vol,volDefault);saveVol();openView('volumes');});
-// The performance meter (Inställningar → Prestanda) and the switch between ways of flying (feel.js) are files of their own that only the test site loads.
-if(testSite)for(const f of ['meter.js','feel.js']){const s=document.createElement('script');s.src=document.currentScript.src.replace('main.js',f);document.body.append(s);}
+// The performance meter (Inställningar → Prestanda) is a file of its own that only the test site loads.
+if(testSite){const s=document.createElement('script');s.src=document.currentScript.src.replace('main.js','meter.js');document.body.append(s);}
