@@ -53,6 +53,7 @@ function blow(n,power){
  joltCamera(n,power);shake=Math.max(shake,worst?(calmer.matches?.35:.9):.6);
  if(worst)blast(n);else shed(13,1,n);
  fl.classList.remove('on','worst');void fl.offsetWidth;fl.classList.add(worst&&!calmer.matches?'worst':'on');
+ rumble(worst?1:.5,worst?1:.6,worst?420:160);
  try{navigator.vibrate?.(worst?[110,30,60,40,220]:40);}catch{}
 }
 

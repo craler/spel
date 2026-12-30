@@ -16,6 +16,8 @@ const qualityNames={auto:'Auto',ultra:'Ultra',high:'Snygg',fast:'Snabb',fastest:
 // The controls as the signs they are: round and blue says do this.
 const controlSign=(id,size,name,key='')=>'<li><span class="rund">'+roundSign(id,{size})+'</span><p class="skylt lyse">'+name+(key?'<small>'+key+'</small>':'')+'</p></li>';
 function controlsPicture(){
+ if(padOn)return '<ul class="styr kontroll">'+controlSign('kors',62,'Styr','Vänster spak')+controlSign('fart',58,'Dyk',padMark('dive'))+controlSign('broms',54,'Broms',padMark('brake'))+controlSign('duva',62,'Bajsa',padMark('fire'))+'</ul>'+
+  '<ul class="styr kontroll">'+[['view','Kamera'],['pause','Paus']].map(([what,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+padMark(what)+'</span>'+name+'</p></li>').join('')+'</ul>';
  if(touchMode)return '<ul class="styr">'+controlSign('kors',62,'Styr')+controlSign('fart',58,'Dyk')+controlSign('broms',54,'Broms')+controlSign('duva',62,'Bajsa')+'</ul>';
  return '<ul class="styr">'+controlSign('kors',62,'Styr','Piltangenter')+controlSign('fart',58,'Dyk','Shift')+controlSign('broms',54,'Broms','Q')+controlSign('duva',62,'Bajsa','Space')+'</ul>'+
   '<ul class="styr">'+[['C','Kamera'],['Esc','Paus']].map(([key,name])=>'<li><p class="skylt vit lyse"><span class="tang">'+key+'</span>'+name+'</p></li>').join('')+'</ul>';
@@ -34,6 +36,7 @@ function drawMenu(){
  camera={x:bird.x-far*Math.sin(a),y:bird.y+.35+.05*Math.sin(t*.4),z:bird.z-far*Math.cos(a),s:Math.sin(yaw),c:Math.cos(yaw),cp:Math.cos(.1),sp:Math.sin(.1),cr:1,sr:0,near:.05};scale=Math.min(width*.88,height*.97);
  const was=drops;drops=looksLive?demoDrops().map(q=>({...q,r:q.r*.45,vx:q.vx*.5})):drops;draw3D();drops=was;
 }
+const byName=(key,touch,pad)=>{const w=padOn?padWord(pad):touchMode?touch:key;return w[0].toUpperCase()+w.slice(1);}; // the first word of a sentence: what the player presses
 const setting=(label,value,id)=>'<div class="setting"><span>'+label+'</span><button class="skylt val" data-set="'+id+'">'+value+'</button></div>';
 const rule=(sign,text)=>'<li>'+sign+'<p>'+text+'</p></li>',ruleSign=(id,size=62)=>'<span class="rund">'+roundSign(id,{size})+'</span>',rulePlate=(icon,kind)=>'<span class="skylt '+kind+'">'+icon+'</span>';
 // The pages behind the white table: the words on the blue sign, what is said after them, and what stands on the white one.
@@ -44,12 +47,12 @@ const views={
   return ['Topplista','Stadens mest efterlysta',board().length?scoreList()+sendNote():'<p>Ingen har bajsat här än. Det är misstänkt rent.</p>'];},
  ring:()=>ringPage(),
  feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
- settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
-  (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
+ settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode||padOn?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
+  (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(canShake()?setting('Vibration',padShakes?'På':'Av','rumble'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
-  rule(ruleSign('fart',58),'<b>'+(touchMode?'DYK':'Shift')+' fäller in vingarna.</b> Snabbaste vägen till full fart. Släpp, och farten är din en bra stund. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
-  rule(ruleSign('broms',54),'<b>'+(touchMode?'BROMS':'Q')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
+  rule(ruleSign('fart',58),'<b>'+byName('Shift','DYK','dive')+' fäller in vingarna.</b> Snabbaste vägen till full fart. Släpp, och farten är din en bra stund. Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.'+(touchMode&&!padOn?' Tummen mitt emellan DYK och BAJSA håller in båda.':''))+
+  rule(ruleSign('broms',54),'<b>'+byName('Q','BROMS','brake')+' bromsar.</b> Bra när du siktar, och när hörnet kommer fortare än du tänkt.')+
   rule(rulePlate(signIcon('upp'),'gul'),'<b>Gul ring med röd kant: dra upp.</b> Marken väjer inte.')+
   rule(rulePlate(starSign(1),'gul'),'<b>Vid '+thresholds[0]+' poäng blir du efterlyst.</b> Fler stjärnor, fler som är arga.')+
   rule(rulePlate('<svg viewBox="0 0 40 90"><use href="#i-fj"/></svg>',''),'<b>Tre fjädrar, tre liv.</b> Frukt, hökar och en snuddad vägg tar en. Lyktstolpar och balkonger räknas också. I full fart rakt in i något eller ner i marken är det slut.')+
@@ -58,7 +61,8 @@ const views={
   rule(rulePlate(signIcon('chili','style="color:#c9202b"'),'vit'),'<b>Röd chili</b> dyker upp lite var som helst, en i taget och inte länge. Ät den: tio sekunders raketbajs. Är den svår att nå räcker den längre.')+
   rule(rulePlate(signIcon('korv'),'vit'),'<b>Ät det folk tappar.</b> Svep lågt över det. Smulor sprider, korv ger tre stora klumpar och pizza gör att folk fastnar.')+
   rule(rulePlate(signIcon('luft'),''),'<b>Cirkla i uppvindarna.</b> Över en del skorstenar stiger varm luft, ofta med svalor i. Den lyfter dig gratis.')+
-  rule(rulePlate(signIcon('ring'),''),'<b>Ringbanan är ett eget spel.</b> Ett varv på tid, mot din egen spökduva eller en kompis.'+(touchMode?'':' R börjar om varvet.'))+'</ul>'],
+  rule(rulePlate(signIcon('ring'),''),'<b>Ringbanan är ett eget spel.</b> Ett varv på tid, mot din egen spökduva eller en kompis.'+(touchMode||padOn?'':' R börjar om varvet.'))+
+  rule(rulePlate(signIcon('kontroll'),''),padOn?'<b>Kontrollen styr menyerna också.</b> '+byName('','','fire')+' väljer och '+padWord('back')+' backar.':'<b>Handkontroll går lika bra.</b> PS4, PS5 eller Xbox: koppla in den och tryck på en knapp.')+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -87,6 +91,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   if(what==='pitch'){reversePitch=!reversePitch;try{localStorage.setItem('fagelbajs.upClimbs',reversePitch?'yes':'no');}catch{}}
   if(what==='sound'){muted=!muted;setAudio();}
   if(what==='camera')view();
+  if(what==='rumble'){padShakes=!padShakes;save.put('rumble',padShakes?'yes':'no');rumble(.6,.6,200);}
   if(what==='graphics'){quality={auto:canUltra()?'ultra':'high',ultra:'high',high:'fast',fast:'fastest',fastest:'auto'}[quality];try{localStorage.setItem('fagelbajs.quality',quality);}catch{}setLevel(levelOf(quality));Object.assign(pace,{clock:0,calm:0,rough:0,trial:null,capped:false,resTrial:null,resLocked:false});pace.triedUp.clear();}
   openView('settings');
  }
@@ -228,15 +233,18 @@ for(const box of document.querySelectorAll('.tools'))box.addEventListener('touch
 function letGo(){if(stickFinger!==null)releaseStick();if(thumbs.size){thumbs.clear();thumbTest();}}
 // ---- First flights: one short tip at a time, picked by what the player has done so far and not by the clock.
 let flights=save.num('flights');
-const tipTexts={ring:['Genom ringarna. Shift går fortast utför','Genom ringarna. DYK går fortast utför'],
- fire:['Håll mellanslag när ringen är grön','Håll BAJSA när ringen är grön'],
- goal:['Uppe till höger står ditt uppdrag',()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag'],
- steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra'],
- dive:['Shift fäller in vingarna. Fart ger dubbelt','DYK fäller in vingarna. Fart ger dubbelt'],
- ground:['Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig']
+const goalTip=()=>ui.form==='tall'?'Till höger under pausen står ditt uppdrag':'Uppe till höger står ditt uppdrag';
+const tipTexts={ring:['Genom ringarna. Shift går fortast utför','Genom ringarna. DYK går fortast utför',()=>'Genom ringarna. '+padWord('dive')+' går fortast utför'],
+ fire:['Håll mellanslag när ringen är grön','Håll BAJSA när ringen är grön',()=>'Håll '+padWord('fire')+' när ringen är grön'],
+ goal:['Uppe till höger står ditt uppdrag',goalTip,goalTip],
+ steer:['Pilarna svänger och ändrar höjden','Dra vänster tumme för att styra','Vänster spak svänger och ändrar höjden'],
+ dive:['Shift fäller in vingarna. Fart ger dubbelt','DYK fäller in vingarna. Fart ger dubbelt',()=>padWord('dive')+' fäller in vingarna. Fart ger dubbelt'],
+ ground:['Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig','Röd ring: dra upp, annars tar marken dig'],
+ sound:['','',()=>touchMode?'Tryck en gång på skärmen så hörs ljudet':'Klicka en gång med musen så hörs ljudet']
 };
 let tipLog={},tipSwap=0; // tipLog: what has been done in this flight, and when each thing was told
 function pickTip(){
+ if(state==='play'&&padSilent()&&elapsed>1.2&&elapsed<16)return 'sound';
  if(racing)return state==='play'&&!ringBook.own&&elapsed>.4&&elapsed<8?'ring':'';
  if(state!=='play'||flights>3)return '';
  if(!(elapsed>=tipLog.now))tipLog={told:{}}; // a new flight
@@ -255,7 +263,7 @@ function pickTip(){
  return unknown('dive')?'dive':'';
 }
 function showTips(){
- const pick=pickTip(),said=pick&&tipTexts[pick][+touchMode],text=typeof said==='function'?said():said,el=$('tip');keySigns();if(el.textContent===text)return;
+ const pick=pickTip(),said=pick&&tipTexts[pick][padOn?2:+touchMode],text=typeof said==='function'?said():said,el=$('tip');keySigns();if(el.textContent===text)return;
  if(el.classList.contains('on')){el.classList.remove('on');tipSwap=performance.now()+400;return;} // the old one fades out before the next comes
  if(performance.now()<tipSwap)return;
  el.textContent=text;el.classList.toggle('on',!!text);
@@ -339,7 +347,7 @@ function keepPace(real,now){
 // real time through that, or it stutters. Only after a real stop (the tab was away) does it go on from where it was.
 const stepTime=since=>since>.25?.05:Math.min(.1,Math.max(0,since));
 function frame(now){
- requestAnimationFrame(frame);
+ requestAnimationFrame(frame);readPad(now);
  if(state!=='play')letGo();
  const since=(now-prev)/1000,real=stepTime(since),dt=gameTime(real);prev=now; // (stops and slow motion: blow.js)
  if(building){if(!programsReady())return;document.body.classList.remove('bygger');}

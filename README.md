@@ -147,6 +147,7 @@ Koden är vanliga skript (inga moduler, inget byggsteg) som delar ett globalt sc
 | `js/post.js` | Ultra: framkallar bilden i efterhand (hörnskugga, studsande sol, strålar, glöd, exponering, skärpedjup). Alla reglage står i `darkroom` och `prints` högst upp |
 | `js/looks.js` | Garderoben: upplåsbara prylar att bära, deras 3D-modeller och tyg, sparade i webbläsaren |
 | `js/render.js` | Kamera, duvan, 3D-scenen och 2D-lagret (sikte, varningar, HUD) |
+| `js/pad.js` | Handkontroll: PS4, PS5, Xbox med flera, i luften och i menyerna |
 | `js/main.js` | Tangentbord, pekskärm, tips och spel-loopen |
 
 Testa lokalt: `python3 -m http.server` i repots rot och öppna `http://localhost:8000/fagelbajs/`.
@@ -177,6 +178,9 @@ Bra att veta:
 - Broms på Q och dyk på Shift. På datorn står de som skyltar till höger och lyser när de hålls in (`#keys`, `keySigns()` i `main.js`); på mobilen är de knappar (`#t-brake`, `#t-dive`, `thumbButtons`): vingarna framåt, stjärten utfälld, nosen upp (`brake` i `simulate()`). Vingarna slår så hårt som det behövs (`bird.work` i `flight.js`): för fullt så länge det finns fart att bli av med eller duvan faller, sedan allt lugnare ner till `brakeCalm`. Tummen kan ligga i skarven mellan två knappar, men aldrig på DYK och BROMS samtidigt.
 - Generalrepetitionen (`rehearsals` i `gl.js`): ett grafikkort gör klart en shader först när den ritas för första gången, och då stod bilden stilla vid första träffen. Därför ritas allt sådant (fläck, kladd, stråle, rök, fjädrar, vind, affischer) en gång på en osynlig plats medan menyn visas. En ny effekt med egen shader eller egen blandning ska in i listan.
 - Polishelikoptern är avstängd (`heliEnabled=false` i `world.js`). Den finns i `updateHeli()` (`world.js`) och `drawHeli()` (`render.js`). Rotorerna är genomskinliga skivor med utsmetade bladstreck (`veil`-batchen i `gl.js`).
+- Handkontroll (`pad.js`): vänster spak eller styrkorset styr, R2 dyker, L2 bromsar, ✕ bajsar, △ byter kamera, Options pausar. Knapparna trycker på spelets vanliga tangenter (`padKeys`), så reglerna är desamma. `padOn` säger att det är kontrollen som används just nu: då byter skyltarna namn (`padNames`) och touchknapparna försvinner. En tangent, musen eller ett finger tar över direkt.
+- I menyerna flyttar spaken eller korset markeringen till närmaste knapp åt det hållet (`padNext`), ✕ väljer och ○ backar. Tappar spelet kontakten med kontrollen blir det paus.
+- Safari räknar inte ett tryck på kontrollen som ett tryck på sidan, så ljudet kan behöva ett tryck på skärmen först (`openSound()` i `audio.js`). Vibration finns inte i webbläsaren på iPhone.
 - Pekskärmens spak är analog med dödzon och mjuk kurva (`steer()` i `main.js`).
 - Hökens skugga är en egen platt siluett som bara ritas i skuggkartan (`hawkShadow()` i `render.js`).
 - Fyra tider på dygnet (`skies` i `gl.js`), en ny för varje flygning. Natten är borttagen men koden för den finns kvar (`night` i himlen, `nightLights()` i `render.js`). Fönsterputsarna är avstängda (`b.cleaner` i `city.js`), och en femtedel av fotgängarna är borttagna (`walkersOf()` i `walkers.js`).

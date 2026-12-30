@@ -5,6 +5,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, tau=2*Ma
 function hash(i,j,k){const n=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return n-Math.floor(n);}
 function wrap(n,length){return ((n%length)+length)%length;}
 const stickInput={x:0,y:0,on:false};
+let padOn=false,rumble=()=>{}; // a game controller is what the player uses right now, and how it shakes: pad.js
 const keys=new Set(), gravity=16, tile=42;
 const colors=['#c8443a','#2f6f9f','#e0b23a','#3d8f6f','#8a5ca8','#e8e4da','#30343c','#d97b3a'];
 const save={

@@ -973,7 +973,7 @@ let splatted=0;
 function splatWardrobe(kind,x,y){
  const k=$('w-kladd'),old=k.querySelectorAll('.ny');if(old.length>7)old[0].remove();
  const r=i=>hash(++splatted,i,9);k.insertAdjacentHTML('beforeend',splatOf(kind,40+splatted,20+40*r(1),x??(ui.form==='pc'?88:74)+9*r(2)+(ui.form==='pc'?0:12*r(5)),y??18+44*r(3),50+34*r(4),'ny')); // (beside the letters, unless somebody aims)
- if(state!=='pause')try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();play('hitsplat'+(1+splatted%4),.5);}catch{} // (the city keeps quiet in a pause)
+ if(state!=='pause'){openSound();play('hitsplat'+(1+splatted%4),.5);} // (the city keeps quiet in a pause)
 }
 // How dirty that sign is when one comes in: more for every few things that have been fetched, and never on a letter.
 function dirtySign(){

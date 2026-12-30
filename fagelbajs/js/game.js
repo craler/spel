@@ -355,7 +355,7 @@ function panel(heading,body,action,more=''){
 function togglePause(){if(state==='play'){state='pause';keys.clear();pausedDrawn=false;if(sound)sound.suspend().catch(()=>{});if(racing)lapPause();else panel('Flygpaus',busStop(),'Fortsätt flyga');}else if(state==='pause')start();}
 function start(){if(state==='play')return;if(racing&&state==='pause'&&ringRun.shown)state='end'; // (in goal: another lap)
  if(state!=='pause'){if($('save'))saveScore($('name').value);endPanel=null; // starting again without pressing Spara still keeps the score: under the name in the box, or without one only on this device
- reset();setSky(flights);if(!racing){flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}}state='play';document.body.classList.toggle('bana',racing);$('overlay').hidden=true;document.body.classList.remove('menu','replay','paus');$('go').blur();try{sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();}catch{}}
+ reset();setSky(flights);if(!racing){flights++;try{localStorage.setItem('fagelbajs.flights',String(flights));}catch{}}}state='play';document.body.classList.toggle('bana',racing);$('overlay').hidden=true;document.body.classList.remove('menu','replay','paus');$('go').blur();openSound();}
 // C cycles the camera: behind the bird, then through the bird's own eyes, then straight down from above.
 const viewNames=['bakom','','duvans ögon']; // camView: 0 behind the bird, 2 through its eyes
 function view(){if(state==='crash')return;camView=camView?0:2;rig=null;save.put('view',camView);}
@@ -688,7 +688,7 @@ function startCrash(surface=contact(.28)){
  if(surface.hawk){blow(surface.n,1);slowDown(.3,.7);crash.haul={t:0,y:b.y,v:speed,turn:-.45*b.rolled,next:0,cried:false};crash.velocity=doll.V.slice();}else shed(34,4);
  if(surface.thrown){const n=surface.n,R=doll.R;shove(doll,.12*R[3]+.1*R[6],.12*R[4]+.1*R[7],.12*R[5]+.1*R[8],n[0]*4,n[1]*4,n[2]*4,0);} // what was thrown at it hits it high up on the breast
  if(surface.water){plunge(b);doll.wet=1;}
- state='crash';keys.clear();crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
+ state='crash';keys.clear();rumble(1,1,450);crashVoice=voice(0,.8);if(!crashVoice)tone(155,35,.34,'triangle');document.body.classList.add('crashed');
 }
 // Down in the street a low view would soon have a car in the way: the camera rises, looks down on what is left of the bird, and drifts slowly round it.
 function crashView(c,dt){

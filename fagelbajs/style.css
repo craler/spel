@@ -114,7 +114,7 @@ body.bana :is(#feathers,#meter,#goal,#goal-list,#tank,.nedslag){display:none!imp
 #goal-list b{margin-left:auto;padding-left:calc(14*var(--u));font-weight:inherit;opacity:.72}
 /* ---- The poop: the white edge of the round sign is how much is left. On a phone that is the button BAJSA. */
 #tank{right:var(--sr);bottom:var(--sb);--d:calc(76*var(--u))}
-body.touch #tank{display:none}
+body.touch:not(.pad) #tank{display:none}
 
 /* ---- Big words: they grow out of the wanted sign and stand where it stood. --n: how wide the word is, in letters' heights; a long one is written smaller. The small plate under it has the punch line. */
 #feedback,#warn{left:0;right:0;top:var(--st);display:grid;justify-items:center;opacity:0;--s:calc(92*var(--u));--room:calc(100vw - 620*var(--u))}
@@ -143,7 +143,8 @@ body.touch #tank{display:none}
 #keys .rund{--d:calc(76*var(--u))}
 #keys kbd{display:grid;place-items:center;height:calc(34*var(--u));min-width:calc(34*var(--u));padding:0 calc(9*var(--u));border-radius:calc(6*var(--u));background:var(--vit);color:var(--svart);font:800 calc(19*var(--u))/1 var(--skylt);box-shadow:0 calc(4*var(--u)) 0 #a9b0bb,0 calc(5*var(--u)) calc(7*var(--u)) #0a132688}
 #keys .held{transform:scale(.95)}#keys .held kbd{background:var(--orange);transform:translateY(calc(3*var(--u)));box-shadow:0 calc(1*var(--u)) 0 #a85d10}#keys .held circle:first-of-type{fill:#2a68c4}
-body.touch #keys,.wide #keys,.tall #keys{display:none}
+body.touch:not(.pad) #keys,.wide #keys,.tall #keys{display:none}
+#keys kbd svg,.tools kbd svg{display:block;width:.8em;height:.8em}
 
 /* ---- Keyboard: the two keys nobody guesses, on small signs for the first seconds of the first flights and when the mouse is moved */
 .tools{right:calc(var(--sr) + 88*var(--u));bottom:var(--sb);display:flex;gap:calc(6*var(--u));opacity:0}
@@ -151,7 +152,7 @@ body.touch #keys,.wide #keys,.tall #keys{display:none}
 .tools button{border:0;pointer-events:none}.tools.on button,.tools:focus-within button{pointer-events:auto}
 .tools .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));height:calc(38*var(--u));padding:0 calc(13*var(--u)) 0 calc(8*var(--u));display:flex;align-items:center;gap:calc(8*var(--u));font-size:calc(17*var(--u))}
 .tools svg{display:none}
-.tools kbd{display:grid;place-items:center;width:calc(24*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--bla);font:800 calc(16*var(--u))/1 var(--skylt)}
+.tools kbd{display:grid;place-items:center;min-width:calc(24*var(--u));padding:0 calc(4*var(--u));height:calc(24*var(--u));border-radius:calc(4*var(--u));background:var(--vit);color:var(--bla);font:800 calc(16*var(--u))/1 var(--skylt)}
 .tools button:active{background-color:var(--bla-tryck);transform:scale(.97)}
 /* What to try next: a white plate with a fact on it, at the bottom */
 #tip{--r:calc(7*var(--u));left:50%;bottom:var(--sb);max-width:92vw;padding:calc(12*var(--u)) calc(20*var(--u));font-size:calc(19*var(--u));line-height:1.2;text-align:center;transform:translateX(-50%);opacity:0;transition:opacity .4s}
@@ -190,6 +191,10 @@ body.touch #keys,.wide #keys,.tall #keys{display:none}
 .tall #feedback,.tall #warn{top:calc(var(--st) + 50*var(--u));--s:calc(46*var(--u));--room:calc(100vw - 32*var(--u))}
 .tall #feedback>div{justify-items:center;gap:calc(5*var(--u));min-width:calc(100vw - 2*var(--m))}.tall #feedback .ord{--b:.065em;min-width:100%;height:calc(66*var(--u));padding:0 .2em;justify-content:center}.tall #feedback .ord.gul{padding-right:.45em}.tall #feedback .ord.prick{padding-top:.08em}
 /* Two real buttons instead of keys, in the top right corner */
+/* With a game controller the stick and the buttons on the glass are gone, and the round sign with the gauge is back (js/pad.js). In the menus an orange edge shows what ✕ would choose. */
+body.pad :is(#stick,#steer-zone,#thumb-zone){display:none}
+body.pad :is(#overlay,#wardrobe) :is(button,a):not(.pil):focus{outline:calc(4.5*var(--u)) solid var(--orange)!important;outline-offset:calc(1.5*var(--u))!important}
+body.pad .pil:focus{outline:0}body.pad #overlay .pil:focus::after,body.pad #wardrobe .pil:focus::after{display:block}
 body.touch .tools,.wide .tools,.tall .tools{top:var(--st);right:var(--sr);bottom:auto;opacity:1}
 body.touch .tools button,.wide .tools button,.tall .tools button{--r:calc(7*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));width:var(--kn);height:var(--kn);padding:0;justify-content:center;pointer-events:auto}
 body.touch .tools svg,.wide .tools svg,.tall .tools svg{display:block;width:calc(var(--kn)*.45);height:calc(var(--kn)*.45)}
@@ -294,7 +299,7 @@ body:not(.tangent) #go::after{display:none} /* the ring of the big sign is for w
 .styr li{width:calc(118*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u))}
 .panel .styr .skylt{--r:calc(6*var(--u));--o:calc(2*var(--u));--b:calc(1.5*var(--u));width:100%;height:calc(46*var(--u));display:grid;place-content:center;gap:calc(4*var(--u));text-align:center;font-size:calc(17*var(--u));font-weight:var(--ljus)}
 .styr small{font-size:calc(13.5*var(--u));font-weight:600}
-.styr+.styr{margin-top:calc(10*var(--u))}.panel .styr .skylt.vit{height:calc(32*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(9*var(--u));font-size:calc(15.5*var(--u));font-weight:var(--mork)}
+.styr small svg,.tang svg{display:block;width:.86em;height:.86em;margin:auto}.styr+.styr{margin-top:calc(10*var(--u))}.panel .styr .skylt.vit{height:calc(32*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(9*var(--u));font-size:calc(15.5*var(--u));font-weight:var(--mork)}
 .tang{display:grid;place-items:center;min-width:calc(18*var(--u));height:calc(18*var(--u));padding:0 calc(4*var(--u));border-radius:calc(3.5*var(--u));background:var(--svart);color:var(--vit);font-size:calc(12.5*var(--u));font-weight:700}
 
 /* The pause: a bus stop. The missions are the lines, with stops, and the pigeon is the bus. */
@@ -467,6 +472,8 @@ body.crashed canvas{animation:lose-color 2.5s ease-in-out both}
 :is(.wide,.tall) .styr li{width:calc(74*var(--u));gap:calc(5*var(--u))}
 :is(.wide,.tall) .styr .rund{--d:calc(50*var(--u))}
 :is(.wide,.tall) .panel .styr .skylt{height:calc(28*var(--u));font-size:calc(15*var(--u))}
+:is(.wide,.tall) .styr.kontroll li{width:calc(83*var(--u))}:is(.wide,.tall) .panel .styr.kontroll .skylt:not(.vit){height:calc(41*var(--u));gap:calc(3*var(--u));white-space:nowrap}:is(.wide,.tall) .kontroll small{font-size:calc(12*var(--u))}
+:is(.wide,.tall) .styr.kontroll+.kontroll{margin-top:calc(6*var(--u));justify-content:flex-start}:is(.wide,.tall) .styr.kontroll+.kontroll li{width:auto}:is(.wide,.tall) .panel .kontroll .vit{padding:0 calc(12*var(--u))}
 .wide .panel[data-kind=pause] #brief{width:min(calc(440*var(--u)),100%);height:min(calc(332*var(--u)),100%)}
 :is(.wide,.tall) .hallplats{grid-template-rows:calc(42*var(--u)) minmax(0,1fr);gap:calc(6*var(--u))}
 :is(.wide,.tall) .panel .tavelhuvud{--r:calc(8*var(--u));--o:calc(3*var(--u));--b:calc(2*var(--u));padding:0 calc(20*var(--u));font-size:calc(19*var(--u))}

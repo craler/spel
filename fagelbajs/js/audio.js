@@ -39,6 +39,14 @@ function tone(from,to,duration,type='sine',gain=.08,delay=0){
  const g0=Math.max(.0011,gain*vol.ovrigt*vol.master);vg.gain.setValueAtTime(.001,t);vg.gain.exponentialRampToValueAtTime(g0,t+Math.min(.012,duration*.4));vg.gain.exponentialRampToValueAtTime(.001,t+duration);
  osc.connect(vg);vg.connect(sound.destination);osc.start(t);osc.stop(t+duration);
 }
+// Sound begins with the first press. A press on a controller is not enough for every browser: there it is only tried, and nothing is played or saved up until it is let through.
+function openSound(){
+ try{
+  if(sound||!padOn){sound ||= new AudioContext();sound.resume().catch(()=>{});setupAudio();return;}
+  let c=new AudioContext();const use=()=>{if(!c||c.state!=='running')return;if(sound){c.close();c=null;return;}sound=c;c=null;setupAudio();if(state==='pause')sound.suspend().catch(()=>{});};
+  c.resume().then(use,()=>{});setTimeout(()=>{use();if(c){c.close().catch(()=>{});c=null;}},900);
+ }catch{}
+}
 function setupAudio(){
  if(!sound)return;
  if(!master){
@@ -135,6 +143,7 @@ function splat(x,y,z,big){
 // A dry double tick in the spirit of a shooter's hit marker; big hits add a low thump.
 // A hit sounds like what it is: a fat wet splat, heavier for the big ones.
 function hitTick(strong,pitch=1){
+ rumble(strong?.45:.12,strong?.8:.5,strong?130:80);
  if(!master||muted)return;
  if(sfx.hit1)play('hit1',.16,.97+.06*Math.random()); // the hit marker, kept low under the splat
  if(sfx.hitsplat1){play(pick('hitsplat',4),strong?.95:.75,pitch*(.95+.1*Math.random()));return;}

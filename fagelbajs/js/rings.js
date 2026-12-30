@@ -102,7 +102,7 @@ const ringBoard=(head,note,rows,buttons,kind='')=>'<div class="hallplats bana-ta
 const medalRows=s=>course.medals.map(([m,t])=>ringRow(medalDot(m)+medalName[m],lapText(t),s&&s<=t?'fick':'')).join('');
 function lapPause(){
  const R=ringRun,own=ringBook.own;
- panel('Ringbanan',ringBoard('Paus','Klockan står också',ringRow('Varvet hittills',lapText(lapTime()))+(own?ringRow('Ditt bästa',lapText(own.ms/1000)):'')+(R.ghost?ringRow('Spökduvan: '+rivalName(R.ghost),lapText(R.ghost.ms/1000)):''),ringButton('again','Börja om'+(touchMode?'':' (R)'))+ringButton('menu','Till menyn')),'Fortsätt flyga');
+ panel('Ringbanan',ringBoard('Paus','Klockan står också',ringRow('Varvet hittills',lapText(lapTime()))+(own?ringRow('Ditt bästa',lapText(own.ms/1000)):'')+(R.ghost?ringRow('Spökduvan: '+rivalName(R.ghost),lapText(R.ghost.ms/1000)):''),ringButton('again','Börja om'+(touchMode||padOn?'':' (R)'))+ringButton('menu','Till menyn')),'Fortsätt flyga');
 }
 function lapPanel(){
  const R=ringRun,m=medalOf(R.time),next=course.medals.filter(q=>R.time>q[1]).at(-1),rival=R.ghost&&R.ghost!==ringBook.own&&Math.abs(R.ghost.ms-1000*R.was)>1?R.ghost:null;

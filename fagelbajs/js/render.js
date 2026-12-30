@@ -425,12 +425,12 @@ function bigSign(title,sub,colour,icon){
 // How much is left to drop: the white edge of the round sign, on a phone that of the button. After a chili the edge is the time that is left of it.
 let gaugeFace='',gaugeLeft=-1;
 function poopGauge(playing){
- const hot=playing&&chiliOn(),ate=playing&&mealNow(),face=(touchMode?'knapp':'skylt')+(hot?' chili':ate?' '+ate:emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliFor:ate?mealLeft():tank)*80)/80,el=$(touchMode?'t-fire':'tank');
+ const hot=playing&&chiliOn(),ate=playing&&mealNow(),byThumb=touchMode&&!padOn,face=(byThumb?'knapp':'skylt')+(hot?' chili':ate?' '+ate:emptyTank?' slut':''),left=Math.round((hot?(chiliUntil-elapsed)/chiliFor:ate?mealLeft():tank)*80)/80,el=$(byThumb?'t-fire':'tank');
  if(face!==gaugeFace){
-  gaugeFace=face;gaugeLeft=-1;const word=touchMode&&!emptyTank?'BAJSA':'',o={rim:.999,w:touchMode?7.5:8,text:word,size:word?47:58,y:word?-12.5:0};
+  gaugeFace=face;gaugeLeft=-1;const word=byThumb&&!emptyTank?'BAJSA':'',o={rim:.999,w:byThumb?7.5:8,text:word,size:word?47:58,y:word?-12.5:0};
   el.innerHTML=roundSign(hot?'chili':ate||'duva',hot?{...o,field:'#e8720c'}:ate?{...o,field:'#006a45'}:emptyTank?{...o,size:62,over:true}:o);
  }
- if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(touchMode?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
+ if(left!==gaugeLeft){gaugeLeft=left;const c=tau*(47-(byThumb?7.5:8)/2);el.querySelector('.rim').setAttribute('stroke-dasharray',(c*left).toFixed(1)+' '+c.toFixed(1));}
 }
 // On a phone on its side the big words stand between the points and the buttons: how wide the points are goes to style.css as --pw, when a digit is added.
 let pointsWas='';
@@ -1002,7 +1002,7 @@ function renderReplay(dt){
   scale=Math.min(width*.88,height*.97)*.9;
   draw3D();ctx.clearRect(0,0,width,height);drawWorldText();
   if(alone||wide)evidence(clip,wide); // (upright, the panel covers its place)
-  if(alone)text(touchMode?'Tryck för att hoppa över':'Mellanslag hoppar över',width/2,height-(touchMode?safeEdge.b+4:24*ui.u),Math.round(17*Math.max(1,ui.u)),'#fff','center',700);
+  if(alone)text(padOn?padWord('fire')[0].toUpperCase()+padWord('fire').slice(1)+' hoppar över':touchMode?'Tryck för att hoppa över':'Mellanslag hoppar över',width/2,height-(touchMode?safeEdge.b+4:24*ui.u),Math.round(17*Math.max(1,ui.u)),'#fff','center',700);
  });}finally{camView=view;}
  if(alone&&performance.now()-endAt>=replayTime)endPanel();
 }
