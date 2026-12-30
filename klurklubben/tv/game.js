@@ -72,7 +72,7 @@
     mount(header('Klurklubben',sound()+fullscreen())+`
       <main class="tv-intro enter">
         <h1>TV-kväll</h1>
-        <p>${allQuestions.length} kluringar för 1–12 spelare. Lös gåtor, bildfrågor och pussel på mobilen!</p>
+        <p>${allQuestions.length} kluringar för 1–12 spelare. Lös gåtor, avslöja synvillor och bygg pussel på mobilen!</p>
         ${message?`<p class="tv-alert">${esc(message)}</p>`:''}
         <div class="tv-pair">
           <section class="panel tv-create">
@@ -92,6 +92,7 @@
         </div>
         <div class="tv-links">
           <a class="tv-try" href="tv.html?prova#test">Prova med två låtsasmobiler →</a>
+          <a class="tv-try" href="index.html#ogon">Lita inte på dina ögon →</a>
           <a class="tv-try" href="index.html#pussel">Pussla själv utan klocka →</a>
         </div>
       </main>`,'intro');
@@ -121,7 +122,7 @@
     const line = $('#connect');
     if (line) {
       line.hidden = ok;
-      line.innerHTML = ok ? '' : `${role==='host'&&room.phase==='question'?'Paus. ':''}Återansluter … <button data-tv-act="retry">Försök nu</button>`;
+      line.innerHTML = ok ? '' : `${role==='host'&&['study','question'].includes(room.phase)?'Paus. ':''}Återansluter … <button data-tv-act="retry">Försök nu</button>`;
     }
     if (role === 'host') {
       if ($('#tv-start')) updateLobby();
@@ -135,8 +136,12 @@
     role = 'host';
     code = resume?.code || (demo ? 'TEST2345' : Party.code());
     room = resume?.room || Party.create({level:data.level,kind:data.kind,count:demo?5:10,seconds:40});
+    if (demo && new URL(location.href).searchParams.has('ogon')) {
+      room.settings.kind='eyes';
+      room.settings.seconds=5;
+    }
     hash('vard');
-    link = base+'?v=5#'+code;
+    link = base+'?v=6#'+code;
     if (!demo && !localOnly) {
       const qr = qrcode(0,'M');
       qr.addData(link);
@@ -145,7 +150,12 @@
     }
     saveRoom();
     startAt = Date.now();
-    session = TVSession.host(code,room,demo,{connection:connect,save:saveRoom,change(action){
+    let lastEffect=-Infinity;
+    session = TVSession.host(code,room,demo,{connection:connect,save:saveRoom,gesture(id,move){
+      Sofa.act(id,move);
+      saveRoom();
+      if (Date.now()-lastEffect>=420 && move!=='dance') { fx('sofa-'+move); lastEffect=Date.now(); }
+    },change(action){
       if (action === 'join') fx('join');
       if (action === 'reveal') { showHost(); return; }
       if (room.phase === 'lobby') updateLobby(action);
@@ -158,7 +168,7 @@
   }
   function settings(field,title,choices) {
     return `<div class="tv-option"><span>${title}</span><div role="group" aria-label="${title}">
-      ${choices.map(([val,label])=>`<button data-tv-act="option" data-field="${field}" data-value="${val}" aria-pressed="${val===room.settings[field]}">${label}</button>`).join('')}
+      ${choices.map(([val,label])=>`<button data-tv-act="option" data-field="${field}" data-value="${val}" aria-pressed="${val===room.settings[field]}">${val==='eyes'?Eyes.mark:''}${label}</button>`).join('')}
       </div></div>`;
   }
   function lobby() {
@@ -175,7 +185,7 @@
         <div id="tv-players" aria-live="polite"></div>
         <div class="tv-settings">
           ${settings('level','Nivå',ages.slice(1).map((a,i)=>[i+1,a]))}
-          ${settings('kind','Kluringar',Object.entries(modes))}
+          ${settings('kind','Kluringar',[...Object.entries(modes),['eyes',Eyes.title]])}
           ${settings('count','Frågor',[[5,'5 st'],[10,'10 st']])}
           ${settings('seconds','Svarstid',time.map(t=>[t,t+' s']))}
         </div>
@@ -189,7 +199,8 @@
     const n = room.players.length;
     const lost = room.players.some(p=>!Party.online(p,Date.now()));
     $('#tv-kind-tip').textContent = ({
-      mix:'Gåtor, bilder och pussel som ni bygger på mobilen.',
+      mix:'Gåtor, synvillor, bildfrågor och pussel på mobilen.',
+      eyes:'Varva optiska illusioner med att hitta ändringar i bilder.',
       text:'Gåtor, ordlekar, tankevurpor och minimysterier.',
       picture:'Leta detaljer, vik papper i tanken och räkna klossar.',
       build:'Dra stjärnvägar, vrid rör, tänd lampor och bygg ord på mobilen.'
@@ -208,7 +219,12 @@
       return;
     }
     players.dataset.size=n<=4?'large':n<=8?'mid':'small';
-    players.innerHTML = room.players.map(p=>`<button class="tv-chip" data-tv-act="remove" data-value="${p.id}" data-look="${p.avatar}" title="Ta bort ${esc(p.name)}">${face(p.avatar)}<span>${esc(p.name)}${Party.online(p,Date.now())?'':' · offline'}</span>${ico('cross')}</button>`).join('') || '<p>Här dyker era figurer upp när ni går med.</p>';
+    // En nätverkskontroll efter ett inträde ska inte avbryta ett pågående bus.
+    const roster=room.players.map(p=>p.id+(Party.online(p,Date.now())?'':'!')).join(',');
+    if (!players.firstElementChild || players.dataset.roster!==roster) {
+      players.dataset.roster=roster;
+      players.innerHTML=Sofa.room(room.players);
+    }
     $('#tv-help').textContent = !online ? 'Ansluter till spelrummet …' : lost ?
       'Någon är offline. Vänta eller tryck på namnet för att ta bort spelaren.' :
       !n ? 'Väntar på första spelaren …' : 'Alla får en poäng per rätt. Ingen åker ut!';
@@ -220,14 +236,15 @@
     if (dialog.open) dialog.close();
     const counts = Party.isLast(room) ? 'Den stora finalen' : `Fråga ${room.index+1} av ${room.deck.length}`;
     const heading = room.phase === 'lobby' ? 'TV-kväll' : room.phase === 'final' ? 'Klurklubben' : counts;
-    const view = room.phase === 'lobby' ? lobby() : room.phase === 'question' ? hostQuestion() :
+    const view = room.phase === 'lobby' ? lobby() : room.phase==='study' ? Eyes.study(currentQuestion()) : room.phase === 'question' ? hostQuestion() :
       room.phase === 'countdown' ? suspense(true) : room.phase === 'result' ? hostResult() : finalScreen();
     const waiting = room.phase === 'lobby';
     if (!waiting) LobbyMusic.leave(true);
     document.body.classList.toggle('kk-finale',Party.isLast(room));
     mount(header(heading,(room.phase==='question'||waiting?clockControl():'')+sound()+fullscreen(),exit())+warning+`<main class="tv-shell"><div id="tv-stage">${view}</div></main>`+
       (waiting ? LobbyMusic.controls : ''),'host');
-    if (waiting) { LobbyMusic.enter(); updateLobby(); }
+    if (waiting) { LobbyMusic.enter(Sofa.music); updateLobby(); }
+    if (room.phase==='study') tick();
     if (room.phase === 'question') { updateCount(); tick(); }
     if (room.phase === 'countdown') tick();
     if (room.phase === 'final') { celebrate($('#tv-award'),44); fx('win'); }
@@ -256,9 +273,10 @@
       if ($('#tv-help').textContent !== help) $('#tv-help').textContent = help;
     }
     const beat=$('#kk-beat');
-    if (!seconds && !beat) return;
+    if (!seconds && !beat && !$('.eye-count')) return;
     if (role === 'host' && !online) return;
     const left = Math.max(0,(role==='host'?room.until:guestUntil)-Date.now());
+    if ($('.eye-count')) { Eyes.watch(left); return; }
     if (beat) {
       const count=String(Math.max(1,Math.ceil(left/1000)));
       if (beat.textContent!==count) {
@@ -299,13 +317,15 @@
     </div>`;
   }
   function puzzle(q) {
-    return `<div class="tv-puzzle"><h1 class="${q.q.length>130?'tv-long':q.q.length>70?'tv-mid':''}">${esc(q.q)}</h1>${displayPuzzle(q)}</div>`;
+    const local=questionVersion(q.id,q.variant);
+    const board=role==='guest'&&local?.change?Eyes.touch(local,q.a):displayPuzzle(q);
+    return `<div class="tv-puzzle"><h1 class="${q.q.length>130?'tv-long':q.q.length>70?'tv-mid':''}">${esc(q.q)}</h1>${board}</div>`;
   }
   function tip(q) { return `<p class="tv-tip">${ico('bulb')}${esc(q.hint)}</p>`; }
   const currentQuestion = () => Party.question(room);
   function hostQuestion() {
     const q = currentQuestion();
-    return `<section class="panel tv-question enter ${q.interactive?'is-build':''}">
+    return `<section class="panel tv-question enter ${q.interactive?'is-build':q.optics||q.change?'is-eyes':''}">
       <div class="tv-section"><b class="tv-badge">${q.title||cats[q.cat]}</b>${timer()}</div>
       ${q.interactive?`<div class="tv-challenge">
         <div class="tv-task"><h1>${esc(q.q)}</h1>
@@ -347,7 +367,7 @@
     return `<div class="tv-results enter">
       <section class="panel tv-explain"><h1>${esc(q.q)}</h1>${q.interactive?buildSolution(q,null):correct(q,room.order.indexOf(0),0)}
         <div class="kk-result-actions">${Walk.button('tv')}
-        ${q.interactive?'':`<button class="light-btn" data-tv-act="bonus">${ico('bulb')}Exempel ur Klurskolan</button>`}</div>
+        ${q.interactive||q.change||q.optics?'':`<button class="light-btn" data-tv-act="bonus">${ico('bulb')}Exempel ur Klurskolan</button>`}</div>
       </section>
       <section class="panel tv-list">
         <h2>${n===room.players.length?'Alla hade rätt!':n ? `${n} av ${room.players.length} hade rätt` : 'Den var knepig!'}</h2>
@@ -389,7 +409,11 @@
       <div class="tv-rows">${sorted.map(p=>`<div class="tv-row ${p.score===sorted[0].score?'tv-winner':''}">
         <strong>${Party.rank(room,p)}</strong>${face(p.avatar)}<span>${esc(p.name)}</span><b>${p.score} p</b>
       </div>`).join('')}</div>
-      <button class="action" data-tv-act="again">${ico('redo')}Tillbaka till lobbyn</button>
+      <div class="show-actions">
+        ${room.history?.length?`<button class="action" data-tv-act="highlights">${ico('play')}Kvällens repris</button>
+        <button class="action" data-tv-act="awards">${ico('award')}Prisutdelning</button>`:''}
+        <button class="light-btn" data-tv-act="again">${ico('redo')}Tillbaka till lobbyn</button>
+      </div>
     </section>`;
   }
   function guest(info) {
@@ -433,6 +457,8 @@
       let body;
       if (m.phase === 'lobby') {
         body = Kluris.editor(m.avatar,m.name);
+      } else if (m.phase === 'study') {
+        body = Eyes.study(local);
       } else if (m.phase === 'countdown') {
         body = suspense(false);
       } else if (m.phase === 'question') {
@@ -458,7 +484,7 @@
         </section>`;
       } else {
         body = `<section class="panel tv-wait enter">${star}<h1>${m.rank===1 && m.score?'I topp!':'Bra kämpat!'}</h1>
-          ${name}<h2>${m.score} av ${m.total} rätt</h2><p>Titta på TV:n för hela resultatet.</p></section>`;
+          ${name}<h2>${m.score} av ${m.total} rätt</h2>${Prizes.badge(m.prize)}<p>Titta på TV:n för hela resultatet.</p></section>`;
       }
       mount(header(title, demo?'':sound(),exit())+warning+`<main class="tv-mobile">${body}</main>`,'guest',firstInPhase);
       if (m.phase==='result') {
@@ -467,7 +493,7 @@
         if(!demo)fx(right?'point':'no');
       }
     } else if (m.phase==='lobby' && newLook) Kluris.update(m.avatar);
-    if (m.phase==='countdown') tick();
+    if (m.phase==='countdown'||m.phase==='study') tick();
     if (m.phase === 'question') {
       const picked = waiting?.pick ?? m.pick;
       if (m.question.interactive) {
@@ -488,6 +514,7 @@
       const text = waiting ? `Skickar ${letters[picked]} …` : picked===null ? 'Välj ditt svar på mobilen.' :
         `${letters[picked]} mottaget! Du kan ändra dig.`;
       if (ack.textContent !== text) ack.textContent = text;
+      for (const spot of root.querySelectorAll('[data-eye]')) spot.classList.toggle('eye-chosen',Number(spot.dataset.eye)===picked);
       tick();
     }
   }
@@ -534,7 +561,7 @@
         break;
     }
     if (!changed) return;
-    if (room.phase === 'question' && action !== 'hint') {
+    if (['study','question'].includes(room.phase) && action !== 'hint') {
       data.seen[currentQuestion().id] = now;
       if (!demo) save();
       fx(Party.isLast(room)?'finale':'question');
@@ -545,7 +572,8 @@
   // Demon använder samma vyer och spelregler i tre separata sidfönster.
   function practice() {
     role = 'practice';
-    const item = (id,title) => `<div class="tv-device"><iframe src="tv.html?prova=${id}&amp;v=5#demo-${id}" title="${title}"></iframe></div>`;
+    const eyes=new URL(location.href).searchParams.has('ogon')?'&amp;ogon':'';
+    const item = (id,title) => `<div class="tv-device"><iframe src="tv.html?prova=${id}&amp;v=6${eyes}#demo-${id}" title="${title}"></iframe></div>`;
     window.addEventListener('message',e=>{
       const frames = Array.from(root.querySelectorAll('iframe'),f=>f.contentWindow);
       if (e.data?.klurDemo !== 1 || !frames.includes(e.source)) return;
@@ -611,6 +639,10 @@
       const n=a==='style'?Kluris.change(latest.avatar,field,value):
         (latest.avatar+1+Math.floor(Math.random()*(Party.looks-1)))%Party.looks;
       if (latest.avatar!==n) { session.style(n); if(!demo)fx('tile'); }
+    } else if (a==='gesture') {
+      if (role==='guest' && latest?.phase==='lobby' && session?.gesture(value)) Sofa.preview(value);
+    } else if (a==='highlights'||a==='awards') {
+      if (role==='host' && room.phase==='final' && room.history?.length) Prizes.open(room,a);
     } else if (a==='clock') {
       data.clock=data.clock===false;
       b.setAttribute('aria-pressed',String(data.clock));

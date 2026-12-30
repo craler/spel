@@ -3,6 +3,7 @@
 // En enda klocka och ett facit, båda finns hos spelledaren.
 const Party = (() => {
   const maxPlayers = 12;
+  const moves = ['jump','dance','wave','fart','sleep','paper','five'];
   const looks = 6*6*6; // form, färg och pynt i tv/kluris.js
   const validLook = n => Number.isInteger(n) && n>=0 && n<looks;
   const isLast = s => s.index>=0 && s.index+1===s.deck.length;
@@ -25,7 +26,7 @@ const Party = (() => {
   };
 
   function create(settings) {
-    return {phase:'lobby', players:[], deck:[], order:[], index:-1, variant:0, turn:token(),
+    return {phase:'lobby', players:[], deck:[], order:[], history:[], index:-1, variant:0, turn:token(),
       settings, until:0, hint:false, version:0};
   }
 
@@ -62,7 +63,18 @@ const Party = (() => {
   function start(s, now) {
     if (s.phase !== 'lobby' || !s.players.length || !s.players.every(p => online(p,now))) return false;
     const {level,kind,count} = s.settings;
-    s.deck = ladderDeck(level,kind,count).map(q=>q.id);
+    const pack=kind==='eyes'?Eyes.deck(level,count):ladderDeck(level,kind,count);
+    if (kind==='mix') {
+      // Två olika experiment i en lång blandrunda. Bevara både text och byggpussel.
+      const pair=Eyes.deck(level,2,'both',true);
+      for (let i=0;i<count/5;i++) {
+        const inBlock=j=>Math.floor(j/5)===i;
+        let n=pack.findIndex((q,j)=>inBlock(j) && selection(q,'picture'));
+        if (n<0) n=pack.findIndex((q,j)=>inBlock(j) && selection(q,'read'));
+        if (n>=0) pack[n]=pair[i];
+      }
+    }
+    s.deck = pack.map(q=>q.id);
     ask(s,now);
     return true;
   }
@@ -74,8 +86,9 @@ const Party = (() => {
     s.variant=q.variant||0;
     s.order = answerOrder(q);
     s.hint = false;
-    s.until = now + s.settings.seconds * 1000;
-    for (const p of s.players) { p.pick = null; p.seq = 0; }
+    if (q.change) s.phase='study';
+    s.until = now + (q.change?Eyes.duration(s.settings.seconds):s.settings.seconds*1000);
+    for (const p of s.players) { p.pick = null; p.seq = 0; p.actions=[]; p.changes=0; }
   }
   function answer(s, id, msg, now) {
     if (s.phase !== 'question' || now >= s.until || msg.turn !== s.turn) return false;
@@ -85,12 +98,27 @@ const Party = (() => {
       Number.isInteger(msg.pick)&&msg.pick>=0&&msg.pick<=3;
     if (!p || p.key !== msg.key || !valid ||
         !Number.isSafeInteger(msg.seq) || msg.seq <= p.seq) return false;
-    p.pick = msg.pick;
+    if (msg.pick!==p.pick) {
+      if (p.pick!==null) p.changes++;
+      p.pick = msg.pick;
+      const row={ms:Math.max(0,s.settings.seconds*1000-(s.until-now)),
+        ok:status(s,p)==='right', label:q.interactive?'':String.fromCharCode(65+msg.pick)};
+      // Spara första valet och de senaste ändringarna, aldrig en ström av drag.
+      const actions=p.actions??=[];
+      if (actions.length>=10) actions.splice(1,1);
+      actions.push(row);
+    }
     p.seq = msg.seq;
     p.last = now;
     return true;
   }
   function reveal(s, now, early = false) {
+    if (s.phase==='study') {
+      if (now<s.until) return false;
+      s.phase='question';
+      s.until=now+s.settings.seconds*1000;
+      return true;
+    }
     if (s.phase==='countdown') {
       if (now<s.until) return false;
     } else {
@@ -103,17 +131,26 @@ const Party = (() => {
     }
     s.phase = 'result';
     for (const p of s.players) if (status(s,p) === 'right') p.score++;
+    (s.history??=[]).push({index:s.index,id:s.deck[s.index],variant:s.variant,correct:s.order.indexOf(0),
+      players:s.players.map(p=>({ok:status(s,p)==='right',actions:p.actions||[],changes:p.changes||0}))});
     return true;
   }
   function next(s, now) {
     if (s.phase !== 'result') return false;
-    if (s.index + 1 === s.deck.length) s.phase = 'final';
+    if (s.index + 1 === s.deck.length) {
+      s.phase = 'final';
+      const prizes=Prizes.give(s);
+      s.players.forEach((p,i)=>{p.prize=prizes[i].key;});
+    }
     else ask(s,now);
     return true;
   }
   function lobby(s) {
     const players = s.players;
-    for (const p of players) { p.score = 0; p.pick = null; p.seq = 0; }
+    for (const p of players) {
+      p.score = 0; p.pick = null; p.seq = 0; p.actions=[]; p.changes=0; p.cheers=0;
+      delete p.actAt; delete p.prize;
+    }
     Object.assign(s, create(s.settings), {players, version:s.version});
   }
 
@@ -125,6 +162,7 @@ const Party = (() => {
       seconds:s.settings.seconds, remaining:Math.max(0,s.until-now), version:s.version,
       name:p.name, avatar:p.avatar, score:p.score, pick:p.pick, seq:p.seq};
     if (s.phase==='lobby') out.styleSeq=p.styleSeq||0;
+    if (s.phase==='study') out.question={id:s.deck[s.index],variant:s.variant};
     if (s.phase === 'question' || s.phase === 'result') {
       const q = question(s);
       // Bara id och variant för de lokalt ritade pusslen. Varken SVG, draghistorik
@@ -139,10 +177,10 @@ const Party = (() => {
         out.question.why = q.why;
       }
     }
-    if (s.phase === 'final') out.rank = rank(s,p);
+    if (s.phase === 'final') { out.rank = rank(s,p); out.prize=p.prize; }
     return out;
   }
 
-  return {code,token,validID,validCode,nickname,maxPlayers,online,rank,status,question,
+  return {code,token,validID,validCode,nickname,maxPlayers,online,rank,status,question,moves,
     looks,validLook,dress,isLast,revealTime,create,join,start,answer,reveal,next,lobby,snapshot};
 })();

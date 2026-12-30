@@ -1,0 +1,10 @@
+/* Träffytorna och bildutsnittet är fasta. Bara facit animeras. */
+@media(prefers-reduced-motion:no-preference){
+ .change-scene .ch-frame{animation:ch-focus .48s ease-out var(--ch-at,0s) backwards;transform-box:fill-box;transform-origin:center}
+ .change-scene .ch-overlay{animation:ch-compare 2.8s ease-in-out both}
+ .change-scene .ch-open{animation:ch-appear .6s .35s ease-out backwards}
+}
+@keyframes ch-focus{from{transform:scale(1.13);opacity:0}70%{transform:scale(.97)}}
+@keyframes ch-compare{0%,12%,63%,74%{opacity:0}33%,43%,96%,100%{opacity:1}}
+@keyframes ch-appear{from{opacity:0;transform:translateX(38px)}}
+
