@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const scripts = ['bank','visual','text','lessons','stories','wordplay','scenes','workshop','sound','app',
-  'walk-patterns','walk-cases','walk-stories','walk','tv/kluris','tv/room','tv/realtime','tv/session'];
+const scripts = ['bank','visual','text','lessons','stories','wordplay','scenes','workshop','optics','changes','eyes','sound','app',
+  'walk-patterns','walk-cases','walk-stories','walk','tv/kluris','tv/sofa','tv/show','tv/room','tv/realtime','tv/session'];
 const source = scripts.map(name => readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8')).join('\n');
 const live = process.argv.includes('--live');
 const sockets = new Set();
@@ -43,7 +43,7 @@ const sandbox = {
   window:{addEventListener(){},removeEventListener(){}},
   document:{querySelector(){return {addEventListener(){}};},addEventListener(){},body:{hasAttribute(){return true;}}}
 };
-vm.runInNewContext(source+'\nglobalThis.testAPI={Party,TVSession,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data,Walk,Kluris,StoryClues,CaseClues};',sandbox);
+vm.runInNewContext(source+'\nglobalThis.testAPI={Party,TVSession,Prizes,Eyes,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data,Walk,Kluris,StoryClues,CaseClues};',sandbox);
 const {Walk,Kluris,StoryClues,CaseClues}=sandbox.testAPI;
 const {Party:P,TVSession:S,allQuestions,questions,cats,lookup,modes,ladderDeck,duelDeck,Workshop,data} = sandbox.testAPI;
 const person = name=>({id:P.token(),key:P.token(),name,avatar:1});
@@ -103,7 +103,7 @@ assert.ok(P.join(full,P.token(),person('Trångt'),now));
 assert.equal(P.start(full,now+25000),false);
 assert.equal(P.start(full,now),true);
 assert.equal(lookup.size,allQuestions.length);
-assert.equal(allQuestions.length,678);
+assert.equal(allQuestions.length,732);
 let frames=0, shown=0;
 for (const base of allQuestions) for (let v=0;v<(base.vary?12:1);v++) {
   const q = sandbox.questionVersion(base.id,v);
@@ -185,11 +185,17 @@ for (const base of allQuestions) for (let v=0;v<(base.vary?12:1);v++) {
   }
 }
 console.log('OK •',clothes.size,'figurer,',shown,'varianter och',frames,'steg i de animerade förklaringarna.');
-for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const count of [5,10]) {
+for (const level of [1,2,3]) for (const kind of [...Object.keys(modes),'eyes']) for (const count of [5,10]) {
   const s = P.create({...options,level,count,kind});
   P.join(s,a.id,a,now);
   P.start(s,now);
   assert.equal(new Set(s.deck).size,count);
+  if(kind==='mix') {
+    const pack=s.deck.map(id=>lookup.get(id));
+    for(let i=0;i<count;i+=5)
+      assert.equal(pack.slice(i,i+5).filter(q=>q.change||q.optics).length,1);
+    if(count===10) assert.ok(pack.some(q=>q.change)&&pack.some(q=>q.optics));
+  }
   for (const id of s.deck) {
     const q = P.question(s);
     assert.equal(q.id,id);
@@ -198,6 +204,19 @@ for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const c
     if (kind==='text') assert.ok(['gata','deckare','vardag','ordlek'].includes(q.cat));
     if (kind==='picture') assert.ok(q.visual||q.picture);
     if (kind==='build') assert.ok(q.interactive);
+    if (kind==='eyes') assert.ok(q.change||q.optics);
+    if (q.change) {
+      assert.equal(s.phase,'study');
+      const study=P.snapshot(s,s.players[0],now);
+      assert.ok(S.validState(study));
+      assert.ok(!study.question.a&&!study.question.why);
+      assert.equal(study.remaining,10550);
+      assert.equal(P.answer(s,a.id,{turn:s.turn,key:a.key,pick:1,seq:1},now),false);
+      assert.equal(P.reveal(s,s.until-1,true),false);
+      assert.ok(P.reveal(s,s.until));
+      assert.equal(s.phase,'question');
+      assert.equal(s.until,now+10550+40000);
+    }
     const choice = q.interactive?q.example:s.order.indexOf(0);
     P.answer(s,a.id,{turn:s.turn,key:a.key,pick:choice,seq:1},now);
     const last=P.isLast(s), byClock=last && count===10;
@@ -219,6 +238,32 @@ for (const level of [1,2,3]) for (const kind of Object.keys(modes)) for (const c
   }
   assert.equal(s.phase,'final');
   assert.equal(s.players[0].score,count);
+  assert.equal(s.history.length,count);
+  assert.ok(sandbox.testAPI.Prizes.valid(s.players[0].prize));
+  assert.ok(S.validState(P.snapshot(s,s.players[0],now)));
+  assert.equal(JSON.stringify(P.snapshot(s,s.players[0],now)).includes('history'),false);
+  P.lobby(s);assert.equal(s.history.length,0);assert.equal(s.players[0].prize,undefined);
+}
+{
+  const {Prizes}=sandbox.testAPI;
+  const s=P.create(options);
+  for(const p of [a,b,c])P.join(s,p.id,p,now);
+  P.start(s,now);
+  // Spelare A svarar rätt i sista sekunden, B ångrar sitt felsvar, C missar allt.
+  const answer=(p,ok,ms,seq=1)=>P.answer(s,p.id,{key:p.key,turn:s.turn,seq,
+    pick:(s.order.indexOf(0)+(ok?0:1))%4},now+ms);
+  assert.ok(answer(a,true,39650));
+  P.reveal(s,s.until);P.next(s,now);
+  assert.ok(answer(b,false,300));assert.ok(answer(b,true,2500,2));
+  P.reveal(s,s.until);P.next(s,now);
+  assert.ok(answer(a,true,1000));assert.ok(answer(b,true,2000));
+  P.reveal(s,s.until);
+  assert.deepEqual(Array.from(Prizes.moments(s),m=>m.type),['late','changed','quick']);
+  const awards=Prizes.give(s);
+  assert.equal(awards[0].key,'ice');
+  assert.ok(['solo','rescue'].includes(awards[1].key));
+  assert.equal(awards[2].key,'curious');
+  assert.deepEqual(JSON.parse(JSON.stringify(Prizes.give(JSON.parse(JSON.stringify(s))))),JSON.parse(JSON.stringify(awards)));
 }
 for(const kind of Object.keys(modes)) for(const level of [1,2,3]){
   for(const other of [1,2,3])for(let n=0;n<20;n++){
@@ -244,7 +289,8 @@ console.log('OK • samtliga frågor, facit, låsta rundor, 12 platser, tid, po�
 
 const code = P.code(), game=P.create(options);
 const seen = [], errors = [], clients=[];
-const host = S.host(code,game,false,{connection(){},save(){},change(){}});
+const moves=[];
+const host = S.host(code,game,false,{connection(){},save(){},change(){},gesture:(id,move)=>moves.push({id,move})});
 const until = async predicate=>{
   // Två svar från samma mobil kan köas i upp till 140 ms.
   for (let i=0;i<(live?200:150);i++) {
@@ -263,12 +309,16 @@ try {
   await until(()=>host.online);
   const x = phone(a,0), y = phone(b,1);
   await until(()=>seen.filter(m=>m?.phase==='lobby').length===2);
+  assert.ok(!x.gesture('other'));
+  assert.ok(x.gesture('dance'));assert.ok(!x.gesture('jump'));assert.ok(y.gesture('paper'));
+  await until(()=>moves.length===2);assert.equal(moves[0].id,a.id);assert.equal(moves[1].move,'paper');
   x.style(22); x.style(87); x.style(214);
   await until(()=>game.players.some(p=>p.id===a.id&&p.avatar===214) && seen[0].styleSeq===3);
   assert.equal(seen[0].avatar,214);
   assert.ok(P.start(game,Date.now()));
   host.sync();
   await until(()=>seen.every(m=>m.phase==='question'));
+  assert.ok(!y.gesture('wave'));
   const good=game.order.indexOf(0);
   x.pick(good);
   y.pick((good+1)%4);

@@ -75,6 +75,25 @@ const SoundFX=(()=>{
           sweep(at,f*ratio*1.005,f*ratio,len,v*level,.006);
       }
       switch(event) {
+        case 'sofa-wave':
+          air(0,480,1800,.13,.09,.04);air(.16,1900,375,.15,.085,.025);break;
+        case 'sofa-jump':
+          sweep(0,185,720,.26,.115,.025);sweep(.12,480,310,.14,.05);
+          air(.54,750,95,.12,.08);break;
+        case 'sofa-paper':
+          air(0,530,3200,.34,.09,.06);air(.26,2400,725,.32,.077,.03);
+          block(.81,327,.075);air(.8,3200,1200,.08,.105);break;
+        case 'sofa-five':
+          air(.38,3000,550,.14,.24,.001,.55);block(.38,478,.09);break;
+        case 'sofa-fart':
+          for(let i=0;i<14;i++){
+            const f=170-6*i+Math.random()*44,at=i*.027;
+            sweep(at,f*1.25,f*.71,.052,.095,.0015);
+            air(at,530,260,.038,.12,.002,.82);
+          }
+          break;
+        case 'sofa-sleep':
+          air(0,195,790,.48,.15,.25,3);air(.53,1730,320,.47,.105,.06,3);break;
         case 'join':
           sweep(0,228,730,.21,.18);sweep(.082,412,1050,.19,.105);break;
         case 'question':

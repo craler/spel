@@ -13,7 +13,7 @@ const TVSession = (() => {
 
     function status(ok) {
       online = ok;
-      const timed=['question','countdown'].includes(room.phase);
+      const timed=['study','question','countdown'].includes(room.phase);
       if (!ok && timed && lost === null) lost = Date.now();
       if (ok && lost !== null) {
         if (timed) room.until += Date.now()-lost;
@@ -63,6 +63,12 @@ const TVSession = (() => {
       } else if (m.type === 'style') {
         if (Party.dress(room,p,m,now)) ui.change('style');
         sync(p);
+      } else if (m.type === 'gesture' && room.phase==='lobby' && m.turn===room.turn &&
+          Party.moves.includes(m.move) && (p.actAt==null || now-p.actAt>=670)) {
+        // En gest är en engångshändelse. Spela inte upp den igen vid återanslutning.
+        p.actAt=p.last=now;
+        p.cheers=(p.cheers||0)+1;
+        ui.gesture?.(p.id,m.move);
       }
     }
     function remove(id) {
@@ -93,7 +99,7 @@ const TVSession = (() => {
   function guest(code, me, demo, ui) {
     let last = Date.now(), helloAt = 0, lastPing = 0, state, pending, sequence = 0;
     let live = false, gone = false, lastSend = 0, queued;
-    let outfit, styleTimer, lastStyle=0;
+    let outfit, styleTimer, lastStyle=0, lastAct=-Infinity;
     const wire = TVWire.connect(code,{receive, ready:hello, status(ok) {
       if (!ok) { live = false; ui.connection(false); }
     }},demo);
@@ -154,6 +160,12 @@ const TVSession = (() => {
       else queued = setTimeout(flush,delay);
       ui.state(state,pending,true);
     }
+    function gesture(move) {
+      if (!live || gone || state?.phase!=='lobby' || !Party.moves.includes(move) ||
+          Date.now()-lastAct<810 || !send({type:'gesture',turn:state.turn,move})) return false;
+      lastAct=Date.now();
+      return true;
+    }
     function check() {
       const now = Date.now();
       if (now-last >= 13000 && live) { live = false; ui.connection(false); }
@@ -172,20 +184,21 @@ const TVSession = (() => {
       wire.close();
     }
     const timer = setInterval(check,250);
-    return {pick,style,close,retry:wire.open,refresh:hello,get online(){return live;}};
+    return {pick,style,gesture,close,retry:wire.open,refresh:hello,get online(){return live;}};
   }
 
   // Rita bara lokala, kända frågetexter och figurer, även om kanalen tar emot oväntade data.
   function validState(m) {
-    if (!Party.validID(m.turn) || !['lobby','question','countdown','result','final'].includes(m.phase) ||
+    if (!Party.validID(m.turn) || !['lobby','study','question','countdown','result','final'].includes(m.phase) ||
         typeof m.name !== 'string' || m.name !== Party.nickname(m.name) ||
         ![m.index,m.total,m.seconds,m.remaining,m.version,m.avatar,m.score,m.seq].every(Number.isSafeInteger) ||
         m.seconds<=0 || m.remaining<0 || !Party.validLook(m.avatar)) return false;
-    if (m.phase === 'final') return Number.isInteger(m.rank);
+    if (m.phase === 'final') return Number.isInteger(m.rank) && (m.prize==null||Prizes.valid(m.prize));
     if (m.phase === 'lobby') return m.styleSeq==null || (Number.isSafeInteger(m.styleSeq) && m.styleSeq>=0);
     if (m.phase === 'countdown') return m.index+1===m.total && !m.question && m.correct===undefined;
     const q = m.question, original = questionVersion(q?.id,q?.variant);
     if (!original || (q.hint && q.hint !== original.hint)) return false;
+    if (m.phase==='study') return !!original.change && m.pick===null && !q.a && !q.why && m.correct===undefined;
     if (m.phase === 'result' && q.why!==original.why) return false;
     if (original.interactive) {
       if (q.interactive!==true || (m.pick!==null && (typeof m.pick!=='string'||m.pick.length>24||!original.valid(m.pick)))) return false;

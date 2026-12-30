@@ -80,6 +80,7 @@ function home(){
       <button class="card duel" data-do="duel"><img src="art/duel.svg" alt=""><span><strong>Duellen</strong><small>Spela mot varandra</small></span></button>
       <a class="card tvcard" href="tv.html"><img src="tv/tv.svg" alt=""><span><strong>TV-kväll</strong><small>Spela med mobiler</small></span></a>
     </nav>
+    ${Eyes.card()}
     <div class="more-links"><button class="hub" data-do="studio">Pusselverkstan →</button><a class="hub" href="../">← Till Kornhalls spelhörna</a></div>
   </main>`);
 }
@@ -93,6 +94,11 @@ function mix(list){
 }
 function answerOrder(q){
   if(q.interactive)return [];
+  if(q.optics) {
+    // Bilderna är märkta 1–3. Behåll ordningen och lägg t.ex. "Alla lika" sist.
+    const rank=i=>/^\d+$/.test(q.a[i])?Number(q.a[i]):4;
+    return [0,1,2,3].sort((a,b)=>rank(a)-rank(b));
+  }
   const indexes=[0,1,2,3];
   // Numrerade bilder är redan blandade. Knapparna ska följa bilden från vänster.
   return q.numbered ? indexes.sort((i,j)=>Number(q.a[i])-Number(q.a[j])) : mix(indexes);
@@ -107,7 +113,7 @@ function draw(cat,level,stage,picked,allowOtherStages=false){
 }
 // En grupp per typ av uppgift. SVG och användarens pågående drag hör inte hemma på nätet.
 const modes={mix:'Blandat', text:'Bara text', picture:'Bildfrågor', build:'Pussel'};
-const allQuestions=[...questions,...Workshop.items];
+const allQuestions=[...questions,...Workshop.items,...Eyes.items];
 const lookup=new Map(allQuestions.map(q=>[q.id,q]));
 // Behåll fråge-id för statistiken. En liten variantkod återskapar tavlan på varje enhet.
 const versionCount=12;
@@ -143,6 +149,7 @@ function freshVersion(q) {
 }
 const groupKey=q=>q.family||q.cat;
 function selection(q,kind) {
+  if(q.optics||q.change)return false;
   if(kind==='build')return !!q.interactive;
   if(kind==='picture')return !q.interactive && !!(q.visual||q.family);
   if(kind==='text')return !q.interactive&&textCats.includes(q.cat);
@@ -314,6 +321,7 @@ function ask(){
   const g=game;
   g.q=freshVersion(g.deck[g.idx]);g.order=answerOrder(g.q);g.picked=null;g.hint=false;
   g.edit=g.q.interactive?Workshop.editor(g.q):null;
+  if(g.q.change){ Eyes.studySolo(g); return; }
   showQuestion(true);
 }
 function clue(val){
@@ -323,6 +331,7 @@ function clue(val){
 function scene(q,solved=false) {
   const local=questionVersion(q.id,q.variant);
   if(!local?.family || local.interactive)return '';
+  if(local.change && !solved && !document.body.hasAttribute('data-tv'))return Eyes.touch(local,local.a);
   return `<div class="scene">${solved?local.solution:local.picture}</div>`;
 }
 function displayPuzzle(q,solved=false){
@@ -345,7 +354,7 @@ function scoreBar(){
 }
 function progress(){
   const g=game;
-  const title=g.mode==='ladder'?(g.idx===9?'Den stora finalen':g.idx<3?'Uppvärmning':g.idx<6?'Nästa nivå':'Hjärngympa'):g.mode==='duel'?'Duellen':g.mode==='practice'?'Klurskolan':g.mode==='studio'?'Pusselverkstan':'En chans till';
+  const title=g.mode==='eyes'?Eyes.title:g.mode==='ladder'?(g.idx===9?'Den stora finalen':g.idx<3?'Uppvärmning':g.idx<6?'Nästa nivå':'Hjärngympa'):g.mode==='duel'?'Duellen':g.mode==='practice'?'Klurskolan':g.mode==='studio'?'Pusselverkstan':'En chans till';
   const position=g.mode==='duel'?`Omgång ${1+Math.floor(g.idx/2)} av 6`:`${g.mode==='ladder'?'Steg':'Fråga'} ${g.idx+1} av ${g.deck.length}`;
   return `<div class="progress"><div class="progress-row"><div><strong>${title}</strong><span>${position}</span></div>${scoreBar()}</div>
     <div class="track" aria-hidden="true">${g.deck.map((q,i)=>`<i class="${g.history[i]?g.history[i].ok?'done':'miss':g.idx===i?'current':''}"></i>`).join('')}</div></div>`;
@@ -388,11 +397,11 @@ function intoView(el){
   });
 }
 function hint(){
-  const g=game;if(!g||g.hint||g.picked!==null)return;
+  const g=game;if(!g||g.memorizing||g.hint||g.picked!==null)return;
   g.hint=true;g.hints++;showQuestion();$('#announce').textContent=g.q.hint;
 }
 function answer(val){
-  const g=game;if(!g||g.picked!==null||(g.q.interactive?typeof val!=='string'||!g.q.valid(val):!g.order.includes(val)))return;
+  const g=game;if(!g||g.memorizing||g.picked!==null||(g.q.interactive?typeof val!=='string'||!g.q.valid(val):!g.order.includes(val)))return;
   g.picked=val;
   const q=g.q,ok=q.interactive?q.right(val):val===0;
   if(ok){
@@ -429,7 +438,7 @@ function next(){
 function solution(item,i){
   const {q,ok,val,help}=item;
   return `<details class="review">
-    <summary><span class="${ok?'good':'oops'}">${ico(ok?'check':'cross')}</span>${i+1}. ${cats[q.cat]}${help?ico('bulb'):''}<span class="plus">+</span></summary>
+    <summary><span class="${ok?'good':'oops'}">${ico(ok?'check':'cross')}</span>${i+1}. ${q.title||cats[q.cat]}${help?ico('bulb'):''}<span class="plus">+</span></summary>
     <p><b>${esc(q.q)}</b></p>${q.interactive?showBuild(q,val,ok):`${displayPuzzle(q,true)}
     <div class="review-answers">${!ok?`<span>Ditt svar <b>${answerContent(q,val)}</b></span>`:''}<span>Rätt svar <b>${answerContent(q,0)}</b></span></div>`}
     <p>${esc(q.why)}</p>${Walk.button(i)}
@@ -464,6 +473,7 @@ function finish(){
       ${missed.length&&!d?`<button class="light-btn lift" data-do="redo">Öva på missarna (${missed.length})</button>`:''}
       ${d?'<button class="light-btn lift" data-do="duel">Byt nivåer</button>':g.mode==='studio'?'<button class="light-btn lift" data-do="studio">Byt pussel</button>':g.mode==='practice'?'<button class="light-btn lift" data-do="school">Till Klurskolan</button>':''}
     </div>
+    ${g.mode==='eyes'?'<button class="text-btn" data-do="eyes">Välj fler synvillor</button>':''}
     ${missed.length&&g.mode==='ladder'?`<button class="text-btn" data-do="lesson" data-cat="${missed[0].q.cat}">Lär dig mer om ${cats[missed[0].q.cat].toLocaleLowerCase('sv')}</button>`:''}
     <h2 class="review-title">Så löser du frågorna</h2>${g.history.map(solution).join('')}
   </main>`);
@@ -543,6 +553,9 @@ function action(b){
    case 'home':home();break;
    case 'school':school();break;
    case 'studio':studio();break;
+   case 'eyes':Eyes.startPage();break;
+   case 'eye-round':start('eyes',Eyes.deck(data.level,5,cat));game.eyeType=cat;break;
+   case 'eyes-ready':Eyes.ready();break;
    case 'series':seriesRound(cat);break;
    case 'lesson':showLesson(cat);break;
    case 'chapter':showLesson(lessonCat,!!+val);break;
@@ -557,7 +570,10 @@ function action(b){
    case 'quit':quit();break;
    case 'leave':dialog.close();game?.mode==='practice'?school():game?.mode==='studio'?studio():home();break;
    case 'again':
-    if(game.mode==='duel')match(true);
+    if(game.mode==='eyes'){
+      const type=game.eyeType;
+      start('eyes',Eyes.deck(data.level,5,type));game.eyeType=type;
+    }else if(game.mode==='duel')match(true);
     else if(game.mode==='practice')practice(true);
     else if(game.mode==='ladder')ladder();
     else if(game.mode==='studio')seriesRound(series);
@@ -597,5 +613,6 @@ document.addEventListener('keydown',e=>{
 bg();
 if(!document.body.hasAttribute('data-tv')) {
   if(window.location?.hash==='#pussel')studio();
+  else if(window.location?.hash==='#ogon')Eyes.startPage();
   else home();
 }
