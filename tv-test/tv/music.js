@@ -24,7 +24,7 @@ const LobbyMusic = (() => {
   </aside>`;
   const pause = '<svg class="ui" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="5.5" height="16" rx="1.5"/></svg>';
   const settingsKey = key+'.lobbyMusic';
-  let audio, panel, slider, toggle, fade, ctx, gain;
+  let audio, panel, slider, toggle, fade, ctx, gain, onChange;
   let volume=35, queue=[], current=-1, failures=0, attempt=0, paused=false, blocked=false;
   function restore() {
     try {
@@ -108,12 +108,18 @@ const LobbyMusic = (() => {
     }
     audio.onerror=fail;
     audio.onended=()=>{ if (panel && id===attempt) sync(true); };
-    audio.onplaying=()=>{ if (id===attempt) failures=0; };
+    let changed=skip;
+    audio.onplaying=()=>{
+      if (id!==attempt) return;
+      failures=0;
+      if (changed) { changed=false; onChange?.(); }
+    };
     if (ctx?.state==='suspended'||ctx?.state==='interrupted') ctx.resume().catch(()=>{});
     audio.play()?.catch(fail);
   }
-  function enter() {
+  function enter(onTrackChange) {
     if (!window.Audio || panel) return;
+    onChange=onTrackChange;
     if (fade) release();
     restore();
     failures=0;
@@ -155,7 +161,7 @@ const LobbyMusic = (() => {
   }
   function leave(soft=false) {
     if (!panel && soft) return;
-    panel=slider=toggle=null;
+    panel=slider=toggle=onChange=null;
     ++attempt;
     if (!soft || !audio || audio.paused) { release(); return; }
     // Spelets klocka behöver inte vänta på övertoningen.

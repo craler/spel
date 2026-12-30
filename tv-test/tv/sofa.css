@@ -1,0 +1,118 @@
+/* Vardagsrummet på TV:n. En eller två rader med plats för de egna namnen. */
+#tv-players:has(.sf-room){
+  border:3px solid var(--ink);border-radius:20px;padding:0;gap:0;overflow:hidden;
+  flex:1 0 auto;min-height:auto;align-content:stretch;display:flex;flex-flow:column;justify-content:center;
+  container-type:inline-size;background:#ffdda5
+}
+.sf-room{
+  position:relative;display:flex;justify-content:flex-end;align-items:center;
+  flex-direction:column;flex:auto;width:100%;isolation:isolate;
+  --figure:min(17cqw,calc(85cqw / var(--places)));
+  min-height:clamp(170px,32cqw,300px);padding:0 0 max(8px,2cqw);
+  --step:calc(96cqw / var(--places));--label:clamp(14px,2.4cqw,21px)
+}
+.sf-decor{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.sf-room.sf-full{
+  --figure:clamp(55px,10.9cqw,98px);min-height:clamp(220px,37cqw,343px);
+  --label:clamp(13px,2.12cqw,20px);padding-bottom:1.75cqw;gap:5px
+}
+.sf-row{display:flex;align-items:end;justify-content:center;width:100%;gap:calc(var(--step) - var(--figure));pointer-events:none}
+#tv-players .sf-room .tv-chip{
+  position:relative;display:block;flex:none;min-width:0;max-width:none;width:var(--figure);
+  background:none;border:0;border-radius:20%;box-shadow:none;padding:0;margin:0;
+  pointer-events:auto;font:950 var(--label)/1.08 Nunito,system-ui,sans-serif;
+  text-shadow:none
+}
+#tv-players .sf-room .tv-face{display:block;width:100%;max-width:none;height:auto;pointer-events:none}
+.sf-name{
+  display:flex;align-items:center;justify-content:center;gap:3px;
+  position:relative;width:max-content;max-width:calc(var(--step) - 3px);
+  left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:auto;
+  padding:.2em .46em;background:#fffff9;border:2px solid var(--ink);border-radius:1em;box-shadow:0 2px var(--ink)
+}
+.sf-name span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#tv-players .sf-room .sf-name .ui{display:block;position:static;width:.86em;height:.86em;opacity:.67}
+.sf-star:focus-visible .sf-name,.sf-star:hover .sf-name{background:var(--yellow)}
+.sf-star[data-offline] .sf-name{background:#ffcad8;font-size:.8em}
+.sf-star[data-offline] .tv-face{opacity:.55;filter:grayscale(.7)}
+#tv-players .sf-empty{
+  background:#fffbee;border:2px solid var(--ink);box-shadow:0 3px var(--ink);
+  color:var(--ink);border-radius:32px;padding:6px 15px;font-size:clamp(.94rem,3cqw,1.3rem);
+  font-weight:950;margin:0 auto 2cqw
+}
+.sf-prop{position:absolute;z-index:3;pointer-events:none;display:block;aspect-ratio:1}
+.sf-prop svg{width:100%;height:auto;overflow:visible}
+.kk-hand{transform-origin:360px 178px}
+.sf-star .kk-figure{transform-origin:50% 68%}
+.sf-star:has(.sf-prop){z-index:2}
+@container(max-width:460px){
+  .sf-room,.sf-room.sf-full{
+    --figure:min(16cqw,calc(86cqw / var(--places)));--label:clamp(11px,3.3cqw,14px);
+    min-height:clamp(135px,41cqw,180px)
+  }
+  .sf-room.sf-full{min-height:clamp(183px,52cqw,225px);gap:7px;padding-bottom:11px}
+  .sf-name{padding:3px 4px;box-shadow:0 1px var(--ink);border-width:1.5px}
+  #tv-players .sf-room .sf-name .ui{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sf-speakers circle{transform-origin:center;transform-box:fill-box;animation:sf-bass 1.8s ease-in-out infinite}
+ .sf-row .tv-chip:nth-child(even) .kk-eyes{animation-delay:-2.3s}
+ .sf-row .tv-chip:nth-child(3n) .kk-eyes{animation-delay:-1.6s}
+}
+@keyframes sf-bass {0%,26%,51%,100%{transform:scale(1)}15%,38%{transform:scale(1.19)}}
+
+/* Fjärrkontrollen har samma höjd på båda sidorna, även vid flikbyte. */
+.kk-dresser{--gap:clamp(8px,1.45svh,14px);gap:var(--gap)}
+.sf-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sf-title .kk-ready{flex:none;padding:4px 9px;margin:0;font-size:.91rem;gap:3px}
+.sf-title h1{font-size:clamp(1.34rem,6.1vw,1.95rem);min-width:0;text-align:left}
+.kk-dresser .kk-preview{isolation:isolate;overflow:hidden;background:radial-gradient(#9b8cff30 1.8px,transparent 2.2px) center / 17px 17px,linear-gradient(170deg,#e1daff,#f6efff)}
+.kk-dresser .kk-preview:before{content:"";position:absolute;z-index:-1;background:#cdbdf9;inset:82% -15% -3%;border-radius:50% 50% 0 0}
+#kk-model{position:relative;width:min(64%,clamp(112px,23svh,214px));padding:1.8svh 0 .4svh}
+.sf-switch{
+  display:flex;gap:5px;padding:4px;background:#e6dcfa;border-radius:17px
+}
+.sf-switch button{
+  flex:1;min-height:44px;border:2px solid transparent;border-radius:14px;
+  font:clamp(1.02rem,4.7vw,1.3rem)/1.1 var(--title);
+  color:#52416e
+}
+.sf-switch button[aria-pressed=true]{color:var(--ink);border-color:var(--ink);background:var(--yellow);box-shadow:0 2px var(--ink)}
+#sf-dress,.sf-play{
+  display:grid;gap:var(--gap);min-height:clamp(232px,35.8svh,307px);align-content:space-between
+}
+#sf-dress .kk-label{margin-bottom:3px}
+.sf-play{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,1fr);padding-bottom:4px}
+.sf-play button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  grid-column:span 2;gap:2px;min-height:60px;
+  font:clamp(.94rem,4.5vw,1.22rem)/1.1 var(--title);
+  background:var(--key);border:2.5px solid var(--ink);border-radius:17px;
+  box-shadow:0 3px var(--ink),inset 0 2px #ffffff57,inset 0 -4px #241b4614
+}
+.sf-play button:last-child{grid-column:span 6;flex-direction:row;gap:9px;font-size:1.22rem}
+.sf-play svg{width:clamp(27px,5svh,43px);height:auto}
+.sf-play button:nth-child(6){font-size:clamp(.85rem,3.9vw,1.15rem);letter-spacing:-.02em}
+.sf-play button:active{transform:translateY(3px);box-shadow:none}
+.sf-play button{position:relative}
+.sf-play button.sf-sent:after{content:'';position:absolute;bottom:2px;left:15%;width:70%;height:4px;
+  border-radius:4px;background:var(--ink);transform-origin:left;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .sf-play button.sf-sent:after{animation:sf-ready .81s linear forwards}
+}
+@keyframes sf-ready{to{transform:scaleX(0)}}
+.kk-random{z-index:4}
+.kk-dresser .kk-status{font-size:clamp(.86rem,3.9vw,1.04rem);font-weight:850;margin:1px auto 0}
+@media(max-height:710px){
+  .kk-dresser{--gap:7px}
+  #kk-model{width:min(60%,18svh)}
+  #sf-dress,.sf-play{min-height:212px}
+  .kk-dresser .kk-status{font-size:.85rem}
+}
+@media(max-width:350px){
+  .sf-title .kk-ready{font-size:.8rem}
+  .sf-play button:nth-child(6){font-size:.77rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .sf-star *,.sf-play *,.sf-switch *{animation:none!important;transition:none!important}
+}

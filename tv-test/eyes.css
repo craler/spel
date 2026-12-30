@@ -1,0 +1,62 @@
+/* Samma papperskort som Klurstegen, med en egen blick. */
+.eye-banner,.eye-hub,.eye-intro,.eye-study,.eye-curtain{display:flex;align-items:center;justify-content:center}
+.eye-mark{width:3.45em;height:auto}
+.eye-banner{width:100%;margin-top:22px;border:var(--line);border-radius:25px;box-shadow:var(--shadow);padding:11px 5%;gap:3%;background:radial-gradient(#593fbe20 1.6px,transparent 1.8px) left / 14px 14px,#c3edff;text-align:left}
+.eye-banner .eye-mark{width:clamp(54px,8vw,86px)}
+.eye-banner span{display:flex;flex-direction:column;gap:4px;flex:1}
+.eye-banner strong{font:clamp(1.38rem,3vw,2rem)/1.07 var(--title)}
+.eye-banner small{font-weight:900;font-size:clamp(.89rem,1.7vw,1.12rem)}
+.eye-banner>.ui{width:1.75em;height:1.75em}
+.eye-banner:hover{box-shadow:0 10px var(--ink);transform:translateY(-3px)}
+.eye-hub{width:min(590px,100%);margin:auto;flex-direction:column;gap:clamp(12px,2.4svh,24px);text-align:center}
+.eye-hub .eye-mark{width:min(150px,17svh)}
+.eye-hub p{max-width:415px}
+.eye-hub :is(button:not(.levels button),.levels){width:min(100%,390px);margin:0}
+.eye-hub .light-btn{min-height:49px}
+.eye-study{flex-flow:column;gap:clamp(12px,2.4vh,24px);padding:clamp(15px,2vw,28px)}
+.eye-study .eye-intro{gap:clamp(8px,2vw,24px);width:100%}
+.eye-study h1{font-size:clamp(1.4rem,3.8vw,3.8rem)}
+.eye-study p{font-size:clamp(1.04rem,1.8vw,1.85rem);line-height:1.25;font-weight:900;text-align:center;text-wrap:balance}
+.eye-study .eye-count{min-width:3em;font:clamp(1.18rem,2.7vw,2.85rem)/1 var(--title);background:var(--yellow);padding:.26em .4em;border:2.5px solid var(--ink);border-radius:16px;white-space:nowrap}
+.eye-curtain,.eye-touch{position:relative;isolation:isolate;width:min(100%,120svh);aspect-ratio:2}
+.eye-curtain{overflow:hidden;border-radius:20px}
+.eye-before{width:100%}
+.eye-before>svg,.eye-touch>svg{width:100%;height:auto;pointer-events:none}
+.eye-curtain>.eye-mark{display:none;position:absolute;width:18%}
+.eye-dark{background:var(--ink)}
+.eye-dark .eye-before{visibility:hidden}
+.eye-dark>.eye-mark{display:block}
+.eye-touch{margin:10px auto 0}
+.eye-touch button{position:absolute;background:transparent;border-radius:14%;transition:none;touch-action:manipulation}
+.eye-touch button.eye-chosen{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink);background:#ffda3d44}
+.eye-touch button:active{box-shadow:0 0 0 4px var(--ink)}
+.eye-guide{display:block;font-size:.95rem;font-weight:950;margin:11px auto 4px;color:#523488}
+.playarea .eye-touch{width:min(100%,650px);margin-bottom:14px}
+.playarea .eye-guide{margin-bottom:16px}
+.eye-study .action{margin:0}
+@media(min-width:761px){
+ .tv-question.is-eyes{gap:1.65vh;padding:1.8vh 2vw}
+ .tv-question.is-eyes .tv-puzzle h1{font-size:clamp(1.7rem,2.68vw,3.5rem)}
+ [data-view=host] .tv-question.is-eyes .scene{width:min(100%,107vh,1220px)}
+ [data-view=host] .tv-question.is-eyes .scene>svg{max-height:51vh}
+ .tv-question.is-eyes .tv-choices:not(.tv-stack){grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw}
+ .tv-question.is-eyes .tv-choices .tv-choice{min-height:clamp(52px,8.5vh,110px);font-size:clamp(1.16rem,1.88vw,2.4rem)}
+ .tv-question.is-eyes .tv-choice span{padding-right:.3em}
+ .tv-question.is-eyes .tv-stack{gap:8px}
+ .tv-question.is-eyes .tv-tools{margin:0}
+}
+@media(max-width:760px){
+ .eye-study{padding:16px 10px 24px}
+ .eye-study .eye-intro .eye-mark{width:2.2em}
+ .eye-study .eye-intro h1{font-size:clamp(1.15rem,5.6vw,1.62rem)}
+ .eye-banner{gap:10px;padding:13px;border-radius:20px}
+ .eye-banner>.ui{width:1em}
+ .eye-banner strong{font-size:clamp(1.15rem,5vw,1.42rem)}
+ .eye-banner small{font-size:.86rem}
+ .eye-guide{font-size:.94rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ .eye-look{animation:eye-look 4.65s ease infinite}
+}
+@keyframes eye-look{0%,19%,84%,100%{transform:none}30%,44%{transform:translateX(-6px)}60%,71%{transform:translateX(6px)}}
+

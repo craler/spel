@@ -31,11 +31,11 @@ const Kluris = (() => {
       <path d="M15 242c4 15 13 14 20 16 4 7 12 8 23 5-6 11-20 11-28 6q-18-2-15-27" fill="#d2ccef" stroke="none"/>
       <path d="M51 235q-18 0-16 10c1 6 7 7 13 6q0 12 11 12m-30 6-4-9" stroke-width="4.3"/>
     </g>`;
-  const hand = `<g transform="rotate(10 369 155)">
+  const hand = `<g class="kk-hand"><g transform="rotate(10 369 155)">
       <path d="M338 176q14 15 34 19c12 3 10-14 1-16l-24-16c-8-6-19 3-11 13Z" fill="#e2dcfa"/>
       <path d="M344 167c-21-19-6-43 7-34l4 4c3-9-2-31 6-35 13-7 14 6 14 29 10-2 16 3 16 9 11 2 13 14 6 25-8 15-34 18-53 2" fill="#fff"/>
       <path d="M356 137q11 10 2 21m17-26v9m15 0-1 7c-3 10-12 6-12-1-2 7-8 7-11 5" stroke-width="4.2"/>
-    </g>`;
+    </g></g>`;
   const smile = `<path d="M131 138q6-10 17-7m63-9q10-6 21 3" stroke-width="6"/>
       <ellipse cx="123" cy="196" rx="17" ry="10" fill="#fa518b" stroke="none"/>
       <ellipse cx="253" cy="194" rx="16" ry="10" fill="#fa518b" stroke="none"/>
@@ -115,13 +115,12 @@ const Kluris = (() => {
   }
   function editor(n,name) {
     return `<section class="panel kk-dresser enter">
-      <div class="kk-ready">${ico('check')}Du är med!</div>
-      <h1>${esc(name)}</h1>
-      <div class="kk-preview"><div id="kk-model">${draw(n)}</div>
+      <div class="sf-title"><h1>${esc(name)}</h1><div class="kk-ready">${ico('check')}Du är med!</div></div>
+      <div class="kk-preview"><div id="kk-model" class="sf-star">${draw(n)}</div>
         <button data-tv-act="shuffle" class="kk-random" aria-label="Slumpa utseende" title="Slumpa utseende">${ico('mix')}</button>
       </div>
-      ${choices.map((row,k)=>`<div><div class="kk-label"><b>${['Form','Färg','Pynt'][k]}</b><span id="kk-part-${k}">${row[parts(n)[k]]}</span></div>${options(n,k)}</div>`).join('')}
-      <p class="kk-status" role="status">${ico('play')}Spelet startar automatiskt när spelledaren kör igång.</p>
+      ${Sofa.menu(choices.map((row,k)=>`<div><div class="kk-label"><b>${['Form','Färg','Pynt'][k]}</b><span id="kk-part-${k}">${row[parts(n)[k]]}</span></div>${options(n,k)}</div>`).join(''))}
+      <p class="kk-status" role="status">${ico('play')}När spelet börjar byter mobilen vy direkt.</p>
     </section>`;
   }
   function update(n) {
