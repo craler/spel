@@ -413,6 +413,20 @@ test('controller: a worn stick does nothing, a full push is a full turn, both wa
  const box=(l,t,w,h)=>({left:l,top:t,right:l+w,bottom:t+h}),go=box(40,150,190,60),ring=box(260,150,100,60),nav=[box(40,225,150,28),box(200,225,150,28),box(40,252,150,28),box(200,252,150,28)],all=[ring,...nav];
  const steps=[[go,'right',0],[go,'down',1],[go,'left',-1],[go,'up',-1],[ring,'down',2]];for(const [from,way,to] of steps)if(padNext(from,all.map(r=>r===from?box(-999,-999,0,0):r),way)!==to&&from!==ring)return way+' goes to '+padNext(from,all,way);
  return padNext(nav[1],[go,ring,nav[0],nav[2],nav[3]],'down')===4?'':'down the list goes to '+padNext(nav[1],[go,ring,nav[0],nav[2],nav[3]],'down');});
+test('controller: what a PlayStation controller says by Bluetooth and by cable is read right',()=>{
+ const s=src('js/pad.js'),code=s.slice(s.indexOf('const padNames='),s.indexOf('// ---- (end of what test/run.js tries')),{padReport}=new Function('navigator','signIcon','clamp',code+'return {padReport};')({userAgent:''},w=>w,(v,a,b)=>Math.min(b,Math.max(a,v)));
+ // The same moment told in five ways: stick fully right and a little up, cross and Options down, the cross to the left and down, R2 half in, L1
+ const sticks=[255,64,128,127],push=[0,128],marks=[32|5,1|32,0],bytes=(head,rest,n)=>{const d=new DataView(new ArrayBuffer(n));[...head,...rest].forEach((v,i)=>d.setUint8(i,v));return d;};
+ const ways={'PS5 Bluetooth':[0x31,bytes([0x21],[...sticks,...push,9,...marks],77),true,true],'PS5 Bluetooth, short':[1,bytes([],[...sticks,...marks,...push],9),true,true],'PS5 Bluetooth, short but filled up':[1,bytes([],[...sticks,...marks,...push],77),true,true],
+  'PS5 cable':[1,bytes([],[...sticks,...push,9,...marks],63),true,false],'PS4 Bluetooth':[0x11,bytes([0xc0,0],[...sticks,...marks,...push],77),false,true],'PS4 Bluetooth, short':[1,bytes([],[...sticks,...marks,...push],9),false,true],'PS4 cable':[1,bytes([],[...sticks,...marks,...push],63),false,false]};
+ for(const [name,[report,d,ps5,air]] of Object.entries(ways)){
+  const g={axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};if(!padReport(g,report,d,ps5,air))return name+' is not read';
+  const down=g.buttons.map((b,i)=>b.pressed?i:-1).filter(i=>i>=0).join();if(down!=='0,4,7,9,13,14')return name+' presses '+down;
+  if(g.axes[0]!==1||Math.abs(g.axes[1]+.5)>.01||Math.abs(g.axes[2])>.01||Math.abs(g.axes[3])>.01||Math.abs(g.buttons[7].value-.5)>.01)return name+' leans '+g.axes;
+ }
+ const g={axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};if(padReport(g,2,bytes([],[],77),true,true)||padReport(g,0x31,bytes([],[],5),true,true))return 'something else is read too';
+ const round=[];for(let w=0;w<9;w++){padReport(g,1,bytes([],[128,128,128,128,w,0,0,0,0],9),false,true);round.push([12,13,14,15].filter(i=>g.buttons[i].pressed).join('+'));}
+ return round.join()==='12,12+15,15,13+15,13,13+14,14,12+14,'?'':'the cross goes '+round.join();});
 test('thumb: on a button it holds that one, on the seam both, off them what it held, and never FART and BROMS at once',()=>{const m=src('js/main.js').match(/^const thumbReach=(\d+)/m),f=src('js/main.js').match(/^function thumbHolds[\s\S]*?\n\}/m);if(!m||!f)return 'not found in main.js';
  const holds=new Function('const thumbReach='+m[1]+';'+f[0]+'return thumbHolds;')(),at=(x,y,b=null)=>holds(x,y,b,[[770,312],[702,244],[786,218]]).map(Number).join(''); // BAJSA, FART, BROMS
  const a=[at(770,312),at(702,244),at(786,218),at(736,278),at(778,265),at(735,234),at(755,234),at(600,330,[true,false,false]),at(560,300)],want='100,010,001,110,101,010,001,100,010';return a.join()===want?'':a.join()+' instead of '+want;});

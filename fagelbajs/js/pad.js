@@ -12,7 +12,7 @@ const padWord=what=>padNames[padMake][what],padMark=what=>{const w=padWord(what)
 const makeOf=id=>/xbox|xinput|045e|microsoft/i.test(id)?'xbox':/nintendo|057e|joy-con|switch/i.test(id)?'nintendo':'ps';
 // Firefox does not know every Sony controller, and then the buttons come in the order they have inside it: where to find 0-9.
 const padInside=/Linux|CrOS/.test(navigator.userAgent)?[0,1,3,2,4,5,6,7,8,9]:[1,2,0,3,4,5,6,7,8,9];
-const strange=g=>g.mapping!=='standard'&&/054c|sony|dualsense|dualshock/i.test(g.id);
+const sony=id=>/\b0?54c\b|sony|dualsense|dualshock/i.test(id),strange=g=>g.mapping!=='standard'&&sony(g.id);
 const padDown=b=>!!b&&(b.pressed||b.value>.3);
 const padButtons=g=>strange(g)?padInside.map(i=>padDown(g.buttons[i])):Array.from(g.buttons,padDown);
 // The stick moves in a circle, but a turn and a climb together should both be able to be full: the circle is drawn out to a square. Then the same soft curve as for
@@ -22,15 +22,27 @@ function padStick(x,y){
  const k=r/Math.max(Math.abs(x),Math.abs(y)),curve=v=>Math.sign(v)*Math.pow(clamp((Math.abs(v)-.15)/.78,0,1),1.7);
  return [curve(x*k),curve(y*k)];
 }
+// What a PlayStation controller itself says (see "Chrome on a Mac" below), a few bytes many times a second, put into g in the order above. The long reports of a PS5 controller have the
+// pressure on L2 and R2 before the buttons, all the others have it after them. By Bluetooth (air) a long report begins with one byte more on a PS5 controller, and two on a PS4 one.
+function padReport(g,report,d,ps5,air){
+ const long=ps5&&(report===0x31||report===1&&!air&&d.byteLength>20),at=report===0x31?1:report===0x11?2:0,k=at+(long?7:4),t=at+(long?4:7);
+ if(report!==1&&report!==(ps5?0x31:0x11)||d.byteLength<at+9)return false;
+ for(let i=0;i<4;i++)g.axes[i]=clamp((d.getUint8(at+i)-127.5)/127.5,-1,1);
+ const a=d.getUint8(k),b=d.getUint8(k+1),c=d.getUint8(k+2),way=a&15,set=(i,v)=>{g.buttons[i].value=v;g.buttons[i].pressed=v>.12;}; // way: 0 is up, then clockwise in eighths, and 8 is none
+ [a&32,a&64,a&16,a&128,b&1,b&2,0,0,b&16,b&32,b&64,b&128,way<2||way===7,way>2&&way<6,way>4&&way<8,way>0&&way<4,c&1].forEach((v,i)=>set(i,v?1:0));
+ set(6,d.getUint8(t)/255);set(7,d.getUint8(t+1)/255);
+ return true;
+}
 // ---- (end of what test/run.js tries on its own)
 
-let padAny=false,padUsed=null,padSteers=false,padWay='',padAgain=0; // padUsed: the one that was touched last. padWay: where the stick points in a menu, and when it moves on by itself
+let padAny=false,padLook=0,padUsed=null,padSteers=false,padWay='',padAgain=0; // padUsed: the one that was touched last. padWay: where the stick points in a menu, and when it moves on by itself
 const pads=new Map(),padHeld=new Set(),padKeys={0:'Space',6:'KeyQ',7:'ShiftLeft',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
-addEventListener('gamepadconnected',()=>{padAny=true;}); // (until then nothing is asked of the browser)
-addEventListener('gamepaddisconnected',e=>{ // out of battery, or out of reach: the flight waits
- const gone=pads.get(e.gamepad.index);pads.delete(e.gamepad.index);if(!gone||gone!==padUsed)return;
+addEventListener('gamepadconnected',()=>{padAny=true;}); // (until then the browser is only asked now and then)
+addEventListener('gamepaddisconnected',e=>padGone(e.gamepad.index));
+function padGone(index){ // out of battery, or out of reach: the flight waits
+ const gone=pads.get(index);pads.delete(index);if(!gone||gone!==padUsed)return;
  padUsed=null;if(padOn){padUse(false);if(state==='play')togglePause();}
-});
+}
 addEventListener('pointerdown',e=>{if(e.isTrusted)padUse(false);},true);
 addEventListener('keydown',e=>{if(e.isTrusted&&(gameKeys.includes(e.code)||flyKeys.includes(e.code)||e.key==='Tab'))padUse(false);},true);
 // Every sign that names a key says what it is called on what the player holds.
@@ -51,8 +63,10 @@ function steerByPad(p){
 }
 
 function readPad(now){
- if(!padAny)return;
+ if(!padAny){if(now<padLook)return;padLook=now+500;}
  let list=[];try{list=navigator.getGamepads()||[];}catch{}
+ if(!padAny){for(const g of list)if(g&&g.connected)padAny=true;if(!padAny)return;}
+ if(rawPad)list=withRaw(list);
  for(const g of list){
   if(!g||!g.connected)continue;
   let p=pads.get(g.index);const down=padButtons(g);
@@ -77,6 +91,45 @@ function readPad(now){
  if(p.fresh[9]){steerByPad(null);togglePause();}
 }
 function letPadGo(){for(const code of padHeld)liftKey(code);padHeld.clear();}
+
+// ---- Chrome on a Mac
+// By Bluetooth a Mac puts a PlayStation controller in a mode of its own that Chrome cannot read: the Mac has it, Safari has it, and Chrome says there is none. Chrome can let the page listen
+// to the controller itself instead (WebHID), if the player picks it from a list once: "Handkontroll" at the top of the settings. After that it is found by itself, the next time too.
+let rawPad=null,rawNote='';
+const rawCan=()=>/Mac/.test(navigator.platform||'')&&!!navigator.hid,rawOurs=d=>d.vendorId===0x54c&&d.collections.some(c=>c.usagePage===1&&c.usage===5);
+async function rawOpen(device){
+ if(rawPad?.device===device)return;
+ if(!device.opened)await device.open();
+ const ps5=[0xce6,0xdf2].includes(device.productId),air=device.collections.some(c=>(c.inputReports||[]).some(r=>r.reportId===(ps5?0x31:0x11)));
+ const g={index:'raw',id:'054c '+(ps5?'DualSense':'DualShock 4'),mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),device,air,news:null};
+ device.addEventListener('inputreport',e=>{if(e.reportId===1||e.reportId===0x31||e.reportId===0x11){g.report=e.reportId;g.news=e.data;}}); // (only kept: it is read once for every picture)
+ g.read=()=>{
+  if(!document.hasFocus()){g.axes.fill(0);for(const b of g.buttons)b.pressed=b.value=0;return;} // it is heard here too when the player does something else on the computer
+  if(g.news){padReport(g,g.report,g.news,ps5,air);g.news=null;}
+ };
+ if(rawPad)padGone('raw');rawPad=g;padAny=true;
+ if(ps5)device.receiveFeatureReport(5).catch(()=>{}); // asks it to tell everything, as the Mac does
+}
+// It goes before what the browser says about the same controller, except by cable: there the browser can read it, and make it shake.
+function withRaw(list){
+ const seen=[...list].filter(g=>g&&g.connected);rawPad.read();
+ return !rawPad.air&&seen.some(g=>sony(g.id))?seen:[...seen.filter(g=>!sony(g.id)),rawPad];
+}
+async function rawAsk(){
+ let picked=[];rawNote='';
+ try{
+  picked=await navigator.hid.requestDevice({filters:[{vendorId:0x54c,usagePage:1,usage:5}]});
+  if(picked[0])await rawOpen(picked[0]);
+  rawNote=picked[0]?'Klart! Tryck på en knapp på kontrollen.':'Fanns den inte i listan? Tryck på PS-knappen så att lampan lyser, och försök igen.';
+ }catch{rawNote=picked[0]?'Något annat program håller i kontrollen. Stäng till exempel Steam och försök igen.':'Chrome släppte inte fram kontrollen. Försök igen.';}
+ if($('view').dataset.name==='settings'&&!$('view').hidden)openView('settings');
+}
+const rawRow=()=>rawCan()&&(!padUsed||padUsed.g===rawPad)?setting('Handkontroll',rawPad?'Ansluten':'Anslut','pad')+(rawNote?'<p class="cause">'+rawNote+'</p>':''):'';
+if(rawCan()){
+ const again=d=>{if(!rawPad&&rawOurs(d))rawOpen(d).catch(()=>{});};
+ navigator.hid.getDevices().then(all=>all.forEach(again),()=>{});navigator.hid.addEventListener('connect',e=>again(e.device));
+ navigator.hid.addEventListener('disconnect',e=>{if(rawPad?.device!==e.device)return;rawPad=null;rawNote='';padGone('raw');if($('view').dataset.name==='settings'&&!$('view').hidden)openView('settings');});
+}
 
 // ---- The menus
 // What can be chosen: in the wardrobe, on the page that is open, or else on the signs. (A name is written with a finger or the keys. Without one the score is kept under the last name.)

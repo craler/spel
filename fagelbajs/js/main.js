@@ -47,7 +47,7 @@ const views={
   return ['Topplista','Stadens mest efterlysta',board().length?scoreList()+sendNote():'<p>Ingen har bajsat här än. Det är misstänkt rent.</p>'];},
  ring:()=>ringPage(),
  feats:()=>['Bedrifter','Utdrag ur belastningsregistret',goalPanel()+'<p class="rubrik"><span>Tidigare gärningar</span><span class="tn">'+done.size+' / '+feats.length+'</span></p>'+featList()],
- settings:()=>['Inställningar','Duvan själv går ej att ställa in',setting(touchMode||padOn?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
+ settings:()=>['Inställningar','Duvan själv går ej att ställa in',rawRow()+setting(touchMode||padOn?'Spaken uppåt':'Pil upp',reversePitch?'Duvan stiger':'Duvan sjunker','pitch')+setting('Ljud',muted?'Av':'På','sound')+setting('Kamera',viewNames[camView][0].toUpperCase()+viewNames[camView].slice(1),'camera')+setting('Grafik',qualityNames[quality]+(quality==='auto'?', nu '+['ultra','snygg','snabb','snabbast'][levelInUse()+1]:''),'graphics')+
   (testSite?setting('Ljudnivåer','Ställ in','volumes'):'')+(views.meter?setting('Prestanda','Mät','meter'):'')+(canShake()?setting('Vibration',padShakes?'På':'Av','rumble'):'')+(!ultra&&smoothEdges===fast?'<p class="cause">Kantutjämningen ändras när sidan laddas om.</p>':'')],
  help:()=>['Så spelar du','Gäller alla duvor','<ul class="regler">'+
   rule(ruleSign('duva'),'<b>Släpp när ringen blir grön.</b> Den tunna ringen visar vem som drabbas. Mätaren under duvan visar hur mycket bajs som är kvar.')+
@@ -62,7 +62,7 @@ const views={
   rule(rulePlate(signIcon('korv'),'vit'),'<b>Ät det folk tappar.</b> Svep lågt över det. Smulor sprider, korv ger tre stora klumpar och pizza gör att folk fastnar.')+
   rule(rulePlate(signIcon('luft'),''),'<b>Cirkla i uppvindarna.</b> Över en del skorstenar stiger varm luft, ofta med svalor i. Den lyfter dig gratis.')+
   rule(rulePlate(signIcon('ring'),''),'<b>Ringbanan är ett eget spel.</b> Ett varv på tid, mot din egen spökduva eller en kompis.'+(touchMode||padOn?'':' R börjar om varvet.'))+
-  rule(rulePlate(signIcon('kontroll'),''),padOn?'<b>Kontrollen styr menyerna också.</b> '+byName('','','fire')+' väljer och '+padWord('back')+' backar.':'<b>Handkontroll går lika bra.</b> PS4, PS5 eller Xbox: koppla in den och tryck på en knapp.')+'</ul>'],
+  rule(rulePlate(signIcon('kontroll'),''),padOn?'<b>Kontrollen styr menyerna också.</b> '+byName('','','fire')+' väljer och '+padWord('back')+' backar.':'<b>Handkontroll går lika bra.</b> PS4, PS5 eller Xbox: koppla in den och tryck på en knapp.'+(rawCan()?' Händer inget? Anslut den i Inställningar.':''))+'</ul>'],
 };
 function openView(name){
  if(name==='looks'){openWardrobe();return;} // the wardrobe is a screen of its own
@@ -88,6 +88,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
  else if(b.dataset.set){
   const what=b.dataset.set;
   if(what==='volumes'||what==='meter'){openView(what);return;}
+  if(what==='pad'){rawAsk();return;}
   if(what==='pitch'){reversePitch=!reversePitch;try{localStorage.setItem('fagelbajs.upClimbs',reversePitch?'yes':'no');}catch{}}
   if(what==='sound'){muted=!muted;setAudio();}
   if(what==='camera')view();
