@@ -327,4 +327,23 @@
    for(const [r,y] of lift){H.round(r,E,y,{col:'#6c777b'});H.ledge(r,.25,y-.35,y+.05,dark);H.top(r,y+.01,{col:'#525b61'});} // the two halls
    H.round(back,0,5,white);H.top(back,5,felt);H.ledge(back,.15,4.6,5.02,dark);for(const [u,v,s] of units)H.box(u,u+s,v,v+s,E,E+1.3,{col:'#9ba3a6'});
   }});}
+ // ---- Klosterkyrkan: a high brick church with stepped gables in the west and the east, a lower choir, and a broad tower with a pointed roof on its north side. (u from west to east, v northwards)
+ {const S=frame(-487.6,-75.8,1.8504),brick={col:'#96503e',as:'brick'},pale={col:'#d5cbb8'},stone={col:'#a09887',as:'stone'},tiles={col:'#b4684c',as:'roof',roof:5},old={col:'#8a5a48',as:'roof',roof:5},copper={col:'#b0705a'},L=28,A=1.6,B=12.2,E=8.8,R=7.2,m=(A+B)/2;
+  S.block(.6,L-.6,A,B,E,R,'ridge-u');for(const u of [0,L-.6])S.solid([[u,A],[u+.6,A],[u+.6,B],[u,B]],E+1,R+.6,'ridge');for(const [a,b,y] of [[B,13.2,6.2],[13.2,14.2,5.4],[14.2,15.3,4.6]])S.block(-.2,14.8,a,b,y);S.block(14.8,21.6,B-1,17.4,10.2,5.4,'tent');S.solid([[L,A],[30.6,A],[33,4.6],[33,8.6],[30.6,11.6],[L,11.6]],6.8,4.6,'tent',[L,m]);S.block(6.2,12.4,-.9,A,4.2,3,'ridge-v');
+  lundMarks.push({name:'Klosterkyrkan',instead:[160],build(kit){const H=S.draw(kit),lancet=(D,u,w,y,h)=>{D.pane(u,w,y,h,'point',.2,pale,6);D.face([[u-.05,-.1,y],[u+.05,-.1,y],[u+.05,-.1,y+h-.5],[u-.05,-.1,y+h-.5]],pale);};
+   const butt=(D,u,y,d=1)=>{D.box(u-.45,u+.45,-d,0,0,y,brick,'bt');D.face([[u-.45,-d,y],[u+.45,-d,y],[u+.45,0,y+1.3],[u-.45,0,y+1.3]],tiles);};
+   const S4=sides(H,0,L,A,B),[F,G,N,P]=S4;H.round(box4(0,L,A,B),0,E,brick);H.ledge(box4(0,L,A,B),.16,0,.9,stone);H.ledge(box4(0,L,A,B),.14,E-.5,E-.2,brick);H.saddle(.6,L-.6,A,B,E,R,tiles,{out:.35,past:0,edge:{col:'#6b4a3e'}});
+   for(const u of [2.6,15.2,19.4,23.6]){lancet(F[0],u,1.5,3,4.7);}for(const u of [.5,4.6,13.2,17.3,21.5,25.6])butt(F[0],u,6);lancet(N[0],2,1.4,3,4.7);lancet(N[0],4.8,1.4,3,4.7);
+   for(const [D,w] of [G,P]){const O=D.on(0,-.05,0);steps(O,0,w,E,R+.5,7,brick,tiles,.65);
+    for(const [z,h,l] of [[E+.6,2.6,[-2.7,-.9,.9,2.7]],[E+3.8,2.2,[-.9,.9]]])for(const s of l){O.face([[w/2+s-.55,-.045,z],[w/2+s+.55,-.045,z],...arc(w/2+s,1.1,z,h,'point',4).map(q=>[q[0],-.045,q[1]])],{col:'#e2dbcb'});} // blind arches, white inside
+   }
+   {const D=P[0],w=P[1];D.box(w/2-1.7,w/2+1.7,-.35,0,0,4.2,brick,'b');D.on(0,-.35,0).pane(w/2,1.9,.1,3.4,'point',.34,stone,8);lancet(D,w/2,1.9,4.7,3.7);butt(D,.5,6.5);butt(D,w-.5,6.5);}
+   // the aisle and the tower in the north
+   {const T=sides(H,-.2,14.8,B,15.3);H.round(box4(-.2,14.8,B,15.3),0,4.2,brick,[0]);H.face([[15,15.7,3.95],[-.4,15.7,3.95],[-.4,B-.05,6.6],[15,B-.05,6.6]],old);for(const k of [1,3]){const [D,w]=T[k],a=k===1?0:w;D.face(k===1?[[0,0,4.2],[w,0,4.2],[0,0,6.4]]:[[0,0,4.2],[w,0,4.2],[w,0,6.4]],brick);}for(const u of [3,7.5,12])lancet(T[2][0],u,1.1,1.4,2.3);
+    const q=box4(14.8,21.6,B-1,17.4),Q=sides(H,14.8,21.6,B-1,17.4);H.round(q,0,10.2,brick);H.ledge(q,.16,0,.9,stone);H.ledge(q,.16,9.7,10.2,pale);H.tip(wider(q,.4),10.1,[18.2,(B-1+17.4)/2],15.7,old);for(const k of [1,2,3]){const [D,w]=Q[k];for(const s of [-.9,.9])lancet(D,k===2?w/2+s:k===1?w-2.2+s:2.2+s,.9,6.6,2.2);}lancet(Q[2][0],3.4,1.3,2,3.6);}
+   // the choir
+   {const c=[[L,A],[30.6,A],[33,4.6],[33,8.6],[30.6,11.6],[L,11.6]];H.round(c,0,6.8,brick,[5]);H.ledge(c,.2,0,.94,stone,[5]);const w=wider(c,.35);for(let k=0;k<5;k++)H.face([[...w[k],6.65],[...w[k+1],6.65],[L-.02,m,11.5]],old);for(let k=0;k<5;k++){const [D,l]=edge(H,c,k);lancet(D,l/2,1.2,2.2,3.6);if(k)butt(D,0,4.6,.7);}}
+   // the porch on the south side
+   {const D=H.on(6.2,-.9,0),w=6.2;D.face([[0,0,0],[w,0,0],[w,0,4.2],[0,0,4.2]],brick);for(const [a,b] of [[H.on(w+6.2,-.9,-Math.PI/2),2.5],[H.on(6.2,A,Math.PI/2),2.5]])a.face([[0,0,0],[b,0,0],[b,0,4.2],[0,0,4.2]],brick);steps(D,0,w,4.2,3,4,brick,tiles,.5);D.on(w,0,-Math.PI/2).saddle(.5,3.4,0,w,4.2,3,tiles,{out:.25,past:0,edge:{col:'#6b4a3e'}});D.pane(w/2,1.7,.1,3,'point',.32,stone,8);}
+  }});}
 }
