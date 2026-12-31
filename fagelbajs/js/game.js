@@ -103,7 +103,7 @@ function vehicleName(){
  const on=looksLive&&flights%2&&['head','neck','back','eyes'].map(slot=>lookList.find(l=>l.id===wornNow(slot))).find(l=>l&&l.name.length<12);
  return on?'Duva, '+on.name[0].toLowerCase()+on.name.slice(1):vehicles[flights%vehicles.length];
 }
-const placeName=()=>{const i=Math.floor(bird.x/tile),j=Math.floor(bird.z/tile);return streets[Math.floor(hash(i,1,5)*streets.length)]+' '+(1+Math.floor(hash(i,j,6)*97));};
+let placeName=()=>{const i=Math.floor(bird.x/tile),j=Math.floor(bird.z/tile);return streets[Math.floor(hash(i,1,5)*streets.length)]+' '+(1+Math.floor(hash(i,j,6)*97));};
 // The ticket is as long as what is written on it: one that does not fit in the window is printed smaller.
 function fitTicket(){
  const t=$('ticket'),box=document.querySelector('.panel');if(!t||!t.offsetHeight)return;

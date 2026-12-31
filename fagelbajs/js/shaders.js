@@ -997,7 +997,7 @@ precision highp float;in vec3 vW,vN,vL,vS;in vec4 vC;flat in float vSeed;in floa
 const GROUND_VS=`#version 300 es
 layout(location=0) in vec3 aPos;uniform mat4 uVP;uniform vec4 uCentre;out vec3 vW; // uCentre.w: 0 the ground, 1 the road of a bridge that runs north, 2 of one that runs east (drawDecks in places.js)
 void main(){vW=uCentre.w>1.5?uCentre.xyz+vec3(aPos.z,aPos.y,-aPos.x):uCentre.w>.5?uCentre.xyz+aPos:vec3(aPos.x*1700.+uCentre.x,0.,aPos.y*1700.+uCentre.z);gl_Position=uVP*vec4(vW,1.);}`;
-const GROUND_FS=`#version 300 es
+let GROUND_FS=`#version 300 es
 precision highp float;
 in vec3 vW;out vec4 o;uniform sampler2D uCity,uGround;uniform highp vec4 uCentre;
 ${LIGHT}
