@@ -26,6 +26,7 @@ const groundPaint=(()=>{
   for(const o of L.green)area(A,o,'#0f0');
   for(const o of L.yards)area(A,o,'#000');
   for(const o of L.squares)for(const p of o.rings){const q=[...p,p[0],p[1]];line(A,q,7,'#000');line(B,q,9,setts);line(C,q,9,turned(longest(o.rings[0])));} // (a square reaches as far as the pavement round it)
+  for(const r of L.rails)if(!r.tram){line(A,r.line,8,'#000','butt');line(B,r.line,15,'#008','butt');} // (the whole yard between the tracks is crushed stone)
   for(const s of L.streets){const w=s.w+(s.kind===4?1:4.4);line(A,s.line,w,'#000','butt');line(B,s.line,w+1,slabs,'butt');lay(C,s.line,w+4);for(const p of bays(s)){line(A,p,8,'#000','butt');line(B,p,9,slabs,'butt');lay(C,p,11);}} // the pavements
   for(const s of L.lanes){line(A,s.line,s.w,'#000');line(B,s.line,s.w+.6,s.kind===3?setts:asphalt);lay(C,s.line,s.w+2);}
   for(const p of L.paths){if(p.kind===3)continue;const w=p.kind===2?Math.max(p.w,6):p.w;line(A,p.line,w,p.kind===1?'#00f':'#000');if(p.kind!==1)line(B,p.line,w+.6,p.kind===2?setts:p.kind===5?asphalt:slabs);lay(C,p.line,w+1.5);}
@@ -72,7 +73,7 @@ void main(){
   float edging=cover((most-next)*SPOT,-1.,.075,px)*(1.-smoothstep(.1,.5,px))*step(kind.b,.02)*step(.08,next); // a row of stones where one kind of paving meets another
   if(pave>.004){
    if(kind.b>.75){a=vec3(.016,.034,.026)*(.8+.4*g.b);hollow=9.;} // a pond (it mirrors like the puddles do)
-   else if(kind.b>.25&&kind.b>max(kind.g,kind.r)*.5){a=mix(vec3(.05,.042,.034),vec3(.17,.15,.128),d.r)*(.6+.8*g.b);hard=0.;} // the bed under the rails
+   else if(kind.b>.25&&kind.b>max(kind.g,kind.r)*.5){a=mix(vec3(.05,.04,.033),vec3(.15,.13,.112),d.r)*(.62+.76*g.b);a=mix(a,vec3(.05,.058,.026)*(.6+.8*d.r),.4*smoothstep(.62,.78,g.b+.25*(d.b-.5)));hard=0.;} // the bed under the rails
    else if(kind.g>=most){ // asphalt: yards, car parks and cycle ways
     float worn=w.b;a=vec3(.062,.064,.069)*(.68+.68*worn)*(.72+.56*d.r);gloss=.25;
 #if LEVEL==0

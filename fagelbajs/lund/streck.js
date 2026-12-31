@@ -13,7 +13,7 @@ const lundLines=(()=>{
   if(lundRoads.nodes.get(w.to).ways>2&&s.kind>least&&!w.over.some(o=>o.zebra&&w.len-o.s<4)){pieceSpot(w,w.len-.4);const half=s.one?s.w/2-.4:Math.min(s.w/2-.3,3.2)/2;bit(spotX,spotZ,spotYaw,.62,half,3);}
  }
  for(const z of LUND.zebras){const s=LUND.streets[z.street],p=streetSpot(s,z.s),L=s.line;bit(p[0],p[1],p[2],2.9,s.w/2-.25,2);}
- for(const r of LUND.rails)strip(r.line,r.tram?.85:1.35,r.tram?5:1);
+ for(const r of LUND.rails)if(r.tram)strip(r.line,.85,5); // (the railway has its own file, lund/ral.js)
  for(const q of LUND.parked)if(LUND.yards.some(o=>q.x>o.box[0]&&q.x<o.box[2]&&q.z>o.box[1]&&q.z<o.box[3])||LUND.squares.some(o=>q.x>o.box[0]&&q.x<o.box[2]&&q.z>o.box[1]&&q.z<o.box[3]))bit(q.x,q.z,q.yaw,4.9,1.3,4);
  {const own=hills.fit(I.splice(0),(k,to)=>{to[0]=D[k*6];to[1]=D[k*6+2];},(a,b,t)=>{for(let k=0;k<6;k++)D.push(mix(D[a*6+k],D[b*6+k],t));return n++;},()=>.022);for(const k of own)I.push(k);} // (so that they lie on the ground where it bends)
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
