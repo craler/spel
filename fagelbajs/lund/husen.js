@@ -52,6 +52,7 @@
   };return H;}
  // The four sides of a box as [frame, length], each seen from outside: front, right, back, left.
  const sides=(H,u0,u1,v0,v1)=>[[H.on(u0,v0,0),u1-u0],[H.on(u1,v0,-Math.PI/2),v1-v0],[H.on(u1,v1,Math.PI),u1-u0],[H.on(u0,v1,Math.PI/2),v1-v0]];
+ const edge=(H,R,k)=>{const a=R[k],b=R[(k+1)%R.length];return [H.on(...a,-Math.atan2(b[1]-a[1],b[0]-a[0])),Math.hypot(b[0]-a[0],b[1]-a[1])];}; // the same for one side of any outline
  const row=(H,a,b,n,f)=>{for(let k=0;k<n;k++)f(H,a+(b-a)*(k+.5)/n,k);};
  // A low triangular gable with a moulding along its edges, in the plane v=0 of H.
  const pediment=(H,u0,u1,y,rise,o,trim)=>{const m=(u0+u1)/2;H.face([[u0,0,y],[u1,0,y],[m,0,y+rise]],o);
@@ -277,5 +278,29 @@
     for(let k=0;k<6;k++){const e=(i?-2.75:-4.35)+k*.52,D=H.on(c[0]+3.86*Math.cos(e),c[1]+3.86*Math.sin(e),-Math.PI/2-e);D.pane(0,1.35,.8,2.6,'round',.18,pale);for(const [z,h] of [[5,2.6],[9.8,2.6]])D.pane(0,1.15,z,h,'flat',.18,pale);if(k%2){const F=D.on(0,.35,0);F.box(-.55,.55,-.15,1.3,15.9,17.3,pale,'bt');F.on(0,-.15,0).pane(0,.7,16.1,1,'round',0,pale);F.face([[.65,-.25,17.3],[.65,1.4,17.3],[0,1.4,18.1],[0,-.25,18.1]],roof);F.face([[-.65,1.4,17.3],[-.65,-.25,17.3],[0,-.25,18.1],[0,1.4,18.1]],roof);F.face([[-.65,-.25,17.3],[.65,-.25,17.3],[0,-.25,18.1]],pale);}}});
    // the kitchens in the yard
    const k1=[[11.9,14],[31,14],[31,20.6],[11.9,24]],k2=[[12,24],[22.9,22.3],[23.5,38.5],[12.5,38.8]];H.walls(k1,0,9.6,{...o,paint:'#cfc6b2',plain:true},[0]);H.top(k1,9.6,{col:'#7a8083'});H.walls(k2,0,8.4,{...o,paint:'#cfc6b2'},[0]);H.top(k2,8.4,{col:'#8b9091'});for(const [u,v] of [[15,17],[19,18.5],[24,17],[15,28],[19,33]])H.box(u,u+2.2,v,v+1.6,u<20&&v>24?8.4:9.6,u<20&&v>24?9.9:11.2,{col:'#9aa0a2'});
+  }});}
+ // ---- Saluhallen: the market hall of brick with its ring of red tiles, three rows of skylights over the middle and two little copper cupolas; in the west the low new part with its glass roof. (u east, v north)
+ {const S=frame(0,0,Math.PI/2),brick={col:'#99503c',as:'brick'},pale={col:'#d8cdb6'},stone={col:'#a79b86',as:'stone'},copper={col:'#8cc7ae'},tiles={col:'#b8694c',as:'roof',roof:5},sheet={col:'#a9b6b8',as:'roof',roof:3},grey={col:'#545d61'};
+  const M=[[65.6,-389.4],[91.3,-387.9],[89.2,-351.2],[63,-352.9]],I=[[69.4,-384.6],[85,-383.9],[84,-356.6],[68.2,-357.4]],W=[[29.7,-385.9],[46.9,-388.1],[65.6,-388.9],[63,-353.1],[38.6,-354]],E=6.6,T=10.6,V=[-383.6,-374.8,-366,-357.2],cups=[[86.1,-361.5],[86.7,-379.3]];
+  S.solid(M,E);for(let k=0;k<4;k++)S.solid(M.map((q,j)=>[mix(q[0],I[j][0],(k+.35)/4),mix(q[1],I[j][1],(k+.35)/4)]),E+(T-E)*(k+1)/4);for(let k=0;k<3;k++)for(const [a,b,y] of [[1.2,.3,.8],[3.4,.9,1.6],[5.5,1.3,2.4]])S.block(68.8,84.2,V[k]+a,V[k+1]-b,T+y);
+  S.solid(W,5.4);for(const [a,b,c,d,y] of [[47,65.6,-388.6,-387,6],[47,65.6,-387,-385.2,7.2],[51.3,63.2,-355,-353.4,6],[51.3,63.2,-356.8,-355,7.2],[46.5,52,-377,-364.5,6.9],[45.5,50.8,-364,-361.5,6.9]])S.block(a,b,c,d,y);S.block(53.5,65,-382,-367,6);S.block(39.8,42.4,-381,-371.5,7.6);S.block(43.6,46.2,-381,-371.5,7.6);for(const c of cups)S.solid(round(...c,1.1,8),12.4,2.2,'tent');for(const k of [0,1,2]){const [D,w]=edge(S,M,k),m=w/2;D.block(m-3,m+3,-.55,.25,E+.4);D.block(m-2.2,m+2.2,-.55,.25,E+2.2);D.block(m-1.2,m+1.2,-.55,.25,E+3.4);}
+  lundMarks.push({name:'Saluhallen',instead:[884],build(kit){const H=S.draw(kit);
+   for(const k of [0,1,2]){const [D,w]=edge(H,M,k),n=k===1?7:5,gate=n>>1,bay=(w-1.6)/n;D.pierced(0,w,0,E,Array.from({length:n},(_,j)=>({u:.8+bay*(j+.5),w:j===gate?3:2.6,y:j===gate?.05:1.1,h:j===gate?4.6:4.2,arch:'round',glass:j===gate?{col:'#4b3326'}:undefined})),brick,{deep:.35,rim:.24,frame:pale,n:8});
+    for(let j=0;j<n;j++)if(j!==gate){const u=.8+bay*(j+.5);for(const s of [-.45,.45])D.face([[u+s-.05,.25,1.1],[u+s+.05,.25,1.1],[u+s+.05,.25,4.9],[u+s-.05,.25,4.9]],pale);D.face([[u-1.3,.3,3.6],[u+1.3,.3,3.6],[u+1.3,.3,3.75],[u-1.3,.3,3.75]],pale);}
+    for(let j=0;j<=n;j++){const u=clamp(.8+bay*j,.4,w-.4);D.box(u-.3,u+.3,-.16,0,0,E-.5,brick,'bt');}D.box(.2,w-.2,-.22,0,0,.8,stone,'b');D.box(.2,w-.2,-.3,0,E-.5,E-.15,pale,'bu');
+    // over the gate a gable of its own
+    {const m=w/2,G=D.on(0,-.55,0);profile(G,[[m-3,E+.4],[m-2.2,E+.4],[m-2.2,E+2.2],[m-1.2,E+2.2],[m-1.2,E+3.4],[m+1.2,E+3.4],[m+1.2,E+2.2],[m+2.2,E+2.2],[m+2.2,E+.4],[m+3,E+.4]],E-.6,.8,brick,pale);G.pane(m,1.7,E+.5,2,'round',.22,pale,8);G.under(box4(m-3,m+3,0,.6),E-.6,pale);}}
+   {const [D,w]=edge(H,M,3);D.face([[0,0,5],[w,0,5],[w,0,E],[0,0,E]],brick);}
+   const out=wider(M,.45);H.lean(out,E-.3,I,T,tiles);H.under(out,E-.34,{col:'#3e3a34'});H.ledge(I,.18,T-.05,T+.12,copper);
+   // the skylights: a long slope of pale sheet towards the sun, and glass towards the north
+   for(let k=0;k<3;k++){const a=V[k],b=V[k+1],r=b-1.7,x=68.3,y=84.8,h=T+2.6;H.face([[x,a,T],[y,a,T],[y,r,h],[x,r,h]],sheet);H.face([[y,b,T],[x,b,T],[x,r,h],[y,r,h]],{as:'glass'});H.face([[y,a,T],[y,b,T],[y,r,h]],copper);H.face([[x,b,T],[x,a,T],[x,r,h]],copper);for(let u=x+2;u<y;u+=2.1)H.face([[u+.06,b+.05,T+.05],[u-.06,b+.05,T+.05],[u-.06,r+.05,h],[u+.06,r+.05,h]],pale);H.box(x-.1,y+.1,r-.14,r+.14,h-.02,h+.14,copper);}
+   H.top(I,T-.05,{col:'#7f8b8d'});
+   for(const c of cups){const r=round(...c,1.05,8);H.round(r,8.4,12,pale);for(let k=0;k<8;k+=2){const a=(k+1)/8*tau;H.on(c[0]+.98*Math.cos(a),c[1]+.98*Math.sin(a),-Math.PI/2-a).pane(0,.42,10.6,1.1,'round',0,pale);}H.ledge(r,.25,11.9,12.15,copper);let q=wider(r,.2),y=12.15;for(const [f,z] of [[1.3,12.8],[1.1,13.5],[.6,14],[.12,14.4]]){const n=round(...c,f,8);H.lean(q,y,n,z,copper);q=n;y=z;}H.tip(q,y,c,15.6,copper);}
+   // the new part
+   const o={paint:'#8a4b3a',kind:1,roof:0,share:.33,floors:5.4};H.walls(W,0,5.1,{...o,shop:true},[2]);H.ledge(W,.2,5.05,5.4,grey);H.top(W,5.36,grey);
+   for(const [a,b,c,d] of [[46.9,-388.1,65.6,-388.9],[63,-353.1,51.3,-353.6]]){const D=H.on(a,b,-Math.atan2(d-b,c-a)),w=Math.hypot(c-a,d-b);D.face([[0,-.3,5.2],[w,-.3,5.2],[w,3.4,7.9],[0,3.4,7.9]],tiles);D.face([[w,3.4,5.3],[0,3.4,5.3],[0,3.4,7.9],[w,3.4,7.9]],brick);D.face([[0,3.4,5.3],[0,0,5.4],[0,3.4,7.9]],brick);D.face([[w,0,5.4],[w,3.4,5.3],[w,3.4,7.9]],brick);}
+   H.box(53.5,65,-382,-367,5.3,5.9,pale,'t');H.top(box4(53.5,65,-382,-367),5.9,{as:'glass'});for(let k=0;k<=8;k++){const u=53.5+11.5*k/8;H.box(u-.05,u+.05,-382,-367,5.9,5.97,pale,'fb');}for(let k=0;k<=10;k++){const v=-382+1.5*k;H.box(53.5,65,v-.05,v+.05,5.9,6.01,pale,'rl');}
+   for(const u of [39.8,43.6]){H.box(u,u+2.6,-381,-371.5,5.36,7.5,{col:'#c4c9ca'});for(let k=0;k<4;k++)for(const s of [.7,1.9])H.top(round(u+s,-379.8+k*2.35,.45,8),7.55,{col:'#33383b'});}
+   for(const [a,b,c,d] of [[46.5,52,-377,-364.5],[45.5,50.8,-364,-361.5]])H.box(a,b,c,d,5.36,6.9,{col:'#465055'});
   }});}
 }
