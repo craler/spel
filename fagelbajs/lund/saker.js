@@ -10,7 +10,9 @@ const lundWays=(()=>{
  const pick=(map,x,z)=>{const l=near(map,x,z);return l.length?l[Math.floor(Math.random()*l.length)]:null;};
  return {street:(x,z)=>pick(road,x,z),walk:(x,z)=>pick(foot,x,z),nearest(x,z){let best=null,least=70*70;for(const q of near(road,x,z)){const d=(q[0]-x)**2+(q[1]-z)**2;if(d<least&&q[2].name){least=d;best=q;}}return best;}};
 })();
-placeName=()=>{const q=lundWays.nearest(bird.x,bird.z);return q?q[2].name+' '+(1+Math.floor(hash(Math.round(q[0]/14),Math.round(q[1]/14),6)*60)):'Lund';};
+// The places that everybody knows by name, [name, x, z, how far they reach].
+const lundPlaces=[['Lundagård',36,8,52],['Domkyrkoplatsen',-22,-150,30],['Krafts torg',87,-121,26],['Stortorget',-30,-251,40],['Mårtenstorget',161,-366,62],['Clemenstorget',-306,248,46],['Bantorget',-323,-131,48],['Stadsparken',-420,-560,170],['Botaniska trädgården',599,-90,105],['Lund C',-352,95,55],['Tegnérsplatsen',119,-33,22],['Petriplatsen',-79,157,24],['Knut den stores torg',-314,36,30],['Botulfsplatsen',30,-355,30],['Helgonabacken',256,390,60]];
+placeName=()=>{for(const [name,x,z,r] of lundPlaces)if(Math.hypot(bird.x-x,bird.z-z)<r)return name;const q=lundWays.nearest(bird.x,bird.z);return q?q[2].name+' '+(1+Math.floor(hash(Math.round(q[0]/14),Math.round(q[1]/14),6)*60)):'Lund';};
 // ---- Walls and roofs.
 const wallOf=(x,z,most)=>{let best=null,least=most;for(const h of housesAt(x,z)){if(x<h.x0-most||x>h.x1+most||z<h.z0-most||z>h.z1+most)continue;const d=Math.abs(houseEdge(h,x,z).d);if(d<least){least=d;best=h;}}return best;};
 {const old=wallAt;wallAt=(x,y,z)=>{

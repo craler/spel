@@ -10,4 +10,7 @@ for(const [name,at] of Object.entries(after).reverse()){const old=tag('js',at||'
 out=swap(out,'<title>Duv-Diarré • Kornhalls spelhörna</title>','<title>Duv-Diarré i Lund • Kornhalls spelhörna</title><meta name="robots" content="noindex">');
 out=swap(out,'<small id="place">Kornhalls spelhörna</small>','<small id="place">Lund, provbana</small>');
 out=swap(out,'<button id="ringgo"','<button hidden id="ringgo"');
+// (the ring course follows streets that are not here) And where the map comes from has to stand on the page.
+out=swap(out,'<meta name="robots" content="noindex">','<meta name="robots" content="noindex"><style>.panel[data-kind=menu] #ringgo{display:none!important}#kartdata{position:fixed;z-index:9;left:0;right:0;bottom:0;margin:0;padding:1px 8px calc(1px + env(safe-area-inset-bottom));font:10px/1.35 system-ui,sans-serif;text-align:center;color:#fff;background:#0007}#kartdata a{color:inherit}body:not(.menu) #kartdata,body.paus #kartdata{display:none}</style>');
+out=swap(out,'<div id="overlay">','<p id="kartdata">Ortofoto och Markhöjdmodell © Lantmäteriet, bearbetade, <a href="https://creativecommons.org/licenses/by/4.0/deed.sv" target="_blank" rel="noopener">CC BY 4.0</a> · Karta © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, Overture Maps Foundation</p>\n<div id="overlay">');
 module.exports=out;if(require.main===module)fs.writeFileSync(path.join(root,'lund.html'),out);
