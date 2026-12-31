@@ -303,4 +303,28 @@
    for(const u of [39.8,43.6]){H.box(u,u+2.6,-381,-371.5,5.36,7.5,{col:'#c4c9ca'});for(let k=0;k<4;k++)for(const s of [.7,1.9])H.top(round(u+s,-379.8+k*2.35,.45,8),7.55,{col:'#33383b'});}
    for(const [a,b,c,d] of [[46.5,52,-377,-364.5],[45.5,50.8,-364,-361.5]])H.box(a,b,c,d,5.36,6.9,{col:'#465055'});
   }});}
+ // ---- Rådhuset at Stortorget with a gable on pillars in the middle of its yellow front, and behind it Stadshallen, white, with the two halls like almonds on its flat roof.
+ {const S=frame(3.4,-238.3,-2.5984),L=30.95,W=15.3,E=11.4,m=L/2,plaster={col:'#e6d9a8',as:'plaster'},pale={col:'#f0ebdc'},stone={col:'#b7ad98',as:'stone'},roof={col:'#7c9390',as:'roof',roof:4};
+  S.block(7.7,L-7.7,0,W,E,4.7,'ridge-u');S.solid(box4(0,7.7,0,W),E,4.7,'tent',[7.7,W/2]);S.solid(box4(L-7.7,L,0,W),E,4.7,'tent',[L-7.7,W/2]);S.solid([[m+4.9,-.9],[m+4.9,4.4],[m-4.9,4.4],[m-4.9,-.9]],E,2.6,'ridge');for(const [u,v] of [[9.5,9.8],[21,5.6]])S.block(u-.5,u+.5,v-.5,v+.5,E+5.7);
+  lundMarks.push({name:'Rådhuset',instead:[695],build(kit){const H=S.draw(kit),o={paint:'#e6d9a8',kind:0,roof:4,share:.29,floors:E},r=box4(0,L,0,W);
+   H.walls(r,0,E,o);H.ledge(r,.45,E-.4,E+.02,pale);H.ledge(r,.12,0,.8,stone);const w=wider(r,.5),a=[7.7,W/2],b=[L-7.7,W/2],q=p=>[...p,E+4.7],e=E-.05;H.face([[...w[0],e],[...w[1],e],q(b),q(a)],roof);H.face([[...w[1],e],[...w[2],e],q(b)],roof);H.face([[...w[2],e],[...w[3],e],q(a),q(b)],roof);H.face([[...w[3],e],[...w[0],e],q(a)],roof);
+   // the middle of the front stands out a little, with four flat pillars under a low gable
+   const D=H.on(m-4.9,-.9,0),n=9.8;D.pierced(0,n,0,4.1,[1.75,4.9,8.05].map(u=>({u,w:u===4.9?2:1.7,y:.3,h:3.2,arch:'round',glass:u===4.9?{col:'#4a3a2c'}:undefined})),stone,{deep:.45,rim:.2,frame:pale,n:8});D.face([[0,0,4.1],[n,0,4.1],[n,0,E],[0,0,E]],plaster);for(const [x,y0,y1] of [[0,0,E],[n,0,E]])H.wall(...(x?[m+4.9,-.9,m+4.9,0]:[m-4.9,0,m-4.9,-.9]),y0,y1,{...o,plain:true});
+   D.box(-.1,n+.1,-.16,.5,4.1,4.45,pale,'bu');for(const u of [.45,3.3,6.5,n-.45]){D.box(u-.36,u+.36,-.2,0,4.45,E-1.1,pale,'bt');D.box(u-.5,u+.5,-.3,0,E-1.1,E-.75,pale,'bu');}for(const u of [1.85,4.9,7.95]){D.pane(u,1.35,5.1,2.7,'flat',.18,pale);D.pane(u,1.35,8.5,1.5,'flat',.16,pale);}
+   D.box(-.2,n+.2,-.4,.9,E-.75,E-.05,pale,'bu');pediment(D,0,n,E,2.3,plaster,pale);const k=E+2.75;D.face([[n+.5,.34,E+.36],[n+.5,5.4,E+.36],[n/2,5.4,k+.03],[n/2,.34,k+.03]],roof);D.face([[-.5,5.4,E+.36],[-.5,.34,E+.36],[n/2,.34,k+.03],[n/2,5.4,k+.03]],roof);
+   const F=D.on(0,-.06,0);F.face(round(n/2,E+.95,.72,16,0).map(([u,y])=>[u,0,y]),{col:'#f4f1e6'});F.face([[n/2-.05,-.05,E+.9],[n/2+.05,-.05,E+.9],[n/2+.04,-.05,E+1.55],[n/2-.04,-.05,E+1.55]],{col:'#26282a'});F.face([[n/2,-.05,E+.9],[n/2+.42,-.05,E+.75],[n/2+.44,-.05,E+.84],[n/2,-.05,E+1]],{col:'#26282a'}); // the clock
+   for(let j=0;j<3;j++)D.box(n/2-2-.3*(2-j),n/2+2+.3*(2-j),-1.4+.4*j,0,.12*j,.12*j+.12,stone,'b');for(const [u,v] of [[9.5,9.8],[21,5.6]]){H.box(u-.5,u+.5,v-.5,v+.5,E+2,E+5.6,{col:'#a4604a'});H.box(u-.6,u+.6,v-.6,v+.6,E+5.6,E+5.8,stone);}}});}
+ {const S=frame(0,0,Math.PI/2),E=9.4,white={col:'#e9e6dd',as:'plaster'},dark={col:'#4a5359'},felt={col:'#5b6469'},frame_={col:'#3a4044'};
+  // An almond between two points: how far it swells to the right and to the left of the line from a to b.
+  const almond=(a,b,r,l,n=8)=>{const d=[b[0]-a[0],b[1]-a[1]],w=Math.hypot(...d),t=[d[0]/w,d[1]/w],out=[];for(const [s,h] of [[1,r],[-1,l]])for(let k=0;k<n;k++){const q=s>0?k/n:1-k/n,x=4*q*(1-q)*h*s;out.push([a[0]+d[0]*q+t[1]*x,a[1]+d[1]*q-t[0]*x]);}return out;};
+  const A=[[-24.4,-297.3],[20.7,-309.2],[36.5,-265.2],[31.2,-263],[-23.3,-291.7]],big=almond([7,-300],[21.8,-276.4],9.4,8.8),small=almond([-18.4,-292.8],[.2,-301],5.4,5.4),lift=[[big,13.4],[small,11.9]],back=[[-5,-282.2],[13,-272.6],[11.1,-268.8],[-3.2,-276.6]],units=[[-4,-287.5,1.2],[1.4,-293.8,1.4],[4.2,-303.6,1.5],[26.5,-272.5,1.3],[28.4,-279,1.1]];
+  S.solid(A,E);S.solid(back,5);for(const [r,y] of lift)S.solid(r,y);for(const [u,v,s] of units)S.block(u,u+s,v,v+s,E+1.3);
+  lundMarks.push({name:'Stadshallen',instead:[947],build(kit){const H=S.draw(kit);
+   H.round(A,0,E,white);H.top(wider(A,-.35),E,felt);H.ledge(A,.12,E-.5,E+.3,dark);H.round(wider(A,-.35).reverse(),E,E+.3,dark);H.lean(A,E+.3,wider(A,-.35),E+.3,dark);
+   for(const k of [0,1,4]){const [D,w]=edge(H,A,k),n=Math.round((w-2)/3.1);D.box(.6,w-.6,-.6,0,3.7,3.95,dark,'bu');D.face([[1,-.05,.25],[w-1,-.05,.25],[w-1,-.05,3.4],[1,-.05,3.4]],{as:'glass'});for(let j=0;j<=n;j++){const u=1+(w-2)*j/n;D.box(u-.07,u+.07,-.16,-.04,.1,3.7,frame_,'bt');}D.box(1,w-1,-.14,-.04,0,.25,frame_,'b');
+    if(k<2){D.face([[2,-.05,5.6],[w-2,-.05,5.6],[w-2,-.05,7.1],[2,-.05,7.1]],{as:'glass'});for(let j=0;j<=n*2;j++){const u=2+(w-4)*j/n/2;D.face([[u-.06,-.1,5.6],[u+.06,-.1,5.6],[u+.06,-.1,7.1],[u-.06,-.1,7.1]],white);}}else row(D,20,w-3,6,(D,u)=>D.pane(u,1.5,5.4,2.6,'flat',.1,frame_));}
+   {const [D]=edge(H,A,3);row(D,44,60,6,(D,u)=>D.pane(u,2.1,5.4,2.2,'flat',.1,frame_));D.face([[44,-.05,.25],[60,-.05,.25],[60,-.05,3.4],[44,-.05,3.4]],{as:'glass'});} // the end towards the square
+   for(const [r,y] of lift){H.round(r,E,y,{col:'#6c777b'});H.ledge(r,.25,y-.35,y+.05,dark);H.top(r,y+.01,{col:'#525b61'});} // the two halls
+   H.round(back,0,5,white);H.top(back,5,felt);H.ledge(back,.15,4.6,5.02,dark);for(const [u,v,s] of units)H.box(u,u+s,v,v+s,E,E+1.3,{col:'#9ba3a6'});
+  }});}
 }
