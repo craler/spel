@@ -1,125 +1,232 @@
 'use strict';
-// ---- The missions of Lund: what there is to do in this town and nowhere else, and a postcard with ten places on it. A place is stamped by leaving something there. A full card gives the bird a white cap.
-// How missions work is in js/goals.js. What is new here: the kinds and the lists, where a thing is (an arrow and how far, on the green sign), the card, and the signs over the places.
-// id, name, where, how near is near enough, how high its sign stands, what the card says before and after, the colour of the stamp, and what is drawn on it (100 × 100).
-const cardPlaces=[
- ['dom','Domkyrkan',[8,-106],36,36,'Två torn mitt i stan. Svår att missa.','Klockan stannade. Den vägrar gå förbi.','#8d7a55','M14 88V34L24 12 34 34V52L50 40 66 52V34L76 12 86 34V88H57V72A7 7 0 0 0 43 72V88ZM20 42V54H28V42ZM72 42V54H80V42ZM50 52A6 6 0 1 0 50 64 6 6 0 1 0 50 52Z'],
- ['kung','Kungshuset',[34,18],17,25,'Rött tegel i Lundagård. Kungen är inte hemma.','Kungen är fortfarande inte hemma.','#a8402f','M10 88V44L22 26H42V18L50 5 58 18V26H78L90 44V88ZM18 50V60H26V50ZM74 50V60H82V50ZM46 32V42H54V32ZM18 68V78H26V68ZM74 68V78H82V68ZM45 88H55V70H45Z'],
- ['uni','Universitetet',[-16,94],27,25,'Vitt hus med pelare. Fontänen ingår.','Godkänt. Med tvekan.','#3f6fa0','M8 90V82H92V90ZM15 79V46H25V79ZM35 79V46H45V79ZM55 79V46H65V79ZM75 79V46H85V79ZM9 43V34H91V43ZM30 31V18H70V31ZM38 15 50 7 62 15Z'],
- ['af','AF-borgen',[141,28],26,20,'En borg full av studenter. Och disk.','Studenterna har inte märkt något än.','#7b3b52','M8 90V52H16V44H24V52H34V22H42V14H48V22H54V14H60V22H68V52H76V44H84V52H92V90H60V74A9 9 0 0 0 42 74V90ZM46 32V44H56V32Z'],
- ['ub','Universitetsbiblioteket',[256,440],28,22,'Miljoner böcker bakom murgröna. Var tyst.','Splatt räknas som viskning.','#3f7a45','M47 28C38 18 22 17 7 21V81C22 77 38 78 47 87ZM53 28C62 18 78 17 93 21V81C78 77 62 78 53 87ZM15 33V39C24 37 32 38 39 42V36C32 32 24 31 15 33ZM15 48V54C24 52 32 53 39 57V51C32 47 24 46 15 48ZM85 33V39C76 37 68 38 61 42V36C68 32 76 31 85 33ZM85 48V54C76 52 68 53 61 57V51C68 47 76 46 85 48Z'],
- ['allh','Allhelgonakyrkan',[31,508],22,44,'Kyrkan i norr, med ett enda högt torn.','Alla helgon blev träffade. Rättvist.','#b0562c','M47 2H53V9H58V14H53V20L62 48V60H84V90H57V76A7 7 0 0 0 43 76V90H16V60H38V48L47 20V14H42V9H47ZM46 50V62H54V50ZM22 68V80H30V68ZM70 68V80H78V68Z'],
- ['bot','Botaniska trädgården',[508,-108],52,18,'Blommor och växthus, längst i öster.','Gratis gödsel. Inget tack behövs.','#c2528a','M50 8C60 8 64 18 60 27 69 22 80 26 80 36 80 46 69 50 60 46 64 55 60 63 53 63V72C59 62 70 60 80 63 78 76 66 82 53 80V94H47V84C34 86 22 80 20 67 30 64 41 66 47 76V63C40 63 36 55 40 46 31 50 20 46 20 36 20 26 31 22 40 27 36 18 40 8 50 8ZM50 29A8 8 0 1 0 50 45 8 8 0 1 0 50 29Z'],
- ['mart','Mårtenstorget',[161,-366],40,14,'Torg i söder. Saluhallen luktar ost.','Nu luktar det inte bara ost.','#b8862b','M20 14H80L93 42A8.600 8.600 0 0 1 75.800 42 8.600 8.600 0 0 1 58.600 42 8.600 8.600 0 0 1 41.400 42 8.600 8.600 0 0 1 24.200 42 8.600 8.600 0 0 1 7 42ZM14 56H22V66H78V56H86V90H78V74H22V90H14Z'],
- ['park','Stadsparken',[-430,-512],52,18,'Stor park i sydväst. Änderna har företräde.','Änderna är imponerade.','#2f7d74','M50 6C66 6 76 18 74 30 86 34 88 52 76 58 70 66 58 66 54 62V76H46V62C42 66 30 66 24 58 12 52 14 34 26 30 24 18 34 6 50 6ZM8 80C17 74 25 86 34 80S50 86 58 80 75 86 92 80V88C75 94 66 82 58 88S42 94 34 88 17 82 8 88Z'],
- ['tag','Lund C',[-352,95],48,17,'Där de lila tågen stannar. Ibland i tid.','Avgår med en fläck på taket.','#6c4a95','M28 8H72Q86 8 86 24V64Q86 78 72 78H28Q14 78 14 64V24Q14 8 28 8ZM24 22V46H46V22ZM54 22V46H76V22ZM29 56A6 6 0 1 0 29 68 6 6 0 1 0 29 56ZM71 56A6 6 0 1 0 71 68 6 6 0 1 0 71 56ZM26 82H38L28 96H15ZM62 82H74L85 96H72Z'],
-].map(([id,name,at,r,y,before,after,color,art])=>({id,name,at,r,y,before,after,color,art}));
-const cardKnown=!!save.text('vykort'),stamped=new Set(save.json('vykort',[]).filter(id=>cardPlaces.some(p=>p.id===id))),cardLeft=()=>cardPlaces.length-stamped.size,cardFull=()=>!cardLeft();
-let cardNews=0; // when to say that the card is full
-// ---- What is counted. (run is made anew for every flight, so what is only counted here begins as nothing.)
-const inRun=k=>run[k]||0,onKyrkogatan=(x,z)=>x>-64&&x<-42&&z>-140&&z<140,domTowers=[[-34.8,-19.2,-114.8,-98.2],[-26.8,-11.2,-92.8,-77.200]];
-{const old=award;award=(base,label,p,y,pos)=>{old(base,label,p,y,pos);if(racing)return;const add=k=>{run[k]=inRun(k)+1;};
-  if(label==='CYKLISTEN'){add('riders');if(pos&&onKyrkogatan(pos[0],pos[2]))add('kyrko');}
-  else if(label==='TÅGTRÄFF'&&pos&&inStation(pos[0],pos[2],25))add('perrong');
-  else if(/^STUDENT|^FÖRSOVEN|^FANB|^BANDEROLL|^FLAK-DJ|^DIRIGENT/.test(label))add('caps');
-  if(label==='FÖRSOVEN STUDENT')add('late');
-  if(label==='STUDENTORKESTERN'){const e=events.find(e=>e.kind==='student');if(run.bandOf!==e?.serial){run.bandOf=e?.serial;run.bandNow=0;}run.bandNow++;run.band=Math.max(inRun('band'),run.bandNow);} // (of one and the same band)
- };}
-{const old=splashAt;splashAt=(x,y,z,n,p,...a)=>{old(x,y,z,n,p,...a);if(!p||state!=='play'||racing||typeof probe!=='undefined'&&probe)return;
-  if(y>26)domTowers.forEach(([x0,x1,z0,z1],k)=>{if(x<x0||x>x1||z<z0||z>z1||(inRun('towerBits')&1<<k))return;run.towerBits=inRun('towerBits')|1<<k;run.towers=inRun('towers')+1;award(50,k?'NORRA TORNET':'SÖDRA TORNET',p,y,[(x0+x1)/2,56,(z0+z1)/2]);churchBell();});
-  for(const q of cardPlaces)if(!stamped.has(q.id)&&(x-q.at[0])**2+(z-q.at[1])**2<q.r*q.r)stampCard(q,p,x,y,z);};}
-function stampCard(q,p,x,y,z){
- stamped.add(q.id);run.stamps=inRun('stamps')+1;save.put('vykort',[...stamped]);award(50,'STÄMPLAT',p,y,[x,y+3,z]);
- banner(q.name,'Stämpel '+stamped.size+' av '+cardPlaces.length+' på vykortet','way',2.7);tone(190,60,.09,'triangle',.12);tone(150,48,.12,'triangle',.12,.13);[659,988].forEach((f,k)=>tone(f,f*1.01,.16,'triangle',.05,.26+k*.09));
- if(cardFull())cardNews=elapsed+2.9;cardButton();
+// ---- In Lund the bird does not hunt for points but for things to do. Each of the ten places on the postcard (lund/vykort.js) has three missions: leave something on the place itself, and
+// two more that belong to it. They come one after the other while the bird flies, without a pause and without a list to choose from: whoever comes to a place gets the next one there, and
+// whoever flies off somewhere else has let it go. What is done is done for good. The points are still counted, for the wanted level and the wardrobe, but nothing on the screen speaks of them.
+//
+// A mission: id, name, say (what to do), end (what is said when it is done), and one of these:
+//  n + unit: hits. What counts is who(h) for a person, label (what it was called, with near(x,z) if it matters where), spot(x,y,z) for where a drop lands (>=0 counts; with each: every number once),
+//    or food: pieces that lie on the square. marks(): where to put the signs, [[x,y,z]…]. time: seconds from the first hit.
+//  rings: [[x,y,z]…] to fly through in order. time: seconds from the first one. quiet: nothing may be dropped on the way.
+//  from + to: fetch something in the first ring and take it to the second. load: what it is.
+const inBox=(x,z,a,b,c,d)=>x>a&&x<c&&z>b&&z<d,closeTo=(x,z,r)=>q=>(q.x-x)**2+(q.z-z)**2<r*r,someOf=f=>people.filter(h=>!scored.has(h.id)&&!h.umb&&f(h)).map(h=>[h.x,h.y+2.5,h.z]);
+const nearest=l=>{let best=null,far=1e9;for(const q of l){const d=Math.hypot(q[0]-bird.x,q[2]-bird.z);if(d<far){far=d;best=q;}}return best;},parade=()=>events.find(e=>e.kind==='student'&&!e.over&&!e.fled);
+const byBorgen=closeTo(141,28,64),onMartens=closeTo(161,-366,60),inParken=closeTo(-430,-512,115),onBike=h=>h.bike&&onKyrkogatan(h.x,h.z),GLASS=[[500,46,529,64],[519,34,529,49],[498,71,551,79]]; // (the last ones are the greenhouses)
+const missions={
+ dom:[{id:'torn',name:'Klockren',say:'Pricka båda tornen',end:'Det hördes ända till Dalby.',unit:'torn',n:2,each:true,spot:(x,y,z)=>y>26?domTowers.findIndex(([a,b,c,d])=>inBox(x,z,a,c,b,d)):-1,marks:()=>domTowers.map(([a,b,c,d])=>[(a+b)/2,55,(c+d)/2])},
+  {id:'glipa',name:'Nålsögat',say:'Flyg mellan tornen',end:'Fem meter till godo på varje sida.',unit:'ringar',rings:[[-75,42,-95.5],[-23,42,-95.5],[45,40,-92]]}],
+ kung:[{id:'post',name:'Kungens post',say:'Flyg brevet från Grand till Kungshuset',end:'Kungen är inte hemma. Lägg det på trappan.',load:'brev',from:[-302,16,-126],to:[16,22,16],time:35,got:'Till Kungshuset!',get:'Hämta brevet'},
+  {id:'cykel',name:'Cykelbana',say:'Träffa tre cyklister på Kyrkogatan',end:'Nu cyklar de fortare.',unit:'cyklister',n:3,who:onBike,marks:()=>someOf(onBike),at:()=>[-53,0,clamp(bird.z,-125,125)]}],
+ uni:[{id:'fontan',name:'Källkritik',say:'Bajsa i fontänen',end:'Källan är inte längre tillförlitlig.',unit:'fontänen',n:1,spot:(x,y,z)=>(x-53.3)**2+(z-67.3)**2<6?0:-1,marks:()=>[[53.3,3.6,67.3]]},
+  {id:'student',name:'Examen',say:'Träffa åtta i studenttåget',end:'Alla fick godkänt. Och en fläck.',unit:'studenter',n:8,label:/^STUDENT|^FÖRSOVEN|^FANB|^BANDEROLL|^FLAK-DJ|^DIRIGENT/,at:()=>{const e=parade();return e?[e.x,0,e.z]:null;},tick:()=>{if(!parade())startParade();}}],
+ af:[{id:'varv',name:'Borgvarvet',say:'Ett varv runt borgen på 35 sekunder',end:'Vakten blev yr.',unit:'ringar',time:35,rings:[[96,22,30],[122,23,82],[178,23,86],[208,23,36],[196,22,-22],[150,22,-48],[106,22,-28]]},
+  {id:'plugg',name:'Pluggstress',say:'Träffa fem vid borgen',end:'De skyller på tentan.',unit:'träffar',n:5,who:byBorgen,marks:()=>someOf(byBorgen)}],
+ ub:[{id:'bok',name:'Försenad bok',say:'Flyg boken från universitetet till UB',end:'Bara elva år för sent.',load:'bok',from:[20,16,62],to:[233,20,430],time:40,got:'Till biblioteket!',get:'Hämta boken'},
+  {id:'tyst',name:'Tyst i biblioteket',say:'Ett varv runt UB utan att bajsa',end:'Så tyst har det aldrig varit.',unit:'ringar',quiet:true,rings:[[205,18,412],[198,17,450],[222,17,500],[275,17,508],[318,17,470],[318,17,415],[280,17,376],[228,17,378]]}],
+ allh:[{id:'spiral',name:'Spiralen',say:'Flyg i spiral runt tornet',end:'Högre upp bor bara helgonen.',unit:'ringar',rings:[200,270,340,410,480,550].map((a,k)=>[30.5+36*Math.sin(a*DEG),30+6*k,508+36*Math.cos(a*DEG)])},
+  {id:'sparvagn',name:'Nästa hållplats',say:'Pricka spårvagnen',end:'Den kör vidare. Med fläck.',unit:'spårvagn',n:1,label:/^SPÅRVAGN/,marks:()=>tramSpots(),at:()=>nearest(tramSpots())||[24,0,540]}],
+ bot:[{id:'palm',name:'Gödsel',say:'Gödsla växthuset tre gånger',end:'Palmerna växte en meter i natt.',unit:'givor',n:3,spot:(x,y,z)=>y>1.2&&GLASS.some(b=>inBox(x,z,...b))?0:-1,marks:()=>[[511.5,13,55]]},
+  {id:'blom',name:'Blombud',say:'Flyg blommor till Mårtenstorget',end:'De luktar nästan bara blommor.',load:'blommor',from:[512,15,-106],to:[161,10,-366],time:42,got:'Till Mårtenstorget!',get:'Hämta blommorna'}],
+ mart:[{id:'lunch',name:'Torglunch',say:'Ät tre saker på torget',end:'Mätt, belåten och laddad.',unit:'matbitar',n:3,food:true,marks:()=>job.food?job.food.filter(f=>!f.got).map(f=>[f.x,2,f.z]):[]},
+  {id:'rusning',name:'Rusningstid',say:'Träffa fem på torget på 45 sekunder',end:'Torget är tomt. Osten är kvar.',unit:'träffar',n:5,time:45,who:onMartens,marks:()=>someOf(onMartens)}],
+ park:[{id:'slalom',name:'Slalom',say:'Lågt över gräset, genom ringarna',end:'Gräset är nyklippt. Av dig.',unit:'ringar',rings:[[-398,9,-546],[-438,6,-564],[-471,6,-536],[-460,6,-494],[-417,6,-487],[-392,9,-523]]},
+  {id:'picknick',name:'Picknick',say:'Träffa fyra i Stadsparken',end:'De hade ändå glömt såsen.',unit:'träffar',n:4,who:inParken,marks:()=>someOf(inParken)}],
+ tag:[{id:'biljett',name:'Sista minuten',say:'Flyg biljetten från Stortorget till tåget',end:'Dörrarna stängs. Tack, duvan.',load:'biljett',from:[-30,12,-251],to:[-353,14,96],time:45,got:'Till Lund C!',get:'Hämta biljetten'},
+  {id:'lila',name:'Lila linjen',say:'Bajsa på ett Pågatåg vid perrongen',end:'Tåget är försenat. Orsak: duva.',unit:'Pågatåg',n:1,label:/^TÅGTRÄFF/,near:(x,z)=>inStation(x,z,25),marks:()=>lundTrains.coaches.filter(c=>c.k===1&&c.soiled!==run&&inStation(c.x,c.z,25)).map(c=>[c.x,5.4,c.z])}]};
+const tramSpots=()=>typeof lundTram==='undefined'?[]:lundTram.cars().filter(c=>c.soiled!==run).map(c=>[c.x,5,c.z]);
+// What the place itself is called when it is to be hit, and where a flight that begins there begins: a clear way in, 140 m off.
+const placeSay={dom:'Bajsa på domkyrkan',kung:'Bajsa på Kungshuset',uni:'Bajsa på universitetet',af:'Bajsa på AF-borgen',ub:'Bajsa på biblioteket',allh:'Bajsa på Allhelgonakyrkan',bot:'Bajsa i Botaniska trädgården',mart:'Bajsa på Mårtenstorget',park:'Bajsa i Stadsparken',tag:'Bajsa på Lund C'},
+ placeShort={ub:'Biblioteket',allh:'Allhelgona',bot:'Botaniska'},placeFrom={dom:[-88,-236],kung:[-114,-43],uni:[15,-63],af:[-16,-3],ub:[167,307],allh:[31,348],bot:[351,-77],mart:[100,-218],park:[-317,-399],tag:[-195,64]};
+for(const p of cardPlaces){p.short=placeShort[p.id]||p.name;p.jobs=[{id:'',name:p.name,say:placeSay[p.id],end:p.after,unit:'',n:1,stamp:true},...missions[p.id]];}
+// ---- What has been done, kept on this device: done (place:mission), at (the place the bird was last busy with), turn (which of the missions of a place comes next, when one has been left).
+const allJobs=cardPlaces.length*3,world=(()=>{const q=save.json('varld',{}),ids=cardPlaces.flatMap(p=>missions[p.id].map(m=>p.id+':'+m.id));return {done:new Set((Array.isArray(q.done)?q.done:[]).filter(k=>ids.includes(k))),at:cardPlaces.some(p=>p.id===q.at)?q.at:'dom',turn:{}};})();
+const keepLund=()=>save.put('varld',{done:[...world.done],at:world.at}),isDone=(p,m)=>m.stamp?stamped.has(p.id):world.done.has(p.id+':'+m.id),doneIn=p=>p.jobs.filter(m=>isDone(p,m)).length,doneAll=()=>stamped.size+world.done.size;
+const placeNow=()=>cardPlaces.find(p=>p.id===world.at),leftAt=p=>{const l=p.jobs.filter(m=>!isDone(p,m));return l.length?l[(world.turn[p.id]||0)%l.length]:null;};
+const nextPlace=()=>{let best=null,far=1e9;for(const p of cardPlaces)if(leftAt(p)){const d=Math.hypot(p.at[0]-bird.x,p.at[1]-bird.z);if(d<far){far=d;best=p;}}return best;};
+// Whoever does things in Lund gets on, the way one does there.
+const ranks=[[0,'Turist'],[2,'Inneboende'],[5,'Recentior'],[9,'Lundensare'],[14,'Magister'],[19,'Docent'],[25,'Professor'],[allJobs,'Hedersdoktor']],rankAt=n=>ranks.filter(r=>n>=r[0]).at(-1)[1];
+// ---- What goes on now. job: {p: place, m: mission, got, bits, ring: which one is next, from: when the clock started or null, L: the rings, food}
+let job=null,jobWait=0,rankNews='',guide=null,gates=null,farFor=0;const cameFrom=[0,0,0];
+const timeLeft=()=>job&&job.m.time&&job.from!==null?job.m.time-(elapsed-job.from):null;
+function giveJob(p,quiet){
+ const m=leftAt(p);if(!m)return false;job={p,m,got:0,bits:0,ring:0,from:null,L:null,food:null};guide=p;farFor=0;
+ if(world.at!==p.id){world.at=p.id;keepLund();}
+ if(m.rings||m.from)hangRings(m.rings||[m.from,m.to]);
+ if(!quiet)banner(m.name,m.say,'way',3);
+ return true;
 }
-{const old=updateEvent;updateEvent=dt=>{old(dt);if(cardNews&&elapsed>cardNews&&state==='play'){cardNews=0;banner('Vykortet är fullt','En studentmössa väntar i garderoben','fest',4);[523,659,784,1047,1319].forEach((f,k)=>tone(f,f*1.01,k>3?.4:.13,'triangle',.07,k*.09));}};}
-{const old=reset;reset=()=>{old();cardNews=0;};}
-// ---- The kinds of missions, and where the thing is: [x, z], or nothing.
-Object.assign(goalKinds,{
- stamps:[n=>n>1?'Stämpla '+n+' platser på vykortet':'Stämpla en plats på vykortet','stämplar',()=>inRun('stamps')],
- towers:[()=>'Båda domkyrkotornen i en flygning','torn',()=>inRun('towers')],
- riders:[n=>'Träffa '+n+' cyklister','cyklister',()=>inRun('riders'),1],
- kyrko:[n=>n+' cyklister på Kyrkogatan','cyklister',()=>inRun('kyrko'),1],
- perrong:[()=>'Bajsa på ett Pågatåg på Lund C','Pågatåget',()=>inRun('perrong')],
- caps:[n=>'Träffa '+n+' i studenttåget','studenter',()=>inRun('caps'),1],
- late:[()=>'Pricka den försovne studenten','sovmorgonen',()=>inRun('late')],
- band:[n=>n>11?'Hela orkestern i studenttåget':'Träffa '+n+' i studentorkestern','musikanter',()=>inRun('band')],
- event:[()=>'Klara studenttåget','studenttåg',()=>run.events],
- statue:[()=>'Pricka en staty','statyn',()=>run.statue],
- bus:[()=>'Pricka en grön stadsbuss','bussen',()=>run.buses],
- wedding:[()=>'Bajsa på bröllopet vid domkyrkan','bröllopet',()=>run.guests],
-});
-Object.defineProperty(goalKinds.stamps,1,{get:()=>goals.now.find(m=>m.k==='stamps')?.n===1?'stämpel':'stämplar'});
-const nearest=l=>{let best=null,far=1e9;for(const q of l){const d=Math.hypot(q[0]-bird.x,q[1]-bird.z);if(d<far){far=d;best=q;}}return best;},toParade=()=>{const e=events.find(e=>e.kind==='student'&&!e.over&&!e.fled);return e?[e.x,e.z]:null;},toWedding=()=>[-39,-96];
-const goalWhere={stamps:()=>nearest(cardPlaces.filter(q=>!stamped.has(q.id)).map(q=>q.at)),towers:()=>{const b=inRun('towerBits');return b===1?[-19,-85]:b===2?[-27,-106]:[-23,-96];},kyrko:()=>[-53,clamp(bird.z,-125,125)],
- perrong:()=>{const l=lundTrains.coaches.filter(c=>c.soiled!==run&&inStation(c.x,c.z,25)).map(c=>[c.x,c.z]);return l.length?nearest(l):[-352,95];},caps:toParade,late:toParade,band:toParade,event:toParade,wedding:toWedding,couple:toWedding,
- statue:()=>nearest([...lundStatues].filter(([key])=>!scored.has('st'+key)).map(q=>q[1])),cross:()=>nearest(lundCrosses.filter(c=>!scored.has('kr'+c[0])).map(c=>[c[1],c[3]]))};
-// ---- In what order. The first of each list is close to where the flight begins.
-goalLists[0].splice(0,99,['stamps',1],['people',5],['stamps',2],['riders',6],['cars',6],['stamps',3],['caps',15],['people',40],['stamps',4],['riders',20],['alarms',8],['cars',12]);
-goalLists[1].splice(0,99,['combo',3],['towers',2],['people',8],['riders',3],['points',300],['kyrko',3],['wanted',2],['caps',5],['cars',4],['band',5],['points',600]);
-goalLists[2].splice(0,99,['low',1],['perrong',1],['statue',1],['event',1],['dives',1],['wedding',1],['late',1],['bus',1],['near',1],['cross',1],['slip',1],['low',5],['cab',1],['couple',2],['four',1],['chili',1],['dives',3],['hawk',1],['pile',1],['food',2],['stuck',3],['lift',40],['band',12]);
-{const old=nextGoal;nextGoal=i=>{for(;;){const m=old(i);if(m.k!=='stamps')return m;if(cardLeft())return {...m,n:Math.min(m.n,cardLeft())};}};} // never more stamps than there are places left
-{ // What is remembered was read before these kinds were known (js/goals.js), so it is read once more. Who has flown here before there was a card begins with these missions, but keeps the level.
- const q=save.json('goals',{}),whole=(v,most)=>Number.isInteger(v)&&v>=0&&v<=most,here=cardKnown;
- goals.next=[0,1,2].map(i=>here&&whole(q.next?.[i],9999)?q.next[i]:0);goals.later=here&&Array.isArray(q.later)?q.later.filter(t=>Array.isArray(t)&&isGoal(t[0])&&t[0]!=='tank'&&whole(t[1],99)&&t[1]).slice(0,20):[];
- goals.now=[0,1,2].map(i=>{const m=here&&q.now?.[i];return m&&isGoal(m.k)&&m.k!=='tank'&&whole(m.n,1e6)&&m.n&&!m.done&&!(m.k==='stamps'&&cardFull())?{k:m.k,n:m.n,p:whole(m.p,1e6)?m.p:0,a:whole(m.a,99)?m.a:0}:nextGoal(i);});
- if(!here)save.put('vykort',[]);save.put('goals',goals);
+// The rings are those of the ring course (js/rings.js), which knows the first one in its list as the goal.
+function hangRings(l){
+ const n=l.length;job.L=l.map((p,i)=>{const a=l[Math.max(0,i-1)],b=l[Math.min(n-1,i+1)],d=b.map((v,k)=>v-a[k]),far=Math.hypot(d[0],.8*d[1],d[2]);return {p:[...p],d:[d[0]/far,.8*d[1]/far,d[2]/far]};});
+ ringSet.length=0;ringSet.push(job.L[n-1],...job.L.slice(0,n-1));gates={next:0,from:0,fine:0,path:[],splits:[],burst:[],done:0,ghost:null,shown:false,told:null};
 }
-// The one on the green sign is the one that is closest to being done. But one that has a place takes over when the bird is near that place, if nothing else is well on its way.
-{const old=checkGoals;checkGoals=()=>{const was=goalShown;old();if(!goalsFlying||elapsed<goalUntil)return;const m=goals.now[goalShown];if(m.done||goalSum(m,goalShown)/m.n>=.5)return;
-  let far=170;for(const [i,q] of goals.now.entries()){const at=!q.done&&goalWhere[q.k]?.();if(!at)continue;const d=Math.hypot(at[0]-bird.x,at[1]-bird.z)-(i===was?45:0);if(d<far){far=d;goalShown=i;}}};}
-{const sheet=document.createElement('style');sheet.textContent=`#goal p{display:flex;align-items:center;gap:.3em;white-space:nowrap}#goal-what{overflow:hidden;text-overflow:ellipsis}#goal-way{flex:none;display:flex;align-items:center;gap:.25em;margin-left:auto}#goal-way[hidden]{display:none}#goal-way svg{width:1.05em;height:1.05em}
+function jobDone(){
+ const {p,m}=job,was=rankAt(doneAll());if(!m.stamp)world.done.add(p.id+':'+m.id);keepLund();(run.tasks||=[]).push(m.stamp?m.say:m.name);
+ if(gates)gates.done=elapsed;const n=doneAll(),now=rankAt(n+(m.stamp&&!stamped.has(p.id)?1:0));if(now!==was||m.stamp&&rankAt(n-1)!==now)rankNews=now;
+ banner(m.stamp?m.name:m.name+' – klart!',m.end,'way',3.2);[523,659,784,1047].forEach((f,k)=>tone(f,f*1.01,k>2?.32:.13,'triangle',.07,k*.085));rumble(.3,.6,180);
+ job=null;jobWait=elapsed+3.5;goalShut=elapsed+3.2;lastDone=[p,m];cardButton();
+}
+let goalShut=0,lastDone=null; // (the green sign says that it is done for as long as this)
+function jobLost(title,sub){banner(title,sub,'',2);tone(300,150,.3,'triangle',.09);tone(220,110,.35,'triangle',.08,.16);job.got=job.bits=job.ring=0;job.from=null;if(job.food)job.food=null;}
+function placeStamped(p){if(job&&job.m.stamp&&job.p===p){jobDone();return;}(run.tasks||=[]).push(placeSay[p.id]);const now=rankAt(doneAll());if(now!==rankAt(doneAll()-1))rankNews=now;banner(p.name,'Stämpel '+stamped.size+' av '+cardPlaces.length+' på vykortet','way',2.6);[659,988].forEach((f,k)=>tone(f,f*1.01,.16,'triangle',.05,.26+k*.09));}
+const hitJob=k=>{ // one more of what counts
+ if(!job||k<0)return;const m=job.m;if(m.each){if(job.bits&1<<k)return;job.bits|=1<<k;}else if(m.spot){if(elapsed-(job.last??-9)<.7)return;job.last=elapsed;}
+ job.got++;if(job.from===null)job.from=elapsed;if(job.got>=m.n)jobDone();
+};
+{const old=soilPerson;soilPerson=(h,p)=>{const n=run.people;old(h,p);if(run.people>n&&job&&job.m.who&&job.m.who(h))hitJob(0);};}
+{const old=award;award=(base,label,p,y,pos)=>{old(base,label,p,y,pos);if(racing)return;const m=job&&job.m;if(m&&m.label&&m.label.test(label)&&(!m.near||pos&&m.near(pos[0],pos[2])))hitJob(0);};}
+{const old=splashAt;splashAt=(x,y,z,n,p,...a)=>{old(x,y,z,n,p,...a);if(p&&job&&job.m.spot&&state==='play'&&!(typeof probe!=='undefined'&&probe))hitJob(job.m.spot(x,y,z));};}
+{const old=eatFood;eatFood=f=>{old(f);if(job&&job.food&&job.food.includes(f))hitJob(0);};}
+{const old=drop;drop=()=>{const n=sprayCount;old();if(sprayCount>n&&job&&job.m.quiet&&job.ring)jobLost('Schhh!','Börja om från första ringen');};}
+// Something to eat, spread over the square. It lies there until it has been eaten.
+function layFood(){
+ job.food=[];const kinds=['brod','pizza','brod'],[x,z]=job.p.at;
+ for(let k=0;k<3;k++)for(let n=0;n<60;n++){const a=k*tau/3+Math.random()*1.4,r=8+20*Math.random(),X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
+  if(n<50&&(solid(X,1.6,Z,2.6)||thingAt(X,1.5,Z,2)||treesOf(block(Math.floor(X/tile),Math.floor(Z/tile))).some(([tx,tz,s])=>Math.hypot(X-tx,Z-tz)<2.4*s+3)))continue;
+  job.food.push({x:X,y:0,z:Z,kind:kinds[k],yaw:Math.random()*tau,born:elapsed,got:0});break;}
+}
+// Every frame: the rings, the clock, and whether the bird is still at it.
+function flyJob(){
+ const b=bird,to=[b.x,b.y,b.z],step=Math.hypot(b.x-cameFrom[0],b.y-cameFrom[1],b.z-cameFrom[2]),L=job&&job.L;
+ if(gates)for(let i=gates.burst.length;i-->0;)if(elapsed-gates.burst[i].at>.7)gates.burst.splice(i,1);
+ if(L&&step<14){
+  const i=job.ring,n=L.length,g=L[i],k=i===n-1?0:i+1;gates.next=k;
+  if(job.m.from){const dx=g.p[0]-b.x,dz=g.p[2]-b.z,far=Math.hypot(dx,dz);if(far>15)g.d=[dx/far,0,dz/far];} // it turns to whoever is coming
+  const side=q=>(q[0]-g.p[0])*g.d[0]+(q[1]-g.p[1])*g.d[1]+(q[2]-g.p[2])*g.d[2],a=side(cameFrom),c=side(to);
+  if(a*c<=0&&a!==c){const t=a/(a-c),off=Math.hypot(...to.map((v,q)=>cameFrom[q]+(v-cameFrom[q])*t-g.p[q]));
+   if(off<course.r+.6){gates.burst.push({k,at:elapsed});ringTone(i+1,true);if(!i)job.from=elapsed;job.ring++;
+    if(job.ring===n){jobDone();}else if(!i&&job.m.from){tone(660,990,.12,'triangle',.07,.1);banner(job.m.got,job.m.time+' sekunder. Klockan går','way',1.9);}}}
+ }
+ for(let q=0;q<3;q++)cameFrom[q]=to[q];
+ if(!job)return;const m=job.m;
+ if(m.tick&&elapsed-(job.tick??-9)>2){job.tick=elapsed;m.tick();}
+ if(m.food){if(!job.food)layFood();for(const f of job.food)if(!f.got&&!foods.includes(f))foods.push(f);}
+ const left=timeLeft();if(left!==null){if(left<0)jobLost('För sent',m.from?m.get+' igen':m.rings?'Börja om från första ringen':'Försök igen');else if(left<5&&Math.ceil(left)!==job.beep){job.beep=Math.ceil(left);tone(880,880,.07,'square',.03);}return;}
+ // Whoever comes to another place gets what is to be done there. And whoever is far from all of it has left it.
+ if(!job.got&&!job.ring&&!m.from){const q=cardPlaces.find(q=>q!==job.p&&leftAt(q)&&Math.hypot(q.at[0]-b.x,q.at[1]-b.z)<q.r+20);if(q&&Math.hypot(job.p.at[0]-b.x,job.p.at[1]-b.z)>job.p.r+55){leaveJob();giveJob(q);return;}}
+ const spots=[job.p.at,...(L?L.map(g=>[g.p[0],g.p[2]]):[])],at=m.at&&m.at();if(at)spots.push([at[0],at[2]]);
+ if(Math.min(...spots.map(q=>Math.hypot(q[0]-b.x,q[1]-b.z)))>job.p.r+210)farFor+=1;else farFor=0;if(farFor>90)leaveJob();
+}
+function leaveJob(){const {p,m}=job;if(!m.stamp)world.turn[p.id]=(world.turn[p.id]||0)+1;if(gates)gates.done=elapsed;job=null;jobWait=elapsed+.5;guide=null;}
+{const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing)return;flyJob();if(job||elapsed<jobWait||elapsed<bannerUntil-.3)return;
+  if(rankNews){banner(rankNews,rankNews==='Hedersdoktor'?'Alla 30 uppdrag. En hatt väntar i garderoben':doneAll()+' av '+allJobs+' uppdrag i Lund','fest',rankNews==='Hedersdoktor'?5:2.4);fanfare(true);if(rankNews==='Hedersdoktor')salute();rankNews='';return;}
+  // The next thing at the same place if there is one, or at the place the bird comes to.
+  if(!guide||!leftAt(guide))guide=nextPlace();const here=cardPlaces.filter(p=>leftAt(p)&&Math.hypot(p.at[0]-bird.x,p.at[1]-bird.z)<p.r+(p===guide?85:30)).sort((a,b)=>(b===guide)-(a===guide))[0];if(here)giveJob(here);};}
+// A doctor's degree in Lund is fired off with cannons.
+const salute=()=>{for(let k=0;k<4;k++){burst({from:420,to:50,gain:1.1,attack:.004,dur:.9,delay:.9+k*.85});tone(74,30,.7,'sine',.3,.9+k*.85);}shake=Math.max(shake,.5);};
+{const old=reset;reset=()=>{old();run.tasks=[];job=null;gates=null;guide=null;jobWait=0;rankNews='';lastDone=null;goalShut=0;
+  const p=leftAt(placeNow())?placeNow():nextPlace()||placeNow(),[x,z]=placeFrom[p.id];bird.x=x;bird.z=z;bird.y=32;bird.angle=Math.atan2(p.at[0]-x,p.at[1]-z);cameFrom[0]=x;cameFrom[1]=32;cameFrom[2]=z;if(!racing)giveJob(p,true);layBoard();};}
+// ---- What is seen of it. The things that are carried: triangles, made once, in metres with the bird's own directions (x right, y up, z ahead).
+const loads=(()=>{
+ const shape=draw=>{const l=[],tri=(a,b,c,col)=>l.push([a,b,c,rgb(col)]),quad=(a,b,c,d,col)=>{tri(a,b,c,col);tri(a,c,d,col);};
+  const box=(x0,y0,z0,x1,y1,z1,col)=>{const v=(i,j,k)=>[i?x1:x0,j?y1:y0,k?z1:z0];quad(v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1),col);quad(v(1,0,0),v(0,0,0),v(0,1,0),v(1,1,0),col);quad(v(1,0,1),v(1,0,0),v(1,1,0),v(1,1,1),col);quad(v(0,0,0),v(0,0,1),v(0,1,1),v(0,1,0),col);quad(v(0,1,1),v(1,1,1),v(1,1,0),v(0,1,0),col);quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1),col);};
+  const gem=(x,y,z,r,col)=>{const n=7,P=(i,h,q)=>[x+Math.cos(i*tau/n)*q*r,y+h*r,z+Math.sin(i*tau/n)*q*r];for(let i=0;i<n;i++){tri([x,y+r*.8,z],P(i+1,.3,.95),P(i,.3,.95),col);quad(P(i,.3,.95),P(i+1,.3,.95),P(i+1,-.5,.7),P(i,-.5,.7),col);}};
+  draw({tri,quad,box,gem});return l;};
+ return {
+  brev:shape(({tri,quad,box})=>{box(-.25,-.17,-.014,.25,.17,.014,'#f6f1e2');for(const s of [-1,1]){const z=s*.0155,f=(a,b,c,col)=>s>0?tri(a,b,c,col):tri(a,c,b,col);f([-.25,.17,z],[0,-.02,z*1.5],[.25,.17,z],'#d8cfb6');f([-.235,.165,z*1.7],[0,-.002,z*1.9],[.235,.165,z*1.7],'#fbf8ee');}
+   for(const s of [-1,1])for(let i=0;i<10;i++){const q=k=>[.052*Math.cos(k*tau/10),.052*Math.sin(k*tau/10)-.01,s*.032];s>0?tri([0,-.01,.036],q(i),q(i+1),'#b3202a'):tri([0,-.01,-.036],q(i+1),q(i),'#b3202a');}}),
+  bok:shape(({box})=>{box(-.17,-.23,-.05,.17,.23,-.036,'#7a2f22');box(-.17,-.23,.036,.17,.23,.05,'#7a2f22');box(-.175,-.23,-.05,-.15,.23,.05,'#642519');box(-.15,-.215,-.036,.155,.215,.036,'#efe6cd');for(const s of [-1,1])box(-.1,.06,s>0?.05:-.054,.11,.12,s>0?.054:-.05,'#d9b04a');box(-.178,.09,-.03,-.174,.15,.03,'#d9b04a');}),
+  biljett:shape(({box})=>{box(-.26,-.13,-.01,.26,.13,.01,'#6c4a95');for(const s of [-1,1]){const a=s>0?.01:-.014,b=s>0?.014:-.01;box(-.21,-.09,a,.1,.09,b,'#f6f3fa');box(.14,-.09,a,.155,.09,b,'#cbb8e2');box(-.18,.02,a*(1.3),.06,.055,b*1.3,'#6c4a95');box(-.18,-.05,a*1.3,-.02,-.02,b*1.3,'#9a86b8');}}),
+  blommor:shape(({tri,quad,box,gem})=>{const n=8,P=(i,y,r)=>[Math.cos(i*tau/n)*r,y,Math.sin(i*tau/n)*r];for(let i=0;i<n;i++){quad(P(i,.06,.17),P(i+1,.06,.17),P(i+1,-.2,.045),P(i,-.2,.045),i%2?'#e9dfc6':'#d6c9a8');quad(P(i,-.2,.045),P(i+1,-.2,.045),P(i+1,-.3,.03),P(i,-.3,.03),'#4c7a38');}
+   box(-.055,-.21,-.055,.055,-.17,.055,'#c2307a');['#e0457f','#f2c230','#ffffff','#e2562f','#b04bc0','#f07fb0','#f7d94e','#e0457f'].forEach((c,k)=>{const a=k*2.4,r=k?.105:0;gem(Math.cos(a)*r,.12+(k%3)*.022,Math.sin(a)*r,.062,c);});for(let k=0;k<5;k++){const a=k*1.26+.5;gem(Math.cos(a)*.15,.07,Math.sin(a)*.15,.05,'#5f9a45');}})};
+})();
+const loadAt=(l,k,at)=>{for(const [a,b,c,col] of l)dyn.tri(at(a[0]*k,a[1]*k,a[2]*k),at(b[0]*k,b[1]*k,b[2]*k),at(c[0]*k,c[1]*k,c[2]*k),col);};
+{const old=ringArt.fill;ringArt.fill=()=>{old();const l=job&&loads[job.m.load];if(!l||state==='menu'||state==='end'||previewLooks())return;
+  if(!job.ring){const [x,y,z]=job.L[0].p,a=elapsed*1.5,s=Math.sin(a),c=Math.cos(a);if(Math.hypot(x-camera.x,z-camera.z)<420)loadAt(l,5.4,(X,Y,Z)=>[x+X*c+Z*s,y+Y+.25*Math.sin(elapsed*2),z-X*s+Z*c]);}
+  else if(camView!==2){const sway=.12*Math.sin(elapsed*5.2),lag=clamp(-(bird.climb||0)*.02,-.3,.3);loadAt(l,.8,(X,Y,Z)=>birdPoint([X+sway*(Y-.2)*.6,Y-.3,Z-.06+lag*(Y-.2)]));}};}
+// The drawing of the ring course only knows its own flight: for a moment it is told that this is one.
+const asRace=fn=>{if(!gates||state==='menu'||state==='end'||gates.done&&!gates.burst.length)return;const r=racing,q=ringRun;racing=true;ringRun=gates;try{fn();}finally{racing=r;ringRun=q;}};
+{const old=ringArt.draw;ringArt.draw=trial=>{if(trial||racing){old(trial);return;}if(!previewLooks())asRace(()=>old());};}
+// A round green sign over what counts right now, and the stamp over the places that have something left to do.
+function markSign(){
+ const key='uppdrag',sp=textCache.get(key);if(sp)return sp;
+ return sprite(key,42,60,g=>{g.beginPath();g.moveTo(21,36);g.lineTo(21,57);g.lineWidth=5.6;g.strokeStyle=signCol.natt;g.stroke();g.lineWidth=2.8;g.strokeStyle='#fff';g.stroke();
+  g.shadowColor='rgba(10,19,38,.55)';g.shadowBlur=3*ink;g.beginPath();g.arc(21,20,17,0,tau);g.fillStyle=signCol.gron;g.fill();g.shadowColor='transparent';
+  g.beginPath();g.arc(21,20,14.6,0,tau);g.lineWidth=2.5;g.strokeStyle=signCol.vit;g.stroke();g.beginPath();g.arc(21,20,8.4,0,tau);g.lineWidth=3.2;g.stroke();g.beginPath();g.arc(21,20,3.2,0,tau);g.fillStyle=signCol.vit;g.fill();});
+}
+const jobAim=()=>{ // where the arrow points
+ if(!job)return guide&&[guide.at[0],0,guide.at[1]];const m=job.m;if(job.L)return job.L[job.ring].p;if(m.stamp)return [job.p.at[0],0,job.p.at[1]];const l=(m.marks?m.marks():[]).filter((_,k)=>!(m.each&&job.bits&1<<k));return nearest(l)||m.at&&m.at()||[job.p.at[0],0,job.p.at[1]];};
+// The next ring is not in the picture: an arrow at the side to turn to.
+function sideArrow([x,y,z]){
+ if(state!=='play')return;const v=cameraPoint([x,y,z]),s=v[2]>.6&&screen(v),big=s?.55*course.r*scale/v[2]:0;if(s&&s[0]>-big&&s[0]<width+big&&s[1]>-big&&s[1]<height+big)return;
+ const a=wrap(Math.atan2(x-bird.x,z-bird.z)-bird.angle+Math.PI,tau)-Math.PI;if(Math.abs(a)<.3)return;const side=Math.sign(a),k=Math.max(1,ui.u)*(1+.08*Math.sin(elapsed*8));
+ ctx.save();ctx.translate(width/2+side*Math.min(width*.36,330*Math.max(1,ui.u)),height*.4);ctx.scale(side*k,k);ctx.beginPath();for(const [i,[p,q]] of [[-20,-9],[2,-9],[2,-21],[27,0],[2,21],[2,9],[-20,9]].entries())i?ctx.lineTo(p,q):ctx.moveTo(p,q);ctx.closePath();
+ ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=signCol.rod;ctx.stroke();ctx.fillStyle=signCol.gul;ctx.fill();ctx.restore();
+}
+{const old=pickTip;pickTip=()=>{const t=old();return t==='fire'&&job&&job.L?'':t;};} // (which ring?)
+{const old=drawEventHud;drawEventHud=()=>{
+  if(!racing){
+   for(const q of cardPlaces){if(!leftAt(q)||job&&job.p===q&&!job.m.stamp)continue;const main=job?job.p===q:guide===q,far=Math.hypot(q.at[0]-bird.x,q.at[1]-bird.z),reach=main?900:170;if(far>reach||far<9)continue;const p=point([q.at[0],q.y,q.at[1]]);if(!p)continue;
+    const k=(.62+.42*clamp(1-far/190,0,1))*Math.max(.85,ui.u),sp=placeSign(q);ctx.globalAlpha=clamp((reach-far)/40,0,1);ctx.drawImage(sp.c,p[0]-25*k,p[1]-81*k,50*k,84*k);ctx.globalAlpha=1;}
+   if(job&&job.m.marks){let n=0;const m=job.m,l=m.marks().filter((_,k)=>!(m.each&&job.bits&1<<k)).map(q=>[Math.hypot(q[0]-bird.x,q[2]-bird.z),q]).sort((a,b)=>a[0]-b[0]);
+    for(const [far,q] of l){if(n>2||far>320)break;const p=point(q);if(!p)continue;n++;const k=(.55+.4*clamp(1-far/130,0,1))*Math.max(.85,ui.u);ctx.globalAlpha=clamp((320-far)/50,0,1);putPost(markSign(),p[0],p[1],k);ctx.globalAlpha=1;}}
+   if(job&&job.L)sideArrow(job.L[job.ring].p);}
+  old();};}
+// ---- The signs round the edges. Top left: how many are done, instead of points. Top right, in green: what to do now, how far it has come, and an arrow to it.
+{const sheet=document.createElement('style');sheet.textContent=`#goal p{display:flex;align-items:center;gap:.35em;white-space:nowrap}#goal-what{overflow:hidden;text-overflow:ellipsis}#goal-way{flex:none;display:flex;align-items:center;gap:.25em;margin-left:auto}#goal-way[hidden]{display:none}#goal-way svg{width:1.05em;height:1.05em}
+#feathers{order:2}#lap-n{display:block;order:1;margin-left:calc(-11*var(--u));font-size:calc(17*var(--u));font-weight:600;opacity:.9}:is(.wide,.tall) #lap-n{display:none}
+#goal-list .stad{font-weight:var(--mork);font-size:1.1em}#goal-list i svg{width:62%;height:62%}#goal-list .gjort{opacity:.55}
 .panel[data-kind=menu] #ringgo{grid-template-columns:auto auto;align-items:center;column-gap:calc(7*var(--u))}#ringgo b{font-weight:inherit}#ringgo span{grid-column:1/-1}#ringgo svg{width:calc(38*var(--u));height:calc(34*var(--u))}:is(.wide,.tall) #ringgo svg{width:calc(27*var(--u));height:calc(25*var(--u))}
 .hallplats p>.tn{white-space:nowrap}.tall body.menu #overlay{--sb:calc(34px + env(safe-area-inset-bottom))}
 .hallplats .tavelhuvud button{color:inherit;font:inherit;font-size:calc(17*var(--u));font-weight:600;padding:.35em .8em;margin-right:calc(-14*var(--u));border-radius:calc(5*var(--u));box-shadow:inset 0 0 0 calc(1.6*var(--u)) currentColor}.hallplats .tavelhuvud button:focus-visible{outline:3px solid var(--gul);outline-offset:2px}@media(hover:hover){.hallplats .tavelhuvud button:hover{background:var(--vit);color:var(--gron)}}
 :is(.wide,.tall) .hallplats .tavelhuvud button{font-size:calc(14.5*var(--u));margin-right:calc(-9*var(--u))}
-.vykort h3{margin:0 0 calc(12*var(--u));font-size:calc(22*var(--u));font-weight:var(--mork)}.vykort ul{display:grid;grid-template-columns:1fr 1fr;gap:calc(11*var(--u)) calc(18*var(--u));list-style:none;margin:0;padding:0}.tall .vykort ul{grid-template-columns:1fr}
-.vykort li{display:grid;grid-template-columns:calc(56*var(--u)) minmax(0,1fr);gap:calc(12*var(--u));align-items:center;font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}.vykort li b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
-.vykort li>svg{display:block;width:100%;height:auto;overflow:visible}.vykort .marke{position:relative}.vykort .marke>svg{display:block;width:100%;overflow:visible}.vykort .marke>svg+svg{position:absolute;left:46%;top:44%;width:66%}
-.wide .vykort li{grid-template-columns:calc(44*var(--u)) minmax(0,1fr);gap:calc(9*var(--u))}.wide .vykort li b{font-size:calc(15.5*var(--u))}.wide .vykort li{font-size:calc(13.5*var(--u))}.wide .vykort h3,.tall .vykort h3{font-size:calc(18.5*var(--u))}
+.vykort h3{margin:0 0 calc(12*var(--u));font-size:calc(20*var(--u));font-weight:var(--mork)}.vykort ul{display:grid;grid-template-columns:1fr 1fr;gap:calc(5*var(--u)) calc(10*var(--u));list-style:none;margin:0 calc(-8*var(--u));padding:0}.tall .vykort ul{grid-template-columns:1fr}
+.vykort li>button{width:100%;height:100%;display:grid;grid-template-columns:calc(52*var(--u)) minmax(0,1fr);gap:calc(12*var(--u));align-items:center;padding:calc(5*var(--u)) calc(8*var(--u));border-radius:calc(6*var(--u));text-align:left;font:inherit;font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}.vykort li b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
+.vykort li>button:focus-visible{outline:3px solid var(--bla);outline-offset:-2px}@media(hover:hover){.vykort li>button:hover{background:rgba(21,69,140,.12)}}
+.vykort .steg{display:flex;gap:calc(4*var(--u));margin-top:calc(5*var(--u))}.vykort .steg i{width:calc(11*var(--u));height:calc(11*var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(2*var(--u)) var(--gron)}.vykort .steg .on{background:var(--gron)}
+.vykort .marke{position:relative}.vykort .marke>svg{display:block;width:100%;overflow:visible}.vykort .marke>svg+svg{position:absolute;left:46%;top:44%;width:66%}
+.wide .vykort li>button{grid-template-columns:calc(42*var(--u)) minmax(0,1fr);gap:calc(9*var(--u));font-size:calc(13.5*var(--u))}.wide .vykort li b{font-size:calc(15.5*var(--u))}.wide .vykort h3,.tall .vykort h3{font-size:calc(17.5*var(--u))}
 .tall #goal{width:min(calc(236*var(--u)),calc(100vw - 150*var(--u)))}.wide #goal:has(#goal-way:not([hidden])){--gw:min(calc(226*var(--u)),calc(100vw - var(--sl) - var(--sr) - 2*var(--kn) - 337*var(--u)))}
-.vykort>p{margin-top:calc(16*var(--u));padding-top:calc(12*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16);font-size:calc(17*var(--u))}`;document.head.append(sheet);
+.vykort>p{margin-top:calc(16*var(--u));padding-top:calc(12*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16);font-size:calc(17*var(--u))}
+#nav [data-view=scores]{display:none}.lapp .orter{display:grid;grid-template-columns:1fr 1fr;gap:calc(3*var(--v)) calc(16*var(--v));margin:0;padding:0;list-style:none;font-size:calc(15*var(--v))}.lapp .orter li{display:flex;justify-content:space-between;gap:calc(8*var(--v))}`;document.head.append(sheet);
  const way=document.createElement('span');way.id='goal-way';way.className='tn';way.hidden=true;way.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 6 86 90 50 70 14 90Z"/></svg><span id="goal-far"></span>';document.querySelector('#goal p').append(way);
- const arrow=way.firstChild;let turned=null;
- const old=goalHud;goalHud=playing=>{old(playing);const m=goals.now[goalShown],at=playing&&!m.done&&elapsed>=goalUntil&&goalSum(m,goalShown)<m.n?goalWhere[m.k]?.():null,far=at?Math.hypot(at[0]-bird.x,at[1]-bird.z):0;if(way.hidden!==!at)way.hidden=!at;if(!at)return;
-  hud('goal-far',far<25?'här':(far<100?Math.round(far/5)*5:Math.round(far/10)*10)+' m');const a=far<25?180:Math.round((wrap(Math.atan2(at[0]-bird.x,at[1]-bird.z)-bird.angle+Math.PI,tau)-Math.PI)*360/tau/4)*4;if(a!==turned){turned=a;arrow.style.transform='rotate('+a+'deg)';}};}
-// ---- The card. A stamp has a toothed edge; on the card, in the menu and on the sign over the place it is the same one.
-const teeth=(()=>{let d='M6 6';const side=(n,dx,dy,x,y)=>{for(let k=0;k<n;k++)d+='a3 3 0 0 0 '+dx*6+' '+dy*6+'l'+dx*(x-6)+' '+dy*(y-6);};side(8,1,0,9,0);side(10,0,1,0,9.200);side(8,-1,0,9,0);side(10,0,-1,0,9.200);return d+'Z';})(); // 84 × 104
-const stampPicture=q=>'<svg viewBox="0 0 84 104"><path d="'+teeth+'" fill="#fbf8ee" stroke="#14171b" stroke-opacity=".28" stroke-width="1"/><path d="M13 13H71V91H13Z" fill="'+q.color+'"/><path transform="translate(17 18) scale(.5)" fill="#fbf8ee" fill-rule="evenodd" d="'+q.art+'"/><path d="M19 75H65M19 81H49" stroke="#fbf8ee" stroke-opacity=".75" stroke-width="2.4"/></svg>',
- emptyStamp='<svg viewBox="0 0 84 104"><path d="M9 9H75V95H9Z" fill="none" stroke="#14171b" stroke-opacity=".42" stroke-width="2.4" stroke-dasharray="6 5"/><path fill="none" stroke="#14171b" stroke-opacity=".42" stroke-width="7" stroke-linecap="round" d="M31 42C31 27 53 27 53 42 53 51 42 51 42 61M42 74V74.500"/></svg>';
-const cardWords=()=>{const n=stamped.size;return !n?'Kära mormor! Framme i Lund. Har inte satt några spår än.':n<4?'Kära mormor! Lund är fint. Jag har redan satt spår.':n<7?'Kära mormor! Jag trivs. Kommunen har skrivit brev till mig.':n<10?'Kära mormor! Snart har jag varit överallt. Det syns.':'Kära mormor! Nu är jag klar med Lund. Lund är inte klart med mig.';};
-views.vykort=()=>['Vykort',stamped.size+' av '+cardPlaces.length+' stämplar','<div class="vykort"><h3>'+(cardFull()?'Hela Lund är stämplat':'Bajsa på en plats så stämplas den')+'</h3><ul>'+cardPlaces.map((q,i)=>{const on=stamped.has(q.id);return '<li><div class="marke">'+(on?stampPicture(q)+splatSign(i*7+3,16):emptyStamp)+'</div><span><b>'+q.name.replace(/(tets|gona)(?=bib|kyr)/,'$1&shy;')+'</b>'+(on?q.after:q.before)+'</span></li>';}).join('')+
- '</ul><p>'+cardWords()+'</p>'+(cardFull()?'':'<p class="cause">Fullt vykort ger duvan en studentmössa.</p>')+'</div>'];
-function cardButton(){const b=$('ringgo');b.innerHTML='<svg viewBox="0 0 110 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" d="M5 14H105V86H5Z"/><path fill="currentColor" d="M70 26H93V54H70Z"/><path stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M19 36H52M19 50H52M19 64H44"/></svg><b class="tn">'+stamped.size+'/'+cardPlaces.length+'</b><span>Vykort</span>';}
+ const arrow=way.firstChild;let turned=null,line='';
+ goalHud=playing=>{
+  const m=job&&job.m,won=!job&&elapsed<goalShut&&lastDone,left=timeLeft(),clock=left===null?'':Math.max(0,Math.ceil(left))+' s';let head='',what='',share=0,stops=3;
+  if(won){head='Klart:';what=lastDone[1].stamp?lastDone[0].short:lastDone[1].name;share=1;}
+  else if(!m){if(guide){head=guide.short;share=doneIn(guide)/3;}else{head='Lund';what='är klart';share=1;}}
+  else if(m.stamp){head=job.p.short;share=doneIn(job.p)/3;}
+  else if(m.from){head=clock||m.get;what=clock?m.got.replace(/^Till |!$/g,''):'';stops=2;share=job.ring/2+(clock?.5*clamp(1-Math.hypot(job.L[1].p[0]-bird.x,job.L[1].p[2]-bird.z)/Math.hypot(m.to[0]-m.from[0],m.to[2]-m.from[2]),0,.96):0);}
+  else{const n=m.rings?m.rings.length:m.n,got=m.rings?job.ring:job.got;head=clock||got+' / '+n;what=clock?got+' av '+n:m.unit;stops=n>8?5:n;share=got/n;}
+  hud('goal-n',head);hud('goal-what',what);const now=stops+'|'+Math.floor(60*share);if(now!==line){line=now;$('goal-line').innerHTML=stopLine(222,stops,share,{r:5.5,h:15});}
+  $('goal').classList.toggle('won',!!won);$('goal-list').classList.toggle('on',playing&&elapsed<goalIntro);
+  const at=playing&&!won?jobAim():null,far=at?Math.hypot(at[0]-bird.x,at[2]-bird.z):0;if(way.hidden!==!at)way.hidden=!at;if(!at)return;
+  hud('goal-far',far<25?'här':(far<100?Math.round(far/5)*5:Math.round(far/10)*10)+' m');const a=far<25?180:Math.round((wrap(Math.atan2(at[0]-bird.x,at[2]-bird.z)-bird.angle+Math.PI,tau)-Math.PI)*360/tau/4)*4;if(a!==turned){turned=a;arrow.style.transform='rotate('+a+'deg)';}
+ };}
+$('lap-n').textContent='uppdrag';
+{const old=hud;hud=(id,v)=>old(id,id==='points'&&!racing?doneAll()+'/'+allJobs:v);}
+// The board that hangs there for the first seconds of a flight: the place, and what there is to do.
+const placeRows=(p,row)=>p.jobs.map((m,i)=>row(m,isDone(p,m),i)).join('');
+function layBoard(){const p=job?job.p:placeNow();$('goal-list').innerHTML='<li class="stad">'+p.name+'</li>'+placeRows(p,(m,on,i)=>'<li class="'+(on?'gjort':'')+'"><i>'+(on?signIcon('ja'):i+1)+'</i>'+m.say+'</li>');}
+// ---- The three missions of the ordinary game, their level and what is said about them, are not used here.
+startGoals=()=>{goalsFlying=true;};checkGoals=()=>{};goalsSoFar=()=>goals;endGoals=()=>{goalsFlying=false;return {};};
+goalPanel=()=>{const p=placeNow(),n=doneAll();return '<div class="hel niva"><p><span>'+rankAt(n)+' i Lund</span><span>'+n+' av '+allJobs+'</span></p>'+busLine(cardPlaces.length,n/allJobs)+'</div><ul class="hel kryss">'+placeRows(p,(m,on)=>'<li><div>'+tickBox(on)+m.say+'</div></li>')+'</ul>';};
+{const old=postSigns;postSigns=()=>{old();const n=doneAll(),sign=$('level');if(racing)return;sign.previousElementSibling.textContent='Klara';sign.textContent=n;$('rank').textContent=rankAt(n);$('info').textContent=n<allJobs?allJobs-n+' kvar i Lund':'Klar med Lund';cardButton();};}
+function cardButton(){const b=$('ringgo');b.innerHTML='<svg viewBox="0 0 110 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" d="M5 14H105V86H5Z"/><path fill="currentColor" d="M70 26H93V54H70Z"/><path stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M19 36H52M19 50H52M19 64H44"/></svg><b class="tn">'+doneAll()+'/'+allJobs+'</b><span>Vykort</span>';}
 {const b=$('ringgo');b.hidden=false;b.dataset.view='vykort';cardButton();}
-{const old=panel;panel=(title,body,...a)=>old(title,String(body).replace('<small>Nästa avgång: när du vill</small>',()=>'<button type="button" data-view="vykort">Vykort '+stamped.size+' / '+cardPlaces.length+'</button>'),...a);}
-{const old=postSigns;postSigns=()=>{old();cardButton();};}
-// ---- The sign over a place that has not been stamped yet: its stamp, on a post. Seen from two hundred metres, and from anywhere for the one that the mission points at.
-function placeSign(q){
- const key='vykort|'+q.id,sp=textCache.get(key);if(sp)return sp;
- return sprite(key,50,84,g=>{g.beginPath();g.moveTo(25,54);g.lineTo(25,81);g.lineWidth=5.6;g.strokeStyle=signCol.natt;g.stroke();g.lineWidth=2.8;g.strokeStyle='#fff';g.stroke();
-  g.translate(3.4,1);g.scale(.515,.515);g.shadowColor='rgba(10,19,38,.55)';g.shadowBlur=3*ink;const edge=new Path2D(teeth);g.fillStyle='#fbf8ee';g.fill(edge);g.shadowColor='transparent';g.fillStyle=q.color;g.fillRect(12,12,60,80);g.translate(13,23);g.scale(.58,.58);g.fillStyle='#fbf8ee';g.fill(new Path2D(q.art),'evenodd');});
-}
-{const old=drawEventHud;drawEventHud=()=>{
-  if(!racing&&!cardFull()){const m=goals.now[goalShown],to=m.k==='stamps'&&!m.done?goalWhere.stamps():null;
-   for(const q of cardPlaces){if(stamped.has(q.id))continue;const far=Math.hypot(q.at[0]-bird.x,q.at[1]-bird.z),reach=q.at===to?420:210;if(far>reach||far<9)continue;const p=point([q.at[0],q.y,q.at[1]]);if(!p)continue;
-    const k=(.62+.42*clamp(1-far/190,0,1))*Math.max(.85,ui.u),sp=placeSign(q);ctx.globalAlpha=clamp((reach-far)/40,0,1);ctx.drawImage(sp.c,p[0]-25*k,p[1]-81*k,50*k,84*k);ctx.globalAlpha=1;}}
-  old();};}
-// ---- What is remembered for good, and the cap: black band, white crown that is wide and flat, a blue and yellow cockade and a shining peak.
-feats.push(['vykort','Turistduva','Stämpla alla tio platser på vykortet från Lund',()=>cardFull()],['torn','Klockren','Pricka domkyrkans båda torn på en flygning',()=>inRun('towers')>=2],['orkester','Taktlös','Träffa hela studentorkestern',()=>inRun('band')>=12]);
-lookList.splice(lookList.findIndex(l=>l.id==='krona'),0,{id:'student',name:'Studentmössa',slot:'head',rarity:4,about:'Godkänd i allt utom ordning och uppförande.',need:'Fyll vykortet från Lund',have:()=>[stamped.size,cardPlaces.length]});
-function buildStudentCap(S){
- const far=S.q<1,c=[0,.379,.332],sz=1.08,n=S.seg(52),white=rgb('#efece2'),shade=rgb('#cfcabb'),black=rgb('#0c0d10'),gold=rgb('#d9ac3c'),blue=rgb('#1c56a5'),yellow=rgb('#f3c61f'),nap=finer(made.felt,2.2);S.map=tip(c,-.04,-.05);
- S.surface([[.0868,-.004],[.0888,0],[.0886,.022],[.0878,.027]].map(([r,y])=>circ(c,n,r,y,sz)),true,black,made.satin);
- const crown=[[.0876,.026],[.094,.034],[.106,.044],[.1145,.0515],[.1172,.056],[.1165,.0605],[.112,.064],[.09,.0665],[.05,.068],[1e-4,.0685]];
- S.surface((far?crown.filter((_,k)=>[0,2,4,6,9].includes(k)):crown).map(([r,y])=>circ(c,n,r,y,sz,a=>(y-.026)*1.5*r*Math.cos(a))),true,j=>j<2?shade:white,nap); // it stands up a little in front
- S.tube(Array.from({length:n+1},(_,i)=>{const a=i/n*tau;return [c[0]+.0893*Math.sin(a),c[1]+.0245,c[2]+.0893*Math.cos(a)*sz];}),.0016,gold,made.gold,5);
- const m=S.seg(20),J=far?2:6,peak=(u,t,d)=>{const a=u*1.02,l=.052*Math.sqrt(Math.max(0,1-Math.abs(u)**2.6)),r=.088+l*t;return [c[0]+r*Math.sin(a)*(1-.06*t),c[1]+.003-.024*t*t*(l/.052)-.01*t+d-.6*(r*Math.sin(a))**2,c[2]+r*Math.cos(a)*sz];},face=d=>Array.from({length:J+1},(_,j)=>Array.from({length:m+1},(_,i)=>peak(i/m*2-1,j/J,d)));
- S.surface(face(.0018).reverse(),false,black,made.lacquer);S.surface(face(-.0018),false,rgb('#1d1e22'),made.felt);S.tube(Array.from({length:m+1},(_,i)=>peak(i/m*2-1,1,0)),.0026,black,made.lacquer,5);
- const on=hatSpot([c[0],c[1]+.0125,c[2]+.0888*sz],0),disc=(r,w)=>Array.from({length:S.seg(20)},(_,i,q=i/S.seg(20)*tau)=>on(r*Math.sin(q),r*Math.cos(q),w));
- S.surface([disc(.0118,0),disc(.0112,.0026),disc(.0078,.0034)],true,blue,made.satin);S.surface([disc(.0078,.0034),disc(.0072,.0046),disc(.0036,.0052)],true,yellow,made.satin);S.surface([disc(.0036,.0052),disc(.003,.0066),disc(1e-4,.0072)],true,blue,made.satin);
- S.map=null;
-}
-{const old=drawLook;drawLook=(into,...a)=>{old(into,...a);if(wearing('head')==='student')rigid('student',into,1,buildStudentCap);};}
-thumbView.student={yaw:.85,tilt:.14,dist:1.2,span:.5,aim:[0,.395,.33]};
+// The card is also the map: press a place, and the flight begins there.
+views.vykort=()=>['Vykort',doneAll()+' av '+allJobs+' uppdrag','<div class="vykort"><h3>'+(doneAll()<allJobs?'Tryck på en plats så börjar du där':'Hela Lund är klart')+'</h3><ul>'+cardPlaces.map((q,i)=>{const on=stamped.has(q.id),m=leftAt(q);
+  return '<li><button type="button" data-plats="'+q.id+'"><span class="marke">'+(on?stampPicture(q)+splatSign(i*7+3,16):emptyStamp)+'</span><span><b>'+q.name.replace(/(tets|gona)(?=bib|kyr)/,'$1&shy;')+'</b>'+(m?m.say:q.after)+'<span class="steg" role="img" aria-label="'+doneIn(q)+' av 3">'+q.jobs.map(m=>'<i class="'+(isDone(q,m)?'on':'')+'"></i>').join('')+'</span></span></button></li>';}).join('')+
+ '</ul><p>'+cardWords()+'</p>'+(cardFull()?doneAll()<allJobs?'<p class="cause">Alla '+allJobs+' uppdrag ger duvan en doktorshatt.</p>':'':'<p class="cause">Tio stämplar ger duvan en studentmössa.</p>')+'</div>'];
+document.querySelector('.panel').addEventListener('click',e=>{const b=e.target.closest('[data-plats]');if(!b)return;world.at=b.dataset.plats;world.pick=true;keepLund();if(state==='pause')state='end';start();});
+// The pause, and the ticket at the end of a flight.
+{const old=panel;panel=(title,body,go,more='')=>{
+  body=String(body);const p=job?job.p:placeNow();
+  if(racing||state==='menu'){old(title,body,racing?go:doneAll()?'Fortsätt':'Börja',more);return;}
+  if(state==='pause'){old(title,'<div class="hallplats"><h2 class="skylt gron lyse tavelhuvud">'+p.name+'<button type="button" data-view="vykort">Vykort '+doneAll()+' / '+allJobs+'</button></h2><ul class="skylt vit lyse tavla">'+placeRows(p,(m,on)=>{
+    const now=job&&job.m===m,n=m.rings?m.rings.length:m.from?2:m.n,got=on?n:now?m.rings||m.from?job.ring:job.got:0;return '<li><p><span>'+m.say+'</span><span class="tn">'+(on?'Klart':now&&n>1?got+' / '+n:'')+'</span></p>'+busLine(Math.min(n,8),got/n,true)+'</li>';})+'</ul></div>',go,more);return;}
+  const n=(run.tasks||[]).length;
+  body=body.replace(/<div class="hel avgift">.*?<\/div>/s,()=>'<div class="hel avgift"><small>Uträttat</small><p class="summa tn"><b>'+n+'</b> uppdrag</p><em class="stampel'+(n?'':' tom')+' tn">'+doneAll()+' av '+allJobs+'</em></div>').replace(/<form id="save".*?<\/form>/s,'');
+  more=String(more).replace(/<div class="hel" id="board">.*?<\/ol>.*?<\/div>|<div class="hel" id="board">.*?<\/div>/s,()=>'<div class="hel"><small>Lund</small><ul class="orter">'+cardPlaces.map(p=>'<li><span>'+p.short+'</span><span class="tn">'+doneIn(p)+' / 3</span></li>').join('')+'</ul></div>').replace(/<div class="(smalt)?"><small>(Skyltmål|Rekord)<\/small>.*?<\/div>/gs,'').replace('data-view="scores">Topplista','data-view="vykort">Vykort');
+  old(title,body,go,more);};}
+{const old=views.help;views.help=()=>{const v=old();v[2]=v[2].replace('<ul class="regler">',()=>'<ul class="regler">'+rule(rulePlate(signIcon('sevart'),'gron'),'<b>Flyg dit pilen pekar.</b> Tio platser med tre uppdrag var. Kommer du till en plats får du nästa uppdrag där. Det du har klarat är klart för gott.'))
+  .replace(' Hög fart ger dubbelt. Lågflyg också. Högt upp ger hälften.','').replace(/<b>Vid [^<]*? poäng blir du efterlyst\.<\/b>/,'<b>Bajsa på många så blir du efterlyst.</b>').replace(/<li>(?:(?!<\/li>).)*?(?:sitter över det som är värt mer|Ringbanan är ett eget spel)(?:(?!<\/li>).)*?<\/li>/gs,'');return v;};}
+// No numbers rise from what is hit, no sign says what it pays, and nothing doubles.
+{const old=award;award=(...a)=>{const n=popups.length;old(...a);if(racing)return;if(popups.length>n)popups.length=n;if(feed[0]&&feed[0].t===elapsed)feed[0].amount=0;};}
+{const old=eatFood;eatFood=f=>{old(f);if(feed[0]&&feed[0].t===elapsed)feed[0].amount=0;};}
+{const old=extra;extra=(id,html)=>old(id,!racing&&(id==='combo'||id==='chip')?'':html);}
+{const old=postSign,none={c:document.createElement('canvas')};none.c.width=none.c.height=1;postSign=what=>typeof what==='number'?none:old(what);}
+{const old=plate;plate=(str,...a)=>old(String(str).replace(/, [\d\s.]+ poäng$/,''),...a);}
+// What costs points in the ordinary wardrobe is a reward for missions here.
+for(const [id,n] of [['halsduk',3],['kedja',10],['guld',17],['jetpack',24]]){const l=lookList.find(l=>l.id===id);if(l){l.need='Klara '+n+' uppdrag i Lund';l.have=()=>[Math.min(doneAll(),n),n];}}
+{const l=lookList.find(l=>l.id==='gloria');if(l)l.need='Pricka många innan du tappar en fjäder';}
+if(state==='menu'){reset();homeMenu();}

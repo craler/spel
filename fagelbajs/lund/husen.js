@@ -369,4 +369,23 @@
    // the low parts in the north
    H.walls(box4(33,43.4,-1,12.4),0,4.4,{...o,floors:4.4,shop:true},[1,3]);H.ledge(box4(33,43.4,-1,12.4),.25,4.35,4.7,pale,[1,3]);H.top(box4(33,43.4,-1,12.4),4.68,{col:'#a3b0b3',as:'roof',roof:3});H.walls(box4(43.4,52.4,7,12.4),0,4.3,{...o,plain:true},[0]);H.top(box4(43.4,52.4,7,12.4),4.3,{col:'#5a6468'});H.box(36,39,7,9,4.68,6.4,{col:'#c3c8c8'});
   }});}
+ // ---- The greenhouses of Botaniska trädgården: white iron and pale glass on a low foot of brick, with something green inside. L along the ridge (u), W across it.
+ {const brick={col:'#b9694c',as:'brick'},iron={col:'#f3f4ee'},low={col:'#6f9f78'},high={col:'#98bfb6'},top={col:'#93bab6'};
+  const house=(H,L,W,e,rise,step=1.7,foot=.6)=>{const m=W/2,l=Math.hypot(m,rise),nv=.11*rise/l,ny=.11*m/l,mid=foot+(e-foot)*.45,bar=(D,u,w,y0,y1,v=-.09)=>D.face([[u-w,v,y0],[u+w,v,y0],[u+w,v,y1],[u-w,v,y1]],iron);
+   H.round(box4(0,L,0,W),0,foot,brick);
+   sides(H,0,L,0,W).forEach(([D,w],k)=>{const n=Math.max(2,Math.round(w/step)),end=k%2;D.face([[0,0,foot],[w,0,foot],[w,0,mid],[0,0,mid]],low);D.face([[0,0,mid],[w,0,mid],[w,0,e],[0,0,e]],high);if(end)D.face([[0,0,e],[w,0,e],[m,0,e+rise]],high);
+    for(let i=0;i<=n;i++){const u=.05+(w-.1)*i/n,f=end?Math.max(0,1-Math.abs(u-m)/m)*rise:0;bar(D,u,.05,foot,e+f);}
+    for(const [y,h] of [[foot,.1],[mid,.05],[e-.12,.14]])D.face([[-.1,-.12,y],[w+.1,-.12,y],[w+.1,-.12,y+h],[-.1,-.12,y+h]],iron);
+    if(end)for(const [a,b,c,d] of [[0,e,m,e+rise],[m,e+rise,w,e]])D.face([[a,-.12,b-.1],[c,-.12,d-.1],[c,-.12,d+.12],[a,-.12,b+.12]],iron);});
+   H.face([[0,-.05,e],[L,-.05,e],[L,m,e+rise],[0,m,e+rise]],top);H.face([[L,W+.05,e],[0,W+.05,e],[0,m,e+rise],[L,m,e+rise]],top);
+   const n=Math.max(2,Math.round(L/step));for(let i=0;i<=n;i++){const u=.05+(L-.1)*i/n;H.face([[u-.05,-nv,e+ny],[u+.05,-nv,e+ny],[u+.05,m-nv,e+rise+ny],[u-.05,m-nv,e+rise+ny]],iron);H.face([[u+.05,W+nv,e+ny],[u-.05,W+nv,e+ny],[u-.05,m+nv,e+rise+ny],[u+.05,m+nv,e+rise+ny]],iron);}
+   H.box(-.1,L+.1,m-.16,m+.16,e+rise-.05,e+rise+.16,iron,'u');};
+  // [where, which way the ridge runs, how long and wide it is, how high up to the eaves and from there to the ridge]
+  const parts=(S,l)=>l.forEach(([u,v,turn,L,W,e,r])=>S.on(u,v,turn).block(0,L,0,W,e,r,'ridge-u')),draw=(S,l,step)=>kit=>{const H=S.draw(kit);for(const [u,v,turn,L,W,e,r] of l)house(H.on(u,v,turn),L,W,e,r,step);
+   for(const [u,v,turn,L,W,e,r] of l)if(r>3){const D=H.on(u,v,turn);D.box(L*.2,L*.8,W/2-.8,W/2+.8,e+r-.3,e+r+.75,{col:'#c9e2dc'},'tu');D.box(L*.2-.12,L*.8+.12,W/2-.95,W/2+.95,e+r+.75,e+r+.9,iron);}}; // the big ones have a lantern along the ridge
+  const Q=Math.PI/2,palm=[[13.2,-.8,-Q,12.6,8,6.2,3.6],[0,1.4,0,5.2,8,3.1,2.5],[13.2,1.4,0,5,8,3.1,2.5]],A=frame(502.5,49.2,1.492);parts(A,palm);lundMarks.push({name:'Palmhuset',instead:[411],build:draw(A,palm)});
+  const B=frame(521.2,35.8,1.471),b=[[6,0,-Q,11.9,6,2.6,2]];parts(B,b);lundMarks.push({name:'Växthuset',instead:[414],build:draw(B,b)});
+  const C=frame(499.1,73.1,1.58),c=[[0,0,0,50.2,4.5,2,1.5]];parts(C,c);lundMarks.push({name:'Drivhuset',instead:[407],build:draw(C,c,2.4)});
+  const D=frame(571.3,-54.5,1.526),d=[[0,0,0,82.4,6.4,3,2.2],[18.2,-16,-Q,16.2,6.9,3.2,2.4],[74,-8.6,-Q,8.8,6.9,3.2,2.4],[29.6,6.2,0,23.8,11.6,5.6,4]];parts(D,d);lundMarks.push({name:'Östra växthusen',instead:[256],build:draw(D,d,3)}); // (beyond the edge of the map: only to be seen)
+ }
 }

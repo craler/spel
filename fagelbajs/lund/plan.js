@@ -33,3 +33,6 @@ const LUND=(()=>{
   land:(()=>{const [x0,z0,step,w,h]=KARTA.hojdruta,r=open(KARTA.hojd),at=new Float32Array(w*h);let v=0;for(let k=0;k<w*h;k++)at[k]=(v+=r.n())/10;return {x0,z0,step,w,h,at};})(),
   names:KARTA.namn,church:KARTA.egna,area:KARTA.ruta};
 })();
+// The little garden west of the tracks: grass between narrow paths. (The map has the paths but not the lawn. Those between the beds lie too close together to be told apart from the air: only the main ones are seen.)
+{const ring=new Float32Array([-477,-11,-434,-21,-438,-36,-443,-54,-446,-68,-484,-61,-481,-24]);LUND.green.push({rings:[ring],box:[-484,-68,-434,-11]});
+ for(const p of LUND.paths){const l=p.line,n=l.length;let x=0,z=0;for(let k=0;k<n;k+=2){x+=l[k]*2/n;z+=l[k+1]*2/n;}if(p.kind===1&&x>-484&&x<-434&&z>-70&&z<-12)p.w=p.id>468&&p.id<475||p.id===482||p.id>531&&p.id<544||p.id===558?1.7:.05;}}

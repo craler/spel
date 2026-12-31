@@ -120,7 +120,7 @@ function startParade(p=paradePlace()){
  if(!p)return false;const K=eventKinds.student,e={kind:'student',...K,...p,s:0,v:1,left:K.time,age:0,hits:0,serial:++eventSerial,done:false,scares:[],lie:new Map(),tickets:[]};
  gather50(e);[e.x,e.z]=wayPoint(e,PARADE/2);
  for(const m of [carPool,strollers])for(const [id,c] of m){const w=m===carPool?c.way:c.rides?c.on:null,k=w?e.pieces.indexOf(w):-1;if(k<0)continue;const s=e.at[k]+(m===carPool?c.s:c.d);if(s<-9||s>PARADE+14)continue;if(m===carPool)leaveNode(c);m.delete(id);} // whoever is in that lane just now is not (nobody sees it)
- events.push(e);lastKind='student';banner(e.title,'<i>'+e.note+' </i>'+e.goal+' träffar ger '+e.bonus+' poäng','fest',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);return true;
+ events.push(e);lastKind='student';banner(e.title,e.note,'fest',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);return true;
 }
 let flownSince=0;
 updateEvent=dt=>{ // (as in js/events.js, with one at a time, and by how far the bird has flown: Lund is not endless)
@@ -130,7 +130,7 @@ updateEvent=dt=>{ // (as in js/events.js, with one at a time, and by how far the
  const gone=events.filter(e=>e.over&&!eventSeen(e));if(gone.length){gone.forEach(dropTickets);events=events.filter(e=>!gone.includes(e));}
 };
 {const old=resetEvents;resetEvents=()=>{events.forEach(dropTickets);old();eventGap=110;flownSince=0;};}
-{const old=eventHit;eventHit=(id,...a)=>{const e=events.find(e=>String(id).startsWith('ev'+e.serial+':')),was=e?.done;old(id,...a);if(e&&e.done&&!was)banner('+'+e.bonus,'Mössorna var vita från början. Nu är allt det.','fest',2.6);};}
+{const old=eventHit;eventHit=(id,...a)=>{const e=events.find(e=>String(id).startsWith('ev'+e.serial+':')),was=e?.done;old(id,...a);if(e&&e.done&&!was)banner('Alla mössor','De var vita från början','fest',2.6);};}
 for(const [get,set] of [[()=>extra,f=>{extra=f;}],[()=>feedLine,f=>{feedLine=f;}]]){const old=get(),fix=s=>typeof s==='string'?s.replace('tåget klarad','tåget klarat'):s;set((a,b)=>old(fix(a),fix(b)));}
 onRoad=(e,s,u)=>wayPoint(e,s,u); // (eventSeen() asks where it is by this)
 // ---- What it is to everybody else in the streets.
