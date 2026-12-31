@@ -7,6 +7,8 @@
   const tx=Math.sin(yaw),tz=Math.cos(yaw),p=(u,v,y=0)=>[ox+tx*u-tz*v,y,oz+tz*u+tx*v];
   const S={p,yaw,solid:(ring,eave,rise,shape,at)=>{const r=[];for(const [u,v] of ring){const q=p(u,v);r.push(q[0],q[2]);}let c=at&&p(at[0],at[1]);return solidOf(r,eave,rise,shape,c&&[c[0],c[2]]);},on:(u,v,turn)=>{const q=p(u,v);return frame(q[0],q[2],yaw+turn);}}; // on: a frame for another side of it, turned with the clock
   S.block=(u0,u1,v0,v1,y,rise,shape)=>S.solid(shape==='ridge-u'?[[u0,v0],[u1,v0],[u1,v1],[u0,v1]]:shape==='ridge-v'?[[u1,v0],[u1,v1],[u0,v1],[u0,v0]]:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],y,rise,shape?.slice(0,5));
+  S.fence=(u0,u1,v0,v1,t,y)=>{S.block(u0,u1,v0,v0+t,y);S.block(u0,u1,v1-t,v1,y);S.block(u0,u0+t,v0,v1,y);S.block(u1-t,u1,v0,v1,y);}; // the battlements round a flat roof
+  S.hoop=(u,v,r,t,y,n=10)=>{const a=round(u,v,r,n),b=round(u,v,r-t,n);a.forEach((q,k)=>{const j=(k+1)%n;S.solid([q,a[j],b[j],b[k]],y);});};
   S.draw=kit=>pen(kit,S);return S;};
  const round=(u,v,r,n,turn=.5)=>Array.from({length:n},(_,k)=>[u+r*Math.cos((k+turn)/n*tau),v+r*Math.sin((k+turn)/n*tau)]),box4=(u0,u1,v0,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
  const wider=(ring,d)=>ring.map((b,k)=>{ // the same outline d further out
@@ -34,13 +36,13 @@
     let at=u0;const put=(a,b,c,d)=>{if(b-a>.01&&d-c>.01)H.face([[a,0,c],[b,0,c],[b,0,d],[a,0,d]],o);};
     for(const q of list){const l=q.u-q.w/2,r=q.u+q.w/2,A=arc(q.u,q.w,q.y,q.h,q.arch||'flat',n);put(at,l,y0,y1);put(l,r,y0,q.y);at=r;
      for(let k=1;k<A.length;k++){const a=A[k],b=A[k-1];H.face([[a[0],0,a[1]],[b[0],0,b[1]],[b[0],0,y1],[a[0],0,y1]],o);}
-     const e=[[l,q.y],[r,q.y],...A];for(let k=0;k<e.length;k++){const a=e[k],b=e[(k+1)%e.length];if(Math.hypot(a[0]-b[0],a[1]-b[1])>.01)H.face([[a[0],0,a[1]],[a[0],q.deep??deep,a[1]],[b[0],q.deep??deep,b[1]],[b[0],0,b[1]]],side);}
+     const e=[[l,q.y],[r,q.y],...A];for(let k=0;k<e.length;k++){const a=e[k],b=e[(k+1)%e.length];if(Math.hypot(a[0]-b[0],a[1]-b[1])>.01)H.face([[a[0],0,a[1]],[b[0],0,b[1]],[b[0],q.deep??deep,b[1]],[a[0],q.deep??deep,a[1]]],side);}
      if(!q.open)H.face([[l,q.deep??deep,q.y],[r,q.deep??deep,q.y],...A.map(b=>[b[0],q.deep??deep,b[1]])],q.glass||glass);if(rim)H.rim(q.u,q.w,q.y,q.h,q.arch||'flat',rim,frame,n);}
     put(at,u1,y0,y1);},
    // The surround of an opening, standing .08 out from the wall.
-   rim(u,w,y,h,arch,wide,o,n=6,out=.08){const A=[[u+w/2,y],...arc(u,w,y,h,arch,n),[u-w/2,y]],B=[[u+w/2+wide,y],...arc(u,w+2*wide,y,h+wide,arch,n),[u-w/2-wide,y]];for(let k=1;k<A.length;k++){const a=A[k-1],b=A[k],c=B[k-1],d=B[k];if(Math.hypot(c[0]-d[0],c[1]-d[1])<.01)continue;H.face([[b[0],-out,b[1]],[a[0],-out,a[1]],[c[0],-out,c[1]],[d[0],-out,d[1]]].reverse(),o);H.face([[c[0],-out,c[1]],[c[0],0,c[1]],[d[0],0,d[1]],[d[0],-out,d[1]]],o);}},
+   rim(u,w,y,h,arch,wide,o,n=6,out=.08,thin=false){const A=[[u+w/2,y],...arc(u,w,y,h,arch,n),[u-w/2,y]],B=[[u+w/2+wide,y],...arc(u,w+2*wide,y,h+wide,arch,n),[u-w/2-wide,y]];for(let k=1;k<A.length;k++){const a=A[k-1],b=A[k],c=B[k-1],d=B[k];if(Math.hypot(c[0]-d[0],c[1]-d[1])<.01)continue;H.face([[b[0],-out,b[1]],[a[0],-out,a[1]],[c[0],-out,c[1]],[d[0],-out,d[1]]],o);if(!thin)H.face([[c[0],-out,c[1]],[c[0],0,c[1]],[d[0],0,d[1]],[d[0],-out,d[1]]],o);}},
    // A window that is only laid on the wall: the dark glass and its surround.
-   pane(u,w,y,h,arch,wide,o,n=6){H.face([[u-w/2,-.05,y],[u+w/2,-.05,y],...arc(u,w,y,h,arch,n).map(q=>[q[0],-.05,q[1]])],{as:'glass'});if(wide)H.rim(u,w,y,h,arch,wide,o,n,.1);},
+   pane(u,w,y,h,arch,wide,o,n=6){H.face([[u-w/2,-.05,y],[u+w/2,-.05,y],...arc(u,w,y,h,arch,n).map(q=>[q[0],-.05,q[1]])],{as:'glass'});if(wide)H.rim(u,w,y,h,arch,wide,o,n,.09,true);},
    // A gabled roof with its ridge along u (the ends are left open), that hangs out over the walls by `out` and past its ends by `past`.
    saddle(u0,u1,v0,v1,y,rise,o,{out=.35,past=.2,thick=.16,edge={col:'#4a4742'}}={}){const m=(v0+v1)/2,s=rise/(m-v0),a=u0-past,b=u1+past,e=y-s*out,f=v0-out,g=v1+out;
     H.face([[a,f,e],[b,f,e],[b,m,y+rise],[a,m,y+rise]],o);H.face([[b,g,e],[a,g,e],[a,m,y+rise],[b,m,y+rise]],o);
@@ -55,10 +57,13 @@
  const pediment=(H,u0,u1,y,rise,o,trim)=>{const m=(u0+u1)/2;H.face([[u0,0,y],[u1,0,y],[m,0,y+rise]],o);
   for(const [a,b,c,d] of [[u0-.5,y-.15,m,y+rise+.05],[m,y+rise+.05,u1+.5,y-.15]]){H.face([[a,-.4,b],[c,-.4,d],[c,-.4,d+.5],[a,-.4,b+.5]],trim);H.face([[a,0,b],[c,0,d],[c,-.4,d],[a,-.4,b]],trim);H.face([[a,-.4,b+.5],[c,-.4,d+.5],[c,.35,d+.5],[a,.35,b+.5]],trim);}};
  // An upright wall that is cut out along its top: P goes from left to right as [u,y], with steps where u stands still. y0 is its foot and deep how thick it is; cap: what lies on top of it.
- const profile=(H,P,y0,deep,o,cap,back=true)=>{for(let k=1;k<P.length;k++){const [a,b]=P[k-1],[c,d]=P[k];if(Math.abs(a-c)<.01){H.face(d>b?[[a,deep,b],[a,0,b],[a,0,d],[a,deep,d]]:[[a,0,d],[a,deep,d],[a,deep,b],[a,0,b]],o);continue;}
-   H.face([[a,0,y0],[c,0,y0],[c,0,d],[a,0,b]],o);if(back)H.face([[c,deep,y0],[a,deep,y0],[a,deep,b],[c,deep,d]],o);H.face([[a,-.06,b],[c,-.06,d],[c,deep+.06,d],[a,deep+.06,b]],cap);H.face([[a,-.06,b-.14],[c,-.06,d-.14],[c,-.06,d],[a,-.06,b]],cap);}};
+ const profile=(H,P,y0,deep,o,cap,{back=true,strip=true,ends=true}={})=>{const m=P.length-1;if(ends){H.face([[P[0][0],deep,y0],[P[0][0],0,y0],[P[0][0],0,P[0][1]],[P[0][0],deep,P[0][1]]],o);H.face([[P[m][0],0,y0],[P[m][0],deep,y0],[P[m][0],deep,P[m][1]],[P[m][0],0,P[m][1]]],o);}
+  for(let k=1;k<P.length;k++){const [a,b]=P[k-1],[c,d]=P[k];if(Math.abs(a-c)<.01){H.face(d>b?[[a,deep,b],[a,0,b],[a,0,d],[a,deep,d]]:[[a,0,d],[a,deep,d],[a,deep,b],[a,0,b]],o);continue;}
+   H.face([[a,0,y0],[c,0,y0],[c,0,d],[a,0,b]],o);if(back)H.face([[c,deep,y0],[a,deep,y0],[a,deep,b],[c,deep,d]],o);H.face([[a,-.06,b],[c,-.06,d],[c,deep+.06,d],[a,deep+.06,b]],cap);if(strip)H.face([[a,-.06,b-.14],[c,-.06,d-.14],[c,-.06,d],[a,-.06,b]],cap);}};
  const teeth=(a,b,n,lo,hi,share=.55)=>{const P=[],w=(b-a)/(n-1+share);for(let k=0;k<n;k++){const u=a+k*w;P.push([u,lo],[u,hi],[u+w*share,hi],[u+w*share,lo]);}P[0]=[a,hi];P.splice(1,1);P.pop();return P;}; // battlements
- const win=(H,u,w,y,h,arch,wide,o,bar=o,n=4)=>{H.pane(u,w,y,h,arch,wide,o,n);if(!bar)return;const t=.05,v=-.1;H.face([[u-t,v,y],[u+t,v,y],[u+t,v,y+h],[u-t,v,y+h]],bar);const m=y+h*.6;H.face([[u-w/2,v,m-t],[u-t,v,m-t],[u-t,v,m+t],[u-w/2,v,m+t]],bar);H.face([[u+t,v,m-t],[u+w/2,v,m-t],[u+w/2,v,m+t],[u+t,v,m+t]],bar);};
+ // A stepped gable from a to b: n steps up to the middle.
+ const steps=(D,a,b,y,rise,n,o,cap,deep=.6)=>{const P=[],m=(a+b)/2,w=(b-a)/2/(n+.5),h=(rise)/n;for(let k=0;k<=n;k++){P.push([a+k*w,y+k*h+.7],[a+(k+1)*w,y+k*h+.7]);}P.pop();const Q=P.map(([u,v])=>[2*m-u,v]).reverse();profile(D,[...P,...Q],y,deep,o,cap);};
+ const win=(H,u,w,y,h,arch,wide,o,bar=o,n=4)=>{H.pane(u,w,y,h,arch,wide,o,n);if(!bar)return;const t=.05,v=-.092;H.face([[u-t,v,y],[u+t,v,y],[u+t,v,y+h],[u-t,v,y+h]],bar);const m=y+h*.6;H.face([[u-w/2,v,m-t],[u-t,v,m-t],[u-t,v,m+t],[u-w/2,v,m+t]],bar);H.face([[u+t,v,m-t],[u+w/2,v,m-t],[u+w/2,v,m+t],[u+t,v,m+t]],bar);};
  // A crown of battlements round a tower.
  const crown=(H,ring,y,h,thick,o,cap,share=.55)=>{ring.forEach((a,k)=>{const b=ring[(k+1)%ring.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),D=H.on(a[0],a[1],-Math.atan2(b[1]-a[1],b[0]-a[0])),s=l*(1-share)/2;D.box(s,l-s,0,thick,y,y+h,o,'t');D.box(s-.05,l-s+.05,-.06,thick+.06,y+h,y+h+.14,cap);});};
  // ---- The main building of the university: white, with a temple front towards the fountain, two wings with pediments, and four sphinxes that keep watch on the roof.
@@ -111,7 +116,7 @@
  // ---- Kungshuset: a long house of dark red brick with a steep roof, and in the middle of its south side the round stair tower with a crown of battlements round its flat top.
  {const S=frame(14.5,28.3,1.939),L=42.2,W=11.7,E=12.2,R=6.5,T=[21.7,-3.1],brick={col:'#8c4132',as:'brick'},pale={col:'#ded8c8'},sand={col:'#b5a88e',as:'stone'},copper={col:'#8fb8a4'},roof={col:'#56676d',as:'roof',roof:2};
   S.block(.6,L-.6,0,W,E,R,'ridge-u');for(const u of [0,L-.6]){S.solid([[u,0],[u+.6,0],[u+.6,W],[u,W]],E+.6,R+.5,'ridge');for(const v of [-.1,W-1.2])S.block(u-.1,u+.7,v,v+1.3,E+2.6);}
-  S.solid(round(...T,3.75,16),17.6);S.solid(round(...T,4.15,16),19.4);for(const u of [2.6,15.7,22.1,34.7])S.block(u-.5,u+.5,7.1-1.7,7.1-.7,E+R+1.4);S.block(T[0]-1.6,T[0]+1.6,-7.15,-6.2,4.7);
+  S.solid(round(...T,3.75,16),17.6);S.solid(round(...T,4.15,16),19.05);S.hoop(...T,4.2,.7,19.7);for(const u of [2.6,15.7,22.1,34.7])S.block(u-.5,u+.5,7.1-1.7,7.1-.7,E+R+1.4);S.block(T[0]-1.6,T[0]+1.6,-7.15,-6.2,4.7);
   lundMarks.push({name:'Kungshuset',instead:[329,330,331],build(kit){const H=S.draw(kit),[F,G,B,A]=sides(H,0,L,0,W);
    H.round(box4(0,L,0,W),0,E,brick);H.ledge(box4(0,L,0,W),.15,0,1,sand);H.ledge(box4(0,L,0,W),.12,E-1.15,E-.95,brick);
    const floors=[[1.4,1.7],[4.9,2.2],[8.5,2]];
@@ -119,7 +124,7 @@
    for(const [D,w] of [G,A]){row(D,1,w-1,4,(D,u)=>{for(const [y,h] of floors)win(D,u,1.2,y,h,'flat',.16,pale);});for(const [u,y] of [[4.3,13],[7.4,13],[5.85,15.7]])win(D,u,.9,y,1.5,'round',.14,pale);
     // the gable stands up a little over the roof, with steps at its feet and copper on top
     const m=w/2,y=u=>E+.6+R*(1-Math.abs(u-m)/m);profile(D.on(0,-.06,0),[[0,E+1.9],[.7,E+1.9],[.7,E+2.6],[1.25,E+2.6],[1.25,y(1.25)+.15],[m-.5,y(m-.5)],[m-.5,E+R+1.1],[m+.5,E+R+1.1],[m+.5,y(m+.5)],[w-1.25,y(w-1.25)+.15],[w-1.25,E+2.6],[w-.7,E+2.6],[w-.7,E+1.9],[w,E+1.9]],E-.3,.66,brick,copper);
-    for(const u of [.98,w-.98])D.tip(box4(u-.24,u+.24,.06,.54),E+2.6,[u,.3],E+3.7,copper);D.face([[-.02,0,E+1.76],[-.02,.6,E+1.76],[-.02,.6,E],[-.02,0,E]].reverse(),brick);D.face([[w+.02,0,E],[w+.02,.6,E],[w+.02,.6,E+1.76],[w+.02,0,E+1.76]],brick);}
+    for(const u of [.98,w-.98])D.tip(box4(u-.24,u+.24,.06,.54),E+2.6,[u,.3],E+3.7,copper);}
    H.saddle(.6,L-.6,0,W,E,R,roof,{out:.4,past:-.02,edge:copper});for(let u=1.2;u<L-1;u+=.8)for(const D of [F[0],B[0]])if(D!==F[0]||Math.abs(u-T[0])>3.5)D.box(u-.16,u+.16,-.14,0,E-.95,E-.5,brick,'b'); // a row of teeth under the eaves
    for(const u of [2.6,15.7,22.1,34.7]){H.box(u-.5,u+.5,5.45,6.45,E+R-1.6,E+R+1.4,brick);H.box(u-.6,u+.6,5.35,6.55,E+R+1.4,E+R+1.6,copper);}
    for(const s of [0,1])for(const [u,n] of [[4.8,2],[8.6,3],[13,2],[28,2],[32,3],[38,2]])for(let k=0;k<n;k++){const a=u+k*1.05,y=q=>E+R*q/(W/2)+.09,v0=2.5,v1=3.8;H.face(s?[[a+.8,W-v0,y(v0)],[a,W-v0,y(v0)],[a,W-v1,y(v1)],[a+.8,W-v1,y(v1)]]:[[a,v0,y(v0)],[a+.8,v0,y(v0)],[a+.8,v1,y(v1)],[a,v1,y(v1)]],{as:'glass'});} // skylights
@@ -128,7 +133,53 @@
    crown(H,round(...T,4.15,24),19,.75,.6,brick,{col:'#dfe3dc'},.6);
    H.round(round(...T,3.5,20).reverse(),18.7,19,brick);H.top(q,19,brick);H.top(round(...T,3.45,20),19.05,{col:'#76655d'});
    for(const [a,y] of [[-1.57,5.2],[-1.57,9.4],[-1.57,13.4],[-2.6,3.6],[-2.6,7.4],[-2.6,11.4],[-2.6,15],[-.55,3.2],[-.55,7.2],[-.55,11.2],[-.55,14.8]])win(H.on(T[0]+3.66*Math.cos(a),T[1]+3.66*Math.sin(a),-Math.PI/2-a),0,.95,y,1.5,'round',.16,pale);
-   {const D=H.on(T[0],T[1]-4.05,0);D.box(-1.4,1.4,0,1,0,4.1,sand,'bt');profile(D,[[-1.6,4.4],[0,5.3],[1.6,4.4]],4.1,1,sand,pale,false);D.box(-1.6,1.6,-.1,1,3.95,4.15,pale,'bu');D.pane(0,1.5,.9,2.7,'round',.2,pale,6);for(let k=0;k<4;k++)D.box(-1.5-.0*k,1.5,-1.3+k*.32,0,k*.22,k*.22+.22,sand,'b');}
+   {const D=H.on(T[0],T[1]-4.05,0);D.box(-1.4,1.4,0,1,0,4.1,sand,'bt');profile(D,[[-1.6,4.4],[0,5.3],[1.6,4.4]],4.1,1,sand,pale,{back:false});D.box(-1.6,1.6,-.1,1,3.95,4.15,pale,'bu');D.pane(0,1.5,.9,2.7,'round',.2,pale,6);for(let k=0;k<4;k++)D.box(-1.5-.0*k,1.5,-1.3+k*.32,0,k*.22,k*.22+.22,sand,'b');}
+  }});}
+ // ---- AF-borgen: a castle of brick for the students, with battlements, two square towers at the front, one in the street and a round one in the park. (u along the front in the south, v northwards)
+ {const S=frame(114.4,-6.7,1.989),brick={col:'#a05a42',as:'brick'},pale={col:'#d6cbb4'},stone={col:'#b3a68f',as:'stone'},copper={col:'#8fc4ad'},green={col:'#86c4a8',as:'roof',roof:4},dark={col:'#4c6169',as:'roof',roof:2},brown={col:'#8a6a58',as:'roof',roof:5},grey={col:'#6b7276'},T=[.6,54.3];
+  const towers=[[-.3,6.4,-.3,8.3,18.6,[0,3]],[27.1,33.8,-.3,8.3,18.6,[0,1]],[26.4,33.7,37.6,45.3,20,[1]]]; // (last: the sides that are free all the way down)
+  for(const [a,b,c,d,y] of towers){S.block(a-.3,b+.3,c-.3,d+.3,y-.1);S.fence(a-.35,b+.35,c-.35,d+.35,.5,y+.9);}S.block(6.4,27.1,.2,8.8,14);S.block(6.4,27.1,0,.5,14.9);S.solid(round(...T,4.3,16),24.05);S.hoop(...T,4.4,.6,24.8);S.solid(round(4.1,52,1.4,8),25.2,2.4,'tent');S.block(1,15.6,8.8,37.2,12.6,5.2,'ridge-v');S.block(15.6,24.4,8.8,30.8,10.6);for(const v of [14,19,24,29])if(v<27)S.block(17.4,22,v-2.1,v+2.1,11.6,1.2);S.block(13.4,24.4,30.8,37.6,16.4);
+  S.block(24.4,33.4,8.8,37.6,12.2,3.6,'ridge-v');S.block(-.2,17,37.2,50,13.8);S.fence(-.3,17.1,37.1,50.1,.5,14.6);S.block(1.2,15.8,38.4,48.8,13.8,3.6,'ridge-u');S.block(17,26.4,37.6,50.6,7);S.block(13.6,21.6,50.6,72.4,12.4,1.6,'ridge-v');S.block(-4,13.6,70.8,77.9,10.6,4.6,'ridge-u');S.solid(round(17,74.6,4.15,14),13.6);S.hoop(17,74.6,4.2,.6,14.1);S.block(-3.9,-2.2,58.6,70.8,5.2,1,'ridge-v');S.block(-2.2,13.6,50,70.8,4.4);
+  S.block(26.4,33.3,45.3,65,7.4,4.2,'ridge-v');S.solid([[33.3,65],[30.8,83.4],[21.4,81.2],[23.6,65]],7.2,4.6,'ridge');S.block(21.6,26.4,50.6,65,4.6);
+  lundMarks.push({name:'AF-borgen',instead:[334],build(kit){const H=S.draw(kit);
+   const round3=(D,u,w,y,h,o=pale)=>{win(D,u,w,y,h,'round',.2,o,w>1.4?o:null,w>1.4?5:4);},small=(D,u,y,w=1.1,h=1.9)=>D.pane(u,w,y,h,'flat',.16,pale);
+   const battled=(D,a,b,y,n,deep=.45)=>{const L=D.on(0,-.12,0);profile(L,teeth(a,b,n,y,y+1.05),y-.9,deep,brick,copper,{strip:false});D.box(a+.3,b-.3,-.24,-.1,y-1.05,y-.75,pale,'bu');};
+   const gab=(D,u,y,s,up,len,o=copper)=>{D.face([[u-s,-.25,y],[u+s,-.25,y],[u,-.25,y+up]],brick);D.pane(u,.5,y+.25,up*.5,'round',0,pale,4);D.face([[u+s+.12,-.38,y-.1],[u,-.38,y+up+.05],[u,len,y+up+.05]].reverse(),green);D.face([[u-s-.12,-.38,y-.1],[u,-.38,y+up+.05],[u,len,y+up+.05]],green);}; // a small gable of copper on a roof
+   // the towers with their battlements
+   for(const [a,b,c,d,y,free] of towers){const r=box4(a,b,c,d);H.round(r,0,y,brick);H.ledge(r,.16,0,1.4,stone);H.ledge(r,.12,5.2,5.5,pale);H.ledge(r,.1,14.6,14.85,pale);const q=wider(r,.35);H.lean(r,y-1.5,q,y-.9,brick);H.round(q,y-.9,y-.1,brick);H.top(q,y-.12,grey);H.ledge(q,.06,y-.95,y-.75,pale);
+    sides(H,a-.35,b+.35,c-.35,d+.35).forEach(([D,w],k)=>{const e=k%2*.57;profile(D,teeth(e,w-e,4,y+.2,y+1.25),y-.1,.5,brick,copper,{strip:false,ends:!e});const E=D.on(.35,.35,0),m=w-.7;if(free.includes(k))for(const u of [m*.3,m*.7]){small(E,u,2);small(E,u,6.6,1.1,2.2);round3(E,u,1.15,10.6,3);}round3(E,m/2,1.3,y-3.2,1.5);});}
+   // the front between them: a wide door, and over it the high windows of the hall
+   {const D=H.on(0,.2,0);H.round([[6.4,.2],[27.1,.2],[27.1,8.8],[6.4,8.8]],0,14,brick,[1,3]);D.box(6.6,26.9,-.16,0,0,1.4,stone,'brl');D.box(6.6,26.9,-.12,0,5.2,5.5,pale,'brlu');battled(D,6.4,27.1,14.2,13);H.top(box4(6.4,27.1,.6,8.8),14,{col:'#565e63'});
+    for(const u of [8.2,10.6,22.9,25.3]){small(D,u,2);round3(D,u,1.2,6.6,3.6);small(D,u,11.2,1.1,1.6);}for(const u of [13.6,16.75,19.9])round3(D,u,1.9,6.4,5.6);
+    D.pierced(12.4,21.1,0,5,[{u:16.75,w:3,y:.5,h:3.9,arch:'round',glass:{col:'#3d2c20'}}],stone,{deep:.9,rim:.35,frame:pale,n:8});const P=D.on(12.4,-.9,0);P.pierced(0,8.7,0,5,[{u:4.35,w:3.6,y:.5,h:4.1,arch:'round',open:true}],stone,{deep:.5,n:8,rim:.3,frame:pale});H.box(12.4,21.1,-.7,.2,0,5,stone,'fb');for(const u of [12.4,20.8])D.box(u,u+.3,-.9,-.6,5,5.7,pale,'b');D.box(12.4,21.1,-.9,-.7,5,5.6,pale,'b');for(let k=0;k<3;k++)D.box(14-.2*k+.4,19.5+.2*k-.4,-2.3+k*.4,-.9,k*.17,k*.17+.17,stone,'b');}
+   // the great hall: a high brown roof with a row of copper gables along both its sides
+   {const [,R,B,L]=sides(H,1,15.6,8.8,37.2);for(const [D,w] of [R,B,L])D.face([[0,0,0],[w,0,0],[w,0,12.6],[0,0,12.6]],brick);H.face([[1,8.8,12.6],[15.6,8.8,12.6],[8.3,8.8,17.8]],brick);B[0].face([[0,0,12.6],[14.6,0,12.6],[7.3,0,17.8]],brick);
+    H.face([[.6,8.7,12.35],[8.3,8.7,17.85],[8.3,37.3,17.85],[.6,37.3,12.35]],brown);H.face([[16,37.3,12.35],[8.3,37.3,17.85],[8.3,8.7,17.85],[16,8.7,12.35]],brown);
+    row(L[0],.6,27.8,8,(D,u)=>{gab(D,u,12.35,1.25,1.9,2.4);round3(D,u,1.5,5.6,5.8);small(D,u,1.8,1.2,2);});for(let k=0;k<=8;k++){const u=.6+27.2*k/8;L[0].box(u-.35,u+.35,-.7,0,0,9.5,brick,'bt');L[0].face([[u-.35,-.7,9.5],[u+.35,-.7,9.5],[u+.35,0,10.8],[u-.35,0,10.8]],copper);}
+    L[0].box(0,28.4,-.2,0,0,1.3,stone,'brl');L[0].box(0,28.4,-.14,0,4.7,5,pale,'brlu');row(R[0],7,22,5,(D,u)=>gab(D,u,12.35,1.25,1.9,2.4));for(const v of [14,19.5,26])H.box(6.4,7.7,v,v+1.3,15.9,17.6,grey);}
+   // the strip in the middle with its three lanterns of copper and glass, and the house over the stage
+   H.top(box4(15.6,24.4,8.8,30.8),10.6,{col:'#4d5559'});for(const v of [14,19,24]){const r=box4(17.4,22,v-2.1,v+2.1),q=wider(r,-1.5);H.round(r,10.6,11.8,copper);H.lean(r,11.8,q,12.8,green);H.top(q,12.8,{as:'glass'});}
+   H.round(box4(13.4,24.4,30.8,37.6),0,16,brick);H.ledge(box4(13.4,24.4,30.8,37.6),.25,15.5,16,pale);H.top(box4(13.4,24.4,30.8,37.6),16.02,{col:'#3f474b'});
+   // the wing along the street
+   {const [,R,,L]=sides(H,24.4,33.4,8.8,37.6);R[0].face([[0,0,0],[28.8,0,0],[28.8,0,12.2],[0,0,12.2]],brick);L[0].face([[0,0,0],[28.8,0,0],[28.8,0,12.2],[0,0,12.2]],brick);H.face([[24.1,8.7,12.05],[28.9,8.7,15.85],[28.9,37.7,15.85],[24.1,37.7,12.05]],dark);H.face([[33.75,37.7,12.05],[28.9,37.7,15.85],[28.9,8.7,15.85],[33.75,8.7,12.05]],brown);
+    row(R[0],.5,28.3,9,(D,u)=>{gab(D,u,12.05,1.15,1.7,2);small(D,u,2);round3(D,u,1.2,5.9,2.6);small(D,u,9.5,1.1,1.6);});R[0].box(0,28.8,-.16,0,0,1.4,stone,'brl');R[0].box(0,28.8,-.12,0,5,5.25,pale,'brlu');}
+   // the block by the round tower
+   {const r=box4(-.2,17,37.2,50),S4=sides(H,-.2,17,37.2,50);H.round(r,0,13.8,brick);const L=S4[3][0],F=S4[0][0];battled(L,.4,12.4,13.9,8);battled(F,0,14,13.9,8);battled(S4[2][0],0,17.2,13.9,9);L.box(0,12.8,-.16,0,0,1.4,stone,'brl');for(const u of [7,9.4,11.6]){small(L,u,2);round3(L,u,1.25,6,4);small(L,u,11,1,1.4);}for(const u of [3,7,11,15]){round3(S4[2][0],u,1.3,6.4,4);}
+    const t=box4(1.2,15.8,38.4,48.8);H.top(r,13.8,{col:'#4d5559'});H.lean(t,13.84,box4(6,11,43,44.4),16.4,dark);H.top(box4(6,11,43,44.4),16.4,{col:'#565e63'});}
+   // the round tower
+   {const r=round(...T,4,20),q=round(...T,4.4,20),e=round(...T,4.4,18);H.round(r,0,22.3,brick);H.ledge(r,.16,0,1.4,stone);for(const y of [5.2,12.4,18.6])H.ledge(r,.1,y,y+.25,pale);H.lean(r,22.3,q,23.2,brick);H.round(q,23.2,24,brick);H.ledge(q,.06,23.1,23.3,pale);H.top(q,24,{col:'#5a6166'});crown(H,e,24,1.05,.55,brick,copper,.6);
+    for(let k=0;k<7;k++){const a=Math.PI*.35+k*Math.PI*.2,D=H.on(T[0]+3.95*Math.cos(a),T[1]+3.95*Math.sin(a),-Math.PI/2-a);for(const y of [2,6.8,13.6])if(k<6||y>13)round3(D,0,.95,y,y>13?3.6:2.4);if(k%2)round3(D,0,.8,19.3,1.6);}
+    const c=round(4.1,52,1.35,8);H.round(c,14,25.2,brick);H.ledge(c,.12,24.9,25.2,pale);H.tip(wider(c,.12),25.2,[4.1,52],27.6,green);H.box(T[0]-.05,T[0]+.05,T[1]-.05,T[1]+.05,24,30,{col:'#e4e2da'},'t');} // (the turret of its stairs, and the flagpole)
+   // the houses round the yard in the north, with their copper roofs
+   {const c=box4(-4,13.6,70.8,77.9);H.round(c,0,10.6,brick);const S4=sides(H,-4,13.6,70.8,77.9);for(const [D,w] of [S4[1],S4[3]])D.face([[0,0,10.6],[w,0,10.6],[w/2,0,15.2]],brick);H.saddle(-3.4,13.6,70.8,77.9,10.6,4.6,green,{out:.35,past:0,edge:copper});steps(S4[3][0],0,7.1,10.6,5,5,brick,copper);
+    for(const k of [0,2])row(S4[k][0],.5,17,6,(D,u)=>{small(D,u,2);round3(D,u,1.2,6,3);});for(const u of [2,5.1]){small(S4[3][0],u,2);round3(S4[3][0],u,1.2,6,3);}
+    const d=box4(13.6,21.6,50.6,72.4),T4=sides(H,13.6,21.6,50.6,72.4);H.round(d,0,12.4,brick);H.saddle(13.6,21.6,50.6,72.4,12.4,1.4,green,{});for(const k of [1,3])row(T4[k][0],.8,20,7,(D,u)=>{small(D,u,2);small(D,u,5.6);small(D,u,9);});
+    const e=round(17,74.6,4.1,16);H.round(e,0,13.6,brick);H.top(e,13.62,{col:'#555c60'});H.ledge(e,.14,12.6,12.9,pale);crown(H,round(17,74.6,4.15,14),13.3,1.1,.5,brick,copper,.6);for(let k=0;k<6;k++){const a=-.3+k*.42,D=H.on(17+4.02*Math.cos(a),74.6+4.02*Math.sin(a),-Math.PI/2-a);for(const y of [2,5.6,9])small(D,0,y,.95);}
+    H.round(box4(-3.9,-2.2,58.2,70.8),0,5.2,brick);H.tip(box4(-4.1,-2,58.2,70.8),5.2,[-3.05,64.5],5.7,green);H.top(box4(-2.2,13.6,50,70.8),4.4,{col:'#5b6367'});H.round(box4(17,26.4,37.6,50.6),0,7,brick);H.top(box4(17,26.4,37.6,50.6),7,{col:'#50585c'});}
+   // the low houses along the street
+   {const o={paint:'#a05a42',kind:1,roof:5,share:.3,floors:7.3},r=box4(26.4,33.3,45.3,65),q=[[33.3,65],[30.8,83.4],[21.4,81.2],[23.6,65]],m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];H.walls(r,0,7.4,o,[0,2]);H.walls(q,0,7.2,o,[3]);
+    H.face([[33.65,45.3,7.2],[33.65,65.4,7.2],[29.85,65.4,11.6],[29.85,45.3,11.6]],dark);H.face([[26.05,65.4,7.2],[26.05,45.3,7.2],[29.85,45.3,11.6],[29.85,65.4,11.6]],dark);H.face([[...r[3],7.4],[...r[2],7.4],[29.85,65,11.6]].reverse(),brick);
+    const w=wider(q,.35),a=m(w[0],w[3]),b=m(w[1],w[2]);H.face([[...w[0],7],[...w[1],7],[...b,11.8],[...a,11.8]],brown);H.face([[...w[2],7],[...w[3],7],[...a,11.8],[...b,11.8]],brown);H.face([[...q[1],7.2],[...q[2],7.2],[...m(q[1],q[2]),11.7]],brick);H.face([[...q[3],7.2],[...q[0],7.2],[...m(q[0],q[3]),11.7]],brick);H.walls([[23.6,65],[26.4,65]],0,7.2,{...o,plain:true},[1]);H.box(21.6,26.4,50.6,65,0,4.6,{col:'#8d8c86'});}
   }});}
  // ---- Allhelgonakyrkan: red brick with pointed windows, and in the west a tower with a very high and slender spire of green copper. (u from north to south, v from west to east)
  {const S=frame(25.65,508.1,-3.1135),brick={col:'#8f4033',as:'brick'},pale={col:'#c9b59a'},copper={col:'#86b9a2'},green={col:'#7fc0a4',as:'roof',roof:4},roof={col:'#6d7f86',as:'roof',roof:3},grey={col:'#8b9694'},C=[0,4.85],tip=70.5;
@@ -138,7 +189,6 @@
   for(const q of [-1,1])S.block(q<0?-16.3:12.4,q<0?-12.4:16.3,40.4,48.8,12.7,7.3,'ridge-u');S.solid(round(0,48.9,11.7,16),10);S.solid(round(0,49,8.5,16),11.4);S.solid(round(0,49,5.3,14),17.1,4.5,'tent');
   lundMarks.push({name:'Allhelgonakyrkan',instead:[1620,1621,1622,1623,1624,1625,1626,1627],build(kit){const H=S.draw(kit),PI=Math.PI;
    const lancet=(D,u,w,y,h)=>D.pane(u,w,y,h,'point',.2,pale,6);
-   const steps=(D,a,b,y,rise,n,o=brick,deep=.6)=>{const P=[],m=(a+b)/2,w=(b-a)/2/(n+.5),h=(rise)/n;for(let k=0;k<=n;k++){P.push([a+k*w,y+k*h+.7],[a+(k+1)*w,y+k*h+.7]);}P.pop();const Q=P.map(([u,v])=>[2*m-u,v]).reverse();profile(D,[...P,...Q],y,deep,o,copper);}; // a stepped gable
    // a buttress: two steps, with a slope on each
    const butt=(D,u,w,d,y1,y2)=>{D.box(u-w/2,u+w/2,-d,0,0,y1,brick,'bt');D.face([[u-w/2,-d,y1],[u+w/2,-d,y1],[u+w/2,-d*.5,y1+1],[u-w/2,-d*.5,y1+1]],grey);D.box(u-w/2,u+w/2,-d*.5,0,y1,y2,brick,'bt');D.face([[u-w/2,-d*.5,y2],[u+w/2,-d*.5,y2],[u+w/2,0,y2+1],[u-w/2,0,y2+1]],grey);};
    // the tower
@@ -148,14 +198,14 @@
      // over each side a pointed gable, from which the spire grows
      const g=[[1.4,38],[w/2,44.6],[w-1.4,38]];D.face([[g[0][0],0,38],[g[2][0],0,38],[w/2,0,44.6]],brick);for(const k of [0,1]){const [p,q]=[g[k],g[k+1]];D.face([[p[0],-.15,p[1]],[q[0],-.15,q[1]],[q[0],-.15,q[1]+.45],[p[0],-.15,p[1]+.45]],copper);D.face([[p[0],-.15,p[1]+.45],[q[0],-.15,q[1]+.45],[q[0],k?1.2:4,q[1]+.45],[p[0],1.2,p[1]+.45]],green);}
      lancet(D,w/2,1.5,38.7,3.6);}
-    {const D=H.on(-a,0,0),m=a;D.box(m-2.6,m+2.6,-.9,0,0,5.6,brick,'bt');profile(D.on(0,-.9,0),[[m-2.7,5.6],[m,9.4],[m+2.7,5.6]],5.6,.9,brick,copper,false);const Q=D.on(0,-.9,0);Q.pane(m,2.7,.3,4.9,'point',.35,pale,8);lancet(D,m,3.2,9.9,4.8);D.face([[m-1.2,-.99,.3],[m+1.2,-.99,.3],[m+1.2,-.99,3],[m-1.2,-.99,3]],{col:'#4a3324'});}
+    {const D=H.on(-a,0,0),m=a;D.box(m-2.6,m+2.6,-.9,0,0,5.6,brick,'bt');profile(D.on(0,-.9,0),[[m-2.7,5.6],[m,9.4],[m+2.7,5.6]],5.6,.9,brick,copper,{back:false,ends:false});const Q=D.on(0,-.9,0);Q.pane(m,2.7,.3,4.9,'point',.35,pale,8);lancet(D,m,3.2,9.9,4.8);D.face([[m-1.2,-.99,.3],[m+1.2,-.99,.3],[m+1.2,-.99,3],[m-1.2,-.99,3]],{col:'#4a3324'});}
     // the spire: from a square into eight sides
     const E8=(r,t=.5)=>round(...C,r,8,t);H.top(r,38.02,grey);H.lean(E8(4.75),38,E8(3.1),45.5,green);H.lean(E8(3.1),45.5,E8(.22),tip-1,green);H.tip(E8(.22),tip-1,C,tip,green);H.ledge(E8(3.12),.12,45.4,45.7,copper);H.ledge(E8(1.72),.1,56.8,57,copper);
     for(const s of [-1,1])for(const v of [.4,9.3]){const o=[s*4.9,v];H.round(round(...o,.75,8),37,40.6,brick);H.ledge(round(...o,.75,8),.12,40.3,40.6,pale);H.tip(round(...o,.85,8),40.6,o,45.6,green);} // the four small pinnacles
     for(let k=0;k<4;k++){const c=k*PI/2,D=H.on(C[0]+2.62*Math.cos(c),C[1]+2.62*Math.sin(c),-PI/2-c);D.box(-.45,.45,-.3,1.2,46.6,48,copper,'bt');D.face([[-.5,-.34,48],[0,-.34,49.4],[0,1.8,49.4],[-.5,1.4,48]].reverse(),green);D.face([[.5,-.34,48],[0,-.34,49.4],[0,1.8,49.4],[.5,1.4,48]],green);D.face([[-.45,-.3,48],[.45,-.3,48],[0,-.3,49.3]],copper);D.face([[-.25,-.35,46.8],[.25,-.35,46.8],[.25,-.35,47.9],[-.25,-.35,47.9]],{as:'glass'});} // hatches
     const gold={col:'#d8b65a'};H.box(-.09,.09,C[1]-.09,C[1]+.09,tip-.2,tip+2.1,gold);H.box(-.65,-.09,C[1]-.08,C[1]+.08,tip+1.2,tip+1.38,gold,'ru');H.box(.09,.65,C[1]-.08,C[1]+.08,tip+1.2,tip+1.38,gold,'lu');H.lean(round(...C,.12,6),tip-.55,round(...C,.34,6),tip-.25,gold);H.lean(round(...C,.34,6),tip-.25,round(...C,.1,6),tip+.05,gold);}
    // the cross house beside the tower, with a gable at each end
-   for(const q of [-1,1]){const u0=q<0?-14.7:5.3,u1=q<0?-5.3:14.7,[F,G,B,A]=sides(H,u0,u1,3.2,10);H.round(box4(u0,u1,3.2,10),0,17,brick,[q<0?1:3]);const [D,w]=q<0?A:G;steps(D,0,w,17,6.6,5);lancet(D,w/2,2.2,6.5,8.5);D.pane(w/2,1.6,17.6,1.6,'round',.2,pale,8);butt(D,.5,1,1,7,13);butt(D,w-.5,1,1,7,13);lancet(F[0],q<0?4:5.4,1.8,5.5,8);H.ledge(box4(u0,u1,3.2,10),.2,0,1.2,{col:'#8d877c',as:'stone'},[q<0?1:3]);
+   for(const q of [-1,1]){const u0=q<0?-14.7:5.3,u1=q<0?-5.3:14.7,[F,G,B,A]=sides(H,u0,u1,3.2,10);H.round(box4(u0,u1,3.2,10),0,17,brick,[q<0?1:3]);const [D,w]=q<0?A:G;steps(D,0,w,17,6.6,5,brick,copper);lancet(D,w/2,2.2,6.5,8.5);D.pane(w/2,1.6,17.6,1.6,'round',.2,pale,8);butt(D,.5,1,1,7,13);butt(D,w-.5,1,1,7,13);lancet(F[0],q<0?4:5.4,1.8,5.5,8);H.ledge(box4(u0,u1,3.2,10),.2,0,1.2,{col:'#8d877c',as:'stone'},[q<0?1:3]);
     const a=q<0?u0+.6:u0,b=q<0?u1:u1-.6;H.saddle(a,b,3.2,10,17,6.3,roof,{out:.3,past:0,edge:copper});}
    // nave and aisles
    {const [,R,,L]=sides(H,-12.4,12.4,10,49);for(const [D,w] of [R,L]){D.face([[0,0,0],[w,0,0],[w,0,15.6],[0,0,15.6]],brick);D.box(0,w,-.2,0,0,1.2,{col:'#8d877c',as:'stone'},'brl');const free=30;
@@ -165,7 +215,7 @@
      for(const v of [19,29,39]){f([[3.4,v-.5,23.95],[3.4,v+.5,23.95],[3.4,v,24.9]],{col:'#3c4648'});f([[3.4,v-.6,23.9],[3.4,v,25],[2,v,25]].reverse(),copper);f([[3.4,v+.6,23.9],[3.4,v,25],[2,v,25]],copper);}} // small dormers, and the crest along the ridge
     const D=H.on(12.4,49,PI);D.face([[0,0,0],[24.8,0,0],[24.8,0,15.6],[0,0,15.6]],brick);D.face([[0,0,15.6],[24.8,0,15.6],[17.75,0,21.6],[7.05,0,21.6]],brick);D.face([[7.05,-.02,21.6],[17.75,-.02,21.6],[17.75,-.02,22.6],[12.4,-.02,25.8],[7.05,-.02,22.6]],brick);}
    // the transepts with their stepped gables
-   for(const q of [-1,1]){const u0=q<0?-16.3:12.4,u1=q<0?-12.4:16.3,r=box4(u0,u1,40.4,48.8);H.round(r,0,12.7,brick,[q<0?1:3]);H.ledge(r,.2,0,1.2,{col:'#8d877c',as:'stone'},[q<0?1:3]);const S4=sides(H,u0,u1,40.4,48.8),[D,w]=q<0?S4[3]:S4[1];steps(D,0,w,12.7,7.5,6);for(const s of [-1,0,1])lancet(D,w/2+s*1.6,1.15,5.2,s?6.2:7.6);D.pane(w/2,1.9,14.4,1.9,'round',.24,pale,8);butt(D,.55,1.1,1.1,6,11);butt(D,w-.55,1.1,1.1,6,11);D.pane(w/2,1.9,.3,3.4,'point',.3,pale,6);
+   for(const q of [-1,1]){const u0=q<0?-16.3:12.4,u1=q<0?-12.4:16.3,r=box4(u0,u1,40.4,48.8);H.round(r,0,12.7,brick,[q<0?1:3]);H.ledge(r,.2,0,1.2,{col:'#8d877c',as:'stone'},[q<0?1:3]);const S4=sides(H,u0,u1,40.4,48.8),[D,w]=q<0?S4[3]:S4[1];steps(D,0,w,12.7,7.5,6,brick,copper);for(const s of [-1,0,1])lancet(D,w/2+s*1.6,1.15,5.2,s?6.2:7.6);D.pane(w/2,1.9,14.4,1.9,'round',.24,pale,8);butt(D,.55,1.1,1.1,6,11);butt(D,w-.55,1.1,1.1,6,11);D.pane(w/2,1.9,.3,3.4,'point',.3,pale,6);
     H.saddle(q<0?u0+.6:u0-5,q<0?u1+5:u1-.6,40.4,48.8,12.7,7.3,roof,{out:.3,past:0,edge:copper});}
    // the choir: an ambulatory in a half circle, and over it the high apse
    {const half=(r,n)=>{const l=[];for(let k=0;k<=n;k++){const a=k/n*PI;l.push([r*Math.cos(a),49+r*Math.sin(a)]);}return l;},A=half(11.7,9),B=half(5.3,9),arcs=(P,y0,y1,o)=>{for(let k=1;k<P.length;k++)H.face([[...P[k-1],y0],[...P[k],y0],[...P[k],y1],[...P[k-1],y1]],o);};
