@@ -12,7 +12,7 @@ const lundCells=(()=>{ // 'i,j' → the numbers of what stands there
  for(const w of LUND.walls)for(let k=2;k<w.line.length;k+=2){ // in pieces that are not too long
   const [ax,az,bx,bz]=w.line.subarray(k-2,k+2),l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/9));if(l<.3)continue;
   for(let q=0;q<n;q++){const x=mix(ax,bx,(q+.5)/n),z=mix(az,bz,(q+.5)/n);cell(x,z).walls.push({x,z,yaw:Math.atan2(bx-ax,bz-az),l:l/n,h:w.h,kind:w.kind});}}
- return {at,cell,enter,get:(i,j)=>cells.get(i+','+j)};
+ return {at,cell,enter,get:(i,j)=>cells.get(i+','+j),all:()=>cells.values()};
 })();
 // ---- The outlines.
 const wallAtHand={d:0,nx:0,nz:0,x:0,z:0,k:0,to:0}; // what houseEdge() found: how far to the wall (less than nothing: inside), which way is out, the point on it, and the edge as the numbers of its corners

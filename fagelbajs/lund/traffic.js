@@ -146,3 +146,6 @@ function drive(c,dt,lanes,boxes,blocks){
    if(hash(w.n,Math.round(d*10),right+3)<.24||w.over.some(o=>Math.abs(o.s-d)<6))continue;pieceSpot(w,d);const off=s.w/2+1-(s.one?0:clamp(s.w/4,1.2,1.95)),x=spotX+Math.cos(spotYaw)*off*right,z=spotZ-Math.sin(spotYaw)*off*right;if(near(x,z))continue;
    lundCells.cell(x,z).parked.push({x,z,yaw:spotYaw+(right<0&&!s.one?Math.PI:0)+(hash(w.n,d,8)-.5)*.05});}}
 })();
+// The map's car parks reach in under a wall here and there: no car stands where one of its corners would be in a house.
+for(const c of lundCells.all())c.parked=c.parked.filter(q=>{const s=Math.sin(q.yaw),k=Math.cos(q.yaw);for(const a of [-2.1,-1,0,1,2.1])for(const b of [-.9,.9]){const x=q.x+s*a+k*b,z=q.z+k*a-s*b;if(housesAt(x,z).some(h=>houseEdge(h,x,z).d<.2))return false;}return true;});
+blockCache.clear(); // (some squares were made while the scripts loaded, before the cars had their places)
