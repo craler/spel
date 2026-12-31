@@ -10,10 +10,10 @@ const pigeonPost=(()=>{
   ['Lund C',-367,11,72,'Biljett till i går'],['Clemenstorget',-306,11,248,'Spårvagnens önskelista'],['Stadsteatern',239,14,-253,'Manus. Sista akten saknas.'],['Kulturen',240,11,3,'Lapp: rör ingenting'],['Historiska museet',89,14,-94,'Räkning från år 1250'],
   ['Palaestra',76,14,102,'Tentan du missade'],['Observatoriet',-357,11,-587,'Paket från rymden. Lätt.'],['Magleskolan',265,11,-207,'Läxan. Hunden är oskyldig.'],['Konsthallen',127,11,-318,'Konst. Eller en fläck.'],['Malmö nation',500,11,-74,'Bjudning. Ta med stol.'],
   ['Göteborgs nation',493,11,-108,'En ordvits. Förlåt.'],['Lunds nation',407,11,-150,'Hyran. Nu är den arg.'],['Hökeriet',180,11,109,'Beställning: en sill'],['Sankt Thomas kyrka',346,11,-193,'Tyst post']]
-  .map(([name,x,y,z,say])=>({name,at:[x,y,z],say})),HOME=[-300,12,232],MOST=45; // (HOME: where the big letter hangs; MOST: what the clock can hold, in seconds)
+  .map(([name,x,y,z,say])=>({name,at:[x,y,z],say})),HOME=[-300,12,232],MOST=32; // (HOME: where the big letter hangs; MOST: what the clock can hold, in seconds)
  let mail=null,again=null,fell=[],shut=0,record=Math.max(0,+save.json('post',{}).best||0);
  // A quick one goes in a straight line: then there are seconds to spare. n: how many have been delivered.
- const pay=(d,n)=>d/mix(12,16.5,Math.min(1,n/20))+mix(4.5,2,Math.min(1,n/20))-.3*Math.max(0,n-20);
+ const pay=(d,n)=>{const k=Math.min(1,n/20);return d/17.5*mix(1.2,.85,k)+mix(3.4,.2,k)-.2*Math.max(0,n-20);}; // (17.5 m/s: as fast as it flies when nothing is pressed)
  const horn=(notes,gap=.13)=>notes.forEach((f,k)=>{const last=k===notes.length-1;tone(f,f,last?.5:.14,'sawtooth',.03,k*gap);tone(f/2,f/2,last?.5:.14,'triangle',.07,k*gap);});
  // The next address: not too near, not too far, none of the last ones, and rather ahead than behind.
  function next(){
@@ -23,7 +23,7 @@ const pigeonPost=(()=>{
   job={p:{id:'post',name:'Duvposten',short:'Duvposten',at:[l.a.at[0],l.a.at[2]],r:1e5,jobs:[m]},m,got:0,bits:0,ring:1,from:elapsed,L:null,food:null};guide=null;hangRings([m.from,m.to]);gates.next=0;job.L[1].d=[(m.to[0]-b.x)/l.d,0,(m.to[2]-b.z)/l.d];
  }
  function begin(){
-  if(racing||mail)return;if(job)leaveJob();again=null;run.found||=[];mail={n:0,left:18,last:[],to:null,secs:0};next();
+  if(racing||mail)return;if(job)leaveJob();again=null;run.found||=[];mail={n:0,left:15,last:[],to:null,secs:0};next();
   banner('Duvposten','Första brevet: '+mail.to.name+'. Varje träff ger en sekund','way',3.4);horn([392,523,659,784,659,784]);rumble(.3,.4,160);
  }
  function delivered(){
