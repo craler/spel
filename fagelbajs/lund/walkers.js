@@ -94,31 +94,39 @@ function stroll(h,dt){
   else if(!h.jog&&!h.bike&&elapsed>h.rest&&!doomed(h)&&h.way.kind!==3){h.mode='stand';h.until=elapsed+1.8+6*Math.random()*Math.random()/Math.min(1,h.calm);const r=Math.random(),a=spotYaw+(h.dir<0?Math.PI:0)+(h.off>0?1.5:-1.5);h.gaze=r<.6?[h.x+Math.sin(a)*4,h.z+Math.cos(a)*4]:null;}}
  h.v+=clamp(want-h.v,-3*dt,(h.jog||h.bike?3:1.8)*dt);goOn(h,h.s+h.dir*h.v*dt);h.off+=clamp(sideOf(h)-h.off,-.5*dt,.5*dt);
 }
-// Once the hunt is on, everyone makes for the bird along the paths, each for a place of their own below it. They stop when there is no way on that leads nearer, and look up at it.
+// Once the hunt is on, everyone leaves the path and runs straight for the bird, each to a place of their own below it, round the corners of the houses. There they stand and look up.
 function hunt(h,dt){
- let r=h.run;if(!r||h.chase!==chaseSerial){r=h.run={go:true,t:0};h.chase=chaseSerial;h.mode='hunt';h.gaze=null;h.over=null;h.next=null;}
- const a=h.phase*5,X=bird.x+Math.sin(a)*(2+h.umbRoll*7),Z=bird.z+Math.cos(a)*(2+h.umbRoll*7),top=(2.75+.55*wanted)*(h.bike?1.25:h.calm<1?.74:.86+.3*h.umbRoll),far=(p,s)=>{walkSpot(p,s);return Math.hypot(spotX-X,spotZ-Z);};
- r.t-=dt;const here=far(h.way,h.s),D=h.dir>0?h.way.len-h.s:h.s;
- if(r.t<=0){r.t=.35+.3*h.umbRoll; // is it on the right way? What counts is where one gets to within ten metres.
-  const on=d=>{const end=d>0?h.way.len-h.s:h.s;if(end>8)return far(h.way,h.s+d*8);let least=far(h.way,d>0?h.way.len:0);for(const [p,q] of lundWalks.at.get(d>0?h.way.b:h.way.a))if(p!==h.way)least=Math.min(least,far(p,q>0?Math.min(9,p.len):Math.max(0,p.len-9)));return least;};
-  const f=on(h.dir),b=on(-h.dir),keep=h.v>1?2.5:.8;if(b<f-keep&&b<here-.5){r.turn=true;r.go=true;}else r.go=f<here-(r.go?.2:1.6);}
- if(r.turn&&h.v<1.2){r.turn=false;h.dir=-h.dir;h.off=-h.off;h.next=null;}
- if(!h.next&&D<4){let best=null,least=1e9;for(const q of lundWalks.at.get(h.dir>0?h.way.b:h.way.a)){if(q[0]===h.way)continue;const d=far(q[0],q[1]>0?Math.min(9,q[0].len):Math.max(0,q[0].len-9))+(q[0].len<3?2:0);if(d<least){least=d;best=q;}}h.next=best||[h.way,-h.dir];}
- h.v+=clamp((r.go&&!r.turn?top:0)-h.v,-9*dt,9*dt);goOn(h,h.s+h.dir*h.v*dt);h.off+=clamp(sideOf(h)-h.off,-1.2*dt,1.2*dt);
+ let r=h.run;if(!r||h.chase!==chaseSerial){r=h.run={vx:Math.sin(h.yaw)*h.v,vz:Math.cos(h.yaw)*h.v,go:true,side:h.umbRoll<.5?1:-1,along:0,late:.1+.7*h.umbRoll,check:1.5,x:h.x,z:h.z,turned:0};h.chase=chaseSerial;h.mode='hunt';h.gaze=null;h.over=null;h.next=null;}
+ const a=h.phase*5,X=bird.x+Math.sin(a)*(1.5+h.side*7),Z=bird.z+Math.cos(a)*(1.5+h.side*7),top=(2.75+.55*wanted)*(h.bike?1.25:h.calm<1?.74:.86+.3*h.umbRoll),dx=X-h.x,dz=Z-h.z,d=Math.hypot(dx,dz)||1;
+ r.late-=dt;if((r.check-=dt)<=0){if(r.go&&r.late<0&&Math.hypot(h.x-r.x,h.z-r.z)<1.1){r.late=1.5+3*h.umbRoll;r.along=0;}r.x=h.x;r.z=h.z;r.check=1;} // (whoever gets nowhere stands still and looks up)
+ if(d>3)r.go=true;else if(d<.8)r.go=false;const v=r.go&&r.late<0?Math.min(top,d*1.7):0;let wx=dx/d*v,wz=dz/d*v;r.along-=dt;
+ let first=true;for(const q of housesAt(h.x,h.z)){if(h.x<q.x0-1||h.x>q.x1+1||h.z<q.z0-1||h.z>q.z1+1)continue;const E=houseEdge(q,h.x,h.z);if(E.d>.95)continue;
+  const tx=-E.nz,tz=E.nx;let into=wx*E.nx+wz*E.nz;
+  if(first&&v>0&&(into<0||r.along>0)){let on=wx*tx+wz*tz;if(r.along>0)on=r.side*v;else if(Math.abs(on)<v*.45){if(Math.abs(on)>v*.12)r.side=Math.sign(on);r.along=1.2+1.6*h.umbRoll;on=r.side*v;} // straight at a wall: along it for a while, and see
+   wx=tx*on;wz=tz*on;into=0;}
+  else if(into<0){wx-=E.nx*into;wz-=E.nz*into;if(Math.hypot(wx,wz)<.3*v&&elapsed-r.turned>1){r.side=-r.side;r.turned=elapsed;}}
+  first=false;const out=clamp((.55-E.d)*5,0,2.5);wx+=E.nx*out;wz+=E.nz*out;if(E.d<.1){const q=Math.min(.1-E.d,2*dt);h.x+=E.nx*q;h.z+=E.nz*q;}}
+ const ax=wx-r.vx,az=wz-r.vz,l=Math.hypot(ax,az),k=l>11*dt?11*dt/l:1;r.vx+=ax*k;r.vz+=az*k;h.x+=r.vx*dt;h.z+=r.vz*dt;h.v=Math.hypot(r.vx,r.vz);
+}
+// It is over: back to the nearest path.
+function backToPath(h){
+ let best=null,least=1e9;for(let i=h.i-1;i<=h.i+1;i++)for(let j=h.j-1;j<=h.j+1;j++)for(const q of lundWalks.cells.get(i+','+j)||[]){walkSpot(q.p,q.s);const d=Math.hypot(spotX-h.x,spotZ-h.z);if(d<least){least=d;best=q;}}
+ if(best){h.way=best.p;h.s=best.s;}h.off=sideOf(h);h.next=null;h.run=null;h.mode='walk';h.rest=elapsed+5;h.ox=NaN;
 }
 function moveWalker(h,dt){
  const hit=scored.has(h.id),x=h.x,z=h.z;let yaw=null,running=false;
- if(hit){alone(h);if(h.bike&&h.seat){h.seat=false;h.armsUp=undefined;h.y=0;h.left=[h.x,h.z,h.yaw];}if(h.mode!=='cross'||elapsed-(fallen.get(h.id)??-9)<6.4){h.running=h.hunts=h.umb=false;if(h.mode==='cross'){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=q.vz=0;zebraHas(h.over,q);}return;} // they stay where it happened, except out in the street: up again, they get out of it first
+ if(hit){alone(h);if(h.bike&&h.seat){h.seat=false;h.armsUp=undefined;h.y=0;h.left=[h.x,h.z,h.yaw];}if(h.mode!=='cross'||!h.over||elapsed-(fallen.get(h.id)??-9)<6.4){h.running=h.hunts=h.umb=false;if(h.mode==='cross'){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=q.vz=0;zebraHas(h.over,q);}return;} // they stay where it happened, except out in the street: up again, they get out of it first
   h.leaves=true;h.v=Math.max(1.1,Math.min(1.5,h.pace));goOn(h,h.s+h.dir*h.v*dt);if(!h.way.over.includes(h.over)||(h.s-h.over.at)*h.dir>h.over.half){h.mode='over';h.leaves=false;}}
- else if(wanted)hunt(h,dt);else{if(h.run){h.run=null;h.mode='walk';h.rest=elapsed+5;}stroll(h,dt);}
- aimAt(h,dt);const k=1-Math.exp(-dt*(h.bike?3:h.v>2?6:3.6));h.x+=(h.tx-h.x)*k;h.z+=(h.tz-h.z)*k;const vx=dt>0?(h.x-x)/dt:0,vz=dt>0?(h.z-z)/dt:0,v=Math.hypot(vx,vz);
+ else if(wanted)hunt(h,dt);else{if(h.run)backToPath(h);stroll(h,dt);}
+ if(h.mode!=='hunt'){aimAt(h,dt);const dx=h.tx-h.x,dz=h.tz-h.z,k=Math.min(1-Math.exp(-dt*(h.bike?3:h.v>2?6:3.6)),Math.max(1.7,h.v*1.6)*dt/(Math.hypot(dx,dz)||1));h.x+=dx*k;h.z+=dz*k;}
+ const vx=dt>0?(h.x-x)/dt:0,vz=dt>0?(h.z-z)/dt:0,v=Math.hypot(vx,vz);
  if(v>.35)yaw=Math.atan2(vx,vz);
  if(h.mode==='hunt'){if(v<=.6)yaw=Math.atan2(bird.x-h.x,bird.z-h.z);running=v>.6;}
  else if(h.mode==='wait'){const o=h.over;yaw=spotYaw+(h.dir<0?Math.PI:0);if(!h.lead){const q=h.zebra;q.waits=h.waits;zebraHas(o,q);}}
  else if(h.gaze&&h.v<.4&&v<.5)yaw=Math.atan2(h.gaze[0]-h.x,h.gaze[1]-h.z);
  else running=h.jog&&v>1;
  if(h.bike){h.seat=!hit;h.armsUp=hit?undefined:.3;running=false;h.y=.1;}else h.y=0;
- if(h.mode==='cross'||h.mode==='hunt'&&h.way.over.length){for(const o of h.mode==='cross'?[h.over]:h.way.over)if(o&&Math.abs(h.s-o.at)<o.half+2){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=vx;q.vz=vz;zebraHas(o,q);break;}}
+ if(h.mode==='cross'&&h.over){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=vx;q.vz=vz;zebraHas(h.over,q);}
  if(yaw!==null)h.yaw=yaw;h.i=Math.floor(h.x/tile);h.j=Math.floor(h.z/tile);h.hunts=wanted>0&&!hit;h.running=running;h.umb=!hit&&wanted>=3&&h.umbRoll<.3&&!brokeUmb.has(h.id);
 }
 function footIn(h,t){ // where somebody will be in t seconds: what the aim goes by

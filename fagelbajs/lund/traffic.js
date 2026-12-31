@@ -126,6 +126,8 @@ function drive(c,dt,lanes,boxes,blocks){
  }
  if(lead<99)keep(lead,theirs);
  for(const o of blocks){const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>26*26||o.since<c.react)continue;for(let D=half;D<Math.min(24,v*v/6+half+9);D+=1.1){spotAhead(c,D);if(Math.hypot(o.x-spotX,o.z-spotZ)<o.r){wait(D-half-.6);c.stuck=true;break;}}}
+ for(const h of strollers.values()){const dx=h.x-c.x,dz=h.z-c.z,on=dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw);if(on<half-.4||on>half+3+v*v/7||Math.abs(dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw))>4)continue; // and people who are simply in the way
+  spotAhead(c,on);const u=Math.hypot(h.x-spotX,h.z-spotZ);if(u<(c.bus?1.75:1.45)){wait(on-half-.7);if(on-half<4)c.stuck=true;}}
  a=clamp(Math.min(a,power*(1-Math.pow(v/top,4))),-8.5,power);const was=v;c.speed=Math.max(0,v+a*dt);if(c.speed<.05&&a<=.02)c.speed=0;a=(c.speed-was)/dt;
  c.push=mix(c.push||0,a,1-Math.exp(-dt*7));c.nod=mix(c.nod,clamp(a*.0042,-.02,.012),1-Math.exp(-dt*8));c.stopped=c.speed<.1;c.brakes=c.stopped||c.push<-.7;
  c.waited=c.stopped||c.speed<1&&stop?c.waited+dt:c.speed>3?0:c.waited;c.still=c.stopped?c.still+dt:0;
