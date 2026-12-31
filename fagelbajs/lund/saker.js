@@ -113,3 +113,6 @@ const lundStatues=(()=>{const m=new Map();for(const [x,z] of [[119,-33],...LUND.
 {const not=new Set(['event']),keep=t=>!not.has(t[0]);goalLists[2]=goalLists[2].filter(keep);goals.later=goals.later.filter(keep);if(not.has(goals.now[2]?.k))goals.now[2]=nextGoal(2);}
 // The statues stand by themselves here, not in the middle of a square of bollards: made anew without them, in the place of those that the renderer knows.
 {const tube=Mesh.prototype.tube;Mesh.prototype.tube=function(x,y,t,z,...q){return Math.abs(x)>6||Math.abs(z)>6?this:tube.call(this,x,y,t,z,...q);};Object.assign(M.statue,statueMesh());Object.assign(M.plain.statue,statueMesh(1));Mesh.prototype.tube=tube;}
+// The crosses that count for those who aim well: [square it is told in, x, foot, z, how large]. (A square holds only one, so one of the two of the cathedral is told in the square beside.)
+const lundCrosses=[['-1,-3',-26.7,53,-106.5,.8],['-1,-2',-18.8,53,-85.1,.8],['0,12',30.5,70.4,508,.7]];
+{const old=block;block=(i,j)=>{const b=old(i,j);if(b.cross===undefined){const q=lundCrosses.find(c=>c[0]===b.key);b.cross=q?q.slice(1):null;}return b;};}
