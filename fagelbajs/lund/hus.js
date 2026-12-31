@@ -87,11 +87,12 @@ const lundHouses=(()=>{
    const l=Math.hypot(bx-ax,bz-az)||1,N=[(bz-az)/l,0,-(bx-ax)/l];if(plain)upright(ax,az,bx,bz,y0,y1,N,rgb(paint),houseSeed(gableOf[kind]??WALL.gable,roof,share),y1+20,1,10);
    else{const drawn=3.1*Math.max(1,Math.round((floors-.8)/3.1))+.8;upright(ax,az,bx,bz,y0,y1,N,rgb(paint),houseSeed(kind,roof,shareLike(share,shop)),drawn,drawn/floors);}},
   // Any flat face. as: 'plain' (just the colour), 'stone' (blocks of hewn stone), 'roof' (roof: 2 black sheet, 3 grey sheet, 4 copper, 5 tiles; it runs up the slope by itself) or 'glass' (a dark window).
-  face(points,{col='#8f8b80',as='plain',roof=3,size=99,share=.5}={}){
+  // wall: faces with the same number belong together, so that the stones go on from one to the next (face() gives the number back). along: how far along the wall each corner is, for a wall that bends.
+  face(points,{col='#8f8b80',as='plain',roof=3,size=99,share=.5,wall=wallId++,along=null}={}){
    const P=points,c=typeof col==='string'?rgb(col):col;let nx=0,ny=0,nz=0;for(let k=0;k<P.length;k++){const a=P[k],b=P[(k+1)%P.length];nx+=(a[1]-b[1])*(a[2]+b[2]);ny+=(a[2]-b[2])*(a[0]+b[0]);nz+=(a[0]-b[0])*(a[1]+b[1]);}
    const l=Math.hypot(nx,ny,nz);if(l<1e-6)return;const N=[nx/l,ny/l,nz/l],flat=Math.hypot(N[0],N[2]),tx=flat>.02?N[2]/flat:1,tz=flat>.02?-N[0]/flat:0,low=Math.min(...P.map(q=>q[1])),rise=as==='roof'&&flat>.02?1/flat:1,high=(Math.max(...P.map(q=>q[1]))-low)*rise;
-   const type={plain:PLAIN,stone:STONE_,roof:SLOPE,glass:GLASS}[as],id=P.map(q=>corner(q[0],q[1],q[2],N,c,type,q[0]*tx+q[2]*tz+500,flat>.02?as==='roof'?(q[1]-low)*rise:q[1]:q[2]*tx-q[0]*tz+500,size,high,houseSeed(0,roof,share),wallId));wallId++;
-   for(let k=2;k<P.length;k++)index.push(id[0],id[k-1],id[k]);},
+   const type={plain:PLAIN,stone:STONE_,roof:SLOPE,glass:GLASS}[as],id=P.map((q,k)=>corner(q[0],q[1],q[2],N,c,type,along?along[k]:q[0]*tx+q[2]*tz+500,flat>.02?as==='roof'?(q[1]-low)*rise:q[1]:q[2]*tx-q[0]*tz+500,size,high,houseSeed(0,roof,share),wall));
+   for(let k=2;k<P.length;k++)index.push(id[0],id[k-1],id[k]);return wall;},
  };
  // All of them, district by district (84 m across), so that what is not seen need not be drawn.
  const chunks=[];
