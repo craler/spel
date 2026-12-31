@@ -96,14 +96,25 @@ let edgeSaid=-99;
 {const old=postSigns;postSigns=()=>{old();if(state!=='pause')$('place').textContent='Lund, provbana';};}
 board=()=>scores;
 reset();
-// ---- The bicycles that somebody rides, and those that have been left lying beside whoever fell off.
-{const bike=down=>{const m=new Mesh(),tyre=rgb('#17181a'),A=([x,y,z])=>down?[y+.35,.06+x*.9+.05*y,z]:[x,y,z],P=(y,z,x=0)=>A([x,y,z]);
-  for(const z of [-.53,.53])for(let i=0;i<14;i++){const at=(k,r)=>P(.34+r*Math.sin(k*tau/14),z+r*Math.cos(k*tau/14));m.quad(at(i,.34),at(i+1,.34),at(i+1,.28),at(i,.28),tyre);}
-  for(const [a,b] of [[P(.34,-.53),P(.32,-.06)],[P(.32,-.06),P(.8,.36)],[P(.82,-.2),P(.32,-.06)],[P(.8,.36),P(.8,-.19)],[P(1.03,.3),P(.34,.53)]])m.beam(a,b,.024,WHITE,1);
-  bar(m,P(1.05,.26,-.27),P(1.05,.26,.27),.026,iron);if(!down){m.box(-.07,.82,-.34,.07,.88,-.08,rgb('#33241a'));m.box(-.18,.68,.44,.18,.92,.74,paleWood);}else bar(m,P(.86,-.32),P(.86,-.1),.06,rgb('#33241a'));
+// ---- The bicycles that somebody rides, and those that have been left lying beside whoever fell off. Where saddle, pedals and handlebars are is what the riders' limbs go by (lund/cyklister.js).
+{const dark=rgb('#33241a'),chrome=rgb('#9aa0a3'),bike=down=>{const m=new Mesh(),tyre=rgb('#17181a'),A=([x,y,z])=>down?[y+.35,.06+x*.9+.05*y,z]:[x,y,z],P=(y,z,x=0)=>A([x,y,z]);
+  for(const z of [-.55,.55]){for(let i=0;i<14;i++){const at=(k,r)=>P(.34+r*Math.sin(k*tau/14),z+r*Math.cos(k*tau/14));m.quad(at(i,.34),at(i+1,.34),at(i+1,.285),at(i,.285),tyre);}
+   for(let i=0;i<5;i++){const at=(k,x)=>{const a=(z<0?.3:.5)+k*.5;return P(.34+.375*Math.sin(a),z+.375*Math.cos(a),x);};m.quad(at(i,-.03),at(i,.03),at(i+1,.03),at(i+1,-.03),WHITE,1);} // the mudguards, in the colour of the frame
+   for(const k of [0,1,2])m.beam(P(.34+.28*Math.sin(k*1.047+.4),z+.28*Math.cos(k*1.047+.4)),P(.34-.28*Math.sin(k*1.047+.4),z-.28*Math.cos(k*1.047+.4)),.006,chrome);}
+  for(const [a,b] of [[P(.34,-.55),P(.32,-.06)],[P(.32,-.06),P(.84,.4)],[P(.88,-.23),P(.32,-.06)],[P(.62,.21),P(.66,-.16)],[P(1.0,.36),P(.34,.55)],[P(.34,-.55),P(.72,-.18)]])m.beam(a,b,.022,WHITE,1);
+  m.beam(P(1.0,.36),P(1.07,.3),.018,chrome);bar(m,P(1.07,.27,-.27),P(1.07,.27,.27),.02,iron);
+  if(!down){m.box(-.075,.88,-.36,.075,.94,-.1,dark);m.box(-.18,.7,.47,.18,.93,.77,paleWood);m.box(-.06,.7,-.86,.06,.73,-.3,iron);m.box(-.03,.66,-.89,.03,.74,-.86,rgb('#c22a22'));}else bar(m,P(.91,-.35),P(.91,-.11),.06,dark);
   return m.build();},up=bike(false),flat=bike(true),paint=['#1f262b','#7d2b25','#2c5a63','#b9b29f','#c8a23a','#3d6b3a'].map(rgb);
- for(const m of [up,flat]){moving.push(m);solidScene.push(m);shadowCasters.push(m);}
- const old=otherBirds.fill;otherBirds.fill=()=>{old.call(otherBirds);for(const h of people){if(!h.bike)continue;const f=h.left;if(Math.abs(h.x-camera.x)>95||Math.abs(h.z-camera.z)>95||!inView(h.x,1,h.z,3))continue;const c=paint[Math.floor(h.phase*31)%paint.length];if(f)flat.add(f[0]+.6*Math.cos(f[2]),0,f[1]-.6*Math.sin(f[2]),f[2],1,1,1,c);else up.add(h.x,0,h.z,strides.get(h.id)?.yaw??h.yaw,1,1,1,c);}};}
+ const crank=(()=>{const m=new Mesh();for(const s of [-1,1]){m.box(Math.min(s*.05,s*.075),s<0?0:-.165,-.014,Math.max(s*.05,s*.075),s<0?.165:0,.014,chrome);m.box(Math.min(s*.06,s*.16),s*-.165-.014,-.05,Math.max(s*.06,s*.16),s*-.165+.014,.05,iron);}return m.build();})(); // (the left one is up when the step begins)
+ for(const m of [up,flat,crank]){moving.push(m);solidScene.push(m);if(m!==crank)shadowCasters.push(m);}
+ const old=otherBirds.fill;otherBirds.fill=()=>{old.call(otherBirds);for(const h of people){if(!h.bike)continue;const f=h.left,far=Math.max(Math.abs(h.x-camera.x),Math.abs(h.z-camera.z));if(far>95||!inView(h.x,1,h.z,3))continue;const c=paint[Math.floor(h.phase*31)%paint.length],k=.93+.14*hash(h.phase,3,7);
+   if(f){flat.add(f[0]+.6*Math.cos(f[2]),0,f[1]-.6*Math.sin(f[2]),f[2],1,1,1,c);continue;}
+   const g=strides.get(h.id),yaw=g?.yaw??h.yaw;up.add(h.x,0,h.z,yaw,k,k,k,c);if(g&&far<45)crank.add(h.x-.06*k*Math.sin(yaw),.32*k,h.z-.06*k*Math.cos(yaw),yaw,k,k,k,c,0,0,0,g.walk);}};
+ // Nobody rides in a long skirt or with bags in their hand; a third of them wear a helmet, and many have what they need on their back.
+ const dressed=outfit;outfit=h=>{const f=dressed(h);if(!h.bike||f.rides)return f;f.rides=true;f.prop=0;let w=f.code-8;const R=n=>hash(h.phase,n,733),put=(at,size,v)=>{w=w&~((1<<size)-1<<at)|v<<at;};
+  if((w>>13&3)>1)put(13,2,R(1)<.5?1:0);if(R(2)<.34)put(10,3,4);else if((w>>10&7)>4&&(w>>10&7)!==6)put(10,3,R(3)<.5?1:2);if(R(4)<.45)put(16,2,1);else if((w>>16&3)===3)put(16,2,0);put(21,1,0);f.code=8+w;return f;};
+}
+busPaint.splice(0,9,rgb('#4c9f38'));
 
 // ---- The statues: those of the map, and Tegnér on the square that bears that name. One to a block, as the rules want it.
 const lundStatues=(()=>{const m=new Map();for(const [x,z] of [[119,-33],...LUND.things.filter(t=>t.kind===9).map(t=>[t.x,t.z])]){const key=Math.floor(x/tile)+','+Math.floor(z/tile);if(!m.has(key)&&!housesAt(x,z).some(h=>houseEdge(h,x,z).d<1.6))m.set(key,[x,z]);}return m;})();

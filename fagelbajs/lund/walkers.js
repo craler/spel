@@ -27,11 +27,11 @@ function walkersOf(b){
  let sum=0;for(const q of spots)sum+=q.many;const n=Math.min(18,Math.floor(sum+hash(i,j,501)));let last=null;
  for(let k=0;k<n;k++){
   const R=m=>hash(i*13+k,j,m+500);let r=(k+R(9))/n*sum,q=spots[0];for(const s of spots){q=s;if((r-=s.many)<0)break;}
-  const bike=R(4)>.83&&q.p.kind!==4,jog=!bike&&R(4)<.05,old=!jog&&R(1)<.13,hasty=!jog&&!old&&R(1)>.84;
+  const bike=R(4)>(q.p.kind===5?.4:.8)&&q.p.kind!==4,jog=!bike&&R(4)<.05,old=!jog&&R(1)<.13,hasty=!jog&&!old&&R(1)>.84;
   const h={id:i+','+j+','+k,k,i,j,homeI:i,homeJ:j,home:q,phase:hash(i,j,k)*tau,pace:bike?3.7+1.9*R(2):jog?3+1.1*R(2):old?.62+.2*R(2):hasty?1.65+.3*R(2):1+.45*R(2),jog,umbRoll:hash(i,j,k+20),calm:old?.5:hasty?3:1,
    c:jog?'#d9f03a':colors[Math.floor(hash(i,j,k+8)*colors.length)],x:0,y:0,z:0,route:0,yaw:0,running:false,umb:false,chase:-1,run:null,mate:null,lead:null,zebra:{h:null},side:R(6)};
   if(jog){h.base=30;h.label='JOGGAREN';h.shout='MITT VARVREKORD!';h.star=false;}
-  else if(bike){h.bike=true;h.base=35;h.label='CYKLISTEN';h.shout=['MIN CYKELKORG!','PLING PLING!','HÖGERREGELN!','MIN SADEL!','JAG ÄR SEN TILL TENTAN!'][Math.floor(R(7)*5)];h.star=false;h.calm=.5;}
+  else if(bike)asRider(h,R(7));
   else if(last&&!last.jog&&!last.bike&&!last.mate&&R(3)<.36){h.mate=last;h.home=last.home;}
   b.walkers.push(h);last=h;
  }
@@ -115,7 +115,7 @@ function backToPath(h){
 }
 function moveWalker(h,dt){
  const hit=scored.has(h.id),x=h.x,z=h.z;let yaw=null,running=false;
- if(hit){alone(h);if(h.bike&&h.seat){h.seat=false;h.armsUp=undefined;h.y=0;h.left=[h.x,h.z,h.yaw];}if(h.mode!=='cross'||!h.over||elapsed-(fallen.get(h.id)??-9)<6.4){h.running=h.hunts=h.umb=false;if(h.mode==='cross'){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=q.vz=0;zebraHas(h.over,q);}return;} // they stay where it happened, except out in the street: up again, they get out of it first
+ if(hit){alone(h);if(h.bike&&h.seat){h.seat=false;h.left=[h.x,h.z,h.yaw];}if(h.mode!=='cross'||!h.over||elapsed-(fallen.get(h.id)??-9)<6.4){h.running=h.hunts=h.umb=false;if(h.mode==='cross'){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=q.vz=0;zebraHas(h.over,q);}return;} // they stay where it happened, except out in the street: up again, they get out of it first
   h.leaves=true;h.v=Math.max(1.1,Math.min(1.5,h.pace));goOn(h,h.s+h.dir*h.v*dt);if(!h.way.over.includes(h.over)||(h.s-h.over.at)*h.dir>h.over.half){h.mode='over';h.leaves=false;}}
  else if(wanted)hunt(h,dt);else{if(h.run)backToPath(h);stroll(h,dt);}
  if(h.mode!=='hunt'){aimAt(h,dt);const dx=h.tx-h.x,dz=h.tz-h.z,k=Math.min(1-Math.exp(-dt*(h.bike?3:h.v>2?6:3.6)),Math.max(1.7,h.v*1.6)*dt/(Math.hypot(dx,dz)||1));h.x+=dx*k;h.z+=dz*k;}
@@ -125,7 +125,7 @@ function moveWalker(h,dt){
  else if(h.mode==='wait'){const o=h.over;yaw=spotYaw+(h.dir<0?Math.PI:0);if(!h.lead){const q=h.zebra;q.waits=h.waits;zebraHas(o,q);}}
  else if(h.gaze&&h.v<.4&&v<.5)yaw=Math.atan2(h.gaze[0]-h.x,h.gaze[1]-h.z);
  else running=h.jog&&v>1;
- if(h.bike){h.seat=!hit;h.armsUp=hit?undefined:.3;running=false;h.y=.1;}else h.y=0;
+ if(h.bike){h.seat=!hit;running=false;}h.y=0;
  if(h.mode==='cross'&&h.over){const q=h.zebra;q.waits=undefined;q.x=h.x;q.z=h.z;q.vx=vx;q.vz=vz;zebraHas(h.over,q);}
  if(yaw!==null)h.yaw=yaw;h.i=Math.floor(h.x/tile);h.j=Math.floor(h.z/tile);h.hunts=wanted>0&&!hit;h.running=running;h.umb=!hit&&wanted>=3&&h.umbRoll<.3&&!brokeUmb.has(h.id);
 }

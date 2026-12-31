@@ -213,7 +213,7 @@ vec3 tone(vec3 c){
 #endif
 `;
 // ---- Everything solid
-const VS=`#version 300 es
+let VS=`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in vec2 aAux;
 layout(location=4) in vec4 iPos;layout(location=5) in vec3 iScale;layout(location=6) in vec4 iCol;layout(location=7) in vec4 iAnim;layout(location=8) in vec4 iHit;
 uniform mat4 uVP;
@@ -313,7 +313,7 @@ void main(){
  if(dress){vS=vec3(aAux,aCol.a);vA=1.;} // for dressed(): the place on the surface, counted in stitches or threads, and what it is made of
  gl_Position=uVP*vec4(vW,1.);
 }`;
-const FS=`#version 300 es
+let FS=`#version 300 es
 precision highp float;
 in vec3 vW,vN,vL,vS;in vec4 vC;flat in float vSeed;in float vA;out vec4 o;uniform float uGlow;
 ${LIGHT}

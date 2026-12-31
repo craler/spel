@@ -54,11 +54,13 @@ function planOn(c){
  let sum=c.way.len-c.s,last=c.ahead.at(-1)||c.way;for(const w of c.ahead)sum+=w.len;
  while(sum<100){
   if(last.turn){c.ahead.push(last=last.b);sum+=last.len;continue;}
-  const ways=lundRoads.on(last);let all=0;const w=ways.map(o=>{const t=lundRoads.turn(last,o),b=Math.abs(t.bend),v=(b<.5?1:b<2.2?.34:.02)*(c.bus?[2,1.6,1,.03,.001]:[1.7,1.4,1,.6,.12])[o.street.kind];all+=v;return v;});
+  const ways=lundRoads.on(last);let all=0;const w=ways.map(o=>{const t=lundRoads.turn(last,o),b=Math.abs(t.bend),v=(b<.5?1:b<2.2?.34:.02)*(c.bus?busWay(o.street)?1.3:[2,1.6,1,.03,.001][o.street.kind]:[1.7,1.4,1,.6,.12][o.street.kind]);all+=v;return v;});
   if(!ways.length)return;let r=Math.random()*all,k=0;while(k<ways.length-1&&(r-=w[k])>0)k++;
   c.ahead.push(last=lundRoads.turn(last,ways[k]));sum+=last.len;
  }
 }
+// Through the old town they go by these.
+const busWays=new Set(['Stora Södergatan','Kyrkogatan','Bredgatan','Bankgatan','Karl XI-gatan','Västra Stationstorget','Bantorget','Clemenstorget','Allhelgona kyrkogata']),busWay=s=>busWays.has(s.name)&&s.w>5.8;
 const clashes=new Map();
 function clashing(a,b){ // whether two turns get in each other's way
  if(a===b||a.a===b.a)return false;const key=Math.min(a.n,b.n)*65536+Math.max(a.n,b.n);let q=clashes.get(key);if(q!==undefined)return q;q=false;
@@ -93,8 +95,8 @@ function mayEnter(c,T,last,lanes){
  return true;
 }
 function newCar(w,s){
- const R=Math.random,n=++roads.born,kind=w.street.kind,bus=kind<3&&w.street.w>5.8&&R()<.15,slow=!bus&&R()<.05;
- const c={id:'car:'+n,lane:n,bus,cab:!bus&&R()<.12,x:0,y:0,z:0,yaw:0,tilt:0,along:R()*20,direction:1,speed:0,stopped:false,brakes:false,blink:0,hatch:R()<.5,color:bus?(R()<.6?'#3f9a45':'#e6b422'):R()<.62?parkedPaint[Math.floor(R()*parkedPaint.length)]:carPaint[Math.floor(R()*carPaint.length)],
+ const R=Math.random,n=++roads.born,kind=w.street.kind,bus=(kind<3||busWay(w.street))&&w.street.w>5.8&&R()<.2,slow=!bus&&R()<.05;
+ const c={id:'car:'+n,lane:n,bus,cab:!bus&&R()<.12,x:0,y:0,z:0,yaw:0,tilt:0,along:R()*20,direction:1,speed:0,stopped:false,brakes:false,blink:0,hatch:R()<.5,color:bus?'#4c9f38':R()<.62?parkedPaint[Math.floor(R()*parkedPaint.length)]:carPaint[Math.floor(R()*carPaint.length)],
   I:w.n,J:0,d:0,q:-1,way:w,s,ahead:[],gone:[],off:0,sway:0,nod:0,len:bus?10.6:4.2,tickets:[],waited:0,still:0,errand:null,served:0,
   pace:slow?.55:bus?.88:.78+.42*R(),power:bus?1.4:slow?1.3:1.8+1.7*R(),gap:.75+.9*R(),react:.25+.9*R()*R(),kind:R()<.86,own:R()*tau}; // (what these mean is told in js/traffic.js)
  planOn(c);const before=lundRoads.into.get(w.from)||[];for(const o of before)if(o.street!==w.street){c.gone=[o,lundRoads.turn(o,w)];break;} // where it would have come from
@@ -108,11 +110,12 @@ function fillStreets(dt){ // as in js/traffic.js: a street that comes into reach
  R.wait-=dt;if(R.wait>0||carPool.size>=R.wish)return;R.wait=.3;const l=[...R.full],q=l[Math.floor(Math.random()*l.length)];if(!q||Math.random()>q.many*4)return;
  if(Math.max(Math.abs(q.x-bird.x),Math.abs(q.z-bird.z))<88||!spotFree(q))return;pieceSpot(q.w,q.s);if((q.x-bird.x)*Math.sin(spotYaw)+(q.z-bird.z)*Math.cos(spotYaw)>20)return;newCar(q.w,q.s);
 }
+function oncoming(c,far){const s=Math.sin(c.yaw),k=Math.cos(c.yaw);for(const o of carPool.values()){const dx=o.x-c.x,dz=o.z-c.z,on=dx*s+dz*k;if(on>-4&&on<far&&Math.abs(dx*k-dz*s)<4.6&&Math.cos(o.yaw-c.yaw)<-.6)return true;}return false;}
 function drive(c,dt,lanes,boxes,blocks){
  const v=c.speed,half=c.len/2,rush=trafficFactor,look=v*v/4+14;let top=c.way.limit*c.pace*rush,a=9,stop=false;planOn(c);
  const power=c.power*Math.sqrt(rush),keep=(gap,u=0)=>{const want=1.5+v*c.gap/Math.sqrt(rush)+v*(v-u)/(2*Math.sqrt(power*3.2)),k=Math.max(0,want)/Math.max(gap,.25);a=Math.min(a,power*(1-k*k));};
  const slow=(u,D)=>{const most=Math.sqrt(u*u+4.6*Math.max(0,D));top=Math.min(top,Math.max(1.2,most));if(v>most)a=Math.min(a,(most-v)*3);},wait=D=>{if(D>-2.2){keep(D+1.3);stop=true;}};
- let w=c.way,base=-c.s,lead=99,theirs=0,turning=0; // base: how far it is to the beginning of w
+ let w=c.way,base=-c.s,lead=99,theirs=0,turning=0,pass=0; // base: how far it is to the beginning of w
  for(let k=-1;k<c.ahead.length&&base<Math.max(look,40);k++){
   if(k>=0){base+=w.len;w=c.ahead[k];if(base>look&&base>40)break;slow(w.limit*c.pace*rush,base);}
   if(w.turn&&!turning&&Math.abs(w.bend)>.5&&base<24)turning=w.bend>0?64:128;
@@ -126,7 +129,11 @@ function drive(c,dt,lanes,boxes,blocks){
  }
  if(lead<99)keep(lead,theirs);
  for(const o of blocks){const dx=o.x-c.x,dz=o.z-c.z;if(dx*dx+dz*dz>26*26||o.since<c.react)continue;for(let D=half;D<Math.min(24,v*v/6+half+9);D+=1.1){spotAhead(c,D);if(Math.hypot(o.x-spotX,o.z-spotZ)<o.r){wait(D-half-.6);c.stuck=true;break;}}}
- for(const h of strollers.values()){const dx=h.x-c.x,dz=h.z-c.z,on=dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw);if(on<half-.4||on>half+3+v*v/7||Math.abs(dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw))>4)continue; // and people who are simply in the way
+ for(const h of strollers.values()){const dx=h.x-c.x,dz=h.z-c.z,on=dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw);if(on<-half-2||on>half+4+v*Math.max(1.5,v/7))continue;const aside=dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw);if(Math.abs(aside)>4)continue;
+  if(h.rides&&h.seat&&!h.run&&Math.cos(h.yaw-c.yaw)>.75&&aside>-.4){ // somebody on a bicycle, going the same way: round them with room to spare, unless something comes the other way
+   const need=clamp((c.bus?2.35:1.95)-aside+(c.pass||0),0,1.45);if(!need)continue;const free=need<.4||c.way.street&&c.way.street.one||!oncoming(c,14+v*3.2);if(free||on<half)pass=Math.max(pass,need);
+   if(on>half-.5&&(!free||(c.pass||0)<need-.4))keep(on-half-1,h.v);continue;}
+  if(on<half-.4||on>half+3+v*v/7)continue; // and people who are simply in the way
   spotAhead(c,on);const u=Math.hypot(h.x-spotX,h.z-spotZ);if(u<(c.bus?1.75:1.45)){wait(on-half-.7);if(on-half<4)c.stuck=true;}}
  a=clamp(Math.min(a,power*(1-Math.pow(v/top,4))),-8.5,power);const was=v;c.speed=Math.max(0,v+a*dt);if(c.speed<.05&&a<=.02)c.speed=0;a=(c.speed-was)/dt;
  c.push=mix(c.push||0,a,1-Math.exp(-dt*7));c.nod=mix(c.nod,clamp(a*.0042,-.02,.012),1-Math.exp(-dt*8));c.stopped=c.speed<.1;c.brakes=c.stopped||c.push<-.7;
@@ -135,7 +142,7 @@ function drive(c,dt,lanes,boxes,blocks){
  while(c.s>=c.way.len){if(!c.ahead.length){leaveNode(c);carPool.delete(c.id);return;} // out of the map
   c.s-=c.way.len;c.gone.push(c.way);if(c.gone.length>7)c.gone.shift();c.way=c.ahead.shift();c.I=c.way.n;}
  if(c.tickets.length){let past=c.s-half-.5;for(let k=c.gone.length-1;k>=0;k--){const w=c.gone[k];if(past>0&&w.turn){const n=c.tickets.findIndex(t=>t.turn===w);if(n>=0){const t=c.tickets[n],m=t.list.indexOf(t);if(m>=0)t.list.splice(m,1);c.tickets.splice(n,1);}}past+=w.len;}} // the tail is out of it
- c.sway=(c.bus?.4:1)*(.13*Math.sin(c.along*.11+c.own)+.05*Math.sin(c.along*.29+c.own*3));
+ c.sway=(c.bus?.4:1)*(.13*Math.sin(c.along*.11+c.own)+.05*Math.sin(c.along*.29+c.own*3));c.pass=mix(c.pass||0,pass,1-Math.exp(-ds*.3));c.sway-=c.pass;
  const before=c.yaw;placeCar(c);const swing=wrap(c.yaw-before+Math.PI,tau)-Math.PI;c.lean=mix(c.lean||0,clamp(swing/dt*c.speed*.004,-.03,.03),1-Math.exp(-dt*5));c.blink=c.bus&&c.stay>0&&c.stopped?64:turning;
 }
 // ---- Those that stand by the kerb, where the map says that one may: with gaps, and never on a crossing or at a corner.
