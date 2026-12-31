@@ -32,7 +32,7 @@ const missions={
   {id:'picknick',name:'Picknick',say:'Träffa fyra i Stadsparken',end:'De hade ändå glömt såsen.',unit:'träffar',n:4,who:inParken,marks:()=>someOf(inParken)}],
  tag:[{id:'biljett',name:'Sista minuten',say:'Flyg biljetten från Stortorget till tåget',end:'Dörrarna stängs. Tack, duvan.',load:'biljett',from:[-30,12,-251],to:[-353,14,96],time:45,got:'Till Lund C!',get:'Hämta biljetten'},
   {id:'lila',name:'Lila linjen',say:'Bajsa på ett Pågatåg vid perrongen',end:'Tåget är försenat. Orsak: duva.',unit:'Pågatåg',n:1,label:/^TÅGTRÄFF/,near:(x,z)=>inStation(x,z,25),marks:()=>lundTrains.coaches.filter(c=>c.k===1&&c.soiled!==run&&inStation(c.x,c.z,25)).map(c=>[c.x,5.4,c.z])}]};
-const tramSpots=()=>typeof lundTram==='undefined'?[]:lundTram.cars().filter(c=>c.soiled!==run).map(c=>[c.x,5,c.z]);
+const tramSpots=()=>typeof lundTram==='undefined'?[]:lundTram.cars().filter((c,k)=>k%5===2&&c.soiled!==run).map(c=>[c.x,5,c.z]); // (the middle one of the five parts of each)
 // What the place itself is called when it is to be hit, and where a flight that begins there begins: a clear way in, 140 m off.
 const placeSay={dom:'Bajsa på domkyrkan',kung:'Bajsa på Kungshuset',uni:'Bajsa på universitetet',af:'Bajsa på AF-borgen',ub:'Bajsa på biblioteket',allh:'Bajsa på Allhelgonakyrkan',bot:'Bajsa i Botaniska trädgården',mart:'Bajsa på Mårtenstorget',park:'Bajsa i Stadsparken',tag:'Bajsa på Lund C'},
  placeShort={ub:'Biblioteket',allh:'Allhelgona',bot:'Botaniska'},placeFrom={dom:[-88,-236],kung:[-114,-43],uni:[15,-63],af:[-16,-3],ub:[167,307],allh:[31,348],bot:[351,-77],mart:[100,-218],park:[-317,-399],tag:[-195,64]};
