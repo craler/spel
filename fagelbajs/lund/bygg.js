@@ -2,7 +2,7 @@
 // Makes lund.html out of index.html: the same page with the scripts of Lund in between the others. Run it when index.html has changed: node lund/bygg.js
 const fs=require('fs'),path=require('path'),root=path.join(__dirname,'..'),page=fs.readFileSync(path.join(root,'index.html'),'utf8'),v=page.match(/js\/core\.js\?v=(\w+)/)[1];
 // Each script of Lund and the one that it comes right after. (null: before all of them)
-const after={egen:null,karta:'plan',plan:'plan',kanda:'plan',domkyrkan:'plan',husen:'plan',spar:'plan',city:'city',walkers:'traffic',traffic:'traffic',backar:'shaders',mark:'shaders',cyklister:'shaders',mossa:'shaders',vaderljus:'shaders',fasad:'pad',hus:'pad',streck:'pad',saker:'pad',tag:'pad',verkstad:'pad',bok:'pad',ral:'pad',sparvagn:'pad',student:'pad',torg:'pad',tivoli:'pad',park:'pad',kyrkan:'pad',original:'pad',cyklar:'pad',storkar:'pad',flock:'pad',finn:'pad',vader:'pad',backvy:'pad',vykort:'main',uppdrag:'main',bokvy:'main',fyrverkeri:'main'};
+const after={egen:null,karta:'plan',plan:'plan',kanda:'plan',domkyrkan:'plan',husen:'plan',spar:'plan',city:'city',walkers:'traffic',traffic:'traffic',backar:'shaders',mark:'shaders',cyklister:'shaders',mossa:'shaders',vaderljus:'shaders',fasad:'pad',hus:'pad',streck:'pad',saker:'pad',tag:'pad',verkstad:'pad',bok:'pad',ral:'pad',sparvagn:'pad',student:'pad',torg:'pad',tivoli:'pad',park:'pad',kyrkan:'pad',original:'pad',cyklar:'pad',storkar:'pad',flock:'pad',finn:'pad',vader:'pad',backvy:'pad',vykort:'main',uppdrag:'main',bokvy:'main',fyrverkeri:'main',post:'main'};
 const tag=(dir,name)=>'<script src="./'+dir+'/'+name+'.js?v='+v+'"></script>';
 function swap(s,from,to){if(s.split(from).length!==2)throw Error('Once, please: '+from);return s.replace(from,()=>to);}
 let out=page;
