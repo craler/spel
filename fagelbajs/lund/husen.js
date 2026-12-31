@@ -184,10 +184,12 @@
   }});}
  // ---- Allhelgonakyrkan: red brick with pointed windows, and in the west a tower with a very high and slender spire of green copper. (u from north to south, v from west to east)
  {const S=frame(25.65,508.1,-3.1135),brick={col:'#8f4033',as:'brick'},pale={col:'#c9b59a'},copper={col:'#86b9a2'},green={col:'#7fc0a4',as:'roof',roof:4},roof={col:'#6d7f86',as:'roof',roof:3},grey={col:'#8b9694'},C=[0,4.85],tip=70.5;
-  S.block(-5.3,5.3,0,9.7,38);S.solid(round(0,4.85,4.4,8),38,32.5,'tent',C);for(const a of [-1,1])for(const v of [.4,9.3])S.solid(box4(a*4.9-.7,a*4.9+.7,v-.7,v+.7),38.6,4.6,'tent');
+  S.block(-5.3,5.3,0,9.7,38);S.solid(round(0,4.85,4.4,8),38,32.5,'tent',C);for(const a of [-1,1])for(const v of [.4,9.3])S.solid(round(a*4.9,v,.8,8),40.6,5,'tent');
+  for(const [D,w] of sides(S,-5.3,5.3,0,9.7)){D.block(1.4,w-1.4,-.15,2.6,38,7,'ridge-v');for(const u of [.55,w-.55])D.block(u-.65,u+.65,-.45,0,26.5);}S.block(-2.7,2.7,-.95,0,5.6,3.8,'ridge-v'); // the gables under the spire, the buttresses and the porch
+  for(const q of [-1,1])for(const [e,a,b,d,y,z] of [[14.7,3.2,10,1,7.5,13.5],[16.3,40.4,48.8,1.1,6.5,11.5]])for(const v of [a+.5,b-.5]){const c=q*(e+d/2),f=q*(e+d/4);S.block(c-d/2,c+d/2,v-.5,v+.5,y);S.block(f-d/4,f+d/4,v-.5,v+.5,z);}
   S.block(-14.7,14.7,3.2,10,17,6.3,'ridge-u');S.block(-12.4,12.4,10,49,15.6);S.block(-12.5,12.5,10,49.1,15.6,10.3,'ridge-v');S.block(-5.6,5.6,10,49.3,22.5,3.3,'ridge-v');
-  for(const q of [-1,1])for(let k=1;k<5;k++)S.solid(box4(q*12.4-.6,q*12.4+.6,10.4+6*k-.55,10.4+6*k+.55),17,2.5,'tent');for(let k=1;k<9;k++){const a=k/9*Math.PI;S.solid(round(11.8*Math.cos(a),49+11.8*Math.sin(a),.65,4),11.6,2,'tent');}
-  for(const q of [-1,1])S.block(q<0?-16.3:12.4,q<0?-12.4:16.3,40.4,48.8,12.7,7.3,'ridge-u');S.solid(round(0,48.9,11.7,16),10);S.solid(round(0,49,8.5,16),11.4);S.solid(round(0,49,5.3,14),17.1,4.5,'tent');
+  for(const q of [-1,1])for(let k=1;k<5;k++)S.solid(box4(q*12.4-.6,q*12.4+.6,10.4+6*k-.55,10.4+6*k+.55),17,2.5,'tent');for(const q of [-1,1])for(let k=1;k<5;k++)S.block(q*13.15-.75,q*13.15+.75,9.9+6*k,10.9+6*k,8.5);for(let k=1;k<9;k++){const a=k/9*Math.PI;S.solid(round(11.8*Math.cos(a),49+11.8*Math.sin(a),.65,4),11.6,2,'tent');}
+  for(const q of [-1,1])S.block(q<0?-16.3:12.4,q<0?-12.4:16.3,40.4,48.8,12.7,7.3,'ridge-u');S.solid(round(0,48.9,11.7,16),10);S.solid(round(0,49,10.2,16),10.7);S.solid(round(0,49,8.5,16),11.4);S.solid(round(0,49,5.3,14),17.1,4.5,'tent');
   lundMarks.push({name:'Allhelgonakyrkan',instead:[1620,1621,1622,1623,1624,1625,1626,1627],build(kit){const H=S.draw(kit),PI=Math.PI;
    const lancet=(D,u,w,y,h)=>D.pane(u,w,y,h,'point',.2,pale,6);
    // a buttress: two steps, with a slope on each
@@ -197,7 +199,7 @@
     for(const [D,w] of sides(H,-a,a,0,b)){for(const u of [.55,w-.55])D.box(u-.65,u+.65,-.45,0,0,26,brick,'bt');for(const u of [.55,w-.55])D.face([[u-.65,-.45,26],[u+.65,-.45,26],[u+.65,0,27.2],[u-.65,0,27.2]],grey);
      for(const s of [-1,1])lancet(D,w/2+s*1.55,1.7,26.6,8.6);for(const s of [-1,0,1])lancet(D,w/2+s*2,1.1,15.2,6.6); // the bells' openings, and those below
      // over each side a pointed gable, from which the spire grows
-     const g=[[1.4,38],[w/2,44.6],[w-1.4,38]];D.face([[g[0][0],0,38],[g[2][0],0,38],[w/2,0,44.6]],brick);for(const k of [0,1]){const [p,q]=[g[k],g[k+1]];D.face([[p[0],-.15,p[1]],[q[0],-.15,q[1]],[q[0],-.15,q[1]+.45],[p[0],-.15,p[1]+.45]],copper);D.face([[p[0],-.15,p[1]+.45],[q[0],-.15,q[1]+.45],[q[0],k?1.2:4,q[1]+.45],[p[0],1.2,p[1]+.45]],green);}
+     const g=[[1.4,38],[w/2,44.6],[w-1.4,38]];D.face([[g[0][0],0,38],[g[2][0],0,38],[w/2,0,44.6]],brick);for(const k of [0,1]){const [p,q]=[g[k],g[k+1]];D.face([[p[0],-.15,p[1]],[q[0],-.15,q[1]],[q[0],-.15,q[1]+.45],[p[0],-.15,p[1]+.45]],copper);D.face([[p[0],-.15,p[1]+.45],[q[0],-.15,q[1]+.45],[q[0],k?1.2:4,q[1]+.45],[p[0],k?4:1.2,p[1]+.45]],green);}
      lancet(D,w/2,1.5,38.7,3.6);}
     {const D=H.on(-a,0,0),m=a;D.box(m-2.6,m+2.6,-.9,0,0,5.6,brick,'bt');profile(D.on(0,-.9,0),[[m-2.7,5.6],[m,9.4],[m+2.7,5.6]],5.6,.9,brick,copper,{back:false,ends:false});const Q=D.on(0,-.9,0);Q.pane(m,2.7,.3,4.9,'point',.35,pale,8);lancet(D,m,3.2,9.9,4.8);D.face([[m-1.2,-.99,.3],[m+1.2,-.99,.3],[m+1.2,-.99,3],[m-1.2,-.99,3]],{col:'#4a3324'});}
     // the spire: from a square into eight sides
