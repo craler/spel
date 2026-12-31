@@ -96,12 +96,14 @@ const lundHouses=(()=>{
    const id=P.map((q,k)=>corner(q[0],q[1],q[2],N,c,type,along?along[k]:q[0]*tx+q[2]*tz+500,flat>.02?as==='roof'?(q[1]-low)*rise:q[1]+(skin<0?0:10):q[2]*tx-q[0]*tz+500,size,high,houseSeed(Math.max(skin,0),roof,share),wall));
    for(let k=2;k<P.length;k++)index.push(id[0],id[k-1],id[k]);return wall;},
  };
+ // Long walls and wide roofs are cut where the ground under them bends (lund/backar.js): the corner that lies the share t of the way from a to b.
+ const halfway=(a,b,t)=>{if(n>=size)grow();B.copyWithin(n*STRIDE_,(t<.5?a:b)*STRIDE_,(t<.5?a:b)*STRIDE_+STRIDE_);for(const k of [0,1,2,5,6,7,8])F[n*11+k]=mix(F[a*11+k],F[b*11+k],t);return n++;};
  // All of them, district by district (84 m across), so that what is not seen need not be drawn.
  const chunks=[];
  {const W=84,sorted=new Map();for(const h of LUND.houses){if(h.made)continue;const key=Math.floor((h.x0+h.x1)/2/W)*1000+Math.floor((h.z0+h.z1)/2/W);if(!sorted.has(key))sorted.set(key,[]);sorted.get(key).push(h);}
   for(const [,l] of [...sorted].sort((a,b)=>a[0]-b[0])){const c={from:index.length,n:0,x0:1e9,z0:1e9,x1:-1e9,z1:-1e9,top:0};for(const h of l){add(h);c.x0=Math.min(c.x0,h.x0);c.z0=Math.min(c.z0,h.z0);c.x1=Math.max(c.x1,h.x1);c.z1=Math.max(c.z1,h.z1);c.top=Math.max(c.top,h.eave+h.rise);}
    finish(c);}
-  function finish(c){c.n=index.length-c.from;c.x=(c.x0+c.x1)/2;c.z=(c.z0+c.z1)/2;c.r=Math.hypot(c.x1-c.x0,c.z1-c.z0,c.top)/2+.5;chunks.push(c);}
+  function finish(c){const own=hills.fit(index.splice(c.from),(k,to)=>{to[0]=F[k*11];to[1]=F[k*11+2];},halfway,a=>B[a*STRIDE_+41]===WALLS?.11:.04);for(const k of own)index.push(k);c.n=index.length-c.from;c.x=(c.x0+c.x1)/2;c.z=(c.z0+c.z1)/2;c.r=Math.hypot(c.x1-c.x0,c.z1-c.z0,c.top)/2+.5;chunks.push(c);}
   for(const m of lundMarks){const from=index.length,first=n;m.build(kit);const c={from,n:0,x0:1e9,z0:1e9,x1:-1e9,z1:-1e9,top:0};for(let k=first;k<n;k++){const o=k*11;c.x0=Math.min(c.x0,F[o]);c.x1=Math.max(c.x1,F[o]);c.top=Math.max(c.top,F[o+1]);c.z0=Math.min(c.z0,F[o+2]);c.z1=Math.max(c.z1,F[o+2]);}if(n>first)finish(c);}}
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,B.subarray(0,n*STRIDE_),gl.STATIC_DRAW);
  for(const [loc,size,type,norm,off] of [[0,3,gl.FLOAT,false,0],[1,3,gl.BYTE,true,12],[2,4,gl.UNSIGNED_BYTE,true,16],[3,4,gl.FLOAT,false,20],[4,1,gl.FLOAT,false,36],[5,4,gl.UNSIGNED_BYTE,false,40]]){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,type,norm,STRIDE_,off);}

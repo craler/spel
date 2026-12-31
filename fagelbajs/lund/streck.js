@@ -3,7 +3,7 @@
 const lundLines=(()=>{
  const D=[],I=[];let n=0;
  // A strip through the points P=[x,z,…], half wide to each side. kind: 0 a line, 1 rails on sleepers, 2 a zebra crossing, 3 a row of teeth (give way), 4 the marks of a parking bay, 5 rails in the street.
- const strip=(P,half,kind,y=.014)=>{let s=0;const m=P.length/2;for(let k=0;k<m;k++){const a=Math.max(0,k-1),b=Math.min(m-1,k+1),dx=P[b*2]-P[a*2],dz=P[b*2+1]-P[a*2+1],l=Math.hypot(dx,dz)||1;if(k)s+=Math.hypot(P[k*2]-P[k*2-2],P[k*2+1]-P[k*2-1]);
+ const strip=(P,half,kind,y=.025)=>{let s=0;const m=P.length/2;for(let k=0;k<m;k++){const a=Math.max(0,k-1),b=Math.min(m-1,k+1),dx=P[b*2]-P[a*2],dz=P[b*2+1]-P[a*2+1],l=Math.hypot(dx,dz)||1;if(k)s+=Math.hypot(P[k*2]-P[k*2-2],P[k*2+1]-P[k*2-1]);
    for(const v of [-half,half])D.push(P[k*2]+dz/l*v,y,P[k*2+1]-dx/l*v,s,v,kind);if(k)I.push(n-2,n-1,n,n-1,n+1,n);n+=2;}};
  const bit=(x,z,yaw,long,half,kind)=>{const a=Math.sin(yaw)*long/2,b=Math.cos(yaw)*long/2;strip([x-a,z-b,x+a,z+b],half,kind);};
  const crossed=(s,d,r)=>LUND.zebras.some(z=>z.street===s.id&&Math.abs(z.s-d)<r);
@@ -15,6 +15,7 @@ const lundLines=(()=>{
  for(const z of LUND.zebras){const s=LUND.streets[z.street],p=streetSpot(s,z.s),L=s.line;bit(p[0],p[1],p[2],2.9,s.w/2-.25,2);}
  for(const r of LUND.rails)strip(r.line,r.tram?.85:1.35,r.tram?5:1);
  for(const q of LUND.parked)if(LUND.yards.some(o=>q.x>o.box[0]&&q.x<o.box[2]&&q.z>o.box[1]&&q.z<o.box[3])||LUND.squares.some(o=>q.x>o.box[0]&&q.x<o.box[2]&&q.z>o.box[1]&&q.z<o.box[3]))bit(q.x,q.z,q.yaw,4.9,1.3,4);
+ {const own=hills.fit(I.splice(0),(k,to)=>{to[0]=D[k*6];to[1]=D[k*6+2];},(a,b,t)=>{for(let k=0;k<6;k++)D.push(mix(D[a*6+k],D[b*6+k],t));return n++;},()=>.022);for(const k of own)I.push(k);} // (so that they lie on the ground where it bends)
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I),gl.STATIC_DRAW);gl.bindVertexArray(null);const count=I.length;

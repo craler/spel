@@ -23,7 +23,8 @@ function rideAt(h){const e=edgeOf(h.on,h.d)+.11*Math.sin(h.d*.31+h.phase);pieceS
   const q=h.home;Object.assign(h,{on:q.w,d:clamp(q.s+12*hash(h.k,q.n,9)-6,.1,q.w.len-.1),then:null,v:h.pace*.8,mode:'ride',held:0,go:null,seat:true,left:null,run:null,over:null,gaze:null,seen:elapsed});
   rideAt(h);h.x=h.tx;h.z=h.tz;h.yaw=spotYaw;h.i=Math.floor(h.x/tile);h.j=Math.floor(h.z/tile);};}
 function ride(h,dt){
- let w=h.on,want=h.pace,left=w.len-h.d;const room=h.v*h.v/5;
+ let w=h.on,left=w.len-h.d;const hill=(hills.rise(h.x+Math.sin(h.yaw)*5,h.z+Math.cos(h.yaw)*5)-hills.rise(h.x-Math.sin(h.yaw)*5,h.z-Math.cos(h.yaw)*5))/10;let want=h.pace*clamp(1-5*hill,.55,1.35); // (heavy going uphill)
+const room=h.v*h.v/5;
  if(!w.turn&&!h.then&&left<30){h.then=roadAfter(w);if(!h.then){strollers.delete(h.id);return;}}
  const T=w.turn?w:h.then;if(T&&Math.abs(T.bend)>.5&&(w.turn||left<9))want=Math.min(want,3.1);
  if(!w.turn&&T&&h.go!==T&&left<room+1.6&&lundRoads.nodes.get(w.to).ways>2){ // whoever is let into the crossing before them goes first; but nobody waits for ever
