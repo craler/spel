@@ -1,6 +1,7 @@
 'use strict';
 // What stands in each square of the map of Lund, and where the bird crashes there. The houses have their real outlines, so they are not among the rectangles in blds, which are left empty:
 // block(i,j).houses has them, and the functions that ask about houses are given here once more, first for the real ones and then, for anything else, as they were.
+{const gone=new Set(lundMarks.flatMap(m=>m.instead||[]));LUND.houses=LUND.houses.filter(h=>!gone.has(h.id)).concat(lundSolids);} // (the houses that lund/kanda.js and the files after it build by hand)
 const lundEdge=1.6; // how far outside a square a house can stand and still be asked about there (m)
 const lundCells=(()=>{ // 'i,j' → the numbers of what stands there
  const cells=new Map(),at=(i,j)=>{const key=i+','+j;let c=cells.get(key);if(!c)cells.set(key,c={houses:[],trees:[],benches:[],things:[],parked:[],walls:[],lamps:[]});return c;},cell=(x,z)=>at(Math.floor(x/tile),Math.floor(z/tile));

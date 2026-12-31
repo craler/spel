@@ -14,4 +14,3 @@ function solidOf(ring,eave,rise=0,shape='flat',at=null){
  lundSolids.push(h);return h;
 }
 const lundMarks=[]; // {name, instead: [numbers of houses], build(kit)} (see kit in lund/hus.js)
-{const gone=new Set(lundMarks.flatMap(m=>m.instead||[]));LUND.houses=LUND.houses.filter(h=>!gone.has(h.id)).concat(lundSolids);}

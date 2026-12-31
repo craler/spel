@@ -2,7 +2,7 @@
 // Makes lund.html out of index.html: the same page with the scripts of Lund in between the others. Run it when index.html has changed: node lund/bygg.js
 const fs=require('fs'),path=require('path'),root=path.join(__dirname,'..'),page=fs.readFileSync(path.join(root,'index.html'),'utf8'),v=page.match(/js\/core\.js\?v=(\w+)/)[1];
 // Each script of Lund and the one that it comes right after. (null: before all of them)
-const after={egen:null,karta:'plan',plan:'plan',kanda:'plan',city:'city',walkers:'traffic',traffic:'traffic',mark:'shaders',hus:'pad',saker:'pad'};
+const after={egen:null,karta:'plan',plan:'plan',kanda:'plan',domkyrkan:'plan',husen:'plan',city:'city',walkers:'traffic',traffic:'traffic',mark:'shaders',hus:'pad',saker:'pad'};
 const tag=(dir,name)=>'<script src="./'+dir+'/'+name+'.js?v='+v+'"></script>';
 function swap(s,from,to){if(s.split(from).length!==2)throw Error('Once, please: '+from);return s.replace(from,()=>to);}
 let out=page;
