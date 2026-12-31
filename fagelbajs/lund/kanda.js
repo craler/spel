@@ -14,3 +14,4 @@ function solidOf(ring,eave,rise=0,shape='flat',at=null){
  lundSolids.push(h);return h;
 }
 const lundMarks=[]; // {name, instead: [numbers of houses], build(kit)} (see kit in lund/hus.js)
+lundMarks.push({name:'perrongtak',instead:[1972,1973,1974,1938,1939,1940,1945,1946,1947,1948,1949,1950,1953,1954,1955,1956,1957,1958,173,176,177,1951,1970,1971,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2005],build(){}}); // (the roofs, stairs and bridges of the station are built in lund/tag.js)
