@@ -104,3 +104,12 @@ reset();
   return m.build();},up=bike(false),flat=bike(true),paint=['#1f262b','#7d2b25','#2c5a63','#b9b29f','#c8a23a','#3d6b3a'].map(rgb);
  for(const m of [up,flat]){moving.push(m);solidScene.push(m);shadowCasters.push(m);}
  const old=otherBirds.fill;otherBirds.fill=()=>{old.call(otherBirds);for(const h of people){if(!h.bike)continue;const f=h.left;if(Math.abs(h.x-camera.x)>95||Math.abs(h.z-camera.z)>95||!inView(h.x,1,h.z,3))continue;const c=paint[Math.floor(h.phase*31)%paint.length];if(f)flat.add(f[0]+.6*Math.cos(f[2]),0,f[1]-.6*Math.sin(f[2]),f[2],1,1,1,c);else up.add(h.x,0,h.z,strides.get(h.id)?.yaw??h.yaw,1,1,1,c);}};}
+
+// ---- The statues: those of the map, and Tegnér on the square that bears that name. One to a block, as the rules want it.
+const lundStatues=(()=>{const m=new Map();for(const [x,z] of [[119,-33],...LUND.things.filter(t=>t.kind===9).map(t=>[t.x,t.z])]){const key=Math.floor(x/tile)+','+Math.floor(z/tile);if(!m.has(key)&&!housesAt(x,z).some(h=>houseEdge(h,x,z).d<1.6))m.set(key,[x,z]);}return m;})();
+{const old=block;block=(i,j)=>{const b=old(i,j);if(!b.carved){b.carved=true;const s=lundStatues.get(i+','+j);if(s){b.statue=s;b.blds.push([s[0]-.9,s[1]-.9,1.8,1.8,5.6,-1,0]);}}return b;};}
+{const old=thingsIn;thingsIn=b=>{const s=b.statue;b.statue=null;const q=old(b);b.statue=s;return q;};} // (without the bollards of the ordinary squares)
+// Missions that cannot be done here are not given: nothing happens in the streets of Lund yet.
+{const not=new Set(['event']),keep=t=>!not.has(t[0]);goalLists[2]=goalLists[2].filter(keep);goals.later=goals.later.filter(keep);if(not.has(goals.now[2]?.k))goals.now[2]=nextGoal(2);}
+// The statues stand by themselves here, not in the middle of a square of bollards: made anew without them, in the place of those that the renderer knows.
+{const tube=Mesh.prototype.tube;Mesh.prototype.tube=function(x,y,t,z,...q){return Math.abs(x)>6||Math.abs(z)>6?this:tube.call(this,x,y,t,z,...q);};Object.assign(M.statue,statueMesh());Object.assign(M.plain.statue,statueMesh(1));Mesh.prototype.tube=tube;}

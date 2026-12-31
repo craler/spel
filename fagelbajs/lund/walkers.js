@@ -158,6 +158,10 @@ const lundLife=new Map();
    const m=3+Math.floor(hash(k,n,83)*2);for(let a=0;a<m;a++){const w=a*tau/m+hash(k,n,84)*tau;folk(x+Math.cos(w)*1.5,z+Math.sin(w)*1.5,label,shouts,20);}}};
  lawns(-60,-70,95,60,7,'LUNDASTUDENT',['MIN TENTA!','MIN HATT!','JAG SKULLE BARA PLUGGA!','MIN KURSBOK!','CSN BETALAR!','MIN FALAFEL!','JAG BYTER TILL UPPSALA!']);
  lawns(-500,-700,-260,-400,7,'PICKNICK',['MIN MACKA!','FILTEN ÄR NYTVÄTTAD!','MIN KUBB!']);lawns(520,-200,680,20,3,'BOTANIKERN',['MIN ORKIDÉ!','DET DÄR ÄR INTE GÖDSEL!']);
+ // A wedding has just come out of the west door of the cathedral.
+ {const s=.35,a=-.94,put=(out,on,label,c,base,more)=>{const x=-22.5+a*out+s*on,z=-95.5+s*out-a*on;if(!houseAt(x,z))at(x,z).folk.push({x,z,c,base,label,...more});};
+  put(17,-.7,'BRÖLLOPSKAOS','#f4f1ea',60,{shout:'MIN KLÄNNING!',bride:true});put(17,.7,'BRÖLLOPSKAOS','#1d2026',60,{shout:'MIN KOSTYM!'});
+  for(let n=0;n<8;n++)put(19.5+n%4*1.5,n<4?-2.6-.3*(n%2):2.6+.3*(n%2),'BRÖLLOPSGÄST',colors[n*3%colors.length],15,{});}
  for(const [x,z,label,shout,base,c] of [[-52,-112,'TURISTEN','MIN SELFIE!',25,'#e8b23a'],[-50,-116,'TURISTEN','DET HÄR STOD INTE I GUIDEBOKEN!',25,'#2f6f9f'],[-47,-98,'DOMPROSTEN','GUD SER DIG!',50,'#17181b'],[-8,52,'PROFESSORN','MIN AVHANDLING!',50,'#4a3524'],[14,53,'REKTORN','JAG HÖJER INTAGNINGSKRAVEN!',60,'#1d2026']])if(!houseAt(x,z))at(x,z).folk.push({x,z,label,shout,base,c});
 })();
 {const old=block;block=(i,j)=>{const b=old(i,j);if(!b.lively){b.lively=true;const l=lundLife.get(i+','+j);if(l){b.tables.push(...l.tables);b.stalls.push(...l.stalls);b.folk.push(...l.folk);}}return b;};}
