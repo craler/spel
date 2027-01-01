@@ -24,7 +24,7 @@ const lundFlock=(()=>{
    back:'#9aa3ae',belly:'#efeee9',head:'#f3f2ee',neck:['#f1f0eb','#f3f2ee'],wing:'#98a1ac',bar:'#dfe2e4',hand:'#a3abb5',tip:'#16171a',tail:'#f0efea',band:'#f0efea',rump:'#f0efea',bill:'#e3a916',leg:'#dca03a'},
   {id:'fraken',name:'Fröken Fräken',at:[486,0,55.5,2.2],text:'Fräknar är bara stänk från andra.',hint:'Hon solar på växthusens tak i Botaniska.',say:'JAG FÅR FLER FRÄKNAR AV DIG!',fly:[3.4,1.2,.03,5.3],
    back:'#e4e1d8',belly:'#ebe8e0',head:'#e8e4db',neck:['#e2dccf','#ded6c9'],wing:'#e3dfd5',bar:'#d9d2c4',hand:'#cfc5b4',tail:'#e2ded4',band:'#a9835f',rump:'#ece9e2',dots:['#74421f',.3]},
-  {id:'rost',name:'Rost-Ragnar',at:[30.95,71.88,508,3.1],text:'Har suttit ute i regnet sedan 1891.',hint:'Lika röd som tegelkyrkan han sitter på, i norr.',say:'DET KNAKAR BARA LITE I VINGARNA!',fly:[2.9,.9,.05,4.3],
+  {id:'rost',name:'Rost-Ragnar',at:[30.5,71.86,508.4,1.7],text:'Har suttit ute i regnet sedan 1891.',hint:'Lika röd som tegelkyrkan han sitter på, i norr.',say:'DET KNAKAR BARA LITE I VINGARNA!',fly:[2.9,.9,.05,4.3],
    back:'#8a3a1d',belly:'#a25434',head:'#6d2b16',neck:['#8a4a2a','#6a2a3a'],wing:'#a44d29',bar:'#5b2412',hand:'#7e3a20',tail:'#c4a684',band:'#a0805f',rump:'#c7ad8f'},
   {id:'olle',name:'Snigel-Olle',at:[242,0,420,2.4],text:'Har lånat en bok. Är på sidan två.',hint:'Han läser fortfarande, på universitetsbibliotekets tak.',say:'VA? NU? JAHA. STRAX.',fly:[1.75,.8,.12,6.6],slow:1.7,
    back:'#6f6448',belly:'#857a5d',head:'#554c36',neck:['#5f7a34','#7a6a3a'],wing:'#7d7152',bar:'#322c1e',hand:'#473f2c',tail:'#655b41',band:'#2c261a',rump:'#978b6c',dots:['#453d29',.3,'wing']},
@@ -116,7 +116,7 @@ const lundFlock=(()=>{
   icon:'M6 58C18 60 26 54 33 45 40 34 50 26 63 26 65 16 75 11 83 16 88 19 89 24 88 28L97 33 87 37C87 52 78 66 62 70L60 80H67V86H46V80H53L54 72C42 73 30 70 22 64Z',items:who.map(q=>({id:q.id,name:q.name,text:q.text,hint:q.hint,color:q.id==='sotnos'?'#1d2026':q.wing}))});
  // ---- Where they are and what they do. mode: 'home' sits where it lives; 'due' has not come yet; 'fly' is along; 'leave' makes room for another.
  const birds=who.map((q,i)=>({q,i,mode:'home',x:0,y:0,z:0,vx:0,vy:0,vz:0,ax:0,az:0,yaw:0,pitch:0,bank:0,ph:i*1.3,amp:0,fold:0,sit:1,fan:.3,hy:0,hp:0,home:null,due:0,since:0,slot:0,ly:0,tx:0,ty:0,tz:0,floor:0,under:0,squeeze:1,drop:0,next:0,roll:0,rollAt:0,fear:0,fearAt:0,quiet:0,gap:i*7%12}));
- let shown=null,line=[],lastDrip=-9,coo=0,feather=0,alarmed=-9,path=0,heel=0,turn=0,circle=null;
+ let shown=null,line=[],lastDrip=-9,coo=0,feather=0,alarmed=-9,scared=-9,path=0,heel=0,turn=0,circle=null;
  const has=b=>lundBook.has('flock',b.q.id),swing=(a,b)=>wrap(b-a+Math.PI,tau)-Math.PI,roofAt=(x,z)=>{let y=0;for(const h of housesAt(x,z)){const v=roofHigh(h,x,z);if(v>y)y=v;}return y;};
  function homeOf(b){ // found out the first time it is asked for, when everything stands where it is going to
   if(b.home)return b.home;let [x,y,z,yaw]=b.q.at;
@@ -128,7 +128,7 @@ const lundFlock=(()=>{
  function lineUp(){line=birds.filter(b=>b.mode==='fly').sort((a,b)=>a.since-b.since);line.forEach((b,n)=>b.slot=n);}
  // A new flight: those who are found come flying one after the other. Where there are more of them than may fly along, they take turns.
  function begin(){
-  line=[];circle=null;alarmed=-9;coo=3;feather=2;path=heel=turn=0;lastDrip=-9;for(const b of birds)sitDown(b);
+  line=[];circle=null;alarmed=scared=-9;for(const b of birds){b.down=null;b.try=0;}coo=3;feather=2;path=heel=turn=0;lastDrip=-9;for(const b of birds)sitDown(b);
   const own=birds.filter(has),from=own.length>cap()?flights%own.length:0;for(let k=0;k<Math.min(cap(),own.length);k++){const b=own[(from+k)%own.length];b.mode='due';b.due=1.2+k*.85;}}
  function comeIn(b,n){
   const s=n%2?1:-1,S=Math.sin(bird.angle),C=Math.cos(bird.angle),far=24+6*R();b.mode='fly';b.since=elapsed;b.x=bird.x+C*s*far+S*16;b.z=bird.z-S*s*far+C*16;b.y=Math.max(bird.y+3+5*R(),roofAt(b.x,b.z)+3);b.vx=bird.speed*S-C*s*6;b.vz=bird.speed*C+S*s*6;b.vy=0;b.ly=b.yaw=bird.angle-s*.5;b.sit=0;b.amp=.8;b.floor=0;b.fear=0;b.next=elapsed+1.5;b.squeeze=1;b.rollAt=elapsed+6+9*R();lineUp();}
@@ -139,6 +139,7 @@ const lundFlock=(()=>{
  // What a pigeon sounds like: ruh, kuu-kuu. A small one is higher, a fat one lower, and one of them gets it wrong.
  function cooing(b,g){const k=(b.q.fat>1?.72:1)/Math.sqrt(b.q.size||1);tone(300*k,270*k,.16,'sine',g*.6);tone(292*k,400*k,.12,'sine',g,.2);tone(400*k,318*k,.3,'triangle',g*.7,.31);if(b.q.gull){tone(1250,1550,.08,'triangle',g*.45,.7);tone(1550,980,.26,'triangle',g*.55,.78);}else tone(330*k,290*k,.26,'sine',g*.7,.68);}
  // ---- Every step
+ const ease3=t=>t*t*(3-2*t);
  const nearHawk=()=>hawk&&(hawk.mode!=='circle')&&Math.hypot(hawk.x-bird.x,hawk.y-bird.y,hawk.z-bird.z)<26;
  function step(dt){
   if(racing)return;const flying=state==='play';
@@ -152,16 +153,28 @@ const lundFlock=(()=>{
    if(elapsed>feather){feather=elapsed+(least<30?1.5:2.4)+R();const f=loose(1,h.x+(R()-.5)*.6,h.y+.5,h.z+(R()-.5)*.6,(R()-.5)*3,1.8,(R()-.5)*3);f.len*=1.5;f.fall=.6;}}
   if(line.length||birds.some(b=>b.mode==='leave'))follow(dt);
  }
+ // Round the one that fell: to the right of it and beyond it, as the camera sees it. Where a house is in the way another place is tried.
+ const spots=[[-1.15,.05],[1.15,.3],[-.5,.95],[.55,1.1],[1.7,-.4],[-1.8,.7],[1.5,1.2],[-1.2,1.6],[.2,1.9],[-1.7,-.5]],comments=['LEVER HAN?','INTE IGEN.','VEM TAR HANS BRÖD?','DET DÄR SÅG DUMT UT.','HAN VILADE BARA.','SJU AV TIO.'];
+ function spotFor(b){
+  for(let k=b.try||0;k<2;k++){const [u,v]=spots[(b.slot+5*k)%10],x=bird.x+camera.c*u+camera.s*v,z=bird.z-camera.s*u+camera.c*v,y=roofAt(x,z)+FEET*.9*(b.q.size||1);if(circle.v>3||Math.abs(y-Math.max(.1,bird.y))<1.3)return [x,y,z];b.try=k+1;}
+  return null;}
+ function stand(b,dt){
+  const [x,y,z]=b.down,k=ease(9,dt),t=elapsed*1.3+b.i*2.1,i=Math.floor(t),f=ease3(clamp((t-i)*5,0,1)),tilt=j=>(hash(j,b.i,813)-.5)*1.1,to=Math.atan2(bird.x-b.x,bird.z-b.z);b.x+=(x-b.x)*k;b.y+=(y-b.y)*k;b.z+=(z-b.z)*k;b.vx=b.vy=b.vz=0;b.sit=Math.min(1,b.sit+dt*4.5);b.amp+=(.1-b.amp)*k;b.fold+=(0-b.fold)*k;b.ph+=dt*30*(1-b.sit);
+  b.yaw+=swing(b.yaw,to+(b.i%2?.35:-.35))*ease(5,dt);b.pitch-=b.pitch*k;b.bank-=b.bank*k;b.roll=0;b.hy+=(clamp(swing(b.yaw,to)+mix(tilt(i-1),tilt(i),f)*.8,-1.5,1.5)-b.hy)*ease(12,dt);b.hp+=(.35-b.hp)*ease(6,dt);}
  function follow(dt){
   const P=bird,crashed=state!=='play',v=forwardSpeed(),rush=crashed?0:clamp(Math.max(rushNow(),P.tuck||0),0,1),S=Math.sin(P.angle),C=Math.cos(P.angle),half=clamp((width/2)/(scale||400),.5,1.25),K=half/1.17;
   path+=(clamp(Math.atan2(P.vy,Math.max(6,v)),-1.1,.9)*.85-path)*ease(3.2,dt);heel+=(clamp(P.bank||0,-1.2,1.2)*.38-heel)*ease(3,dt);
-  if(!crashed&&(P.snare>0||P.daze>0||nearHawk())){if(elapsed-alarmed>3){flurry(5);for(const b of line)if(R()<.6)loose(R()<.5?0:1,b.x,b.y,b.z,b.vx*.6+(R()-.5)*8,(R())*4,b.vz*.6+(R()-.5)*8);}alarmed=elapsed;}
-  if(crashed&&!circle)circle={x:P.x,z:P.z,t:0};if(circle)circle.t+=dt;
+  if(!crashed&&(P.snare>0||P.daze>0||nearHawk())){if(elapsed-alarmed>3){scared=elapsed;flurry(5);for(const b of line)if(R()<.6)loose(R()<.5?0:1,b.x,b.y,b.z,b.vx*.6+(R()-.5)*8,(R())*4,b.vz*.6+(R()-.5)*8);}alarmed=elapsed;}
+  if(crashed&&!circle)circle={x:P.x,z:P.z,t:0,v:20,px:P.x,py:P.y,pz:P.z};if(circle){circle.t+=dt;circle.v+=(Math.hypot(P.x-circle.px,P.y-circle.py,P.z-circle.pz)/dt-circle.v)*ease(10,dt);circle.px=P.x;circle.py=P.y;circle.pz=P.z;circle.x+=(P.x+camera.s*2-circle.x)*ease(2.5,dt);circle.z+=(P.z+camera.c*2-circle.z)*ease(2.5,dt);}
   for(const b of birds){
-   if(b.mode!=='fly'&&b.mode!=='leave')continue;const q=b.q,n=b.slot,row=n>>1,s=n%2?1:-1,[w,stray,lag,beat]=q.fly,t=elapsed+b.i*37,since=elapsed-b.since,shy=clamp((elapsed-alarmed)*4-b.i%4*.5,0,1)*(1-clamp((elapsed-alarmed-1.1-b.i%5*.35)/1.2,0,1));b.fear+=((alarmed<0?0:shy)-b.fear)*ease(shy>b.fear?7:1.6,dt);
+   if(b.mode!=='fly'&&b.mode!=='leave')continue;const q=b.q,n=b.slot,row=n>>1,s=n%2?1:-1,[w,stray,lag,beat]=q.fly,t=elapsed+b.i*37,since=elapsed-b.since,shy=clamp((elapsed-scared)*5-b.i%4*.3,0,1)*(1-clamp((elapsed-alarmed-1.1-b.i%5*.35)/1.2,0,1));b.fear+=((alarmed<0?0:shy)-b.fear)*ease(shy>b.fear?7:1.6,dt);
    let X,Y,Z,cT=Math.cos(path),sT=Math.sin(path);
-   if(circle){ // it is over for now: up, and round and round over the place where it ended
-    const r=7+1.5*row,a=(s>0?1:.86)*circle.t*(1.05-.05*row)*(b.i%3?1:-1)+b.i*2.4;X=circle.x+Math.cos(a)*r;Z=circle.z-Math.sin(a)*r;Y=Math.max(P.y,0)+4.5+.9*row+.8*Math.sin(t*.9);
+   if(circle){ // it is over for now: the first of them land round the one that fell and have a look at it, and the others go round and round above
+    if(b.down){stand(b,dt);continue;}
+    const spot=n<5&&circle.t>.1&&!crash?.doll?.wet&&spotFor(b),d=spot?Math.hypot(spot[0]-b.x,spot[2]-b.z):9;
+    if(d<.8&&b.y-spot[1]<.9&&circle.v<3){b.down=spot;b.sit=.02;cooing(b,.05);if(!circle.said){circle.said=true;bubble(spot[0],spot[1]+.75,spot[2],comments[Math.floor(R()*comments.length)]);}continue;}
+    if(spot){X=spot[0];Z=spot[2];Y=spot[1]+Math.min(2.2,d*.45);}
+    else{const r=5+1.1*row,a=(1.2-.05*row)*circle.t+n*2.4;X=circle.x+Math.cos(a)*r;Z=circle.z-Math.sin(a)*r;Y=Math.max(P.y,0)+2.6+.8*row+.35*Math.sin(t*1.3);}
    }else if(b.mode==='leave'){X=b.x+Math.sin(b.ly)*16;Z=b.z+Math.cos(b.ly)*16;Y=b.y+3;if(since<.1)b.ly=P.angle+s*1.5;if(since>6&&Math.hypot(homeOf(b).x-P.x,b.home.z-P.z)>95){sitDown(b);continue;}}
    else{
     // The place in the line: out to the side, and further ahead the further out, so that all of them are in the picture and none in the way of the sight. Loose in a glide, a clean V at speed.
@@ -177,19 +190,19 @@ const lundFlock=(()=>{
     if(!circle&&b.mode==='fly'){const sy=Math.sin(b.ly),cy=Math.cos(b.ly),u=2.4+.5*row;if(roofAt(P.x+cy*s*u+sy*2,P.z-sy*s*u+cy*2)>P.y-.6||on>Y-.3&&b.squeeze>.9)wide=0;}
     b.wide=wide;b.low=Math.max(b.under,on,roofAt(b.x+b.vx*.3,b.z+b.vz*.3),roofAt(b.x+b.vx*.62,b.z+b.vz*.62));}
    b.squeeze+=((b.wide??1)-b.squeeze)*ease(b.wide?.9:3.2,dt);const floor=b.low?b.low+.85:0;b.floor+=(floor-b.floor)*ease(floor>b.floor?7:2.2,dt);
-   Y=Math.max(Y,b.floor,.7);
+   if(!circle||b.slot>4)Y=Math.max(Y,b.floor,.7);
    // After it like something on a soft spring, with the speed of its place as a start: they swing out in turns, fall behind when the bird dives, and catch up.
-   const mx=(X-b.tx)/dt,my=(Y-b.ty)/dt,mz=(Z-b.tz)/dt,fresh=since<.1||Math.abs(mx)+Math.abs(my)+Math.abs(mz)>190;b.tx=X;b.ty=Y;b.tz=Z;let dx=X-b.x,dy=Y-b.y,dz=Z-b.z;const far=Math.hypot(dx,dy,dz),near=far>9?9/far:1,k=w*(1+1.6*b.fear),kv=2*k*.92,keep=1-lag;
+   const mx=(X-b.tx)/dt,my=(Y-b.ty)/dt,mz=(Z-b.tz)/dt,fresh=since<.1||Math.abs(mx)+Math.abs(my)+Math.abs(mz)>190;b.tx=X;b.ty=Y;b.tz=Z;let dx=X-b.x,dy=Y-b.y,dz=Z-b.z;const far=Math.hypot(dx,dy,dz),near=far>9?9/far:1,k=w*(1+1.6*b.fear)*(circle?1.9:1),kv=2*k*.92,keep=1-lag;
    let ax=k*k*dx*near+kv*((fresh?P.speed*S:mx)*keep-b.vx),ay=k*k*dy*near*1.3+kv*((fresh?0:my)*keep-b.vy),az=k*k*dz*near+kv*((fresh?P.speed*C:mz)*keep-b.vz);
-   const go=Math.hypot(ax,ay,az),most=(since<1.2?26:34)+34*b.fear+Math.min(40,far*2);if(go>most){const c=most/go;ax*=c;ay*=c;az*=c;}
+   const go=Math.hypot(ax,ay,az),most=(since<1.2?26:34)+34*b.fear+(circle?40:0)+Math.min(40,far*2);if(go>most){const c=most/go;ax*=c;ay*=c;az*=c;}
    if(!circle&&b.mode==='fly'){ // out of the way of the picture: nobody between the camera and what lies ahead of the bird
     const ux=b.x-P.x,uz=b.z-P.z,L=ux*C-uz*S,A=ux*S+uz*C,H=b.y-P.y;if(Math.abs(L)<1.35&&A>-5.5&&A<16&&Math.abs(H)<3.4){const c=46*(1.35-Math.abs(L))*(L*s<0?.55:1);ax+=C*s*c;az-=S*s*c;}}
    for(const o of line)if(o!==b){const ux=b.x-o.x,uy=b.y-o.y,uz=b.z-o.z,d=ux*ux+uy*uy+uz*uz;if(d<1.9&&d>1e-4){const l=Math.sqrt(d),c=13*(1.38-l)/l;ax+=ux*c;ay+=uy*c;az+=uz*c;}}
-   b.vx+=ax*dt;b.vy+=ay*dt;b.vz+=az*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const over=b.under+.4;if(b.y<over){b.y+=(over-b.y)*ease(14,dt);if(b.vy<0)b.vy*=.8;}
+   b.vx+=ax*dt;b.vy+=ay*dt;b.vz+=az*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const over=b.under+(circle?.2:.4);if(b.y<over){b.y+=(over-b.y)*ease(14,dt);if(b.vy<0)b.vy*=.8;}
    // How it is held: nose along its way, leaning into the turn, and wings as hard at work as it takes.
    const V=Math.hypot(b.vx,b.vz),go2=V>2?Math.atan2(b.vx,b.vz):b.yaw;b.yaw+=swing(b.yaw,go2)*ease(7.5,dt);b.ax+=(ax-b.ax)*ease(5,dt);b.az+=(az-b.az)*ease(5,dt);
    const across=b.ax*Math.cos(b.yaw)-b.az*Math.sin(b.yaw),onward=b.ax*Math.sin(b.yaw)+b.az*Math.cos(b.yaw);b.bank+=(clamp(Math.atan(across/9.8)*.95,-1.2,1.2)-b.bank)*ease(6,dt);b.pitch+=(clamp(Math.atan2(b.vy,Math.max(5,V))*.8+.05,-1.15,.8)-b.pitch)*ease(6,dt);
-   const fold=clamp((-b.vy-9)/14,0,1)*.8+.35*rush*(b.vy<2?1:0),work=clamp(.62+b.vy*.09+onward*.035+(since<1?.8:0)+b.fear*.5,0,1.25),glide=ramp(Math.sin(t*(q.gull?.7:.93)+Math.sin(t*.31)*2),q.gull?-.35:.45,q.gull?.1:.75)*(1-clamp(work-.65,0,.35)/.35);
+   const fold=clamp((-b.vy-9)/14,0,1)*.8+.35*rush*(b.vy<2?1:0),work=clamp(.62+b.vy*.09+onward*.035+(since<1?.8:0)+b.fear*.5+(circle?.35:0),0,1.25),glide=ramp(Math.sin(t*(q.gull?.7:.93)+Math.sin(t*.31)*2),q.gull?-.35:.45,q.gull?.1:.75)*(1-clamp(work-.65,0,.35)/.35);
    b.fold+=(fold-b.fold)*ease(6,dt);b.amp+=(clamp(work*(1-.96*glide)*(1-.9*fold),.02,1.15)*.86-b.amp)*ease(7,dt);b.ph=(b.ph+dt*tau*beat*(.72+.32*work)*(.5+.5*Math.min(1,b.amp*3)))%tau;
    b.fan+=(clamp(.25+Math.abs(b.bank)*.5+(b.vy>0?b.vy*.06:0)+(onward<-4?.5:0),0,1.2)-b.fan)*ease(5,dt);b.sit=Math.max(0,b.sit-dt*4);
    b.hy+=(clamp(q.sleepy?0:.5*Math.sin(t*.8)*ramp(Math.sin(t*.37),.3,.6)-s*.25*ramp(Math.sin(t*.23+2),.5,.8),-1,1)-b.hy)*ease(5,dt);b.hp+=((q.sleepy?.35:0)-b.pitch*.45-b.hp)*ease(5,dt);
@@ -211,8 +224,10 @@ const lundFlock=(()=>{
  {const old=reset;reset=()=>{old();begin();};}
  {const old=updateWarmth;updateWarmth=dt=>{old(dt);step(dt);};}
  {const old=advanceCrash;advanceCrash=dt=>{old(dt);if(line.length&&!racing)follow(Math.min(dt,.04));};}
+ // (What the first of them to land says. After a crash the game itself writes nothing in the picture.)
+ {const old=render;render=dt=>{old(dt);if(state==='crash'&&circle?.said&&bubbles.length)drawWorldText();};}
  // ---- In the picture. A row of numbers for each that can be seen; the replay puts its own in their place.
- const now=new Float32Array(POSE*12),ease3=t=>t*t*(3-2*t);let count=0;
+ const now=new Float32Array(POSE*12);
  function rows(to,see){let n=0;for(const b of birds){
    if(b.mode==='due'||see&&!see(b))continue;const o=n++*POSE;to[o]=b.i;to[o+1]=b.x;to[o+2]=b.y;to[o+3]=b.z;to[o+4]=b.yaw;to[o+5]=b.pitch;to[o+6]=b.bank+(b.roll>0?ease3(b.roll)*tau*(b.slot%2?1:-1):0);to[o+7]=b.ph;to[o+8]=b.amp;to[o+9]=b.fold;to[o+10]=b.sit;to[o+11]=b.fan;
    if(b.mode==='home'){ // it looks about in jerks as they do, and at the bird when it comes near; one of them sleeps
@@ -231,12 +246,12 @@ const lundFlock=(()=>{
  // The glint that gives them away: a star of light that comes and goes.
  const spark=[[1.5,1.4,1.05],[.5,.46,.32],[0,0,0]],up3=[[0,1,0],[0,1,0],[0,1,0]];
  function glint(x,y,z,d,i){
-  const t=(elapsed*.55+i*.37)%1,g=t<.42?Math.sin(t/.42*Math.PI)**1.5:0;if(g<.02)return;const c=camera,rx=c.c,rz=-c.s,ux=c.sp*c.s,uy=c.cp,uz=c.sp*c.c,r=(.3+d*.017)*g*(1-ramp(d,150,240)),a0=t*1.6,k=.6/Math.max(.6,d);x+=(c.x-x)*k;y+=(c.y-y)*k;z+=(c.z-z)*k;
+  const t=(elapsed*.55+i*.37)%1,g=t<.42?Math.sin(t/.42*Math.PI)**1.5:0;if(g<.02)return;const c=camera,rx=c.c,rz=-c.s,ux=c.sp*c.s,uy=c.cp,uz=c.sp*c.c,r=(.35+d*.024)*g*(1-ramp(d,150,240)),a0=t*1.6,k=.6/Math.max(.6,d);x+=(c.x-x)*k;y+=(c.y-y)*k;z+=(c.z-z)*k;
   const p=(a,q)=>{const s=Math.sin(a+a0)*q*r,h=Math.cos(a+a0)*q*r;return [x+rx*s+ux*h,y+uy*h,z+rz*s+uz*h];},m=[x,y,z];for(let j=0;j<4;j++){const a=j*tau/4,A=p(a-tau/8,.16),B=p(a,1),C=p(a+tau/8,.16);glow.smooth([m,A,B],up3,[spark[0],spark[1],spark[2]]);glow.smooth([m,B,C],up3,[spark[0],spark[2],spark[1]]);}}
  solidScene.push(batch);shadowCasters.push(batch);workshop.fill(()=>{fill();batch.upload();});
  // ---- What the replay remembers
  {const old=record;record=()=>{old();const f=replay.at(-1);if(!f||racing)return;f.flock=none;if(!line.length&&!birds.some(b=>b.mode==='home'&&Math.abs(b.x-bird.x)<70&&Math.abs(b.z-bird.z)<70))return;const to=new Float32Array(POSE*12),n=rows(to,b=>(b.mode!=='home'||b.home)&&Math.abs(b.x-bird.x)<70&&Math.abs(b.z-bird.z)<70);f.flock=to.subarray(0,n*POSE);};}
  {const old=withSnapshot;withSnapshot=(f,draw)=>{const was=shown;shown=f.flock||none;try{old(f,draw);}finally{shown=was;}};}
  for(const b of birds)b.slot=b.i;
- return {birds,who,homeOf,join,begin,get flying(){return line;},triangles:()=>batch.n/3};
+ return {birds,who,homeOf,join,begin,get flying(){return line;},fill,triangles:()=>batch.n/3};
 })();

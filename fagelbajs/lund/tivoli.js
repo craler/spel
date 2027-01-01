@@ -10,7 +10,7 @@ const lundTivoli=(()=>{
  const kraft={x:-462.5,z:-513.5,yaw:.75,H:17,low:1.9,bell:15.4,pad:3.1};kraft.px=kraft.x+Math.sin(kraft.yaw)*5.6;kraft.pz=kraft.z+Math.cos(kraft.yaw)*5.6;
  const clown={x:-429.5,z:-502,yaw:.78},floss={x:-428,z:-524.5},korv={x:-454.5,z:-530,yaw:.6},pil={x:-473.5,z:-522.5,yaw:.95};
  const FULL=40; // from how high a drop has to fall to ring the bell
- const posts=[[-434.5,-506.5],[-452,-500.5],[-467.5,-506],[-469,-528.5],[-461.5,-545.5],[-457.5,-561],[-431,-562],[-427.5,-539.5],[-427.5,-516]],lines=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,0],[4,7],[5,6]],POST=6.4;
+ const posts=[[-436,-499],[-452,-500.5],[-467.5,-506],[-469,-528.5],[-461.5,-545.5],[-457.5,-561],[-431,-562],[-427.5,-539.5],[-427.5,-516]],lines=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,0],[4,7],[5,6]],POST=6.4;
  const cannons=[[-436.5,-503.5],[-460,-523.7],[-454,-565],[-434.5,-566]];
  const paint=['#c8322c','#e3a51c','#1f7f9c','#3f8f3c','#b83a78','#5b4aa0'].map(rgb),bunting=['#cf3b2e','#e8b02a','#2b86a5','#46964a','#c44584','#ece6d6'].map(rgb),white=rgb('#e9e3d4'),red=rgb('#b8281f'),gold=rgb('#c8921c'),wood=rgb('#8a6440'),dark=rgb('#23262b'),steel=rgb('#8d9296'),blue=rgb('#1d5f8c'),pink=rgb('#e58fb4'),yellow=rgb('#efb91c'),warm=[1,.66,.24];
  const skins=['#e2a883','#f0c3a2','#a9714a','#6b432b','#d6966c'].map(rgb),hush=v=>{v=clamp(v,0,1);return v*v*(3-2*v);},turned=(o,u,v)=>{const s=Math.sin(o.yaw),c=Math.cos(o.yaw);return [o.x+u*c+v*s,o.z-u*s+v*c];};
@@ -41,7 +41,7 @@ const lundTivoli=(()=>{
  // ---- The models of what moves, in three qualities, made when they are first needed.
  const kits=[];
  function kit(q){
-  if(kits[q])return kits[q];const N=(a,b,c)=>[a,b,c][q],K=kits[q]={},own=m=>workshop.moving(m,{shadow:true});
+  if(kits[q])return kits[q];const N=(a,b,c)=>[a,b,c][q],K=kits[q]={},own=(m,shadow=true)=>workshop.moving(m,{shadow}); // (what hangs in the wheel throws a shadow on the highest level only, and what is under a roof none)
   { // the wheel itself, its axle along x
    const m=new Mesh().as(PAINT),{R,n}=wheel,seg=N(48,30,24),r=R-1.7,at=(a,q,x)=>[x,-Math.cos(a)*q,Math.sin(a)*q],e=N(4,3,3);
    for(const s of [-.85,.85]){for(let k=0;k<seg;k++){const a=k*tau/seg,b=(k+1)*tau/seg;rod(m,at(a,R,s),at(b,R,s),.13,.13,e,white);if(q<2)rod(m,at(a,r,s),at(b,r,s),.07,.07,3,white);if(!q)rod(m,at(a,k%2?R:r,s),at(b,k%2?r:R,s),.045,.045,3,white);}
@@ -56,7 +56,7 @@ const lundTivoli=(()=>{
    const n=N(12,8,6),m=new Mesh().as(SHINY);lathe(m,0,0,[[.4,-2.5],[1,-2.2],[1.2,-1.7],[1.22,-1.4]],n,k=>k===1?[[1,1,1],1]:[[.86,.86,.86],1]);m.as(PAINT);if(!q)lathe(m,0,0,[[1.25,-1.42],[1.25,-1.32],[1.1,-1.32]],n,()=>white);lathe(m,0,0,[[0,-1.95],[1.1,-1.95]],N(8,6,5),()=>wood);
    m.as(CLOTH);lathe(m,0,0,[[1.42,-.62],[1.36,-.42],[.1,.12]],n,(k,i)=>i%2?[[1,1,1],1]:white);m.as(PAINT);for(let k=0;k<3;k++){const a=k*tau/3+.5;rod(m,[Math.sin(a)*1.14,-1.4,Math.cos(a)*1.14],[Math.sin(a)*1.2,-.45,Math.cos(a)*1.2],.035,.035,3,white);}if(!q)m.ball(0,.1,0,.15,.15,.15,gold,0,0,0,q?4:6,q?2:4);
    for(let k=0;k<N(3,2,1);k++){const a=k*tau/N(3,2,1)+.9;rider(m,Math.sin(a)*.62,-1.72,Math.cos(a)*.62,a,q?2:1,{skin:k,hat:k,up:k===1,shirt:[[.9,.9,.85],[.3,.5,.8],[.9,.6,.2]][k],t:0,legs:0});}
-   K.gondola=own(m);}
+   K.gondola=own(m,!q);}
   { // a horse with its rider and its pole, galloping towards +z; the instance paints saddle and rider
    const m=new Mesh().as(SHINY),cream=rgb('#e6dcc6'),mane=rgb('#7a4a22'),n=N(8,6,5),e=N(4,3,3),hoof=rgb('#3a2a1c');
    rod(m,[0,1.02,-.62],[0,1.08,.5],.24,.25,n,cream,0,0,0);if(q>1){rod(m,[0,1.02,-.62],[0,1,-.84],.24,.06,n,cream);rod(m,[0,1.08,.5],[0,1.06,.7],.25,.08,n,cream);}else m.ball(0,1.02,-.62,.24,.25,.2,cream,0,0,0,n,q?3:4).ball(0,1.08,.5,.25,.26,.2,cream,0,0,0,n,q?3:4);
@@ -64,11 +64,11 @@ const lundTivoli=(()=>{
    for(const [s,z,k,f] of [[-1,.5,.42,.18],[1,.5,.2,.34],[-1,-.62,-.3,-.2],[1,-.62,-.1,-.42]]){const a=[s*.13,.95,z],b=[s*.13,.6,z+k],c=[s*.13,.26,z+f];if(q>1){rod(m,a,[c[0],c[1]-.08,c[2]],.09,.05,3,cream);continue;}rod(m,a,b,.09,.06,e,cream);rod(m,b,c,.055,.045,e,cream);if(!q)rod(m,c,[c[0],c[1]-.08,c[2]+.02],.06,.065,e,hoof,0,0,0,true);}
    m.as(CLOTH);for(let k=0;k<(q?2:5);k++){const w=q?2:5,a=k/w,b=(k+1)/w,p=t=>[0,mix(1.3,1.88,t),mix(.36,.7,t)];m.quad(p(a),p(b),[0,p(b)[1]+.08,p(b)[2]-.16],[0,p(a)[1]+.02,p(a)[2]-.2],mane);}if(q<2)rod(m,[0,1.15,-.8],[0,1.1,-1.08],.05,.08,e,mane);rod(m,[0,1.1,-1.08],[0,.62,-1.2],.08,.015,e,mane);
    m.box(-.255,.98,-.32,.255,1.3,.2,[1,1,1],1,0,0,.72);m.as(SHINY);rod(m,[0,-1,.34],[0,3.4,.34],.03,.03,q?3:5,gold);rider(m,0,1.36,-.08,0,q?2:0,{skin:1,hat:3,up:0,shirt:[.95,.95,.95],t:1});
-   K.horse=own(m);}
+   K.horse=own(m,false);}
   { // a chair on its chains, hung up at 0. Its owner looks towards +x, and out is +z
    const L=swing.L,chains=m=>{m.as(PAINT);for(const x of [-.22,.24]){rod(m,[x*.6,0,0],[x,-L+(q?0:.75),0],.018,.018,3,steel);if(!q)for(const s of [-1,1])rod(m,[x,-L+.75,0],[x,-L,s*.26],.02,.02,3,steel);}return m;},m=chains(new Mesh());
    m.as(SHINY).box(-.28,-L-.06,-.27,.24,-L,.27,[1,1,1],1).quad([-.28,-L,-.27],[-.28,-L,.27],[-.34,-L+.45,.25],[-.34,-L+.45,-.25],[1,1,1],1);rider(m,-.06,-L+.08,0,Math.PI/2,q||1,{skin:0,hat:1,hold:1,shirt:[.9,.9,.9],t:1});K.chair=own(m);
-   const u=chains(new Mesh());u.as(SHINY).box(-.28,-L-.06,-.27,.24,-L,.27,[1,1,1],1);rider(u,-.06,-L+.08,0,Math.PI/2,q||1,{skin:3,hat:2,up:1,shirt:[.9,.9,.9],t:1});K.chair2=own(u);}
+   const u=chains(new Mesh());u.as(SHINY).box(-.28,-L-.06,-.27,.24,-L,.27,[1,1,1],1);rider(u,-.06,-L+.08,0,Math.PI/2,q||1,{skin:3,hat:2,up:1,shirt:[.9,.9,.9],t:1});K.chair2=own(u,!q);}
   { // what turns of the merry-go-round: the floor, the middle with its mirrors, and the roof
    const {r,eave,top}=ride,n=N(24,16,12),m=new Mesh().as(PLANKS);lathe(m,0,0,[[r,.12],[r,.5],[0,.5]],n,k=>k?wood:red);m.as(PAINT);if(!q)lathe(m,0,0,[[r+.04,.42],[r+.04,.54],[r-.3,.54]],n,()=>gold);
    lathe(m,0,0,[[1.35,.5],[1.35,1],[1.15,1.05],[1.15,3.3],[1.6,3.9],[1.6,eave]],N(12,12,6),(k,i)=>k===2?i%2?rgb('#9fb6bd'):gold:k===0?blue:i%2?red:white);
