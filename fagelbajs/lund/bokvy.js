@@ -16,7 +16,7 @@ lundBook.group({id:'stunder',name:'Lundastunder',note:'Sådant som bara händer 
 ].map(([id,name,text,hint,icon])=>({id,name,text,hint,icon}))});
 {const l=lundBook.groups;l.unshift(l.pop());} // (first in the book)
 // Where a flight begins for whoever presses one of them in the book: x, height, z, and what the bird looks at.
-const inDom=[-57,6.5,-83.2,5.1,-106],inPark=[-452,19,-560,-468,-500],bookStart={'stunder:pling':[-330,24,-455,-430,-512],'stunder:hjul':[-330,24,-455,-430,-512],'stunder:torg':[100,26,-250,161,-366],'stunder:domino':[-280,21,158,-292,228],'stunder:post':1,
+const inDom=[-57,6.5,-83.2,5.1,-106],inPark=[-452,23,-560,-468,-500],bookStart={'stunder:pling':[-330,24,-455,-430,-512],'stunder:hjul':[-330,24,-455,-430,-512],'stunder:torg':[100,26,-250,161,-366],'stunder:domino':[-280,21,158,-292,228],'stunder:post':1,
  'stunder:kaja':[-60,27,-45,20,-20],'stunder:fika':[-90,14,-262,-30,-251],'stunder:stork':[60,30,-20,136,43],'kyrkan:rakt':inDom,'kyrkan:orgel':inDom,'kyrkan:uret':inDom,'kyrkan:kronan':inDom,'kyrkan:klockor':[-88,44,-236,-20,-96],
  'park:fingrar':[528,19,-200,526,-137],'park:drake':inPark,'park:frisbee':inPark,'park:ankor':inPark,'park:trubadur':inPark};
 // What the big signs and the prizes of other files mean for the book.
