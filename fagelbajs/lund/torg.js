@@ -44,7 +44,7 @@ const lundTorg=(()=>{
  const slab=(m,x0,y0,z0,x1,y1,z1,col,ends=1,t=0)=>{m.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],col,t).quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],col,t);if(ends)m.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],col,t).quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],col,t);return m;};
  const crateAt0=(m,x,y,z,q,col=pale)=>{ // an open crate, .66 by .52
   const l=x-.33,r=x+.33,b=z-.26,f=z+.26,h=y+.19;if(q>1){slab(m,l,y,b,r,y+.15,f,col,0);return;}
-  m.quad([l,y+.07,f],[r,y+.07,f],[r,y+.07,b],[l,y+.07,b],dark).quad([l,y,b],[l,y,f],[l,h,f],[l,h,b],col).quad([r,y,f],[r,y,b],[r,h,b],[r,h,f],col).quad([r,h-.08,b],[l,h-.08,b],[l,h,b],[r,h,b],col);
+  m.quad([l,y+.07,f],[r,y+.07,f],[r,y+.07,b],[l,y+.07,b],dark).quad([l,y,b],[l,y,f],[l,h,f],[l,h,b],col).quad([r,y,f],[r,y,b],[r,h,b],[r,h,f],col);if(!q)m.quad([r,h-.08,b],[l,h-.08,b],[l,h,b],[r,h,b],col);
   if(q)m.quad([l,y,f],[r,y,f],[r,h,f],[l,h,f],col);else for(const k of [0,1])m.quad([l,y+k*.1,f],[r,y+k*.1,f],[r,y+.085+k*.1,f],[l,y+.085+k*.1,f],col);};
  const fishAt=(m,x,y,z,yaw,l,col,t=0,half=false)=>{ // its nose towards +z before it is turned
   const s=Math.sin(yaw),c=Math.cos(yaw),P=(u,h,v)=>[x+(u*c+v*s)*l,y+h*l,z+(v*c-u*s)*l],belly=col.map(v=>Math.min(1,v*1.7)),rows=[[-.36,.03,.05],[-.12,.1,.09],[.16,.13,.1],[.4,.07,.06]],tip=P(0,.01,.52);
@@ -84,12 +84,12 @@ const lundTorg=(()=>{
    for(let i=0;i<loaves;i++){const x=-1.55+i*3.1/(loaves-1),k=crust[i%3];if(i%3===2)orb(m,x,.42,2.05,.1,q?5:7,k,q>1?1:2,0,0,1,2.7,1.2);else orb(m,x,.42,2.05+.12*(i%2-.5),.17,q?5:7,k,q>1?1:2,i,0,1,1.1,.85);}
    if(q<2)for(let i=0;i<7;i++)i%2?orb(m,-1.5+i*.5,.91,.6,.15,q?5:7,crust[i%3],2,0,0,1.35,1,.9):cakeAt(m,-1.5+i*.5,.9,.6,.55,q?4:6,q?3:5);
   }else if(kind==='bok'){
-   for(const [z,row] of rows(5))for(let i=0;i<row;i++){const x=-1.44+i*.72,y=shelf(z);m.as(PLANKS);slab(m,x-.33,y,z-.24,x+.33,y+.12,z+.24,pale,q<1);m.as(PAINT);const N=q>1?3:q?5:8;for(let k=0;k<N;k++){const a=x-.3+k*.6/N,b=a+.6/N-.008,h=y+.2+.12*R(k+i*9+z),c=spines[Math.floor(R(k*5+i*17+z*3)*10)],t=.05*(R(k+i)-.5);
+   for(const [z,row] of rows(5))for(let i=0;i<row;i++){const x=-1.44+i*.72,y=shelf(z);m.as(PLANKS);slab(m,x-.33,y,z-.24,x+.33,y+.12,z+.24,pale,q<1);m.as(PAINT);const N=q>1?3:q?4:8;for(let k=0;k<N;k++){const a=x-.3+k*.6/N,b=a+.6/N-.008,h=y+.2+.12*R(k+i*9+z),c=spines[Math.floor(R(k*5+i*17+z*3)*10)],t=.05*(R(k+i)-.5);
      m.quad([a,y+.1,z+.2],[b,y+.1,z+.2],[b+t,h,z+.18],[a+t,h,z+.18],c).quad([a+t,h,z+.18],[b+t,h,z+.18],[b+t,h,z-.2],[a+t,h,z-.2],k%3?rgb('#d6ccb0'):c);if(k===N-1&&!q)m.quad([b,y+.1,z+.2],[b,y+.1,z-.2],[b+t,h,z-.2],[b+t,h,z+.18],c);}}
   }
   // Behind it: more of the same, in crates on a pallet.
   m.as(PLANKS);const side=n%2?1:-1;if(q<2)slab(m,side*1.1-.75,.02,-2.5,side*1.1+.75,.12,-1.6,planks.map(v=>v*.8));
-  for(let k=0;k<(q>1?2:3+n%3);k++)crateAt0(m,side*1.1-.34+.68*(k%2),.13+.2*(k>>1),-2.1+.04*(k>>1),q,k%2?planks:pale);
+  for(let k=0;k<(q>1?2:3+n%3);k++)crateAt0(m,side*1.1-.34+.68*(k%2),.13+.2*(k>>1),-2.1+.04*(k>>1),q&&2,k%2?planks:pale);
   return m;
  }
  // The falafel cart: a trailer with a hatch, and on its roof what it sells, a good deal bigger than what one gets.
@@ -112,7 +112,7 @@ const lundTorg=(()=>{
   m.loft([[-2.45,.42,2.3,.96,.88],[-2.4,.36,2.36,.98,.9],[.95,.36,2.36,.98,.9],[1.3,.36,2.26,.98,.88],[1.95,.36,1.3,.97,.86],[2.5,.36,1.12,.94,.78],[2.62,.42,.8,.88,.8]],col);
   m.as(SHINY).quad([-.8,2.2,1.36],[.8,2.2,1.36],[.82,1.36,1.94],[-.82,1.36,1.94],glass);for(const s of [-1,1]){m.quad([s*.945,1.36,.75],[s*.945,1.36,1.7],[s*.9,2.12,1.25],[s*.9,2.12,.75],glass);m.as(PAINT).box(s*.985-.01,.78,-2.3,s*.985+.01,1.02,1.9,stripe).box(s*.62-.14,.72,2.57,s*.62+.14,.92,2.62,rgb('#e8e2cc')).as(SHINY);for(const z of [-1.55,1.6])m.wheel(s*.88,.34,z,.34,.24,s,dark,zinc,[12,7,5][q]);}
   m.as(PAINT).box(-.8,.6,-2.48,.8,2.1,-2.42,rgb('#17171a')).box(-.98,.32,2.5,.98,.5,2.7,dark);for(const s of [-1,1])m.box(s*.9-.02,.55,-3.2,s*.9+.02,2.15,-2.44,col); // its back doors stand open
-  m.as(PLANKS);if(q<2)for(let k=0;k<4;k++)crateAt0(m,-.36+.7*(k%2),.62+.2*(k>>1),-2.62,q,k%2?planks:pale);for(let k=0;k<3;k++)crateAt0(m,.3*k-.3,.02+.2*k,-3.5,q,pale);return m;
+  m.as(PLANKS);if(q<2)for(let k=0;k<4;k++)crateAt0(m,-.36+.7*(k%2),.62+.2*(k>>1),-2.62,q&&2,k%2?planks:pale);for(let k=0;k<3;k++)crateAt0(m,.3*k-.3,.02+.2*k,-3.5,q&&2,pale);return m;
  }
  const models=[];
  function build(q){
@@ -274,12 +274,12 @@ const lundTorg=(()=>{
  const wobble=o=>{const t=elapsed-o.hitAt;return t<0||t>1.6?0:o.kick*Math.exp(-t*3.6)*Math.sin(t*15);};
  workshop.fill(()=>{
   const away=Math.hypot(camera.x-MX,camera.z-MZ),q=gfx,far=[330,230,160][q];if(away>far+45){for(const m of models)if(m)m.on=false;return;} // (js/gl.js sends nothing for a mesh with nothing in it)
-  build(q);if(q<2)build(q+1);const use=away>[110,58,999][q]?q+1:q;models.forEach((m,k)=>{if(m)m.on=k===use;});
+  build(q);if(q<2)build(q+1);const use=away>[110,44,999][q]?q+1:q;models.forEach((m,k)=>{if(m)m.on=k===use;});
   const roof=roofs[q],reach=[130,80,55][q],NEAR=heaps[q];
   for(const o of stalls){if(!workshop.seen(o.x,o.z,3,far,3))continue;const w=wobble(o),d=Math.hypot(o.x-camera.x,o.z-camera.z);
    if(q>1)blob(o.x+shadeX*1.2,.05,o.z+shadeZ*1.2,2.3,1.9,o.yaw,.6);
    roof.add(o.x,EAVES-.1*w+.012*Math.sin(elapsed*1.7+o.n*2),o.z,o.yaw,1,1-.4*w+.02*Math.sin(elapsed*2.3+o.n),1+.02*w,o.cloth,MADE);for(const h of o.mess)coat(roof,2.0,.64,h.x,h.z,h.dir,h.n,h.t,h.hot);
-   const H=!q&&d>12?heaps[3]:q===1&&d>32?heaps[2]:NEAR;if(d<reach)for(const h of o.heaps){const k=elapsed<h.t?h.was:h.now;H.add(o.x+h.x*o.c+h.z*o.s,h.y,o.z-h.x*o.s+h.z*o.c,o.yaw+(h.yaw>3?Math.PI:0),h.w,h.h*mix(.25,1,k),h.w*(h.w<1?1.35:1),h.col,MADE);}}
+   const H=!q&&d>12?heaps[3]:q===1&&d>24?heaps[2]:NEAR;if(d<reach)for(const h of o.heaps){const k=elapsed<h.t?h.was:h.now;H.add(o.x+h.x*o.c+h.z*o.s,h.y,o.z-h.x*o.s+h.z*o.c,o.yaw+(h.yaw>3?Math.PI:0),h.w,h.h*mix(.25,1,k),h.w*(h.w<1?1.35:1),h.col,MADE);}}
   // The cart: what is on it, and the steam.
   if(workshop.seen(cart.x,cart.z,4,130,4)){for(const h of cart.mess){const [x,z]=worldOf(cart,h.x,h.z);if(elapsed>=h.t){M.ball.add(x,2.52,z,h.n,.42,.05,.34,splatCol,gooMat);M.ball.add(x+.3*Math.sin(h.n),2.52,z+.3*Math.cos(h.n*2),h.n,.16,.04,.2,splatCol,gooMat);}}
    if(q<2){const [x,z]=worldOf(cart,1.2,-.55),[X,Z]=worldOf(cart,-.6,1.1);for(let k=0;k<(q?4:7);k++){const f=(elapsed*.32+k/(q?4:7))%1;cloud(x+f*f*1.3+.12*Math.sin(f*7+k),3.3+f*2.4,z+.5*f*f,.14+f*.55,.42*(1-f)*Math.min(1,f*7),[.82,.82,.8]);}if(!q)for(let k=0;k<3;k++){const f=(elapsed*.45+k/3)%1;cloud(X+.1*Math.sin(f*6+k),1.3+f*.9,Z,.08+f*.2,.3*(1-f)*Math.min(1,f*6),[.85,.85,.82]);}}}

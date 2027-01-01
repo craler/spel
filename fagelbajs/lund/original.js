@@ -15,8 +15,8 @@ const lundOriginal=(()=>{
  const guest=(s,u,v,o)=>{const [x,,z]=at3(s,u,0,v),n=s.guests.length,to=o.to||[0,0],a=o.yaw!==undefined?s.yaw+o.yaw:s.yaw+Math.atan2(to[0]-u,to[1]-v),h={x,y:o.y||0,z,id:'or'+s.no+':'+n,i:900+s.no,j:n,route:0,walk:0,yaw:a,yaw0:a,running:false,c:o.c||colors[(s.no*5+n*3)%colors.length],phase:n*1.7+s.no,fixed:true,base:o.base||15,label:o.label,shout:o.shout,umb:false,armsUp:0,scene:s,n,x0:x,z0:z};
   if(o.fit)h.fit=o.fit;s.guests.push(h);return h;};
  // A doll: the same body, in whatever pose is asked for. arms: 0 down … 1 straight up (less than nothing: one arm only). lean: over backwards, with everything that belongs to a fall; less than nothing: stiff as a board.
- const doll=(p,yaw,F,{arms=0,lean=0,walk,stride=0,size=1,phase=0}={})=>{
-  const away=(p[0]-camera.x)**2+(p[2]-camera.z)**2+(p[1]-camera.y)**2,body=M.people[away<(fast||!M.people[0].count?0:676)?0:away<(fastest?900:fast?2025:4096)?1:2],w=walk??elapsed*6.2+phase;
+ const doll=(p,yaw,F,{arms=0,lean=0,walk,stride=0,size=1,phase=0,close=676}={})=>{
+  const away=(p[0]-camera.x)**2+(p[2]-camera.z)**2+(p[1]-camera.y)**2,body=M.people[away<(fast||!M.people[0].count?0:close)?0:away<(fastest?900:fast?2025:4096)?1:2],w=walk??elapsed*6.2+phase;
   if(p[1]<3&&p[1]>-.3){if(fastest)blob(p[0]+shadeX*.85,p[1]+.05,p[2]+shadeZ*.85,.5,1.35,shadeYaw,.72);else if(away<1600&&!lean)blob(p[0],p[1]+.03,p[2],.4,.48,yaw,-.6);}
   body.add(p[0],p[1],p[2],yaw,size,size,size,F.c,F.code,w,stride,lean,arms);if(!fastest&&away<12100)M.peopleShade.add(p[0],p[1],p[2],yaw,size,size,size,F.c,F.code,w,stride,lean,arms);
  };
@@ -32,7 +32,7 @@ const lundOriginal=(()=>{
  // ---- What is hit. A target is a round box in the frame of the scene: {u,v,r,y0,y1}, and do(p,[x,y,z]) unless the whole scene reacts.
  function struck(s,p,q){
   splashAt(q[0],q[1],q[2],p.big?7:3,p);splat(q[0],q[1],q[2],true);if(since(s)<s.again)return;
-  const first=!s.n;s.hit=elapsed;s.n++;s.from=q;s.seed=p.seed;award(s.base,s.label,p,q[1],[q[0],q[1]+1.4,q[2]]);s.react(q,first);lundBook.find('original',s.id);}
+  const first=!s.n;s.hit=elapsed;s.n++;s.from=q;s.seed=p.seed;if(s.kind)feedLine(s.label);else award(s.base,s.label,p,q[1],[q[0],q[1]+1.4,q[2]]);s.react(q,first);lundBook.find('original',s.id);}
  {const old=giants;giants=()=>{ // (asked for just before the drops move)
    if(drops.length)for(const s of all){if(Math.abs(s.x-bird.x)>75||Math.abs(s.z-bird.z)>75)continue;const T=typeof s.targets==='function'?s.targets():s.targets;let gone=false;
     for(const p of drops){if(p.gone)continue;for(let k=0;k<3&&!p.gone;k++){const t=p.age+k/120;if(t>=p.end)break;const [x,y,z]=at(p,t),dx=x-s.x,dz=z-s.z;if(y>s.h+1||Math.abs(dx)>s.r+3||Math.abs(dz)>s.r+3)continue;const u=dx*s.C-dz*s.S,v=dx*s.S+dz*s.C,wide=.45*hitRadius(p.alt-y)*(p.spread||1);
@@ -85,7 +85,7 @@ const lundOriginal=(()=>{
   still(s,m=>{m.as(PLANKS).box(-4*A-.25,0,-4*A-.25,4*A+.25,.06,4*A+.25,C.brown).as(PAINT);for(let a=0;a<8;a++)for(let b=0;b<8;b++){const x=(a-4)*A,z=(b-4)*A,c=(a+b)%2?rgb('#e9dfc4'):rgb('#3a3230');m.box(x,.04,z,x+A,.115,z+A,c);}
    m.as(PLANKS).box(4.5,0,-.55,5,.78,.55,C.wood).as(PAINT).box(4.56,.78,-.4,4.94,1.2,.4,C.brown);for(const v of [-.19,.19])m.box(4.52,.84,v-.15,4.56,1.14,v+.15,C.white);},{far:[190,150,110]});
   const men3=N=>{const lathe=l=>{const m=new Mesh().as(SHINY);for(let k=1;k<l.length;k++)m.tube(0,l[k-1][1],l[k][1],0,l[k-1][0],l[k][0],WHITE,1,0,0,N,k===l.length-1);return m;},base=[[.34,0],[.34,.1],[.27,.16]];
-   return [workshop.moving(lathe([...base,[.14,.3],[.12,.56],[.2,.62],[.12,.66]]).ball(0,.8,0,.19,.19,.19,WHITE,1,0,0,N,N>7?6:4)),workshop.moving(lathe([...base,[.2,.32],[.18,.82],[.27,.9],[.27,1.1]])),workshop.moving(lathe([...base,[.17,.36],[.13,.98],[.24,1.06],[.15,1.12],[.24,1.42],[.05,1.5]]).ball(0,1.56,0,.09,.09,.09,WHITE,1,0,0,6,4))];},fine=men3(10),rough=men3(6);
+   return [workshop.moving(lathe([...base,[.14,.3],[.12,.56],[.2,.62],[.12,.66]]).ball(0,.8,0,.19,.19,.19,WHITE,1,0,0,N,N>7?6:4)),workshop.moving(lathe([...base,[.2,.32],[.18,.82],[.27,.9],[.27,1.1]])),workshop.moving(lathe([...base,[.17,.36],[.13,.98],[.24,1.06],[.15,1.12],[.24,1.42],[.05,1.5]]).ball(0,1.56,0,.09,.09,.09,WHITE,1,0,0,6,4))];},fine=men3(10),rough=men3(gfx>1?5:6);
   // kind: 0 pawn, 1 rook, 2 knight, 3 bishop, 4 queen, 5 king. The moves: [piece, a, b], one after the other. The game is one that has been known since 1560.
   const men=[];for(const w of [0,1]){for(let a=0;a<8;a++)men.push({w,k:[1,2,3,4,5,3,2,1][a],a,b:w?7:0});for(let a=0;a<8;a++)men.push({w,k:0,a,b:w?6:1});}
   const moves=[[12,4,3],[28,4,4],[6,5,2],[17,2,5],[5,2,3],[21,2,4],[10,2,2],[22,5,5],[11,3,2],[27,3,5],[2,6,4],[18,6,3],[1,3,1],[19,3,6]],BEAT=4.4,M_=moves.length+2,ivory=rgb('#e6dcc0'),ebony=rgb('#2b2422');
@@ -93,7 +93,7 @@ const lundOriginal=(()=>{
   s.targets=[{u:0,v:0,w:4,d:4,y0:0,y1:1.7}];const P=[-1,1].map(e=>guest(s,.4,e*4.6,{label:'STORMÄSTAREN',shout:e<0?'JAG LEDDE!':'DET VAR MITT DRAG!',to:[0,0],base:35,fit:fit(e<0?'#d8cfb6':'#2b2f38',{hair:e<0?6:0,legs:e<0?6:3,head:e<0?7:6,extra:4,skin:e<0?1:4})}));
   guest(s,-5.2,.6,{label:'SCHACKPUBLIKEN',shout:'TA LÖPAREN!'});guest(s,-5.3,-1.1,{label:'SCHACKPUBLIKEN',shout:'JAG SÅG DET KOMMA!'});
   s.crowd=(h,t)=>{const beat=elapsed/BEAT,k=Math.floor(beat)%M_,f=beat%1,mine=h.n<2&&k<moves.length&&men[moves[k][0]].w===h.n;h.armsUp=t<6?rampUp(t,.8,1.2)*(h.n===0||h.n>1?.95:.1)*(1-rampUp(t,5,6)):mine&&f<.5?-.36*rampUp(f,.05,.15)*(1-rampUp(f,.4,.5)):0;h.y=h.n!==1&&!scored.has(h.id)?jump(t,h.n,1,3.6):0;};
-  s.draw=(t,away)=>{const beat=elapsed/BEAT,k=Math.floor(beat)%M_,f=beat%1,down=t<14,small=gfx>1&&away>3600,[pawn,tower,tall]=away<(gfx?0:1600)||gfx===1&&away<500?fine:rough;
+  s.draw=(t,away)=>{const beat=elapsed/BEAT,k=Math.floor(beat)%M_,f=beat%1,down=t<14,small=gfx>1&&away>3600,[pawn,tower,tall]=away<(gfx?0:1600)||gfx===1&&away<110?fine:rough;
    for(let n=0;n<32;n++){const q=men[n];let [a,b]=placeOf(n,Math.min(k,moves.length)),up=0;if(k<moves.length&&moves[k][0]===n){const e=rampUp(f,.12,.42);up=q.k===2||q.k===3?1.5*Math.sin(e*Math.PI):.22*Math.sin(e*Math.PI);a=mix(a,moves[k][1],e);b=mix(b,moves[k][2],e);}else if(k===M_-1){const e=rampUp(f,.1+.01*n,.55+.01*n);up=.5*Math.sin(e*Math.PI);a=mix(a,q.a,e);b=mix(b,q.b,e);}
     const [x,,z]=at3(s,(a-3.5)*A,0,(b-3.5)*A);let yaw=s.yaw+(q.w?Math.PI:0),tip=0,X=x,Z=z;
     if(down&&s.fell){const dx=x-s.fell[0],dz=z-s.fell[2],d=Math.hypot(dx,dz),e=t-.05-d*.16,back=rampUp(t,11+.05*n,12+.05*n);if(e>0){const g=Math.min(1,e*e*3.2),w=e>.56?.16*Math.exp(-(e-.56)*6)*Math.abs(Math.sin((e-.56)*13)):0;tip=(g-w)*1.45*(1-back);yaw=d>.2?Math.atan2(dx,dz):yaw;up=.16*g*(1-back)+.7*Math.sin(back*Math.PI);}}
@@ -130,11 +130,11 @@ const lundOriginal=(()=>{
    for(let k=0;k<extra;k++){const e=k===extra-1?t:9,g=e<1.4?1+.42*Math.exp(-e*4.5)*Math.cos(e*17)*-1:1;put(.74-.06*k,C.goo,k+3,clamp(g,.55,1.3),-1);y+=.66-.05*k;}
    const top=at3(s,wob*(extra+3)*.9,y-.02,0);if(extra){ball([top[0],top[1]+.02,top[2]],0,.14,.14,.14,rgb('#b3101f'),-1);}else ball([top[0],top[1]+.06,top[2]],0,.17,.17,.17,rgb('#b3101f'),-1);
    const glad=t<4.5;doll(at3(s,-1.78,0,.1),s.yaw+.7,seller,{arms:glad?.9*rampUp(t,.1,.4)*(1-rampUp(t,3.6,4.5)):-.2*(.5+.5*Math.sin(elapsed*2)),phase:1});
-   kids.forEach((F,k)=>{const u=-1.3+k*.68+.12*Math.sin(k*5),v=2+.5*R(k,3),p=at3(s,u,glad?jump(t,k*1.3,.15,4.2):.05*Math.max(0,Math.sin(elapsed*3+k*2))**3,v),yaw=s.yaw+Math.PI+.4*Math.sin(elapsed*.7+k);doll(p,yaw,F,{arms:glad?.75+.25*Math.sin(t*10+k):-.4,size:.62+.05*(k%3),phase:k*3});
+   kids.forEach((F,k)=>{if(gfx>1&&k>2)return;const u=-1.3+k*.68+.12*Math.sin(k*5),v=2+.5*R(k,3),p=at3(s,u,glad?jump(t,k*1.3,.15,4.2):.05*Math.max(0,Math.sin(elapsed*3+k*2))**3,v),yaw=s.yaw+Math.PI+.4*Math.sin(elapsed*.7+k);doll(p,yaw,F,{arms:glad?.75+.25*Math.sin(t*10+k):-.4,size:.62+.05*(k%3),phase:k*3});
     if(!glad&&away<2500){const h=[p[0]+Math.sin(yaw)*.3-Math.cos(yaw)*.12,p[1]+.98,p[2]+Math.cos(yaw)*.3+Math.sin(yaw)*.12];ball([h[0],h[1]-.09,h[2]],0,.03,.1,.03,C.waffle);ball(h,0,.065,.065,.065,pick([C.pink,C.mint,C.white,C.choc],k));}});};}
 
  // ==== 6. The lady with the pigeons, in Krafts torg. A friend: whoever comes near gets fed. (Hit her and she only laughs.)
- {const s=scene('tant',83,-138,2.8,{label:'FÅGELTANTEN',r:5,h:3,base:1,again:4,react(q){say(at3(s,0,0,0),'HAHA! DET BETYDER TUR!');[659,784,880,784,988].forEach((f,k)=>tone(f,f*.97,.1,'triangle',.05,k*.12));}});
+ {const s=scene('tant',83,-138,2.8,{label:'FÅGELTANTEN',r:5,h:3,kind:true,again:4,react(q){say(at3(s,0,0,0),'HAHA! DET BETYDER TUR!');[659,784,880,784,988].forEach((f,k)=>tone(f,f*.97,.1,'triangle',.05,k*.12));}});
   still(s,m=>{m.as(PLANKS);for(const [y,z] of [[.44,-.02],[.44,.16],[.44,.34],[.7,-.16],[.88,-.2]])m.box(-1.05,y,z-.07,1.05,y+(y>.5?.13:.05),z+(y>.5?-.02:.08),rgb('#a4552c'));m.as(PAINT);for(const x of [-.85,.85])m.box(x-.04,0,-.14,x+.04,.44,-.06,C.dark).box(x-.04,0,.32,x+.04,.44,.4,C.dark).box(x-.04,.44,-.2,x+.04,1,-.14,C.dark);
    m.as(CLOTH).box(.42,.49,.0,.82,.78,.3,rgb('#c9a56a')).as(PAINT).box(.47,.78,.04,.77,.9,.26,C.paper);});
   workshop.block('original',s.x,s.z,s.yaw,1.05,.35,0,1);s.targets=[{u:-.2,v:.2,r:.5,y0:0,y1:1.6}];const F=fit('#7a3f8f',{hair:6,head:7,extra:2,low:2,legs:12,slim:1,skin:0});s.come=-99;
@@ -142,7 +142,7 @@ const lundOriginal=(()=>{
   const flock=Array.from({length:12},(_,k)=>[(R(k,1)-.5)*5.2,1.3+R(k,2)*2.7,R(k,3)]);
   s.draw=(t,away)=>{const c=elapsed-s.come,here=c>=0&&c<9,laugh=t<3?.05*Math.abs(Math.sin(t*13)):0,cast=(elapsed*.4)%1,p=at3(s,-.2,-.36+laugh,.06);doll(p,s.yaw+(here?.25*Math.sin(c*2):0),F,{stride:2,walk:1.5,arms:here?-(.3+.35*Math.abs(Math.sin(c*4))):cast<.4?-.32*Math.sin(cast/.4*Math.PI):0});if(t<30)goo3([p[0],p[1]+1.92,p[2]],.13,2,.5);
    for(let k=0;k<(here?22:7);k++){const e=here?(c*.9+k*.045)%1:cast*1.3-k*.02;if(e<0||e>1)continue;const a=(R(k,7)-.5)*2.2,d=1.2+2.4*R(k,8),o=at3(s,Math.sin(a)*d*e+.1,mix(1,.02,e)+1.5*e*(1-e)*2,.4+Math.cos(a)*d*e);M.dot.add(...o,0,.03,.03,.03,C.seed,0);}
-   if(away<(gfx>1?3600:8100))for(let k=0;k<flock.length;k+=gfx>1||gfx&&away>900?2:1){const [u,v,r]=flock[k],w=elapsed*.42+r*20,n=Math.floor(w),f=w-n,go=n+rampUp(f,0,.45),hop=here?.16*Math.abs(Math.sin(c*8+k*2)):0,a=r*tau+(k%2?-1:1)*go*.7,q=at3(s,u+.45*Math.cos(a),.02+hop,v+.45*Math.sin(a)),peck=f>.5&&!hop?rampUp(Math.sin((f-.5)*tau*2),.2,.8):0;M.birds.pigeonSits.add(q[0],q[1],q[2],s.yaw+(k%2?-a:Math.PI-a),1.25,1.25,1.25,WHITE,0,0,0,.75*peck);}
+   if(away<(gfx>1?3600:8100))for(let k=0;k<flock.length;k+=gfx>1||gfx&&away>160?2:1){const [u,v,r]=flock[k],w=elapsed*.42+r*20,n=Math.floor(w),f=w-n,go=n+rampUp(f,0,.45),hop=here?.16*Math.abs(Math.sin(c*8+k*2)):0,a=r*tau+(k%2?-1:1)*go*.7,q=at3(s,u+.45*Math.cos(a),.02+hop,v+.45*Math.sin(a)),peck=f>.5&&!hop?rampUp(Math.sin((f-.5)*tau*2),.2,.8):0;M.birds.pigeonSits.add(q[0],q[1],q[2],s.yaw+(k%2?-a:Math.PI-a),1.25,1.25,1.25,WHITE,0,0,0,.75*peck);}
    if(here)hearts(at3(s,-.2,1.1,.2),c,gfx>1?6:12,7);};}
 
  // ==== 7. The cat on the roof, in the old lanes to the east. It has never caught a bird. It has not given up.
@@ -201,7 +201,7 @@ const lundOriginal=(()=>{
   s.step=(dt,d)=>{if(d>100||elapsed<s.next)return;if(elapsed-s.next>1){s.next=elapsed;s.bar=0;} // a bar at a time
    const v=loud(s,95),b=s.bar%9,w=s.off?[0,.55,-.4,.7][s.off%4]*Math.max(0,1-(s.bar-0)/22):0;if(b<8&&v>.01){for(const [q,n,l] of starts)if(q>=b*4&&q<b*4+4||b===0&&q<0){sing(n,(q-b*4+(q<0?1:0)*0+1)*TIME*0+Math.max(0,q-b*4)*TIME,l*TIME*.96,.05*v,w);sing(n-12,Math.max(0,q-b*4)*TIME,l*TIME*.96,.05*v,-w*.8);}chords[b].forEach((n,k)=>{for(const e of [0,2])sing(n,e*TIME,TIME*1.9,(k?.026:.055)*v,w*[.5,-1.2,1.3][k]);});}
    s.next=Math.max(s.next,elapsed-.1)+4*TIME;s.bar++;};
-  s.draw=(t,away)=>{const mute=t<3.2,q=elapsed/TIME,lit=mute?rampUp(t,0,.15)*(1-rampUp(t,2,2.8)):0;for(const m of men){if(gfx>1&&m.n>10)break;const p=at3(s,m.u+(mute?0:.05*Math.sin(q*Math.PI/2)),m.y+(mute?0:.02*Math.abs(Math.sin(q*Math.PI))),m.v),near=m.n%4===s.n%4;doll(p,s.yaw+(mute?.7*(m.n%2?1:-1)*rampUp(t,.4,1.2)*(1-rampUp(t,2.4,3.1)):.06*Math.sin(q*Math.PI/2+m.n)),m.F,{arms:near?lit*.8:0,phase:m.n});if(t<40&&near&&m.n<14)goo3([p[0],p[1]+1.88,p[2]],.17,m.n,.4);}
+  s.draw=(t,away)=>{const mute=t<3.2,q=elapsed/TIME,lit=mute?rampUp(t,0,.15)*(1-rampUp(t,2,2.8)):0;for(const m of men){if(gfx>1&&m.n>8)break;const p=at3(s,m.u+(mute?0:.05*Math.sin(q*Math.PI/2)),m.y+(mute?0:.02*Math.abs(Math.sin(q*Math.PI))),m.v),near=m.n%4===s.n%4;doll(p,s.yaw+(mute?.7*(m.n%2?1:-1)*rampUp(t,.4,1.2)*(1-rampUp(t,2.4,3.1)):.06*Math.sin(q*Math.PI/2+m.n)),m.F,{arms:near?lit*.8:0,phase:m.n,close:150});if(t<40&&near&&m.n<14)goo3([p[0],p[1]+1.88,p[2]],.17,m.n,.4);}
    doll(at3(s,0,.3,1.85),s.yaw+Math.PI,boss,{arms:mute?t<2.2?1:.2:.5+.28*Math.sin(q*Math.PI),phase:4});
    if(!mute&&away<8100)for(let k=0;k<(gfx>1?4:8);k++){const e=(elapsed*.3+k/8)%1,p=at3(s,-2.4+k*.7+.3*Math.sin(elapsed*2+k),2.5+k%3*.3+e*2.6,-1.6+.8*e),g=.115*Math.sin(Math.min(1,e*4)*Math.PI/2)*(1-e**3),c=s.off&&t<30?C.red:C.black;ball(p,0,g*1.1,g*.85,g,c);box([p[0]+g*.95*camera.c,p[1]+g*2.1,p[2]-g*.95*camera.s],Math.atan2(camera.s,camera.c),g*.24,g*4.2,g*.24,c);if(k%2)box([p[0]+g*1.5*camera.c,p[1]+g*3.9,p[2]-g*1.5*camera.s],Math.atan2(camera.s,camera.c),g*1.3,g*.5,g*.24,c);}};}
 
@@ -264,6 +264,6 @@ const lundOriginal=(()=>{
   icon:'M50 8C40 8 32 16 32 27c0 8 4 14 9 18C24 50 15 63 14 90h72C85 63 76 50 59 45c5-4 9-10 9-18C68 16 60 8 50 8ZM22 20l10-8 4 6-9 7ZM78 20l-10-8-4 6 9 7Z',
   items:[{id:'prof',name:'Professorn på lådan',text:'312 sidor. Nu i lösvikt.',hint:'Håller tal vid universitetet'},{id:'malare',name:'Målaren',text:'Fyra års arbete, klart på en sekund.',hint:'Målar domkyrkan i Lundagård'},{id:'schack',name:'Stormästarna',text:'Remi var uteslutet.',hint:'Spelar jätteschack på Knut den stores torg'},{id:'yoga',name:'Yogaklassen',text:'Inre frid. Yttre fläck.',hint:'Andas på Clemenstorget'},
    {id:'glass',name:'Glassvagnen',text:'Duvdröm. Säljer bäst av alla.',hint:'Har en jättestrut i Bantorget'},{id:'tant',name:'Fågeltanten',text:'Hon har alltid mat med sig till dig.',hint:'Sitter på en bänk bakom domkyrkan'},{id:'katt',name:'Takkatten',text:'Noll fåglar på elva år.',hint:'Smyger på ett tak öster om Kulturen'},{id:'staty',name:'Silverstatyn',text:'Den rörde sig!',hint:'Står blickstilla på Stortorget'},
-   {id:'kor',name:'Manskören',text:'Fyrstämmigt. Nu i fem tonarter.',hint:'Sjunger framför Allhelgonakyrkan'},{id:'frieri',name:'Frieriet',text:'Hon sa nej. Sen såg hon honom.',hint:'Någon har knäböjt vid en damm nära UB'},{id:'turist',name:'Turistgruppen',text:'Nio kameror. Du är på alla bilder.',hint:'Fotograferar i Kulturens trädgård'},{id:'piano',name:'Flygeln',text:'Den gick inte in genom fönstret.',hint:'Hänger i ett rep söder om Mårtenstorget'}]});
+   {id:'kor',name:'Manskören',text:'Fyrstämmigt. Nu i fem tonarter.',hint:'Sjunger framför Allhelgonakyrkan'},{id:'frieri',name:'Frieriet',text:'Hon sa nej. Sen såg hon honom.',hint:'Någon har knäböjt vid en damm nära UB'},{id:'turist',name:'Turistgruppen',text:'Nio kameror. Du är på alla bilder.',hint:'Fotograferar i Kulturens trädgård'},{id:'piano',name:'Flygeln',text:'Den gick inte in genom fönstret.',hint:'Hänger i ett rep på en bakgård i söder'}]});
  return {scenes:all,hit:id=>{const s=all.find(q=>q.id===id),T=typeof s.targets==='function'?s.targets():s.targets,q=T[0];if(q)struck(s,{x:0,y:0,z:0,vx:0,vy:-20,vz:0,age:0,seed:7,big:true,alt:bird.y,spread:1},at3(s,q.u,Math.min(q.y1,(q.y0+q.y1)/2+.6),q.v));}};
 })();

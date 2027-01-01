@@ -6,17 +6,18 @@ const lundChurch=(()=>{
  const turn=-.3532,cs=Math.cos(turn),sn=Math.sin(turn),X0=-27.75,Z0=-93.95,at=(s,y,t)=>[X0+s*cs-t*sn,y,Z0+s*sn+t*cs],alongOf=(x,z)=>(x-X0)*cs+(z-Z0)*sn,acrossOf=(x,z)=>(z-Z0)*cs-(x-X0)*sn;
  const FL=.3,CH=1.6,NW=6.9,AW=14.15,TS=55.1,TE=69.9,TN=19.5,MID=62.5,END=77,R=8.1,SPRING=14.4,RISE=6,BAY=5.4625,B0=10.7,LOFT=9,CROWNS=[16.16,32.55,48.94],HANG=20.2,CROWN=9.3,CLOCK=8.75;
  // ---- What is hollow. Rooms that reach into each other: s0,s1,t0,t1, the floor, and how each is closed above: arch [the way it runs, half its width, where it springs] or vault [where it springs, how much it rises].
+ // (They reach well into each other, or there would be a wall in the air where they meet.)
  const rooms=[],room=(s0,s1,t0,t1,y0,o)=>rooms.push({s0,s1,t0,t1,y0,...o});
- room(-1.7,2.5,-3,3,FL,{arch:['s',3,4.6]});                       // the west door
- room(1.7,TS+1,-NW,NW,FL,{vault:[SPRING,RISE,B0,BAY*2]});          // the nave
+ room(-1.7,7,-3,3,FL,{arch:['s',3,4.6]});                       // the west door
+ room(1.7,TS+6,-NW,NW,FL,{vault:[SPRING,RISE,B0,BAY*2]});          // the nave
  for(const n of [-1,1]){const a=n<0?-AW:8.1,b=n<0?-8.1:AW;
   room(11.2,53.9,a,b,FL,{vault:[6,2.9,B0,BAY]});                   // an aisle
-  for(let k=0;k<8;k++){const c=B0+BAY*(k+.5);room(c-1.95,c+1.95,n<0?-8.7:6.3,n<0?-6.3:8.7,FL,{arch:['t',1.95,5.1,c]});} // the arches into it
-  room(53.3,55.7,n*11.3-2.3,n*11.3+2.3,FL,{arch:['s',2.3,5.1,n*11.3]});
-  room(MID-3,MID+3,n<0?-22.7:19.4,n<0?-19.4:22.7,FL,{arch:['t',3,5.1,MID]});} // the doors of the transept
+  for(let k=0;k<8;k++){const c=B0+BAY*(k+.5);room(c-1.95,c+1.95,n<0?-11:3.5,n<0?-3.5:11,FL,{arch:['t',1.95,5.1,c]});} // the arches into it
+  room(50.5,59,n*11.3-2.3,n*11.3+2.3,FL,{arch:['s',2.3,5.1,n*11.3]});
+  room(MID-3,MID+3,n<0?-22.7:14,n<0?-14:22.7,FL,{arch:['t',3,5.1,MID]});} // the doors of the transept
  room(TS,TE,-TN,TN,FL,{vault:[SPRING,RISE,TS,TE-TS]});              // the transept and the crossing
- room(TE-1.2,END+1,-7.2,7.2,CH,{vault:[SPRING,RISE,TE,END-TE]});    // the choir
- room(83.5,88,-2.7,2.7,CH,{arch:['s',2.7,4.75]});                   // the way out in the east
+ room(TE-3.5,END+1,-7.2,7.2,CH,{vault:[SPRING,RISE,TE,END-TE]});    // the choir
+ room(79,88,-2.7,2.7,CH,{arch:['s',2.7,4.75]});                   // the way out in the east
  // What stands in there: boxes that cannot be flown through. what: for those who are hit there.
  const stuff=[['organ',1.7,6.2,-NW,NW,8.3,9.1],['organ',1.7,3.9,-5.6,5.6,9,19.6],['clock',CLOCK-1.85,CLOCK+1.85,6.1,7,FL,10.4],['clock',CLOCK-1.6,CLOCK+1.6,5.3,7,4,4.45],['altar',75.3,76.5,-1.7,1.7,CH,2.75],['pulpit',50.2,52.2,-6.9,-5,FL,3.6],['font',58.2,59.6,-7.4,-6,FL,1.5]]
   .map(([what,s0,s1,t0,t1,y0,y1])=>({what,s0,s1,t0,t1,y0,y1})),ROW=2.3,ROWS=16,PEWS=14.2;
@@ -30,8 +31,8 @@ const lundChurch=(()=>{
    if(q.arch){const [way,w,h,m=0]=q.arch;if(y>h){const o=(way==='s'?t:s)-m,l=Math.hypot(o,y-h)||1;if(w-l<e){e=w-l;b=-(y-h)/l;a=way==='s'?0:-o/l;c=way==='s'?-o/l:0;roof=b<-.7;}}}
    else if(y>q.vault[0]){const h=ceiling(q,s,t)-y;if(h*.8<e){e=h*.8;a=c=0;b=-1;roof=true;}}
    if(e>d){d=e;n[0]=a;n[1]=b;n[2]=c;near.roof=roof;}}
-  if(s>END-.5){ // the apse: a round, with half a dome on it
-   const o=s-END,l=Math.hypot(o,t)||1,u=y-11.4;let e=Math.min(y-CH,s-END+.5),k=e===y-CH?0:1;const w=u>0?R-Math.hypot(l,u):R-l;if(w<e){e=w;k=2;}
+  if(s>END-4){ // the apse: a round, with half a dome on it (and it reaches a bit into the choir, no wider than that is)
+   const o=Math.max(0,s-END),l=(Math.hypot(o,t)||1)+(s<END?R-7.2:0),u=y-11.4;let e=Math.min(y-CH,s-END+4),k=e===y-CH?0:1;const w=u>0?R-Math.hypot(l,u):R-l;if(w<e){e=w;k=2;}
    if(e>d){d=e;near.roof=false;if(k===2){const L=u>0?Math.hypot(l,u):l;n[0]=-o/L;n[1]=u>0?-u/L:0;n[2]=-t/L;near.what=y>9?'mosaic':'';near.roof=n[1]<-.75;}else{n[0]=k;n[1]=1-k;n[2]=0;}}}
   if(d<=-1)return near.d=d;
   const box=(q,s0,s1,t0,t1,y0,y1)=>{const a=Math.max(s0-s,s-s1),b=Math.max(t0-t,t-t1),c=Math.max(y0-y,y-y1),e=Math.max(a,b,c);if(e>=d)return;d=e;near.what=q;near.roof=false;n[0]=n[1]=n[2]=0;if(c===e){n[1]=y-y1>y0-y?1:-1;near.roof=n[1]<0;}else if(a===e)n[0]=s-s1>s0-s?1:-1;else n[2]=t-t1>t0-t?1:-1;};

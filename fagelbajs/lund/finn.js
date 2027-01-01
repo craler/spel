@@ -73,7 +73,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
  // ---- The four letters: on which part, where, which way out, right and up (as read), how large, their strokes, and within how many metres of it a drop has to land.
  const LF=[[-.36,0,-.36,1],[-.36,.9,.42,1.04],[-.36,.46,.28,.6]],LI=[[0,0,0,1.04]],LN=[[-.36,0,-.36,1],[.36,0,.36,1],[-.36,1,.36,0]],RUNES=[
   {ch:'F',b:TOR,o:[.1,5.3,4.02],n:[0,0,1],r:[-1,0,0],u:[0,1,0],k:3.7,l:LF,near:3.3},{ch:'I',b:TOR,o:[0,6.1,-4.27],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:4.2,l:LI,near:3.3},
-  {ch:'N',b:TOR,o:[5.5,10.57,0],n:[0,1,0],r:[1,0,0],u:[0,0,1],k:2.8,l:LN,near:2.9},{ch:'N',b:HL,o:[0,-1.25,-1.37],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:2.3,l:LN,near:2.7}];
+  {ch:'N',b:TOR,o:[5.5,10.57,0],n:[0,1,0],r:[1,0,0],u:[0,0,1],k:2.8,l:LN,near:3.1},{ch:'N',b:HL,o:[0,-1.25,-1.37],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:2.3,l:LN,near:3.4}];
  // ---- What can be flown into and dropped on: rods with round ends [part, from, to, how thick].
  const RODS=[[TOR,[-2.7,6.3,0],[2.7,6.3,0],3.75],[TOR,[-5.4,8.2,0],[5.4,8.2,0],2.35],[TOR,[0,.6,.3],[0,3.4,.3],3.3],[HEAD,[0,1.4,.2],[0,3.4,.3],2.6],[JAW,[0,-.9,2.1],[0,-2.6,2.5],1.1],[UR,[0,-.6,0],[0,-5.6,0],1.75],[UL,[0,-.6,0],[0,-5.6,0],1.75],[FR,[0,-.4,0],[0,-5.4,0],1.8],[FL,[0,-.4,0],[0,-5.4,0],1.8],[HR,[0,-.8,0],[0,-2.4,0],1.75],[HL,[0,-.8,0],[0,-2.4,0],1.75],
   [PEL,[-1.2,-.8,0],[1.2,-.8,0],3],[TR,[0,-1,0],[0,-5.8,0],2],[TL,[0,-1,0],[0,-5.8,0],2],[SR,[0,-.3,0],[0,-5,0],1.7],[SL,[0,-.3,0],[0,-5,0],1.7],[OR,[0,-.3,0],[0,-.3,3],1.1],[OL,[0,-.3,0],[0,-.3,3],1.1]];
@@ -267,7 +267,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
   else if(!g.blow){g.smacked=false;g.handWas=null;}
   const q=inside(b.x,b.y,b.z,.35);if(q){const n=q.n.slice(),soft=1.4;if(touch({n,depth:q.d,cause:g.phase==='stone'?'Statyn vann.':'Jätten Finn vann.'},soft))return;}
   // What was let go with the ring on a letter goes along with that letter, as it does with a car.
-  for(const [k,r] of RUNES.entries()){const c=world(r.b,...r.o),w=runeWas[k];if(w.n===g.n&&elapsed-w.t<.05)for(const p of drops)if(p.rune===k){p.x+=(c[0]-w.x)*.9;p.y+=(c[1]-w.y)*.9;p.z+=(c[2]-w.z)*.9;}w.x=c[0];w.y=c[1];w.z=c[2];w.t=elapsed;w.n=g.n;}
+  for(const [k,r] of RUNES.entries()){const c=world(r.b,...r.o),w=runeWas[k];if(w.n===g.n&&elapsed-w.t<.05)for(const p of drops)if(p.rune===k){p.x+=c[0]-w.x;p.y+=c[1]-w.y;p.z+=c[2]-w.z;}w.x=c[0];w.y=c[1];w.z=c[2];w.t=elapsed;w.n=g.n;}
   if(drops.length)drops=drops.filter(p=>{const a=at(p,p.age),d=at(p,Math.min(p.age+1/60,p.end));if(Math.abs(a[0]-g.x)>24||Math.abs(a[2]-g.z)>24||a[1]>42)return true;for(const f of [.5,1]){const x=mix(a[0],d[0],f),y=mix(a[1],d[1],f),z=mix(a[2],d[2],f),h=inside(x,y,z,.12);if(h){const k=h.d-.12;tellHit(h.rod[0],x+h.n[0]*k,y+h.n[1]*k,z+h.n[2]*k,p);return false;}}return true;});}
  // ---- The last seconds of it, for the replay.
  const PAST=300,past={n:0,at:new Float64Array(PAST),m:new Float64Array(PAST*NB*12),h:new Int8Array(PAST)};
