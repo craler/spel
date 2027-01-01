@@ -102,7 +102,7 @@ const lundOriginal=(()=>{
     else tall.add(X,Y,Z,yaw,q.k===3?.85:1,q.k===3?.82:q.k===5?1.2:1.06,q.k===3?.85:1,c,mat,0,0,tip);}};}
 
  // ==== 4. Yoga in Clemenstorget. Breathe in, breathe out. Hit: the whole class goes down, one after the other.
- {const s=scene('yoga',-286,226,-.35,{label:'INRE FRID',r:7,h:2.6,again:12,react(q){say(at3(s,0,0,3.4),'ANDAS… INTE IN!');s.fell=q;tone(660,220,.9,'sine',.07);for(let k=0;k<9;k++)burst({from:500,to:110,gain:.22,dur:.12,delay:.2+k*.11});}}),mats=['#8a3f8f','#2f8fa0','#d9772a','#3c9a4c','#c8385a','#2f5fb0','#e0a526','#6a8f2f'],spots=[];
+ {const s=scene('yoga',-285.5,209.5,-.35,{label:'INRE FRID',r:7,h:2.6,again:12,react(q){say(at3(s,0,0,3.4),'ANDAS… INTE IN!');s.fell=q;tone(660,220,.9,'sine',.07);for(let k=0;k<9;k++)burst({from:500,to:110,gain:.22,dur:.12,delay:.2+k*.11});}}),mats=['#8a3f8f','#2f8fa0','#d9772a','#3c9a4c','#c8385a','#2f5fb0','#e0a526','#6a8f2f'],spots=[];
   for(let k=0;k<8;k++)spots.push([(k%4-1.5)*2.3+(k>3?.5:-.3),k>3?-2.6:0,k]);
   still(s,m=>{m.as(CLOTH);for(const [u,v,k] of spots)m.box(u-.42,0,v-1.75,u+.42,.035,v+.55,rgb(mats[k]));m.box(-.5,0,2.4,.5,.045,4.4,rgb('#f0ede4')).as(PAINT).tube(1.1,0,.34,3.4,.07,.055,C.steel,0,0,0,7);m.as(SHINY).ball(1.1,.44,3.4,.21,.15,.21,C.gold);});
   s.targets=[...spots.map(([u,v])=>({u,v,r:.5,y0:0,y1:2})),{u:0,v:3.2,r:.5,y0:0,y1:2.1}];const Fs=spots.map(([,,k])=>fit(['#2f8fa0','#b52f63','#3f3f46','#e0a526','#6a3f8a','#2f6b46','#f0ede4','#1c2a4a'][k],{skin:[0,3,1,4,0,6,2,1][k],hair:[3,0,2,0,4,0,5,2][k],legs:[3,3,8,3,15,12,3,14][k],head:[2,2,0,2,1,0,2,6][k],slim:[1,1,0,1,1,0,1,0][k],short:1})),lead=fit('#f4f2ee',{hair:6,head:1,legs:10,skin:2,short:1});

@@ -273,20 +273,20 @@ void main(){
  const crowns=CROWNS.map(s=>({s,at:-99,a:0,b:0,out:-99})),bells=[1,-1].map(n=>({t:n*11.45,at:-99,k:0})),flock={at:-99,t:0},clock={at:-99},organ={at:-99,soft:-99},visit={in:false,door:-1,said:-99,since:-99,sung:-99};
  const swing=(q,w,fade)=>{const t=elapsed-q.at;return t<0||t>fade*6?0:Math.exp(-t/fade)*Math.sin(t*w);};
  function sway(q,a,b){const now=swing(q,1.7,7),t=elapsed-q.at,go=t<0||t>42?0:Math.exp(-t/7)*Math.cos(t*1.7);q.a=clamp(q.a*go+a,-.3,.3);q.b=clamp(q.b*go+b,-.3,.3);q.at=elapsed;} // (what is left of the old swing goes on in the new one)
- const glowFan=(p,r,c)=>{const n=[0,1,0],K=camera,R=[K.c,0,-K.s],U=[K.sp*K.s,K.cp,K.sp*K.c],z=[0,0,0],q=a=>{const x=Math.cos(a)*r,y=Math.sin(a)*r;return [p[0]+R[0]*x+U[0]*y,p[1]+U[1]*y,p[2]+R[2]*x+U[2]*y];};for(let i=0;i<8;i++)glow.smooth([p,q(i*tau/8),q((i+1)*tau/8)],[n,n,n],[c,z,z]);};
+ const glowFan=(p,r,c)=>{const K=camera,near=clamp((Math.hypot(p[0]-K.x,p[1]-K.y,p[2]-K.z)-r)/8,0,1);if(!near)return;c=c.map(v=>v*near);const n=[0,1,0],R=[K.c,0,-K.s],U=[K.sp*K.s,K.cp,K.sp*K.c],z=[0,0,0],q=a=>{const x=Math.cos(a)*r,y=Math.sin(a)*r;return [p[0]+R[0]*x+U[0]*y,p[1]+U[1]*y,p[2]+R[2]*x+U[2]*y];};for(let i=0;i<8;i++)glow.smooth([p,q(i*tau/8),q((i+1)*tau/8)],[n,n,n],[c,z,z]);};
  workshop.fill(()=>{
   loose.n=0;look();inHall=view.all?mix(inHall,+indoors(camera.x,camera.y,camera.z),.2):0;if(!view.all&&!view.door&&!view.towers)return;ready();
   {const d=sky.dir,s=d[0]*cs+d[2]*sn,t=d[2]*cs-d[0]*sn,T=Math.sign(t||1)*Math.max(.5,Math.abs(t)),l=Math.hypot(s*.6,Math.max(.5,d[1]),T);ray[0]=s*.6/l;ray[1]=Math.max(.5,d[1])/l;ray[2]=T/l;}
   if(view.towers){for(const q of bells){const a=.62*Math.min(1,(elapsed-q.at)/1.2)*swing(q,2.35,4.5);put(parts.bell,5.35,37.9,q.t,0,a,0,1.12);}jackdaws();}
   if(view.all){
-   for(const q of crowns){const w=swing(q,1.7,7);put(gfx?parts.small:parts.crown,q.s,HANG,0,0,q.a*w,q.b*w);const L=HANG-CROWN,p=at(q.s+Math.sin(q.a*w)*L,CROWN+.5,Math.sin(q.b*w)*L),f=1+.06*Math.sin(elapsed*13+q.s)+.05*Math.sin(elapsed*7.3+q.s);glowFan(p,3.4,[.2*f,.115*f,.04*f]);}
+   for(const q of crowns){const w=swing(q,1.7,7);put(gfx?parts.small:parts.crown,q.s,HANG,0,0,q.a*w,q.b*w);const L=HANG-CROWN,p=at(q.s+Math.sin(q.a*w)*L,CROWN+.5,Math.sin(q.b*w)*L),f=1+.06*Math.sin(elapsed*13+q.s)+.05*Math.sin(elapsed*7.3+q.s);glowFan(p,3.4,[.13*f,.075*f,.026*f]);}
    glowFan(at(75.7,3.9,0),2.4,[.13,.075,.03]);
    {const t=elapsed-clock.at,on=t>=0&&t<11,s=CLOCK,h=elapsed*.012+4.2+(on?3*ease01(t/2.2):0);put(parts.short,s,7.05,5.98,0,0,0);loose.n-=parts.short.length/N;handAt(parts.short,h);handAt(parts.hand,h*12);
     for(const e of [-1,1]){const hit=on&&t<4.2?Math.max(0,Math.sin((t*1.25+(e>0?.5:0))*tau))**2:0;put(parts.knight,s+e*.95,9.6,6.45,e>0?Math.PI:0,0,0,1.05,null);loose.n-=0;if(hit)loose.n-=parts.knight.length/N,put(parts.knight,s+e*(.95-.12*hit),9.6,6.45,(e>0?Math.PI:0),e*.35*hit,0,1.05);}
     if(on)for(let k=0;k<4;k++){const u=clamp((t-2.4-k*.75)/4.6,0,1);if(u<=0||u>=1)continue;const mid=Math.abs(u-.5)<.07?1:0,x=1.35-2.7*ease01((u-.0)),bow=.35*Math.max(0,1-Math.abs(u-.5)/.12);put(parts.king,s+x,4.47+.05*Math.abs(Math.sin(u*38)),5.62+.28*(2*u-1)**2,Math.PI,0,-bow,k===3?.72:.95,[red,C('#2f8a4c'),C('#7a3fa0'),C('#c98a2c')][k]);}
     if(on)glowFan(at(s,5.2,5.4),2.6,[.12*Math.sin(Math.PI*t/11),.09*Math.sin(Math.PI*t/11),.03]);}
    // The sun comes in slanting through the high windows.
-   const sg=Math.sign(ray[2]),n=[0,1,0],z=[0,0,0],str=Math.min(1,(sky.sun[0]+sky.sun[1])/7)*.026,c0=sky.sun.map(v=>v/Math.max(...sky.sun)*str),beam=(s,y0,y1,t,w)=>{const m=at(s-ray[0]/ray[1]*6,7,t-ray[2]/ray[1]*6),far=clamp(1.25-Math.hypot(m[0]-camera.x,m[1]-camera.y,m[2]-camera.z)/34,0,1);if(far<.02)return;const c1=c0.map(v=>v*far*1.5),go=(y,ds)=>{const k=(y-.4)/ray[1];return at(s+ds-ray[0]*k,.4,t-ray[2]*k);};
+   const sg=Math.sign(ray[2]),n=[0,1,0],z=[0,0,0],str=Math.min(1,(sky.sun[0]+sky.sun[1])/7)*.018,c0=sky.sun.map(v=>v/Math.max(...sky.sun)*str),beam=(s,y0,y1,t,w)=>{const m=at(s-ray[0]/ray[1]*6,7,t-ray[2]/ray[1]*6),far=clamp(1.25-Math.hypot(m[0]-camera.x,m[1]-camera.y,m[2]-camera.z)/34,0,1);if(far<.02)return;const c1=c0.map(v=>v*far*1.5),go=(y,ds)=>{const k=(y-.4)/ray[1];return at(s+ds-ray[0]*k,.4,t-ray[2]*k);};
      for(const [a,b] of [[[-w,(y0+y1)/2],[w,(y0+y1)/2]],[[0,y0],[0,y1]]]){const A=at(s+a[0],a[1],t),B=at(s+b[0],b[1],t),D=go(b[1],b[0]),E=go(a[1],a[0]);glow.smooth([A,B,D],[n,n,n],[c1,c1,z]);glow.smooth([A,D,E],[n,n,n],[c1,z,z]);}};
    for(let k=0;k<8;k+=gfx>1?2:1){const s=B0+BAY*(k+.5);if(inView(...at(s,8,0),8))beam(s,11.6,15.3,sg*NW,.8);}
    if(gfx<2)for(const s of [MID-4.1,MID,MID+4.1])if(inView(...at(s,8,sg*12),9))beam(s,11.1,15.6,sg*TN,.8);}
