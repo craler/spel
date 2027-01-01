@@ -20,7 +20,7 @@ const fireworks=(()=>{
    if(queue.length&&elapsed>=Math.min(...queue)){queue.splice(queue.indexOf(Math.min(...queue)),1);send();}
    for(const s of sent)if(!s.told&&elapsed>s.t+up){s.told=true;const v=ears(s),late=Math.hypot(s.x-bird.x,s.y1-bird.y,s.z-bird.z)/340,q=SHOWS[s.kind];burst({from:620,to:45,gain:.75*v,attack:.003,dur:.8,delay:late});tone(110,38,.45,'sine',.12*v,late);
      if(q.crackle)for(let k=0;k<9;k++)burst({type:'highpass',from:3500,to:2500,gain:.07*v,attack:.001,dur:.03,delay:late+.9+k*.1+.05*Math.random()});}
-   if(newYear&&elapsed>next){if(!next){next=elapsed+2.5;}else{if(!said){said=true;banner('Gott nytt år!','Lund skjuter. Duvor håller höjden.','fest',3.6);volley(7);}else volley(1+Math.floor(Math.random()*3));next=elapsed+between(13,26);}}};}
+   if(newYear&&elapsed>next){if(!next){next=elapsed+2.5;}else{if(!said){said=true;feedLine('Gott nytt år, Lund');volley(7);}else volley(1+Math.floor(Math.random()*3));next=elapsed+between(13,26);}}};}
  let said=false;const day=new Date(),newYear=day.getMonth()===11&&day.getDate()===31||day.getMonth()===0&&day.getDate()===1;
  {const old=reset;reset=()=>{old();sent.length=0;queue=[];next=0;said=false;};}
  // ---- What is seen: every spark is a thin streak from where it was a moment ago to where it is, turned to the camera.
