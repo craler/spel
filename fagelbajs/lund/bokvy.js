@@ -3,26 +3,27 @@
 // ticket at the end of it, and three things for the wardrobe that the finds pay for.
 // Moments: one of each kind of thing that can happen in Lund. The files where they happen say so with lundBook.find('stunder',id).
 lundBook.group({id:'stunder',name:'Lundastunder',note:'Sådant som bara händer i Lund',unit:'stunder',color:'#15458c',all:'Du har sett allt som Lund har att visa',items:[
- ['kyrkduva','Kyrkduva','In genom porten och ut igen.','Domkyrkan har öppet. Porten är stor.','M50 5 60 16V28L90 50V92H63V68A13 13 0 0 0 37 68V92H10V50L40 28V16Z'],
- ['ur','Kungarnas ur','Tre kungar gick förbi. De såg dig.','Uret i domkyrkan väntar på en knuff.','M50 6A44 44 0 1 0 50 94 44 44 0 1 0 50 6ZM50 16A34 34 0 1 1 50 84 34 34 0 1 1 50 16ZM45 24H55V48L72 62 66 70 45 54Z'],
- ['klocka','Ringaren','Hela Lund hörde det.','Domkyrkans torn är inte tysta inuti.','M44 6H56V14C72 18 76 30 77 50 78 64 84 68 90 76H10C16 68 22 64 23 50 24 30 28 18 44 14ZM40 82H60A10 10 0 0 1 40 82Z'],
  ['finn','Jätten Finn','Han hette Finn. Det var hela hemligheten.','Något stort sover under Krafts torg.','M34 6H66L74 22 70 44 84 52 94 90H70L66 70V94H34V70L30 90H6L16 52 30 44 26 22ZM38 22V30H46V22ZM54 22V30H62V22Z'],
  ['pling','Kraftprov','Kraftmätaren sa pling.','På karnevalen i Stadsparken hänger en klocka högt upp.','M44 30H56V80H76V94H24V80H44ZM50 4A12 12 0 1 0 50 28 12 12 0 1 0 50 4Z'],
  ['hjul','Genom hjulet','Fri entré. Ingen bad om biljett.','Pariserhjulet har gott om luft mellan ekrarna.','M50 4A44 44 0 1 0 50 92 44 44 0 1 0 50 4ZM54 14A34 34 0 0 1 75 24L54 42ZM46 14V42L25 24A34 34 0 0 1 46 14ZM18 31 40 48 18 65A34 34 0 0 1 18 31ZM25 72 46 54V82A34 34 0 0 1 25 72ZM54 82V54L75 72A34 34 0 0 1 54 82ZM82 65 60 48 82 31A34 34 0 0 1 82 65Z'],
- ['blom','Grön fingertopp','Trädgårdsmästaren vill anställa dig.','Rabatterna i Botaniska är hungriga.','M50 4C60 4 64 14 60 23 69 18 80 22 80 32 80 42 69 46 60 42 64 51 60 59 53 59V70C60 58 74 57 84 61 80 75 64 80 53 76V94H47V80C36 84 20 78 16 64 28 60 41 60 47 72V59C40 59 36 51 40 42 31 46 20 42 20 32 20 22 31 18 40 23 36 14 40 4 50 4Z'],
  ['torg','Torgdag inställd','Ostarna repar sig. Kanske.','Mårtenstorget har många sorters stånd. Pricka flera.','M14 12H86L96 40A10 10 0 0 1 77 40 9 9 0 0 1 59 40 9 9 0 0 1 41 40 9 9 0 0 1 23 40 10 10 0 0 1 4 40ZM12 56H20V64H80V56H88V92H80V74H20V92H12Z'],
  ['domino','Dominoeffekt','Alla föll. Ingen såg vem som började.','En cykel i Lund står aldrig ensam.','M8 88 22 22 34 25 20 90ZM34 88 56 28 67 32 45 92ZM56 86 86 42 95 48 65 92Z'],
  ['post','Brevduva','Fem brev på raken. Portot är betalt.','Ett stort brev svävar över Clemenstorget.','M4 18H96V82H4ZM14 28 50 56 86 28H14V28ZM12 36V74H88V36L50 66Z'],
  ['kaja','Hederskaja','En av oss. En av oss.','Domkyrkans kajor släpper in den som flyger mitt i.','M4 40C18 26 32 26 46 44 48 36 54 34 60 38L70 40 61 44C60 52 56 56 52 58 66 56 80 62 94 80 76 72 62 72 50 72 40 72 34 78 26 90 28 78 32 68 38 60 30 46 18 38 4 40Z'],
  ['fika','Bulltjuven','Fem bullar. Noll betalda.','Kyparna på torgen bär brickan högt. Perfekt höjd.','M50 10A40 34 0 0 1 50 90 40 34 0 0 1 50 10ZM50 22A28 23 0 0 0 50 78 24 20 0 0 0 74 56 18 15 0 0 0 42 46 12 10 0 0 0 52 64L50 56A5 4 0 0 1 48 50 10 9 0 0 1 64 57 15 12 0 0 1 50 68 18 14 0 0 1 32 50 20 17 0 0 1 72 42L80 36A34 28 0 0 0 50 22Z'],
  ['stork','Storkbesök','De flög hit från Afrika. Du flög hit från torget.','På AF-borgens runda torn bor ett par som klapprar.','M8 16 44 26A13 13 0 0 1 66 36C68 50 58 54 62 62L92 74 66 80 58 94H50L54 80C34 78 34 60 46 50 50 44 46 38 42 34Z'],
- ['drake','Drakdödare','Den kom ner till slut.','Någon flyger drake i Stadsparken.','M58 4 90 34 44 66 26 30ZM40 68C30 72 40 80 30 84S14 84 12 96H20C22 88 30 92 38 88S36 78 46 72Z'],
  ['regn','Efter regnet','Under regnbågen blir allt vackert. Nästan allt.','Vänta ut ett skånskt regn och titta upp.','M4 80A46 46 0 0 1 96 80H84A34 34 0 0 0 16 80ZM24 80A26 26 0 0 1 76 80H64A14 14 0 0 0 36 80Z'],
 ].map(([id,name,text,hint,icon])=>({id,name,text,hint,icon}))});
 {const l=lundBook.groups;l.unshift(l.pop());} // (first in the book)
 // Where a flight begins for whoever presses one of them in the book: x, height, z, and what the bird looks at.
-const bookStart={kyrkduva:[-120,13,-85,-20,-100],ur:[-120,13,-85,-20,-100],klocka:[-88,31,-236,-14,-96],pling:[-330,24,-455,-430,-512],hjul:[-330,24,-455,-430,-512],blom:[528,19,-200,526,-137],torg:[100,26,-250,161,-366],domino:[-280,21,158,-292,228],
- kaja:[-60,27,-45,20,-20],fika:[-90,14,-262,-30,-251],stork:[60,30,-20,136,43],drake:[-452,19,-560,-468,-505]};
+const inDom=[-57,6.5,-83.2,5.1,-106],inPark=[-452,19,-560,-468,-500],bookStart={'stunder:pling':[-330,24,-455,-430,-512],'stunder:hjul':[-330,24,-455,-430,-512],'stunder:torg':[100,26,-250,161,-366],'stunder:domino':[-280,21,158,-292,228],'stunder:post':1,
+ 'stunder:kaja':[-60,27,-45,20,-20],'stunder:fika':[-90,14,-262,-30,-251],'stunder:stork':[60,30,-20,136,43],'kyrkan:rakt':inDom,'kyrkan:orgel':inDom,'kyrkan:uret':inDom,'kyrkan:kronan':inDom,'kyrkan:klockor':[-88,44,-236,-20,-96],
+ 'park:fingrar':[528,19,-200,526,-137],'park:drake':inPark,'park:frisbee':inPark,'park:ankor':inPark,'park:trubadur':inPark};
+// What the big signs and the prizes of other files mean for the book.
+{const by={'KLONG!':'pling','TORGDAG INSTÄLLD':'torg','FINN!':'finn','GENOM PARISERHJULET':'hjul'};let soon='';
+ {const old=banner;banner=(title,...a)=>{old(title,...a);if(by[title])soon=by[title];if(title==='FINN!'&&typeof fireworks!=='undefined')fireworks.volley(12,1.4,.55);};}
+ {const old=award;award=(base,label,...a)=>{old(base,label,...a);if(by[label])soon=by[label];};}
+ {const old=updateEvent;updateEvent=dt=>{old(dt);if(soon){const id=soon;soon='';lundBook.find('stunder',id);}};}}
 {const sheet=document.createElement('style');sheet.textContent=`.bok section+section{margin-top:calc(20*var(--u));padding-top:calc(16*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
 .bok .rubrik{margin:0 0 calc(2*var(--u));font-size:calc(20*var(--u));font-weight:var(--mork)}.bok .rubrik+p{margin:0 0 calc(12*var(--u));font-size:calc(14.5*var(--u));font-weight:600;color:#3d4248}
 .bok ul{display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--u)) calc(20*var(--u));list-style:none;margin:0;padding:0}.tall .bok ul{grid-template-columns:1fr}
@@ -37,11 +38,11 @@ const bookStart={kyrkduva:[-120,13,-85,-20,-100],ur:[-120,13,-85,-20,-100],klock
 const bookArt=d=>'<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+d+'"/></svg>',bookSign='M46 22C36 13 21 11 6 14V80C21 77 36 79 46 88ZM54 22C64 13 79 11 94 14V80C79 77 64 79 54 88Z',notYet='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" d="M30 32C30 6 72 8 70 34 69 50 50 48 50 66M50 88V88.500"/></svg>';
 const giantCard=()=>{if(typeof wakeFinn!=='function')return '';const open=finnOpen(),won=typeof finnWon==='function'&&finnWon();
  return '<div class="jatte"><div><b>'+(open?'Jätten Finn':'Något sover här')+'</b>'+(won?'Han är sten nu. Men sten kan vakna.':open?'Han vill riva domkyrkan. Hinn före.':'Klara 10 uppdrag så vaknar det.')+'</div>'+(open?'<button type="button" data-finn="1">Väck honom</button>':'<span class="tn">'+Math.min(10,doneAll())+' / 10</span>')+'</div>';};
-const bookLine=(g,i)=>{const on=lundBook.has(g.id,i.id),near=g.id==='stunder'&&(bookStart[i.id]||i.id==='post'),inner=on?'<i>'+bookArt(i.icon||g.icon||bookSign)+'</i><span><b>'+i.name+'</b>'+i.text+'</span>':'<i>'+notYet+'</i><span>'+i.hint+'</span>';
- return '<li'+(on?' style="--f:'+(i.color||g.color)+'"':' class="kvar"')+'>'+(near?'<button type="button" data-near="'+i.id+'">'+inner+'</button>':inner)+'</li>';};
+const bookLine=(g,i)=>{const on=lundBook.has(g.id,i.id),near=bookStart[g.id+':'+i.id],inner=on?'<i>'+bookArt(i.icon||g.icon||bookSign)+'</i><span><b>'+i.name+'</b>'+i.text+'</span>':'<i>'+notYet+'</i><span>'+i.hint+'</span>';
+ return '<li'+(on?' style="--f:'+(i.color||g.color)+'"':' class="kvar"')+'>'+(near?'<button type="button" data-near="'+g.id+':'+i.id+'">'+inner+'</button>':inner)+'</li>';};
 views.bok=()=>['Lundaboken',lundBook.all()+' av '+lundBook.of()+' hittade','<div class="bok">'+giantCard()+lundBook.groups.map(g=>'<section><p class="rubrik"><span>'+g.name+'</span><span class="tn">'+lundBook.count(g.id)+' / '+g.items.length+'</span></p><p>'+(g.id==='stunder'?'Tryck på en så börjar du i närheten':g.note)+'</p><ul>'+
  [...g.items].sort((a,b)=>lundBook.has(g.id,b.id)-lundBook.has(g.id,a.id)).map(i=>bookLine(g,i)).join('')+'</ul></section>').join('')+'</div>'];
-document.querySelector('.panel').addEventListener('click',e=>{const on=e.target.closest('[data-near]');if(!on)return;const id=on.dataset.near;if(state==='pause')state='end';if(id==='post'){start();pigeonPost.begin();return;}
+document.querySelector('.panel').addEventListener('click',e=>{const on=e.target.closest('[data-near]');if(!on)return;const id=on.dataset.near;if(state==='pause')state='end';if(id==='stunder:post'){start();pigeonPost.begin();return;}
  const [x,y,z,a,b]=bookStart[id],far=q=>Math.hypot(q.at[0]-a,q.at[1]-b);world.at=[...cardPlaces].sort((p,q)=>far(p)-far(q))[0].id;world.pick=true;keepLund();start();Object.assign(bird,{x,y,z,angle:Math.atan2(a-x,b-z)});[cameFrom[0],cameFrom[1],cameFrom[2]]=[x,y,z];});
 {const b=document.createElement('button');b.dataset.view='bok';b.innerHTML='<i class="ruta brun">'+bookArt(bookSign)+'</i>Lundaboken';document.querySelector('#nav [data-view=help]').after(b);} // (in the place of the high scores, which are not used here)
 document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-finn]'))return;world.at='dom';world.pick=true;keepLund();if(state==='pause')state='end';start();wakeFinn();});

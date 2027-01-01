@@ -13,7 +13,7 @@
   else{body(box(10.7,54.4,7.5,15.3),10.3,4.7,'flat',[0,1,3],[4.7,4.7,0,0]);body(box(70.6,73.9,8.2,15.9),8,.9,'flat',[0,3],[.9,0,0,.9]);}}
  body(box(.4,62.5,-7.7,7.7),20.8,8.8,'ridge',[1]);body(box(62.5,77,-8.4,8.4),20.8,8.8,'ridge',[3]);
  body([[70.8,-20.8],[70.8,20.8],[54.2,20.8],[54.2,-20.8]],20.8,8.8,'ridge');
- body([[-.8,3.7],[-.8,-3.7],[.6,-3.7],[.6,3.7]],7.4,2.4,'ridge',[2]); // the portal
+ body([[-.8,4.2],[-.8,-4.2],[.6,-4.2],[.6,4.2]],8,2.1,'ridge',[2]); // the portal (the way in through it, and all that is hollow behind it, is in lund/kyrkan.js)
  body([...Array(13)].map((_,k)=>{const a=Math.PI*(k/12-.5);return [77+Math.cos(a)*9.3,Math.sin(a)*9.3];}),19.6,7.5,'tent',[12],null,[76.9,0,0]);
  // (The map has a house on the grass to the north of it, where there is only the shadow of the church.)
  lundMarks.push({name:'Lunds domkyrka',instead:LUND.houses.filter(h=>Math.hypot((h.x0+h.x1)/2-12,(h.z0+h.z1)/2+78)<6).map(h=>h.id),build(kit){
@@ -67,7 +67,7 @@
    const ring=(q,v)=>[...Array(6)].map((_,k)=>[Math.cos(k*Math.PI/3)*q,y+r*2+v*r*2,Math.sin(k*Math.PI/3)*q]),R=[ring(.02,-1),ring(r*1.9,-.35),ring(r*1.9,.35),ring(.02,1)];for(let j=0;j<3;j++)for(let k=0;k<6;k++){const q=(k+1)%6,a=R[j][k],b=R[j][q];put(F,[a,b,R[j+1][q],R[j+1][k]],[a[0]+b[0]+.001,j-1,a[2]+b[2]],g);}
    const w=.055*h+.03;box(-w,w,y+r*3.6,y+h,w);box(-h*.27,h*.27,y+h*.66,y+h*.66+w*2,w*.5);};
   // Two lights under one arch, with a column between them.
-  const pair=(F,st,n=4)=>(e,o)=>{const w=o.w*.4,h=o.h-o.w*.02;pierced(F,o.u-o.w/2,o.u+o.w/2,o.y,o.h+o.w/2,e,[-1,1].map(q=>({u:o.u+q*o.w*.25,w,y:o.y,h,deep:.45,n,back:'glass'})),st);column(F,o.u,e+.14,.13,o.y,h+.05,{half:true,bare:true});};
+  const pair=(F,st,n=4,back='glass')=>(e,o)=>{const w=o.w*.4,h=o.h-o.w*.02;pierced(F,o.u-o.w/2,o.u+o.w/2,o.y,o.h+o.w/2,e,[-1,1].map(q=>({u:o.u+q*o.w*.25,w,y:o.y,h,deep:.45,n,back})),st);column(F,o.u,e+.14,.13,o.y,h+.05,{half:true,bare:true});};
   const blind=(F,st)=>(e,o)=>put(F,[[o.u-o.w/2,o.y,e],[o.u+o.w/2,o.y,e],[o.u+o.w/2,o.h+o.w/2,e],[o.u-o.w/2,o.h+o.w/2,e]],FRONT,st);
   // A gable's edge of stone, a little higher than the roof behind it: from u0,y0 up to u1,y1.
   const rake=(F,u0,y0,u1,y1,d0,d1,h=.42)=>{const st={as:'plain',col:PALE},a=[u0,y0-.12],b=[u1,y1-.12],n=[y0-y1,Math.abs(u1-u0)],up=[u1>u0?-Math.abs(n[0]):Math.abs(n[0]),n[1],0];
@@ -87,7 +87,9 @@
      for(const [u,o] of [[l,RIGHT],[r,LEFT]])put(F,[[u,y0,0],[u,y1,0],[u,y1,-IN],[u,y0,-IN]],o,{as:'stone',col:DARK});
      const holes=f===0?[-1,0,1].map(q=>({u:mid+q*2.45,w:1.75,y:2.4,n:6,h:7.2,deep:.3,back:q?blind(F,st):(e,o)=>pierced(F,o.u-o.w/2,o.u+o.w/2,o.y,o.h+o.w/2,e,[{u:o.u,w:.6,y:4.2,h:6.4,deep:.6,n:5,back:'glass'}],st)}))
       :f===1?[{u:mid,w:2.7,n:6,y:y0+1.5,h:top-1.6,deep:.32,back:pair(F,st)}]:f===2?[-1,1].map(q=>({u:mid+q*1.75,w:2.3,n:6,y:y0+1.3,h:top-1.4,deep:.32,back:pair(F,st)}))
-      :f===3?[-1,0,1].map(q=>({u:mid+q*2.45,w:1.95,n:6,y:y0+1.2,h:top-1.3,deep:.32,back:pair(F,st)})):[-1,0,1].map(q=>({u:mid+q*2.45,w:2.15,n:6,y:y0+1.05,h:top-1.3,deep:.35,back:pair(F,st)}));
+      :f===3?[-1,0,1].map(q=>({u:mid+q*2.45,w:1.95,n:6,y:y0+1.2,h:top-1.3,deep:.32,back:pair(F,st)})):[-1,0,1].map(q=>({u:mid+q*2.45,w:2.15,n:6,y:y0+1.05,h:top-1.3,deep:.35,back:pair(F,st,4,'none')}));
+     if(f===4){const e=-1.25,B=[0,0,-1],dark={col:'#57534a'},wall=(a,b,c,d)=>put(F,[[a,c,e],[b,c,e],[b,d,e],[a,d,e]],B,dark);wall(1.2,W-1.2,33,33.65);wall(1.2,W-1.2,38.7,40.6);for(const [a,b] of [[1.2,1.8],[mid-1.375,mid-1.075],[mid+1.075,mid+1.375],[W-1.8,W-1.2]])wall(a,b,33.65,38.7);
+      if(!k)for(const [y,o] of [[33.02,UP],[40.5,DOWN]])put(space,[[0,y,m-h],[W,y,m-h],[W,y,m+h],[0,y,m+h]],o,dark);} // where the bells hang: open to the wind, with dark walls inside
      pierced(F,l,r,y0,y1-.5,-IN,holes.filter(o=>o.y>=low),st);frieze(F,l,r,y1-1.2,y1-.5,7,-IN,0);
      if(f<4){put(F,[[l,y1-.06,0],[r,y1-.06,0],[r,y1-.06,-IN],[l,y1-.06,-IN]],UP,{col:PALE});ledge(F,-.24,W+.24,y1-.5,y1-.06,0,.24,{drop:.12,ends:'round'});}else ledge(F,-.2,W+.2,y1-.5,y1+.1,0,.2,{over:true,ends:'round'});
     });
@@ -123,7 +125,8 @@
    for(const [u0,u1] of [[0,1.5],[w-1.5,w]])wt=put(T,[[u0,0,0],[u1,0,0],[u1,EAVE,0],[u0,EAVE,0]],FRONT,{...st,wall:wt});
    for(const [u,q] of [[1.5,RIGHT],[w-1.5,LEFT]])put(T,[[u,0,0],[u,EAVE,0],[u,EAVE,-.3],[u,0,-.3]],q,st);
    const deepWindow=(F,u,wd,y,h,d=.3)=>({u,w:wd,y,h,deep:d,back:(e,q)=>pierced(F,u-wd/2,u+wd/2,y,h+wd/2,e,[{u,w:wd*.68,y:y+.25,h,deep:.45,back:'glass'}],st)});
-   pierced(T,1.5,w-1.5,0,9.6,-.3,[-1,1].map(q=>deepWindow(T,mid+q*3.3,2.2,3.4,7)),st);frieze(T,1.5,w-1.5,9,9.7,12,-.3,0);ledge(T,-.2,w+.2,9.7,10.1,-.3,.2,{drop:.1});
+   pierced(T,1.5,w-1.5,0,9.6,-.3,[{u:mid,w:6.7,y:.3,h:5.1,deep:.2,n:12,back:(e,q)=>{pierced(T,q.u-3.35,q.u+3.35,.3,8.45,e,[{u:q.u,w:6,y:.3,h:5.1,deep:.25,n:12,side:PALE,back:'none'}],{as:'stone',col:PALE});}},...[-1,1].map(q=>deepWindow(T,mid+q*5.05,1.7,3.6,6.8))],st); // the doors stand open (lund/kyrkan.js)
+   for(const [a,y0,y1] of [[.35,0,.15],[0,.15,.3]])ledge(T,mid-3.6-a,mid+3.6+a,y0,y1,-.3,.55+a,{under:true});for(const q of [-1,1])column(T,mid+q*3.18,-.38,.15,.3,5.1,{});frieze(T,1.5,w-1.5,9,9.7,12,-.3,0);ledge(T,-.2,w+.2,9.7,10.1,-.3,.2,{drop:.1});
    pierced(T,1.5,w-1.5,10.1,20.3,-.3,[-1,0,1].map(q=>deepWindow(T,mid+q*4.1,2.3,12.2,q?16:16.9)),st);frieze(T,1.5,w-1.5,19.65,20.35,12,-.3,0);ledge(T,-.24,w+.24,20.35,20.8,-.3,.24,{drop:.1});
    pierced(T,0,w,20.8,peak,0,[-2,-1,0,1,2].map(q=>({u:mid+q*1.75,w:1.25,y:21.7,h:peak(mid+q*1.75)-2.1-(q?0:.5),deep:.3,back:q?blind(T,st):(e,z)=>pierced(T,z.u-z.w/2,z.u+z.w/2,z.y,z.h+z.w/2,e,[{u:z.u,w:.7,y:22.6,h:z.h-.4,deep:.4,n:6,back:'glass'}],st)})),st);
    for(const q of [-1,1])rake(T,mid+q*(w/2+.2),peak(mid+w/2+.2),mid,peak(mid),-.55,.2);cross(MID,n*(TT-.2),TOP+.5,1.5);
@@ -142,14 +145,14 @@
 
   // ---- The west front between the towers: the portal, a row of small arches, three great windows and the gable.
   {const F=line(.5,6.1,.5,-6.1),w=F.l,m=w/2,st={as:'stone',col:STONE},peak=u=>TOP+.3-Math.abs(u-m)*(TOP-EAVE)/(NW+o);let wall;
-   wall=pierced(F,0,w,0,10.2,0,[-1,1].map(q=>({u:m+q*4.85,w:1.5,y:2.2,h:5.6,deep:.3,back:'stone'})),st);
+   wall=pierced(F,0,w,0,10.2,0,[{u:m,w:6,y:.3,h:4.6,deep:1.2,n:14,back:'none'}],st);
    for(const n of [1,-1])put(space,[[0,0,n*6.1],[.5,0,n*6.1],[.5,21,n*6.1],[0,21,n*6.1]],[0,0,-n],st); // the towers stand half a metre in front of it
    // The portal stands out from the wall, with its arches one inside the other.
-   const D=1.3,l=m-3.7,r=m+3.7,pt=u=>9.6-Math.abs(u-m)*.62,step=(e,q)=>{if(q.w<2.3){put(F,[[q.u-1.3,.3,e],[q.u+1.3,.3,e],[q.u+1.3,3.7,e],[q.u-1.3,3.7,e]],FRONT,{col:'#4b3b2a'});ledge(F,q.u-1.3,q.u+1.3,3.7,4,e,e+.12,{});put(F,[[q.u-.04,.3,e+.05],[q.u+.04,.3,e+.05],[q.u+.04,3.7,e+.05],[q.u-.04,3.7,e+.05]],FRONT,{col:'#2a2118'});
-      put(F,[[q.u-1.3,4,e],[q.u+1.3,4,e],[q.u+1.3,5.6,e],[q.u-1.3,5.6,e]],FRONT,{as:'stone',col:PALE});return;}
-     const v=q.w-.86;pierced(F,q.u-q.w/2,q.u+q.w/2,.3,q.h+q.w/2,e,[{u:q.u,w:v,y:.3,h:q.h,deep:.38,back:step}],{as:'stone',col:PALE});for(const j of [-1,1])column(F,q.u+j*(v/2+.22),e+.17,.15,.3,q.h,{});};
-   pierced(F,l,r,0,pt,D,[{u:m,w:4.8,y:.3,h:3.9,deep:.38,n:10,back:step}],st);for(const [u,q] of [[l,LEFT],[r,RIGHT]])put(F,[[u,0,0],[u,0,D],[u,pt(u),D],[u,pt(u),0]],q,st);
-   for(const q of [-1,1]){rake(F,m+q*4,pt(m+4),m,pt(m),0,D+.18,.4);}ledge(F,l,r,0,.15,D,D+.9,{under:true});ledge(F,l,r,.15,.3,D,D+.45,{under:true});cross(-.7,0,9.8,1.4,true);
+   // The doors stand open, wide enough for a bird (lund/kyrkan.js has the inside).
+   const D=1.3,l=m-4.2,r=m+4.2,pt=u=>10.1-Math.abs(u-m)*.5,step=(e,q)=>{const v=q.w-.7;
+     pierced(F,q.u-q.w/2,q.u+q.w/2,.3,q.h+q.w/2,e,[{u:q.u,w:v,y:.3,h:q.h,deep:e>.8?.4:e,n:14,side:PALE,back:e>.8?step:'none'}],{as:'stone',col:PALE});for(const j of [-1,1])column(F,q.u+j*(v/2+.18),e+.16,.14,.3,q.h,{});};
+   pierced(F,l,r,0,pt,D,[{u:m,w:7.4,y:.3,h:4.6,deep:.4,n:14,back:step}],st);for(const [u,q] of [[l,LEFT],[r,RIGHT]])put(F,[[u,0,0],[u,0,D],[u,pt(u),D],[u,pt(u),0]],q,st);
+   for(const q of [-1,1]){rake(F,m+q*4.45,pt(m+4.45),m,pt(m),0,D+.18,.4);}ledge(F,l,r,0,.15,D,D+.9,{under:true});ledge(F,l,r,.15,.3,D,D+.45,{under:true});cross(-.7,0,10.3,1.3,true);
    ledge(F,0,w,10.2,10.55,0,.3,{drop:.1,ends:'none'});
    pierced(F,0,w,10.55,13.1,0,[...Array(9)].map((_,k)=>({u:w*(k+.5)/9,w:.98,y:10.75,h:12.2,deep:.4,n:6,back:'stone'})),{...st,wall});for(let k=1;k<9;k++)column(F,w*k/9,.02,.13,10.6,12.25,{half:true});
    ledge(F,0,w,13.1,13.5,0,.3,{drop:.1,ends:'none'});
@@ -163,9 +166,9 @@
   {const R=9,st={as:'stone',col:STONE},F=round(END,0,R,-Math.PI/2),l=Math.PI*R,n=15,b=l/n,G=round(END,0,R-1.35,-Math.PI/2),g=G.r*Math.PI;let wall;
    ledge(F,0,l,0,1.3,0,.45,{as:'stone',col:DARK,drop:.3,under:true,ends:'none'});ledge(F,0,l,1.3,1.6,0,.2,{drop:.1,under:true,ends:'none'});
    for(let k=0;k<n;k++){const u=b*(k+.5),light=k%3===1;
-    wall=pierced(F,b*k,b*(k+1),1.6,7.6,0,[{u,w:1.42,y:2,h:6,deep:.3,back:'stone'}],{...st,wall});
+    if(k===7)wall=pierced(F,b*6,b*9,1.6,7.6,0,[{u,w:5.4,y:1.6,h:4.75,deep:.85,n:14,side:PALE,back:'none'}],{...st,wall});else if(k!==6&&k!==8)wall=pierced(F,b*k,b*(k+1),1.6,7.6,0,[{u,w:1.42,y:2,h:6,deep:.3,back:'stone'}],{...st,wall}); // (in the middle one wide arch stands open: the way out, lund/kyrkan.js)
     wall=pierced(F,b*k,b*(k+1),8.05,14.2,0,[light?{u,w:1.5,y:8.6,h:12.4,deep:.3,back:(e,q)=>pierced(F,u-.75,u+.75,8.6,13.2,e,[{u,w:1.05,y:8.9,h:12.4,deep:.45,back:'glass'}],st)}:{u,w:1.42,y:8.6,h:12.4,deep:.2,back:'stone'}],{...st,wall});
-    if(k)for(const [y0,y1] of [[1.6,6.1],[8.05,12.5]])column(F,b*k,.03,.17,y0,y1,{half:true});}
+    if(k)for(const [y0,y1] of k===7||k===8?[[8.05,12.5]]:[[1.6,6.1],[8.05,12.5]])column(F,b*k,.03,.17,y0,y1,{half:true});}
    ledge(F,0,l,7.6,8.05,0,.28,{drop:.12,ends:'none'});ledge(F,0,l,14.2,14.7,0,.3,{ends:'none'});
    const N=22,c=l/N;for(let k=0;k<N;k++){pierced(F,c*k,c*(k+1),14.7,18.25,0,[{u:c*(k+.5),w:.95,y:15.3,h:17.3,deep:.3,n:6,back:'none'}],{...st,wall});
     put(G,[[g*k/N,15.3,0],[g*(k+1)/N,15.3,0],[g*(k+1)/N,18.2,0],[g*k/N,18.2,0]],FRONT,{as:'stone',col:'#6d695f'});put(F,[[c*k,15.3,-.3],[c*(k+1),15.3,-.3],[c*(k+1),15.3,-1.35],[c*k,15.3,-1.35]],UP,{col:DARK});
