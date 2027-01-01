@@ -49,5 +49,5 @@ const lundPrize={stunder:'krage',park:'krans',kyrkan:'mitra',original:'sydvast',
   if(wearing('neck')==='krage')rigid('krage',into,undefined,buildRuff);};}
  Object.assign(thumbView,{mitra:{yaw:.7,tilt:.1,dist:1.25,span:.6,aim:[0,.415,.315]},krans:{yaw:.9,tilt:.26,dist:1.1,span:.46,aim:[0,.345,.32]},krage:{yaw:.75,tilt:.05,dist:1.3,span:.68,aim:[0,.22,.22]}});
  // In the book every page says what it pays.
- {const old=views.bok;views.bok=()=>{const v=old();let k=0;v[2]=v[2].replace(/(<p class="rubrik">.*?<\/p><p>)(.*?)(?=<\/p>)/g,(all,a,b)=>{const l=lookList.find(q=>q.id===lundPrize[lundBook.groups[k++]?.id]);return l?a+b+(/[.!?]$/.test(b)?' ':'. ')+(unlocked(l)?'Priset är ditt: ':'Pris: ')+l.name.toLowerCase()+'.':all;});return v;};}
+ {const old=views.bok;views.bok=()=>{const v=old();let k=0;v[2]=v[2].replace(/(<p class="rubrik">.*?<\/p><p>)(.*?)(?=<\/p>)/g,(all,a,b)=>{const id=lundPrize[lundBook.groups[k++]?.id],l=lookList.find(q=>q.id===id);return l?a+b+(/[.!?]$/.test(b)?' ':'. ')+(unlocked(l)?'Priset är ditt: ':'Pris: ')+l.name.toLowerCase()+'.':all;});return v;};}
 })();
