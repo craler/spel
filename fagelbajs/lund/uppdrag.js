@@ -82,7 +82,7 @@ const hitJob=k=>{ // one more of what counts
 function layFood(){
  job.food=[];const kinds=['brod','pizza','brod'],[x,z]=job.p.at;
  for(let k=0;k<3;k++)for(let n=0;n<60;n++){const a=k*tau/3+Math.random()*1.4,r=8+20*Math.random(),X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
-  if(n<50&&(solid(X,1.6,Z,2.6)||thingAt(X,1.5,Z,2)||treesOf(block(Math.floor(X/tile),Math.floor(Z/tile))).some(([tx,tz,s])=>Math.hypot(X-tx,Z-tz)<2.4*s+3)))continue;
+  if(n<50&&(solid(X,3,Z,2.6)||typeof lundTorg!=='undefined'&&[...lundTorg.stalls,lundTorg.cart,...lundTorg.vans].some(o=>Math.hypot(o.x-X,o.z-Z)<4.4)||thingAt(X,1.5,Z,2)||treesOf(block(Math.floor(X/tile),Math.floor(Z/tile))).some(([tx,tz,s])=>Math.hypot(X-tx,Z-tz)<2.4*s+3)))continue;
   job.food.push({x:X,y:0,z:Z,kind:kinds[k],yaw:Math.random()*tau,born:elapsed,got:0});break;}
 }
 // Every frame: the rings, the clock, and whether the bird is still at it.
@@ -191,7 +191,7 @@ function sideArrow([x,y,z]){
   else if(m.from){head=clock||m.get;what=clock?m.got.replace(/^Till |!$/g,''):'';stops=2;share=job.ring/2+(clock?.5*clamp(1-Math.hypot(job.L[1].p[0]-bird.x,job.L[1].p[2]-bird.z)/Math.hypot(m.to[0]-m.from[0],m.to[2]-m.from[2]),0,.96):0);}
   else{const n=m.rings?m.rings.length:m.n,got=m.rings?job.ring:job.got;head=clock||got+' / '+n;what=clock?got+' av '+n:m.unit;stops=n>8?5:n;share=got/n;}
   hud('goal-n',head);hud('goal-what',what);const now=stops+'|'+Math.floor(60*share);if(now!==line){line=now;$('goal-line').innerHTML=stopLine(222,stops,share,{r:5.5,h:15});}
-  $('goal').classList.toggle('won',!!won);$('goal-list').classList.toggle('on',playing&&elapsed<goalIntro&&!finnGiant.busy);
+  $('goal').classList.toggle('won',!!won);$('goal-list').classList.toggle('on',playing&&!up&&elapsed<goalIntro&&!finnGiant.busy);
   const at=playing&&!won?jobAim():null,far=at?Math.hypot(at[0]-bird.x,at[2]-bird.z):0;if(way.hidden!==!at)way.hidden=!at;if(!at)return;
   hud('goal-far',far<25?'här':(far<100?Math.round(far/5)*5:Math.round(far/10)*10)+' m');const a=far<25?180:Math.round((wrap(Math.atan2(at[0]-bird.x,at[2]-bird.z)-bird.angle+Math.PI,tau)-Math.PI)*360/tau/4)*4;if(a!==turned){turned=a;arrow.style.transform='rotate('+a+'deg)';}
  };}
