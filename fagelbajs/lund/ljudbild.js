@@ -5,7 +5,7 @@ const lundSound=(()=>{
  const SPEAK=[-368,5,40];let set=null,bell=3,call=7,count=0,crowd=0,next=0;
  const make=()=>{const filt=(type,f,q)=>{const b=sound.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b;},gain=v=>{const g=sound.createGain();g.gain.value=v;return g;},src=sound.createBufferSource();src.buffer=noiseBuf;src.loop=true;src.playbackRate.value=.83;
   // Water: two bands of the noise, the upper one unsteady. Voices: three that come and go, each at the pitch of somebody's vowels.
-  const wa=filt('bandpass',1150,.7),wb=filt('bandpass',3600,1.1),wet=gain(.5),spray=gain(.4),water=gain(0);src.connect(wa);src.connect(wb);wa.connect(wet);wb.connect(spray);wet.connect(water);spray.connect(water);water.connect(master);
+  const wa=filt('bandpass',1150,.7),wb=filt('bandpass',3600,1.1),wet=gain(.5),spray=gain(.2),water=gain(0);src.connect(wa);src.connect(wb);wa.connect(wet);wb.connect(spray);wet.connect(water);spray.connect(water);water.connect(master);
   const talk=gain(0),voices=[[310,5],[520,6],[760,7]].map(([f,q])=>{const b=filt('bandpass',f,q),g=gain(.3);src.connect(b);b.connect(g);g.connect(talk);return {b,g,f,t:0};});talk.connect(master);src.start(0,.7);set={spray,water,talk,voices};};
  // A bell on a handlebar: two strokes of the same little cup.
  const pling=v=>{for(const k of [0,.11])for(const [f,g,l] of [[2640,.022,.34],[5420,.008,.16]])tone(f,f*.997,l,'sine',g*v*(k?.8:1),k);};
@@ -17,7 +17,7 @@ const lundSound=(()=>{
   g.gain.setTargetAtTime(0,t,.03);o.start(at+1.4);o.stop(t+.3);o.onended=()=>out.disconnect();};
  {const old=ambience;ambience=(playing,dt)=>{old(playing,dt);if(out)setParam(out.gain,muted?0:1,.03);if(!master||typeof probe!=='undefined'&&probe)return;if(!set){if(!playing)return;make();}
    if(!playing){setParam(set.water.gain,0,.3);setParam(set.talk.gain,0,.3);return;}
-   let d=1e9;for(const [x,z] of springs)d=Math.min(d,Math.hypot(x-bird.x,bird.y-1,z-bird.z));const w=clamp(1-d/46,0,1)**2;setParam(set.water.gain,.20*w*vol.stad,.15);if(w&&Math.random()<dt*9)setParam(set.spray.gain,.25+.4*Math.random(),.06);
+   let d=1e9;for(const [x,z] of springs)d=Math.min(d,Math.hypot(x-bird.x,bird.y-1,z-bird.z));const w=clamp(1-d/46,0,1)**2;setParam(set.water.gain,.20*w*vol.stad,.15);if(w&&Math.random()<dt*9)setParam(set.spray.gain,.1+.2*Math.random(),.06);
    if(elapsed>next||next-elapsed>1){next=elapsed+.3;count=0;let rider=null;for(const h of people){const r=Math.hypot(h.x-bird.x,(h.y||0)+1-bird.y,h.z-bird.z);if(r<44){if(h.bike){if(r<34)rider=h;}else count+=(1-r/44)**1.4;}}
     bell-=.3;if(rider&&bell<0){bell=5+11*Math.random();const r=Math.hypot(rider.x-bird.x,bird.y-1,rider.z-bird.z);pling(clamp(1.1-r/36,.1,1));}
     const s=Math.hypot(SPEAK[0]-bird.x,SPEAK[1]-bird.y,SPEAK[2]-bird.z);call-=.3;if(s<150&&call<0){call=34+22*Math.random();speak(clamp(1.1-s/150,.08,1));}}
