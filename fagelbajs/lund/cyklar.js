@@ -116,9 +116,8 @@ const lundCykler=(()=>{
  function tell(C){
   const n=C.n;if(state!=='play')return;run.bikes=(run.bikes||0)+n;if(!racing)addPoints(n);
   if(n<10||n<=best&&n<50){feedLine(n===1?'En cykel':n+' cyklar',n);return;}
-  if(n>=50)lundBook.find('stunder','domino');
   const record=n>best,old=best;if(record){best=n;save.put('cyklar',best);}
-  banner(n+' cyklar',party&&party[2]>=C.at?'Hela spiralen. Enhörningen sist':record?old?'Nytt rekord! Förut: '+old:'Dominoeffekten':'Rekordet är '+best,record?'fest':'way',2.8);
+  banner(n+' cyklar',party&&party[2]>=C.at?'Hela spiralen. Enhörningen sist':record?old?'Nytt rekord! Förut: '+old:'Dominoeffekten':'Rekordet är '+best,record?'fest':'way',2.8);if(n>=50)lundBook.find('stunder','domino');
   (record?[659,784,988,1319]:[659,880]).forEach((f,k)=>tone(f,f*1.01,k>2?.35:.12,'triangle',.07,k*.09));if(record)rumble(.3,.8,220);}
  // ---- What starts it: a drop on one of them or right beside it, or the bird itself (step, above).
  {const old=splashAt;splashAt=(x,y,z,n,p,...a)=>{old(x,y,z,n,p,...a);if(!p||y>1.4||state!=='play')return;const i=nearest(x,z,p.big?1.25:.8);if(i<0)return;
