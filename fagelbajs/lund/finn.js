@@ -153,7 +153,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
   if(u>=1&&G===g&&g.act===a){if(q.at)q.at();if(g.act!==a)return;a.i++;a.t=0;a.from.set(pose);if(a.i>=a.seq.length){g.act=null;g.done=a.name;}else arm(a);}}
  const inBody=(x,y,z)=>{const g=G,dx=x-g.x,dz=z-g.z,s=Math.sin(g.yaw),c=Math.cos(g.yaw);return [dx*c-dz*s,y,dx*s+dz*c];},fromBody=(x,y,z)=>{const g=G,s=Math.sin(g.yaw),c=Math.cos(g.yaw);return [g.x+c*x+s*z,y,g.z-s*x+c*z];};
  // On the church. Both fists, or one at a time; at the towers he shakes them, and all the bells ring.
- function knock(x,y,z,k){const g=G,p=fromBody(x,y,z);boom(1.1*k,p[0],p[2]);quake(.75*k*near(p[0],p[2]));dust(p[0],y,p[2],7,2.1,5,1,2.2,wallCol,.5);stones(p[0],y,p[2],6,.75,5,3);crunch();g.church=Math.max(0,g.church-.0205*k);g.struck=elapsed;if(g.stop.kind&&k>.5)churchBell();if(g.church<=0)lose();}
+ function knock(x,y,z,k){const g=G,p=fromBody(x,y,z);boom(1.1*k,p[0],p[2]);quake(.75*k*near(p[0],p[2]));dust(p[0],y,p[2],7,2.1,5,1,2.2,wallCol,.5);stones(p[0],y,p[2],6,.75,5,3);crunch();g.church=Math.max(0,g.church-.028*k);g.struck=elapsed;if(g.stop.kind&&k>.5)churchBell();if(g.church<=0)lose();}
  function pound(){const g=G,w=g.stop,q=1/g.quick,side=g.beats%3===2?0:g.beats%2?1:-1,x=w.x,y=w.y,z=w.z;g.beats++;
   if(w.kind===2||w.kind===1&&g.beats%4===0){ // takes hold and shakes it
    const X=w.kind===2?x:5.2;return act('skaka',[{d:.9*q,p:{...both(X,y+4,z-5),...curl(0),...palm(1),[LEAN]:.05,[DUCK]:.3,[GAPE]:.3,[NOD]:0}},{d:.35,e:'in',p:{...both(X,y,z),...curl(.45),[LEAN]:.26},at:()=>knock(X,y,z,.5)},...[0,1,2].flatMap(()=>[{d:.42*q,p:{[LEAN]:.05,[DUCK]:.7,[ROLL]:.07,[GAPE]:.8}},{d:.34*q,e:'in',p:{[LEAN]:.33,[DUCK]:0,[ROLL]:-.05,[GAPE]:.5},at:()=>knock(0,y,z,.62)}]),{d:.8*q,p:{...REST}}]);}
@@ -341,7 +341,7 @@ function finnWon(){return finnGiant.won();}
  {const old=reset;reset=()=>{finnGiant.reset();asked=false;old();};}
  {const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing||typeof probe!=='undefined'&&probe)return;if(!asked&&elapsed>1.2){asked=true;if(testSite&&location.hash==='#finn')finnGiant.wake();}finnGiant.run(dt);
    // While he is about nothing else begins: no mission, no student parade (and no shower, see lund/vader.js). What has to do with him stands on the signs, and nothing else.
-   if(finnGiant.busy){if(job){if(gates)gates.done=elapsed;job=null;guide=null;}jobWait=elapsed+2;flownSince=0;}};}
+   if(finnGiant.busy){if(job){if(gates)gates.done=elapsed;job=null;}guide||=nextPlace();jobWait=elapsed+.5;flownSince=0;}};}
  // The ring of the sight lies on him when that is where a drop would land. A drop that has been let go finds out for itself, since he moves meanwhile.
  let letGo=false;{const old=drop;drop=()=>{const n=drops.length;letGo=true;try{old();}finally{letGo=false;}if(drops.length>n&&finnGiant.g)finnGiant.follow(drops.at(-1));};}
  {const old=landingTime;landingTime=p=>{const e=old(p),g=finnGiant.g;if(letGo||!g||Math.abs(p.x-g.x)>70||Math.abs(p.z-g.z)>70)return e;for(let t=.04;t<e;t+=.045){const q=at(p,t);if(finnGiant.inside(q[0],q[1],q[2],.1))return t;}return e;};}

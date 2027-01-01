@@ -327,7 +327,7 @@ void main(){
  function chime(){ // the knights strike, and then the kings come out
   if(elapsed-clock.at<11.5)return false;clock.at=elapsed;found('uret');const g=heard(CLOCK,7,6,26);for(let k=0;k<10;k++)tone(k%2?1980:1760,k%2?1960:1745,.5,'triangle',.05*g,.2+.4*k),tone(4400,4300,.12,'sine',.02*g,.2+.4*k);
   tune('brass',dulci,.158,.085*g,2.5);tune('organ',dulci.map(([n,l])=>[[n-12,n-(n===70||n===67?15:n===74?16:17)],l]),.158,.022*g,2.5);return true;}
- function ring(k,both=true){const q=bells[k];if(elapsed-q.at<7)return;const p=at(5.35,37,q.t),d=Math.hypot(p[0]-bird.x,p[1]-bird.y,p[2]-bird.z),g=.3/(1+(d/60)**2);q.at=elapsed;found('klockor');for(let n=0;n<5;n++)toll(k?116.5:98,.36+1.337*n,g*[1,.85,.62,.4,.22][n]);
+ function ring(k,both=true){const q=bells[k];if(elapsed-q.at<7)return;const p=at(5.35,37,q.t),d=Math.hypot(p[0]-bird.x,p[1]-bird.y,p[2]-bird.z),g=.3/(1+(d/60)**2);q.at=elapsed;if(!finnGiant.busy)found('klockor');for(let n=0;n<5;n++)toll(k?116.5:98,.36+1.337*n,g*[1,.85,.62,.4,.22][n]);
   if(elapsed-flock.at>27){flock.at=elapsed;for(let n=0;n<9;n++){const w=.3+n*.17+.1*Math.random(),h=1500+500*Math.random();tone(h,h*.62,.11,'square',.018*g*4,w);}}
   if(both)setTimeout(()=>{if(state==='play')ring(1-k,false);},620);}
  churchBell=()=>ring(bird.z*cs>(Z0+at(5,0,0)[2])/2*cs&&acrossOf(bird.x,bird.z)>0?0:1); // (whoever rings a church bell in Lund rings these)

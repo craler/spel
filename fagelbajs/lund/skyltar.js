@@ -4,7 +4,7 @@
 const lundSigns=(()=>{
  const weight={hurt:3,alert:3,fest:2,way:2,stop:0},READ=1.5,STALE=9,put=banner;let line=[],up=null,lastStop=-99;
  banner=(title,sub='',kind='',time=2.2,icon='')=>{
-  const w=weight[kind]??1,now={title,sub,kind,time,icon,w,t:elapsed};if(state!=='play'){put(title,sub,kind,time,icon);up=now;return;}
+  const w=title==='FINN!'?4:weight[kind]??1,now={title,sub,kind,time,icon,w,t:elapsed};if(state!=='play'){put(title,sub,kind,time,icon);up=now;return;}
   if(kind==='stop'){if(elapsed-lastStop<45&&elapsed>=lastStop||bannerOn)return;lastStop=elapsed;} // (the round sign with the pigeon says it too)
   if(bannerOn&&up&&up.title===title&&elapsed-up.t<up.time){put(title,sub,kind,time,icon);up=now;return;} // news about the same thing
   if(bannerOn&&up&&w<3&&(w<up.w||elapsed-up.t<READ)){line=line.filter(q=>q.title!==title);line.push(now);if(line.length>3){let k=0;line.forEach((q,n)=>{if(q.w<line[k].w)k=n;});line.splice(k,1);}return;}
