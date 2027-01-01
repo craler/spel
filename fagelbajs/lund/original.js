@@ -43,7 +43,7 @@ const lundOriginal=(()=>{
  // ---- Every step: whoever is near is among the people, and does what they do.
  {const old=gather;gather=(dt=0)=>{old(dt);for(const s of all){const d=Math.max(Math.abs(s.x-bird.x),Math.abs(s.z-bird.z));if(d>125){s.near=false;continue;}s.near=true;
    if(state==='play'&&s.step)s.step(dt,distance(s));for(const h of s.guests){if(s.crowd)s.crowd(h,since(s));people.push(h);}}};}
- {const old=reset;reset=()=>{for(const s of all){s.hit=-1e5;s.n=0;s.said=0;s.come=-99;if(s.clear)s.clear();for(const h of s.guests){h.x=h.x0;h.z=h.z0;h.y=0;h.yaw=h.yaw0;h.armsUp=0;}}old();};}
+ {const old=reset;reset=()=>{for(const s of all){s.hit=-1e5;s.n=0;s.said=s.wait=s.fiddle=0;s.come=-99;if(s.clear)s.clear();for(const h of s.guests){h.x=h.x0;h.z=h.z0;h.y=0;h.yaw=h.yaw0;h.armsUp=0;}}old();};}
  workshop.fill(()=>{for(const s of all)if(workshop.seen(s.x,s.z,s.r,s.far[gfx],s.h*2))s.draw(since(s),(s.x-camera.x)**2+(s.z-camera.z)**2);});
  const chat=(s,lines,p,every=11,far=48)=>{if(elapsed>s.said&&distance(s)<far&&bird.y<45){s.said=elapsed+every;say(p,pick(lines,Math.floor(elapsed/every)));}};
  const still=(s,build,o)=>workshop.still(m=>{ // built in the frame of the scene: the corners are turned afterwards
