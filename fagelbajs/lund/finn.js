@@ -285,6 +285,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
     let r=c[i],q=c[i+1],s=c[i+2];if(front>Y-2){const t=Math.min(1,(front-Y+2)/2),l=Math.min(1,.42+(r+q+s)*1.15),h=(i*7919%97)/97,d=h>.93?.45:1,edge=t<1?.5:0;r=r+(STONE1[0]*l*d-r)*t+edge*.5;q=q+(STONE1[1]*l*d-q)*t+edge*.9;s=s+(STONE1[2]*l*d-s)*t+edge;}
     D[o+6]=r;D[o+7]=q;D[o+8]=s;D[o+9]=1;D[o+10]=0;D[o+11]=0;o+=12;}}
   skin.n=o/12;if(set1>.3)for(const k of m.cracks)for(let i=0;i<k.p.length;i+=3){const w=world(k.b,k.p[i],k.p[i+1],k.p[i+2],A);if(i%9===0&&front<w[1]+1){i+=6;continue;}skin.vert(w[0],w[1],w[2],0,1,0,CRACK[0],CRACK[1],CRACK[2],1);}skin.upload();}
+ rehearsals.push([()=>{models[1]||=model(true);if(!gfx)models[0]||=model(false);return null;}]); // (he is hewn while the menu is up: it takes too long to be done when he wakes)
  const pigeons=[[HEAD,-.5,6,.2,0],[HEAD,.9,5.8,-.6,.9],[TOR,4.6,10.4,.6,-.5],[TOR,6.3,10.3,-.3,2.2],[TOR,2.7,10.1,-.5,.4],[HEAD,0,3.7,3.8,.1],[TOR,-3.4,10.3,.5,-1]];
  workshop.fill(()=>{
   const g=G;if(!g||elapsed<g.at-1){skin.n=0;skinKey='';return;}

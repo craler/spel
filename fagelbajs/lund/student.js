@@ -108,16 +108,20 @@ function student(e,dt){
 }
 const dropTickets=e=>{for(const t of e.tickets||[]){const k=t.list.indexOf(t);if(k>=0)t.list.splice(k,1);}};
 // Where one could start now: a street broad enough, near the bird but where it cannot see it, rather ahead of it and rather in the old town.
+// A few of the streets at a time (undefined: there are more to look at), since it takes a while to lay out the way from each of them.
+let maybe=null;
 function paradePlace(){
+ if(!maybe)maybe=paradeStreets();
+ for(let n=0;n<2;n++){const q=maybe.shift();if(!q){maybe=null;return null;}const e={pieces:[q.w],at:[-q.s]};layWay(e,PARADE+85);if(e.reach<PARADE+70)continue;let seen=false;for(let s=0;s<=PARADE+12&&!seen;s+=10){wayAt(e,s);seen=inSight(wayX,wayZ)||Math.hypot(wayX-bird.x,wayZ-bird.z)<60;}if(!seen){maybe=null;return e;}}
+}
+function paradeStreets(){
  const fx=Math.sin(bird.angle),fz=Math.cos(bird.angle),l=[];
  for(const q of lundRoads.near(bird.x,bird.z,320)){const s=q.w.street;if(s.w<5.4||s.kind<1||s.kind>3||q.w.over.some(o=>o.rails))continue;const dx=q.x-bird.x,dz=q.z-bird.z,d=Math.hypot(dx,dz);if(d<75||d>270)continue;
   l.push([q,(dx*fx+dz*fz)/d-d/tile*.16+Math.random()*.9+(busWays.has(s.name)?.7:0)+(Math.abs(q.x)<330&&Math.abs(q.z+60)<420?.6:0)]);}
- l.sort((a,b)=>b[1]-a[1]);
- for(const [q] of l.slice(0,24)){const e={pieces:[q.w],at:[-q.s]};layWay(e,PARADE+85);if(e.reach<PARADE+70)continue;let seen=false;for(let s=0;s<=PARADE+12&&!seen;s+=10){wayAt(e,s);seen=inSight(wayX,wayZ)||Math.hypot(wayX-bird.x,wayZ-bird.z)<60;}if(!seen)return e;}
- return null;
+ l.sort((a,b)=>b[1]-a[1]);return l.slice(0,24).map(([q])=>q);
 }
-function startParade(p=paradePlace()){
- if(!p)return false;const K=eventKinds.student,e={kind:'student',...K,...p,s:0,v:1,left:K.time,age:0,hits:0,serial:++eventSerial,done:false,scares:[],lie:new Map(),tickets:[]};
+function startParade(p){ // (without a place: as soon as one has been found, see updateEvent)
+ if(!p){flownSince=Math.max(flownSince,eventGap);return false;}maybe=null;const K=eventKinds.student,e={kind:'student',...K,...p,s:0,v:1,left:K.time,age:0,hits:0,serial:++eventSerial,done:false,scares:[],lie:new Map(),tickets:[]};
  gather50(e);[e.x,e.z]=wayPoint(e,PARADE/2);
  for(const m of [carPool,strollers])for(const [id,c] of m){const w=m===carPool?c.way:c.rides?c.on:null,k=w?e.pieces.indexOf(w):-1;if(k<0)continue;const s=e.at[k]+(m===carPool?c.s:c.d);if(s<-9||s>PARADE+14)continue;if(m===carPool)leaveNode(c);m.delete(id);} // whoever is in that lane just now is not (nobody sees it)
  events.push(e);lastKind='student';banner(e.title,e.note,'fest',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);return true;
@@ -125,11 +129,11 @@ function startParade(p=paradePlace()){
 let flownSince=0;
 updateEvent=dt=>{ // (as in js/events.js, with one at a time, and by how far the bird has flown: Lund is not endless)
  if(state!=='play')return;if(lastEventAt)flownSince+=Math.min(9,Math.hypot(bird.x-lastEventAt[0],bird.z-lastEventAt[1]));lastEventAt=[bird.x,bird.z];
- if(events.length)flownSince=0;else if(flownSince>=eventGap){if(startParade())eventGap=550+450*Math.random();else flownSince-=35;}
+ if(events.length)flownSince=0;else if(flownSince>=eventGap){const p=paradePlace();if(p&&startParade(p))eventGap=550+450*Math.random();else if(p===null)flownSince-=35;}
  for(const e of events){e.left-=dt;e.age+=dt;if(e.left<=0&&!e.over){e.over=true;if(!e.done)feedLine(e.name+' över');}student(e,dt);}
  const gone=events.filter(e=>e.over&&!eventSeen(e));if(gone.length){gone.forEach(dropTickets);events=events.filter(e=>!gone.includes(e));}
 };
-{const old=resetEvents;resetEvents=()=>{events.forEach(dropTickets);old();eventGap=110;flownSince=0;};}
+{const old=resetEvents;resetEvents=()=>{events.forEach(dropTickets);old();eventGap=110;flownSince=0;maybe=null;};}
 {const old=eventHit;eventHit=(id,...a)=>{const e=events.find(e=>String(id).startsWith('ev'+e.serial+':')),was=e?.done;old(id,...a);if(e&&e.done&&!was)banner('Alla mössor','De var vita från början','fest',2.6);};}
 for(const [get,set] of [[()=>extra,f=>{extra=f;}],[()=>feedLine,f=>{feedLine=f;}]]){const old=get(),fix=s=>typeof s==='string'?s.replace('tåget klarad','tåget klarat'):s;set((a,b)=>old(fix(a),fix(b)));}
 onRoad=(e,s,u)=>wayPoint(e,s,u); // (eventSeen() asks where it is by this)

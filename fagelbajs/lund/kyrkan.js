@@ -183,6 +183,7 @@ const lundChurch=(()=>{
   // From far away only the dark in the doorways is drawn.
   const m=shape();m.flat([[4,0,-3.2],[4,0,3.2],[4,8,3.2],[4,8,-3.2]],[-1,0,0],black,FIRE,1).flat([[84.6,1.4,-3],[84.6,1.4,3],[84.6,8,3],[84.6,8,-3]],[1,0,0],black,FIRE,1);for(const n of [-1,1])m.flat([[MID-3.2,0,n*19],[MID+3.2,0,n*19],[MID+3.2,8.5,n*19],[MID-3.2,8.5,n*19]],[0,0,n],black,FIRE,1);
   const Q=new Float32Array((own.length+m.d.length/N)*N);let o=0;for(const c of own)for(let k=0;k<N;k++)Q[o++]=D[c*N+k];count=own.length;for(let k=0;k<m.d.length;k+=N){const [x,y,z]=at(m.d[k],m.d[k+1],m.d[k+2]);Q.set([x,y,z,...m.d.slice(k+3,k+N)],o);o+=N;}lids=m.d.length/N;still=store(Q,gl.STATIC_DRAW);}
+ function ready(){if(built===gfx)return;if(still){gl.deleteBuffer(still.buf);gl.deleteVertexArray(still.vao);}build();}
  const VS_=`#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNor;layout(location=2) in vec4 aCol;layout(location=3) in float aLit;
 uniform mat4 uVP;out vec3 vW,vN,vL,vS;out vec4 vC;flat out float vSeed;out float vA;
@@ -266,6 +267,7 @@ void main(){
   if(still&&(view.all||view.door)){gl.bindVertexArray(still.vao);if(view.all)gl.drawArrays(gl.TRIANGLES,0,count);else gl.drawArrays(gl.TRIANGLES,count,lids);}
   if(loose.n){gl.bindVertexArray(loose.vao);gl.drawArrays(gl.TRIANGLES,0,loose.n);}gl.useProgram(progMesh.p);}});
  rehearsals.push([()=>warm(gfx),([x,y,z])=>{const p=warm(gfx);loose.n=0;put(parts.hand,alongOf(x,z),y,acrossOf(x,z));gl.bindBuffer(gl.ARRAY_BUFFER,loose.buf);gl.bufferData(gl.ARRAY_BUFFER,loose.data.subarray(0,loose.n*N),gl.DYNAMIC_DRAW);lightUniforms(p);gl.bindVertexArray(loose.vao);gl.drawArrays(gl.TRIANGLES,0,loose.n);loose.n=0;}]);
+ rehearsals.push([()=>{ready();hiss();return null;}]); // (the hall itself, and what its echo is made of, are got ready in the menu as well, and not in the doorway)
 
  // ---- What goes on in there. Everything that swings or walks is worked out from when it was set going, so that a replay shows it again.
  const crowns=CROWNS.map(s=>({s,at:-99,a:0,b:0,out:-99})),bells=[1,-1].map(n=>({t:n*11.45,at:-99,k:0})),flock={at:-99,t:0},clock={at:-99},organ={at:-99,soft:-99},visit={in:false,door:-1,said:-99,since:-99,sung:-99};
@@ -273,7 +275,7 @@ void main(){
  function sway(q,a,b){const now=swing(q,1.7,7),t=elapsed-q.at,go=t<0||t>42?0:Math.exp(-t/7)*Math.cos(t*1.7);q.a=clamp(q.a*go+a,-.3,.3);q.b=clamp(q.b*go+b,-.3,.3);q.at=elapsed;} // (what is left of the old swing goes on in the new one)
  const glowFan=(p,r,c)=>{const n=[0,1,0],K=camera,R=[K.c,0,-K.s],U=[K.sp*K.s,K.cp,K.sp*K.c],z=[0,0,0],q=a=>{const x=Math.cos(a)*r,y=Math.sin(a)*r;return [p[0]+R[0]*x+U[0]*y,p[1]+U[1]*y,p[2]+R[2]*x+U[2]*y];};for(let i=0;i<8;i++)glow.smooth([p,q(i*tau/8),q((i+1)*tau/8)],[n,n,n],[c,z,z]);};
  workshop.fill(()=>{
-  loose.n=0;look();inHall=view.all?mix(inHall,+indoors(camera.x,camera.y,camera.z),.2):0;if(!view.all&&!view.door&&!view.towers)return;if(built!==gfx){if(still){gl.deleteBuffer(still.buf);gl.deleteVertexArray(still.vao);}build();}
+  loose.n=0;look();inHall=view.all?mix(inHall,+indoors(camera.x,camera.y,camera.z),.2):0;if(!view.all&&!view.door&&!view.towers)return;ready();
   {const d=sky.dir,s=d[0]*cs+d[2]*sn,t=d[2]*cs-d[0]*sn,T=Math.sign(t||1)*Math.max(.5,Math.abs(t)),l=Math.hypot(s*.6,Math.max(.5,d[1]),T);ray[0]=s*.6/l;ray[1]=Math.max(.5,d[1])/l;ray[2]=T/l;}
   if(view.towers){for(const q of bells){const a=.62*Math.min(1,(elapsed-q.at)/1.2)*swing(q,2.35,4.5);put(parts.bell,5.35,37.9,q.t,0,a,0,1.12);}jackdaws();}
   if(view.all){
@@ -300,15 +302,22 @@ void main(){
  // ---- The sound of it: a long echo on everything that is heard in there, an organ, a choir, a trumpet and two bells, each built of the partials that make it what it is.
  let echo=null,echoes=false,pipes=null;
  function sounds(){return !!sound&&!muted&&!!master;}
+ let noise=null;function hiss(){return noise||=[0,1].map(()=>{const n=124800,D=new Float32Array(n);let low=0;for(let k=0;k<n;k++){const t=k/n;low+=((Math.random()*2-1)-low)*(.75-.6*t);D[k]=low*Math.exp(-6.2*t)*Math.min(1,k/500);}return D;});} // (2.6 seconds, at the usual 48000 a second)
+ function makeEcho(){
+  const q=hiss(),b=sound.createBuffer(2,q[0].length,sound.sampleRate),conv=sound.createConvolver(),wet=sound.createGain();q.forEach((D,c)=>b.copyToChannel(D,c));conv.buffer=b;wet.gain.value=0;conv.connect(wet);wet.connect(ears);echo={of:sound,conv,wet};echoes=false;}
+ {const old=setupAudio;setupAudio=()=>{old();if(master&&(!echo||echo.of!==sound)){makeEcho();organPipes();}};} // (when the flight begins, where nobody feels it)
  function resound(on){ // lets all sound go through the echo as well while the bird is inside
-  if(!sound||!master)return;if(!echo||echo.of!==sound){if(!on)return;const n=Math.round(sound.sampleRate*2.6),b=sound.createBuffer(2,n,sound.sampleRate);for(let c=0;c<2;c++){const D=b.getChannelData(c);let low=0;for(let k=0;k<n;k++){const t=k/n;low+=((Math.random()*2-1)-low)*(.75-.6*t);D[k]=low*Math.exp(-6.2*t)*Math.min(1,k/500);}}
-   const conv=sound.createConvolver(),wet=sound.createGain();conv.buffer=b;wet.gain.value=0;conv.connect(wet);wet.connect(ears);echo={of:sound,conv,wet};echoes=false;}
+  if(!sound||!master)return;if(!echo||echo.of!==sound){if(!on)return;makeEcho();}
   if(on&&!echoes)master.connect(echo.conv);echo.wet.gain.setTargetAtTime(on?.85:0,sound.currentTime,on?.12:.5);
   if(!on&&echoes)setTimeout(()=>{if(!echoes&&echo)try{master.disconnect(echo.conv);}catch{}},2600);echoes=on;}
+ function organPipes(){if(pipes&&pipes.of===sound)return;const a=new Float32Array([0,1,.85,.42,.62,.16,.3,.05,.42,0,.12,0,.18,0,0,0,.16]);pipes=sound.createPeriodicWave(new Float32Array(a.length),a);pipes.of=sound;}
  const env=(g,t,dur,attack,release)=>{const v=sound.createGain(),p=v.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(g,t+attack);p.setValueAtTime(g,Math.max(t+attack,t+dur-release*.4));p.setTargetAtTime(0,Math.max(t+attack,t+dur-release*.4),release*.4);v.connect(master);return v;};
+ // A whole hymn is some fifty voices of ten parts each: they are strung up a few at a time, half a second before they are to sing, and not all in the picture where the bird comes in.
+ const later=[];
+ {const old=ambience;ambience=(playing,dt)=>{old(playing,dt);if(!later.length)return;if(!sounds()){later.length=0;return;}const now=sound.currentTime;let n=0;for(let k=0;k<later.length&&n<5;k++){const q=later[k];if(q[0]>now+.5)continue;later.splice(k--,1);n++;voice(q[1],q[2],Math.max(0,q[0]-now),q[3],q[4]);}};}
  function voice(kind,f,delay,dur,g){
-  if(!sounds()||g<.0015)return;const t=sound.currentTime+delay,o=sound.createOscillator();g*=vol.ovrigt;o.frequency.value=f;let end=dur+.5;
-  if(kind==='organ'){if(!pipes||pipes.of!==sound){const a=new Float32Array([0,1,.85,.42,.62,.16,.3,.05,.42,0,.12,0,.18,0,0,0,.16]);pipes=sound.createPeriodicWave(new Float32Array(a.length),a);pipes.of=sound;}
+  if(!sounds()||g<.0015)return;if(delay>.5){later.push([sound.currentTime+delay,kind,f,dur,g]);return;}const t=sound.currentTime+delay,o=sound.createOscillator();g*=vol.ovrigt;o.frequency.value=f;let end=dur+.5;
+  if(kind==='organ'){organPipes();
    const v=env(g,t,dur,.028,.16),w=sound.createOscillator();o.setPeriodicWave(pipes);w.setPeriodicWave(pipes);w.frequency.value=f*1.0032;o.connect(v);w.connect(v);w.start(t);w.stop(t+end);}
   else if(kind==='choir'){const v=env(g*2.6,t,dur+.12,.13,.3),lfo=sound.createOscillator(),deep=sound.createGain();lfo.frequency.value=5+f%1;deep.gain.value=f*.007;lfo.connect(deep);deep.connect(o.frequency);lfo.start(t);lfo.stop(t+end);o.type='sawtooth';
    for(const [h,q,k] of [[680,5,1],[1120,8,.6],[2700,9,.18]]){const b=sound.createBiquadFilter(),k2=sound.createGain();b.type='bandpass';b.frequency.value=h;b.Q.value=q;k2.gain.value=k;o.connect(b);b.connect(k2);k2.connect(v);}}
