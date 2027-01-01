@@ -121,7 +121,7 @@ function paradeStreets(){
  l.sort((a,b)=>b[1]-a[1]);return l.slice(0,24).map(([q])=>q);
 }
 function startParade(p){ // (without a place: as soon as one has been found, see updateEvent)
- if(!p){flownSince=Math.max(flownSince,eventGap);return false;}maybe=null;const K=eventKinds.student,e={kind:'student',...K,...p,s:0,v:1,left:K.time,age:0,hits:0,serial:++eventSerial,done:false,scares:[],lie:new Map(),tickets:[]};
+ if(finnUp()||pigeonPost.now)return false;if(!p){flownSince=Math.max(flownSince,eventGap);return false;}maybe=null;const K=eventKinds.student,e={kind:'student',...K,...p,s:0,v:1,left:K.time,age:0,hits:0,serial:++eventSerial,done:false,scares:[],lie:new Map(),tickets:[]};
  gather50(e);[e.x,e.z]=wayPoint(e,PARADE/2);
  for(const m of [carPool,strollers])for(const [id,c] of m){const w=m===carPool?c.way:c.rides?c.on:null,k=w?e.pieces.indexOf(w):-1;if(k<0)continue;const s=e.at[k]+(m===carPool?c.s:c.d);if(s<-9||s>PARADE+14)continue;if(m===carPool)leaveNode(c);m.delete(id);} // whoever is in that lane just now is not (nobody sees it)
  events.push(e);lastKind='student';banner(e.title,e.note,'fest',3.4);tone(520,780,.18,'triangle',.07);tone(780,1040,.2,'triangle',.07,.16);return true;

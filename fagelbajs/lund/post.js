@@ -23,7 +23,7 @@ const pigeonPost=(()=>{
   job={p:{id:'post',name:'Duvposten',short:'Duvposten',at:[l.a.at[0],l.a.at[2]],r:1e5,jobs:[m]},m,got:0,bits:0,ring:1,from:elapsed,L:null,food:null};guide=null;hangRings([m.from,m.to]);gates.next=0;job.L[1].d=[(m.to[0]-b.x)/l.d,0,(m.to[2]-b.z)/l.d];
  }
  function begin(){
-  if(racing||mail)return;if(job)leaveJob();again=null;run.found||=[];mail={n:0,left:15,last:[],to:null,secs:0};next();
+  if(racing||mail||finnUp())return;if(job)leaveJob();again=null;run.found||=[];mail={n:0,left:15,last:[],to:null,secs:0};next();
   banner('Duvposten','Första brevet: '+mail.to.name+'. Varje träff ger en sekund','way',3.4);horn([392,523,659,784,659,784]);rumble(.3,.4,160);
  }
  function delivered(){
