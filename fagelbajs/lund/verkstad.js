@@ -12,8 +12,8 @@ const workshop=(()=>{
   for(let k=0;k<q.length;k+=STRIDE){x0=Math.min(x0,q[k]);x1=Math.max(x1,q[k]);z0=Math.min(z0,q[k+2]);z1=Math.max(z1,q[k+2]);top=Math.max(top,q[k+1]);}
   m.d=q;m.build();m.clear();m.add(0,0,0,0,1,1,1,[1,1,1],MADE);m.upload();const s={mesh:m,x:(x0+x1)/2,z:(z0+z1)/2,r:Math.hypot(x1-x0,z1-z0)/2,top,far,shadow,on:true};stills.push(s);return s;}
  // Something that there may be many of, or that moves: a model round 0,0,0 that is put out anew for every picture, in fill(). Then mesh.add(x,y,z,yaw,sx,sy,sz,colour,MADE) for each of them that can be seen:
- // corners made with the last number of tri/box/… (the tint, t) at 1 take that colour. It stands on the ground under its own corners, so what must not bend on a slope should be small.
- function moving_(mesh,{shadow=true}={}){if(!mesh.vao)mesh.build();moving.push(mesh);solidScene.push(mesh);if(shadow)shadowCasters.push(mesh);movers.push(mesh);return mesh;}
+ // corners made with the last number of tri/box/… (the tint, t) at 1 take that colour. shadow 'high': only the highest level of graphics draws its shadow (one draw call less on the others). It stands on the ground under its own corners, so what must not bend on a slope should be small.
+ function moving_(mesh,{shadow=true}={}){if(!mesh.vao)mesh.build();moving.push(mesh);solidScene.push(mesh);if(shadow)shadowCasters.push(shadow==='high'?{draw(){if(!gfx)mesh.draw();}}:mesh);movers.push(mesh);return mesh;}
  solidScene.push({draw(){for(const s of stills)if(s.on&&seen(s.x,s.z,s.r,s.far[gfx]??s.far,s.top))s.mesh.draw();}});
  {const old=drawShadowStatics;drawShadowStatics=M=>{old(M);for(const s of stills)if(s.on&&s.shadow&&throwsInto(M,s.x,s.top/2,s.z,s.r+s.top/2))s.mesh.draw();};}
  {const old=drawSignals;drawSignals=()=>{old();for(const f of fills)f();};}

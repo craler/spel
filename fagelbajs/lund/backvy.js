@@ -8,7 +8,7 @@
 {const old=groundUnder;groundUnder=(b,ahead)=>old(b,ahead)+hills.rise(b.x+Math.sin(b.angle)*ahead,b.z+Math.cos(b.angle)*ahead)-hills.rise(b.x,b.z);} // (for the warning in a dive: uphill there is less room)
 // ---- The ground as a net: the triangles that the heights are made of, and a rim that goes on far out past the map. Only the squares that are in view are drawn.
 {
- const {x0,z0,step,w,h}=hills,far=2200,X=i=>i<0?x0-far:i>=w?x0+(w-1)*step+far:x0+i*step,Z=j=>j<0?z0-far:j>=h?z0+(h-1)*step+far:z0+j*step,V=[],I=[],parts=[],N=8,row=w+2;
+ const {x0,z0,step,w,h}=hills,far=2200,X=i=>i<0?x0-far:i>=w?x0+(w-1)*step+far:x0+i*step,Z=j=>j<0?z0-far:j>=h?z0+(h-1)*step+far:z0+j*step,V=[],I=[],parts=[],N=8,row=w+2,GAP=6*N*N*6; // (GAP: up to six squares out of view are drawn along with the rest, since 770 triangles without a pixel cost less than one more call)
  for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++)V.push(X(i),0,Z(j));
  for(let a=-1;a<w;a+=N)for(let b=-1;b<h;b+=N){const c={from:I.length,n:0},i1=Math.min(a+N,w),j1=Math.min(b+N,h);
   for(let i=a;i<i1;i++)for(let j=b;j<j1;j++){const k=(j+1)*row+i+1;I.push(k,k+1,k+row+1,k,k+row+1,k+row);}
@@ -17,5 +17,5 @@
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);gl.bindVertexArray(null);
  const old=bindGround;bindGround=()=>{
   old();gl.uniform4f(progGround.u.uCentre,camera.x,1,camera.z,0);gl.bindVertexArray(vao);let from=-1,to=0;const lay=()=>{if(from>=0)gl.drawElements(gl.TRIANGLES,to-from,gl.UNSIGNED_SHORT,from*2);};
-  for(const c of parts){if(!inView(c.x,0,c.z,c.r))continue;if(c.from===to&&from>=0){to+=c.n;continue;}lay();from=c.from;to=from+c.n;}lay();gl.bindVertexArray(quadVao);};
+  for(const c of parts){if(!inView(c.x,0,c.z,c.r))continue;if(from>=0&&c.from-to<=GAP){to=c.from+c.n;continue;}lay();from=c.from;to=from+c.n;}lay();gl.bindVertexArray(quadVao);};
 }
