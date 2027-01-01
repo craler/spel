@@ -13,7 +13,7 @@ const lundWeather=(()=>{
   for(const q of showers){const s=t-q.t0,E=q.E;if(s<=0||s>=q.ends)continue;W.on=true;
    W.cloud=S(s,0,15)*mix(1,.5,S(s,E-9,E+6))*(1-S(s,E+44,E+64));W.out=s>E-14?-1:1;W.dim=S(s,2,16)*(1-S(s,E-8,E+5));W.wind=S(s,3,12)*(1-S(s,E-10,E+12));
    W.rain=(.1*S(s,FIRST-2,FIRST+1)+.9*S(s,FIRST+5,FIRST+14))*(1-S(s,E-11,E+2));W.wet=Math.max(W.wet,S(s,FIRST,FIRST+18)*(1-S(s,E+16,E+92)));W.bow=S(s,E-4,E+6)*(1-S(s,E+40,E+52));
-   for(const c of q.claps){const f=s-c;if(f>0&&f<2.5)W.flash=Math.max(W.flash,S(f,0,.14)*Math.exp(-2.6*Math.max(0,f-.14))*(1-S(f,2,2.5)));}}
+   if(!stillEyes.matches)for(const c of q.claps){const f=s-c;if(f>0&&f<2.5)W.flash=Math.max(W.flash,S(f,0,.14)*Math.exp(-2.6*Math.max(0,f-.14))*(1-S(f,2,2.5)));}}
   return W;}
  // ---- The light. The sky in use keeps its own numbers; while the weather lasts it is given mixed ones, and afterwards its own back, the very same.
  const keys=['sun','sky','ground','fog','fogSun','zenith','haze'],grey={sun:[.34,.34,.35],sky:[.66,.76,.93],ground:[.21,.215,.23],fog:[.37,.43,.52],fogSun:[.50,.55,.62],zenith:[.20,.25,.33],haze:[.0052,.0054,.0056]},tone1={middag:1.08,morgon:.98,kvällssol:.86,skymning:.66};
@@ -99,15 +99,17 @@ void main(){
  rehearsals.push([()=>warm(gfx)[0],()=>over(()=>seeDrops(.001,1))],[()=>warm(gfx)[1],()=>over(()=>seeBow(.0001))]);
  // ---- Umbrellas. Whoever has one with them puts it up when they have had enough, each in their own time, and the others walk faster. (What lands on an umbrella does not land on anybody: soilPerson in game.js.)
  const canopy=new Map();let who=null,then=0;
+ // (not everybody is asked anew in every step whether they have an umbrella: whoever was given one here has it taken away here)
+ const furl=q=>{if(!q.h)return;if(wanted<3)q.h.umb=false;q.h.brolly=0;q.h=null;},furlAll=()=>{for(const q of canopy.values())furl(q);canopy.clear();};
  const carries=h=>h.hasBrolly??=!(h.bike||h.rides||h.jog||h.drum||h.brass||h.flag||h.card||h.horn||h.dance||h.crew||h.bride||h.play||h.seat||h.sits||h.lies||h.armsUp!==undefined)&&hash(h.phase,3,821)<.52&&!outfit(h).prop&&!(h.fixed&&houseAt(h.x,h.z)); // (nobody does in the cathedral)
  {const old=gather;gather=dt=>{old(dt);if(!W.on&&!canopy.size)return;
    const step=clamp(elapsed-then,0,.1),r=W.rain;then=elapsed;let open=0;
    for(const h of people){const own=hash(h.phase,5,822);
     if(h.pace&&!h.jog&&!h.bike){h.dryPace??=h.pace;h.pace=h.dryPace*(1+.5*Math.min(1,r*1.4)*(.5+own)*(h.hasBrolly?.3:1));}
-    if(!carries(h))continue;let q=canopy.get(h.id);const up=r>.1+.75*own||(q&&q.up&&r>.06+.2*own);if(!q){if(!up)continue;canopy.set(h.id,q={k:0,up:false});}
+    if(!carries(h))continue;let q=canopy.get(h.id);const up=r>.1+.75*own||(q&&q.up&&r>.06+.2*own);if(!q){if(!up)continue;canopy.set(h.id,q={k:0,up:false,h:null});}
     if(up&&!q.up)opened(h);q.up=up;q.k=clamp(q.k+(up?step/.55:-step/.7),0,1);if(q.k>0)open++;
-    const off=scored.has(h.id)||brokeUmb.has(h.id);h.brolly=off?0:q.k;if(q.k>.02&&!off)h.umb=true;}
-   if(r<.01&&!open)canopy.clear();};}
+    const off=scored.has(h.id)||brokeUmb.has(h.id);h.brolly=off?0:q.k;if(q.k>.02&&!off){h.umb=true;q.h=h;}else furl(q);}
+   if(r<.01&&!open)furlAll();};}
  {const old=strideOf;strideOf=(h,...r)=>{who=h;return old(h,...r);};}
  {const U=M.umbrella,old=U.add;U.add=function(x,y,z,yaw,a,b,c,...r){const k=who&&who.umb&&who.x===x&&who.z===z&&who.brolly>0?who.brolly:1,e=k<1?1-(1-k)**3+.16*Math.sin(k*Math.PI)*k:1,w=mix(.1,1,e);old.call(U,x,y,z,yaw,a*w,b*mix(1.04,1,e),c*w,...r);};}
  const says=['TYPISKT LUND!','DET SKULLE JU VARA SOL!','VAR ÄR MIN SADELPÅSE?','BRA FÖR BÖNDERNA!','SKÅNSKT VÅTVÄDER!','JAG TVÄTTADE HÅRET IDAG!'];
@@ -152,7 +154,7 @@ void main(){
    if(W.bow>.3){const l=V(sky.dir[0],sky.dir[2])||1,to=-(Math.sin(b.angle)*sky.dir[0]+Math.cos(b.angle)*sky.dir[2])/l,side=Math.sin(b.angle)*sky.dir[2]-Math.cos(b.angle)*sky.dir[0];
     if(!q.seen&&!q.greeted){q.seen=true;banner('REGNBÅGE',to>.75?'Rakt fram':to<-.6?'Bakom dig':side>0?'Till höger':'Till vänster','fest',2.6);[784,988,1175].forEach((f,k)=>tone(f,f*1.004,.5,'sine',.05,k*.11));}
     if(W.bow<.8||q.chased<0)return;q.chased=to>.88?q.chased+dt*b.speed/17:Math.max(0,q.chased-dt);if(q.chased>9){q.chased=-1;feedLine('REGNBÅGEN FLYTTADE PÅ SIG');tone(700,420,.35,'sine',.05);}}};}
- {const old=reset;reset=(...a)=>{plain();showers=[];hue=null;shook=0;inside=0;beads.length=0;canopy.clear();weather(0);nextAt=70+80*hash(flights,2,861);old(...a);if(location.hash==='#regn'&&testSite)asked=true;};}
+ {const old=reset;reset=(...a)=>{plain();showers=[];hue=null;shook=0;inside=0;beads.length=0;furlAll();weather(0);nextAt=70+80*hash(flights,2,861);old(...a);if(location.hash==='#regn'&&testSite)asked=true;};}
  if(testSite)addEventListener('keydown',e=>{if(e.code==='KeyV'&&state==='play'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!(W.on&&W.rain>.01))shower(elapsed);});
  return {now:W,start:shower,get list(){return showers;},bowed};
 })();
