@@ -85,6 +85,8 @@ function layFood(){
   if(n<50&&(solid(X,3,Z,2.6)||typeof lundTorg!=='undefined'&&[...lundTorg.stalls,lundTorg.cart,...lundTorg.vans].some(o=>Math.hypot(o.x-X,o.z-Z)<4.4)||thingAt(X,1.5,Z,2)||treesOf(block(Math.floor(X/tile),Math.floor(Z/tile))).some(([tx,tz,s])=>Math.hypot(X-tx,Z-tz)<2.4*s+3)))continue;
   job.food.push({x:X,y:0,z:Z,kind:kinds[k],yaw:Math.random()*tau,born:elapsed,got:0});break;}
 }
+// What the mission has laid out is caught from a little farther away and higher up than other food: the stalls stand close.
+{const old=updateFood;updateFood=dt=>{old(dt);if(!job||!job.food||bird.snare>0)return;for(const f of job.food)if(!f.got&&Math.hypot(f.x-bird.x,f.z-bird.z)<4.4&&bird.y<6.8)eatFood(f);};}
 // Every frame: the rings, the clock, and whether the bird is still at it.
 function flyJob(){
  const b=bird,to=[b.x,b.y,b.z],step=Math.hypot(b.x-cameFrom[0],b.y-cameFrom[1],b.z-cameFrom[2]),L=job&&job.L;
