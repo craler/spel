@@ -19,6 +19,14 @@ const groundPaint=(()=>{
   const c=g.canvas,t=document.createElement('canvas'),q=t.getContext('2d',{alpha:false});t.width=c.width;t.height=c.height;g.setTransform(1,0,0,1,0,0);
   for(const [x,y] of [[1,0],[0,1]]){q.drawImage(c,0,0);g.globalAlpha=1/3;g.drawImage(t,x,y);g.globalAlpha=1/4;g.drawImage(t,-x,-y);g.globalAlpha=1;}t.width=t.height=1;
  }
+ // A spot on the border between two directions gets one of its own, and then the bands of stones break there. It takes the direction that most of those round it have.
+ function settle(g){
+  const c=g.canvas,w=c.width,h=c.height,im=g.getImageData(0,0,w,h),d=im.data;let a=new Uint8Array(w*h);for(let k=0;k<a.length;k++)a[k]=d[k*4];
+  const near=[-w-1,-w,-w+1,-1,1,w-1,w,w+1];
+  for(let n=0;n<3;n++){const b=a.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const k=y*w+x,v=a[k];let same=0;for(const q of near)if(a[k+q]===v)same++;if(same>3)continue;
+   let best=v,most=same;for(const q of near){const u=a[k+q];if(u===best)continue;let m=0;for(const o of near)if(a[k+o]===u)m++;if(m>most){most=m;best=u;}}b[k]=best;}a=b;}
+  for(let k=0;k<a.length;k++)d[k*4]=a[k];g.putImageData(im,0,0);
+ }
  function draw(k){
   const A=sheet(k),B=sheet(k/2),C=sheet(k/3),L=LUND,asphalt='#0f0',setts='#f00',slabs='#000';B.fillStyle=asphalt;B.fillRect(X,Z,W,H);
   C.fillStyle=turned(.2);C.fillRect(X,Z,W,H);
@@ -29,12 +37,15 @@ const groundPaint=(()=>{
   for(const r of L.rails)if(!r.tram){line(A,r.line,8,'#000','butt');line(B,r.line,15,'#008','butt');} // (the whole yard between the tracks is crushed stone)
   for(const s of L.streets){const w=s.w+(s.kind===4?1:4.4);line(A,s.line,w,'#000','butt');line(B,s.line,w+1,slabs,'butt');lay(C,s.line,w+4);for(const p of bays(s)){line(A,p,8,'#000','butt');line(B,p,9,slabs,'butt');lay(C,p,11);}} // the pavements
   for(const s of L.lanes){line(A,s.line,s.w,'#000');line(B,s.line,s.w+.6,s.kind===3?setts:asphalt);lay(C,s.line,s.w+2);}
-  for(const p of L.paths){if(p.kind===3)continue;const w=p.kind===2?Math.max(p.w,6):p.w;line(A,p.line,w,p.kind===1?'#00f':'#000');if(p.kind!==1)line(B,p.line,w+.6,p.kind===2?setts:p.kind===5?asphalt:slabs);lay(C,p.line,w+1.5);}
+  // The ways where one walks are paved like the squares, and where many of them meet they are paved in one go: a short one lies the way the longest one near it does.
+  const walks=L.paths.filter(p=>p.kind===2).map(p=>{let l=0;for(let k=2;k<p.line.length;k+=2)l+=Math.hypot(p.line[k]-p.line[k-2],p.line[k+1]-p.line[k-1]);const m=(p.line.length>>2)*2;return {p,l,x:p.line[m],z:p.line[m+1]};}).sort((a,b)=>b.l-a.l),lies=new Map();
+  for(const w of walks){const lead=walks.find(q=>q.way!==undefined&&Math.hypot(q.x-w.x,q.z-w.z)<75);w.way=lead?lead.way:longest(w.p.line);lies.set(w.p,w.way);}
+  for(const p of L.paths){if(p.kind===3)continue;const w=p.kind===2?Math.max(p.w,6):p.w;line(A,p.line,w,p.kind===1?'#00f':'#000');if(p.kind!==1)line(B,p.line,w+.6,p.kind===2?setts:p.kind===5?asphalt:slabs);if(lies.has(p))line(C,p.line,w+1.5,turned(lies.get(p)));else lay(C,p.line,w+1.5);}
   for(const o of L.squares){area(A,o,'#000');area(B,o,setts);area(C,o,turned(longest(o.rings[0])));} // (after the paths, so that a square is laid in one piece)
   for(const r of L.rails)if(!r.tram){line(A,r.line,3.6,'#000','butt');line(B,r.line,4.6,'#008','butt');}
   for(const o of L.ponds){area(A,o,'#000');area(B,o,'#00f');}
   for(const s of L.streets){line(A,s.line,s.w,'#f00');line(B,s.line,s.w+1.5,s.stone?'#f00':'#000');for(const p of bays(s)){line(A,p,4.2,'#f00','butt');if(s.stone)line(B,p,5,'#f00','butt');}}
-  soften(A);soften(B);return [A.canvas,B.canvas,C.canvas];
+  soften(A);soften(B);settle(C);return [A.canvas,B.canvas,C.canvas];
  }
  // On the graphics card: the first two are blended from spot to spot, the third is not (halfway between two directions lies nothing).
  const made=[];let tint=null;
