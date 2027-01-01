@@ -6,6 +6,7 @@ const lundBook=(()=>{
  return {groups,news:null,
   // {id, name, note: one line about it, unit: what they are ('duvor'), color, icon: a path in 100×100, all: what is said when the last one has been found, items:[{id, name, text: said when it is found, hint: where to look, icon?, color?}]}
   group(g){groups.push(g);const old=Array.isArray(kept[g.id])?kept[g.id]:[];found.set(g.id,new Set(old.filter(k=>g.items.some(i=>i.id===k))));return g;},
+  more(g,item){groups.find(q=>q.id===g).items.push(item);if(Array.isArray(kept[g])&&kept[g].includes(item.id))found.get(g).add(item.id);}, // one more for a group of another file
   has:(g,id)=>!!found.get(g)?.has(id),count:g=>found.get(g)?.size||0,total:g=>groups.find(q=>q.id===g)?.items.length||0,
   all:()=>groups.reduce((n,g)=>n+found.get(g.id).size,0),of:()=>groups.reduce((n,g)=>n+g.items.length,0),
   // Found one: true the first time. Then there is a sign with its name, a few notes, and it stands in the book from then on. quiet: the caller says it in its own way.

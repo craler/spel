@@ -18,7 +18,7 @@ const lundBlossom=(()=>{
    m.tri(p(0),p(2.1),p(4.2),col,0);}}},{far:[150,105,60],shadow:false});}
  // What is falling: a petal is a small bent leaf, and where it is follows from the time alone. whirls: where the bird came by, and when.
  const petal=new Mesh();petal.tri([-.055,0,-.03],[.055,.012,-.02],[0,.02,.075],[1,1,1],1).tri([0,.02,.075],[.055,.012,-.02],[-.055,0,-.03],[1,1,1],1);workshop.moving(petal,{shadow:false});
- const whirls=[],near=[];let looked=-9;
+ const whirls=[],near=[];let looked=-9,blown=false;
  workshop.fill(()=>{
   if(racing||previewLooks()||state==='menu')return;const many=[18,11,6][gfx],reach=[85,62,45][gfx];
   if(Math.abs(elapsed-looked)>.4){looked=elapsed;near.length=0;for(const t of grown)if(Math.hypot(t.x-camera.x,t.z-camera.z)<reach)near.push(t);near.sort((a,b)=>Math.hypot(a.x-camera.x,a.z-camera.z)-Math.hypot(b.x-camera.x,b.z-camera.z));near.length=Math.min(near.length,[22,14,8][gfx]);}
@@ -30,7 +30,7 @@ const lundBlossom=(()=>{
     petal.add(q.x+q.vx*(1-Math.exp(-1.4*s))+d*Math.sin(a),Math.max(.06,y),q.z+q.vz*(1-Math.exp(-1.4*s))+d*Math.cos(a),a*2,1.5*fade,1.5*fade*(.4+.9*Math.abs(Math.sin(s*6+k))),1.5*fade,col,MADE);}}
  });
  {const old=updateEvent;updateEvent=dt=>{old(dt);if(racing||state!=='play')return;for(const t of near){const dx=bird.x-t.x,dz=bird.z-t.z;if(Math.abs(dx)>6||Math.abs(dz)>6||elapsed-t.last<1.4)continue;const d=Math.hypot(dx,bird.y-t.y,dz);if(d>2.1*t.s+2.6)continue;
-  t.last=elapsed;const k=Math.min(1,(2.1*t.s)/d);whirls.push({t,at:elapsed,n:whirls.length+t.n,x:t.x+dx*k,y:t.y+(bird.y-t.y)*k,z:t.z+dz*k,vx:Math.sin(bird.angle)*bird.speed*.28,vz:Math.cos(bird.angle)*bird.speed*.28});if(whirls.length>6)whirls.shift();burst({type:'highpass',from:2600,to:1400,q:.5,gain:.03,attack:.05,dur:.5});}};}
+  t.last=elapsed;const k=Math.min(1,(2.1*t.s)/d);blown=true;whirls.push({t,at:elapsed,n:whirls.length+t.n,x:t.x+dx*k,y:t.y+(bird.y-t.y)*k,z:t.z+dz*k,vx:Math.sin(bird.angle)*bird.speed*.28,vz:Math.cos(bird.angle)*bird.speed*.28});if(whirls.length>6)whirls.shift();burst({type:'highpass',from:2600,to:1400,q:.5,gain:.03,attack:.05,dur:.5});}};}
  {const old=reset;reset=(...a)=>{const r=old(...a);whirls.length=0;looked=-9;for(const t of grown)t.last=-9;return r;};}
- return {trees:grown,whirls};
+ return {trees:grown,whirls,get blown(){return blown;}};
 })();
