@@ -44,6 +44,7 @@ const placeNow=()=>cardPlaces.find(p=>p.id===world.at),leftAt=p=>{const l=p.jobs
 const nextPlace=()=>{let best=null,far=1e9;for(const p of cardPlaces)if(leftAt(p)){const d=Math.hypot(p.at[0]-bird.x,p.at[1]-bird.z);if(d<far){far=d;best=p;}}return best;};
 // Whoever does things in Lund gets on, the way one does there.
 const ranks=[[0,'Turist'],[2,'Inneboende'],[5,'Recentior'],[9,'Lundensare'],[14,'Magister'],[19,'Docent'],[25,'Professor'],[allJobs,'Hedersdoktor']],rankAt=n=>ranks.filter(r=>n>=r[0]).at(-1)[1];
+const finnUp=()=>typeof finnGiant!=='undefined'&&!!finnGiant.g&&finnGiant.g.phase!=='stone'; // (while the giant is about, nobody asks for anything else: lund/finn.js)
 // ---- What goes on now. job: {p: place, m: mission, got, bits, ring: which one is next, from: when the clock started or null, L: the rings, food}
 let job=null,jobWait=0,rankNews='',guide=null,gates=null,farFor=0;const cameFrom=[0,0,0];
 const timeLeft=()=>job&&job.m.time&&job.from!==null?job.m.time-(elapsed-job.from):null;
@@ -75,7 +76,7 @@ const hitJob=k=>{ // one more of what counts
 {const old=soilPerson;soilPerson=(h,p)=>{const n=run.people;old(h,p);if(run.people>n&&job&&job.m.who&&job.m.who(h))hitJob(0);};}
 {const old=award;award=(base,label,p,y,pos)=>{old(base,label,p,y,pos);if(racing)return;const m=job&&job.m;if(m&&m.label&&m.label.test(label)&&(!m.near||pos&&m.near(pos[0],pos[2])))hitJob(0);};}
 {const old=splashAt;splashAt=(x,y,z,n,p,...a)=>{old(x,y,z,n,p,...a);if(p&&job&&job.m.spot&&state==='play'&&!(typeof probe!=='undefined'&&probe))hitJob(job.m.spot(x,y,z));};}
-{const old=eatFood;eatFood=f=>{old(f);if(job&&job.food&&job.food.includes(f))hitJob(0);};}
+{const old=eatFood;eatFood=f=>{old(f);if(job&&job.m.food&&(job.food&&job.food.includes(f)||onMartens(f)))hitJob(0);};}
 {const old=drop;drop=()=>{const n=sprayCount;old();if(sprayCount>n&&job&&job.m.quiet&&job.ring)jobLost('Schhh!','Börja om från första ringen');};}
 // Something to eat, spread over the square. It lies there until it has been eaten.
 function layFood(){
@@ -102,12 +103,13 @@ function flyJob(){
  if(m.food){if(!job.food)layFood();for(const f of job.food)if(!f.got&&!foods.includes(f))foods.push(f);}
  const left=timeLeft();if(left!==null){if(left<0)jobLost('För sent',m.from?m.get+' igen':m.rings?'Börja om från första ringen':'Försök igen');else if(left<5&&Math.ceil(left)!==job.beep){job.beep=Math.ceil(left);tone(880,880,.07,'square',.03);}return;}
  // Whoever comes to another place gets what is to be done there. And whoever is far from all of it has left it.
- if(!job.got&&!job.ring&&!m.from){const q=cardPlaces.find(q=>q!==job.p&&leftAt(q)&&Math.hypot(q.at[0]-b.x,q.at[1]-b.z)<q.r+20);if(q&&Math.hypot(job.p.at[0]-b.x,job.p.at[1]-b.z)>job.p.r+55){leaveJob();giveJob(q);return;}}
+ const near=Math.hypot(job.p.at[0]-b.x,job.p.at[1]-b.z);job.near=Math.min(job.near??1e9,near); // (still on the way there: what is flown over does not count)
+ if(!job.got&&!job.ring&&!m.from&&near>job.near+25){const q=cardPlaces.find(q=>q!==job.p&&leftAt(q)&&Math.hypot(q.at[0]-b.x,q.at[1]-b.z)<q.r+20);if(q&&near>job.p.r+55){leaveJob();giveJob(q);return;}}
  const spots=[job.p.at,...(L?L.map(g=>[g.p[0],g.p[2]]):[])],at=m.at&&m.at();if(at)spots.push([at[0],at[2]]);
  if(Math.min(...spots.map(q=>Math.hypot(q[0]-b.x,q[1]-b.z)))>job.p.r+210)farFor+=1;else farFor=0;if(farFor>90)leaveJob();
 }
 function leaveJob(){const {p,m}=job;if(!m.stamp)world.turn[p.id]=(world.turn[p.id]||0)+1;if(gates)gates.done=elapsed;job=null;jobWait=elapsed+.5;guide=null;}
-{const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing)return;flyJob();if(job||elapsed<jobWait||elapsed<bannerUntil-.3)return;
+{const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing)return;if(finnUp()){if(job)leaveJob();jobWait=elapsed+3;return;}flyJob();if(job||elapsed<jobWait||elapsed<bannerUntil-.3)return;
   if(rankNews){banner(rankNews,rankNews==='Hedersdoktor'?'Alla 30 uppdrag. En hatt väntar i garderoben':doneAll()+' av '+allJobs+' uppdrag i Lund','fest',rankNews==='Hedersdoktor'?5:2.4);fanfare(true);if(rankNews==='Hedersdoktor')salute();rankNews='';return;}
   // The next thing at the same place if there is one, or at the place the bird comes to.
   if(!guide||!leftAt(guide))guide=nextPlace();const here=cardPlaces.filter(p=>leftAt(p)&&Math.hypot(p.at[0]-bird.x,p.at[1]-bird.z)<p.r+(p===guide?85:30)).sort((a,b)=>(b===guide)-(a===guide))[0];if(here)giveJob(here);};}
@@ -154,7 +156,7 @@ function sideArrow([x,y,z]){
 }
 {const old=pickTip;pickTip=()=>{const t=old();return t==='fire'&&job&&job.L?'':t;};} // (which ring?)
 {const old=drawEventHud;drawEventHud=()=>{
-  if(!racing){
+  if(!racing&&!finnUp()){
    for(const q of cardPlaces){if(!leftAt(q)||job&&job.p===q&&!job.m.stamp)continue;const main=job?job.p===q:guide===q,far=Math.hypot(q.at[0]-bird.x,q.at[1]-bird.z),reach=main?900:170;if(far>reach||far<9)continue;const p=point([q.at[0],q.y,q.at[1]]);if(!p)continue;
     const k=(.62+.42*clamp(1-far/190,0,1))*Math.max(.85,ui.u),sp=placeSign(q);ctx.globalAlpha=clamp((reach-far)/40,0,1);ctx.drawImage(sp.c,p[0]-25*k,p[1]-81*k,50*k,84*k);ctx.globalAlpha=1;}
    if(job&&job.m.marks){let n=0;const m=job.m,l=m.marks().filter((_,k)=>!(m.each&&job.bits&1<<k)).map(q=>[Math.hypot(q[0]-bird.x,q[2]-bird.z),q]).sort((a,b)=>a[0]-b[0]);
@@ -162,7 +164,7 @@ function sideArrow([x,y,z]){
    if(job&&job.L)sideArrow(job.L[job.ring].p);}
   old();};}
 // ---- The signs round the edges. Top left: how many are done, instead of points. Top right, in green: what to do now, how far it has come, and an arrow to it.
-{const sheet=document.createElement('style');sheet.textContent=`#goal p{display:flex;align-items:center;gap:.35em;white-space:nowrap}#goal-what{overflow:hidden;text-overflow:ellipsis}#goal-way{flex:none;display:flex;align-items:center;gap:.25em;margin-left:auto}#goal-way[hidden]{display:none}#goal-way svg{width:1.05em;height:1.05em}
+{const sheet=document.createElement('style');sheet.textContent=`#goal[hidden]{display:none}#goal p{display:flex;align-items:center;gap:.35em;white-space:nowrap}#goal-what{overflow:hidden;text-overflow:ellipsis}#goal-way{flex:none;display:flex;align-items:center;gap:.25em;margin-left:auto}#goal-way[hidden]{display:none}#goal-way svg{width:1.05em;height:1.05em}
 #feathers{order:2}#lap-n{display:block;order:1;margin-left:calc(-11*var(--u));font-size:calc(17*var(--u));font-weight:600;opacity:.9}:is(.wide,.tall) #lap-n{display:none}
 #goal-list .stad{font-weight:var(--mork);font-size:1.1em}#goal-list i svg{width:62%;height:62%}#goal-list .gjort{opacity:.55}
 .panel[data-kind=menu] #ringgo{grid-template-columns:auto auto;align-items:center;column-gap:calc(7*var(--u))}#ringgo b{font-weight:inherit}#ringgo span{grid-column:1/-1}#ringgo svg{width:calc(38*var(--u));height:calc(34*var(--u))}:is(.wide,.tall) #ringgo svg{width:calc(27*var(--u));height:calc(25*var(--u))}
@@ -181,6 +183,7 @@ function sideArrow([x,y,z]){
  const way=document.createElement('span');way.id='goal-way';way.className='tn';way.hidden=true;way.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 6 86 90 50 70 14 90Z"/></svg><span id="goal-far"></span>';document.querySelector('#goal p').append(way);
  const arrow=way.firstChild;let turned=null,line='';
  goalHud=playing=>{
+  if(playing&&!job&&(!guide||!leftAt(guide)))guide=nextPlace();const up=finnUp();if($('goal').hidden!==up)$('goal').hidden=up;
   const m=job&&job.m,won=!job&&elapsed<goalShut&&lastDone,left=timeLeft(),clock=left===null?'':Math.max(0,Math.ceil(left))+' s';let head='',what='',share=0,stops=3;
   if(won){head='Klart:';what=lastDone[1].stamp?lastDone[0].short:lastDone[1].name;share=1;}
   else if(!m){if(guide){head=guide.short;share=doneIn(guide)/3;}else{head='Lund';what='är klart';share=1;}}
