@@ -24,7 +24,7 @@ const inDom=[-57,6.5,-83.2,5.1,-106],inPark=[-452,19,-560,-468,-500],bookStart={
  {const old=banner;banner=(title,...a)=>{old(title,...a);if(by[title])soon=by[title];if(title==='FINN!'&&typeof fireworks!=='undefined')fireworks.volley(12,1.4,.55);};}
  {const old=award;award=(base,label,...a)=>{old(base,label,...a);if(by[label])soon=by[label];};}
  {const old=updateEvent;updateEvent=dt=>{old(dt);if(soon){const id=soon;soon='';lundBook.find('stunder',id);}};}}
-{const sheet=document.createElement('style');sheet.textContent=`html:not(.tall) #goal-list .tips{max-width:calc(280*var(--u));line-height:1.2}.bok section+section{margin-top:calc(20*var(--u));padding-top:calc(16*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
+{const sheet=document.createElement('style');sheet.textContent=`.baksida:has(.fynd){height:auto!important}html:not(.tall) #goal-list .tips{max-width:calc(280*var(--u))}#goal-list .tips{white-space:normal;line-height:1.2}.bok section+section{margin-top:calc(20*var(--u));padding-top:calc(16*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
 .bok .rubrik{margin:0 0 calc(2*var(--u));font-size:calc(20*var(--u));font-weight:var(--mork)}.bok .rubrik+p{margin:0 0 calc(12*var(--u));font-size:calc(14.5*var(--u));font-weight:600;color:#3d4248}
 .bok ul{display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--u)) calc(20*var(--u));list-style:none;margin:0;padding:0}.tall .bok ul{grid-template-columns:1fr}
 .bok li{display:grid;grid-template-columns:calc(44*var(--u)) minmax(0,1fr);gap:calc(12*var(--u));align-items:center;font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}.bok li b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
@@ -48,7 +48,7 @@ document.querySelector('.panel').addEventListener('click',e=>{const on=e.target.
 {const b=document.createElement('button');b.dataset.view='bok';b.innerHTML='<i class="ruta brun">'+bookArt(bookSign)+'</i>Lundaboken';document.querySelector('#nav [data-view=help]').after(b);} // (in the place of the high scores, which are not used here)
 document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-finn]'))return;world.at='dom';world.pick=true;keepLund();if(state==='pause')state='end';start();wakeFinn();});
 // The ticket at the end of the flight says what was new.
-{const old=panel;panel=(title,body,go,more='')=>{if(state!=='menu'&&state!=='pause'&&!racing&&run.found?.length)more='<div class="hel"><small>Nytt i Lundaboken</small><p>'+run.found.join(', ')+'</p></div>'+more;old(title,body,go,more);};}
+{const old=panel;panel=(title,body,go,more='')=>{if(state!=='menu'&&state!=='pause'&&!racing&&run.found?.length){const l=run.found,n=l.length,m=ui.form==='wide'?2:5;more=String(more).replace('<nav class="hel lankar">',s=>'<div class="hel fynd"><small>Nytt i Lundaboken</small><p class="ifylld">'+(n>m+1?l.slice(0,m).join(', ')+' och '+(n-m)+' till':l.join(', '))+'</p></div>'+s);}old(title,body,go,more);};}
 // ---- What the finds pay for. A stone with a rune that glows, on a cord of leather; the cap of a captain, for whoever leads the flock; and a yellow sou'wester.
 const lundLooks={runsten:['neck','Finns runsten','Den är varm. Ingen vågar fråga varför.','Besegra jätten Finn',5,()=>[+(typeof finnWon==='function'&&finnWon()),1]],
  kapten:['head','Kaptensmössa','Flocken har röstat. Det var enda kandidaten.','Hitta alla duvor i flocken',4,()=>[lundBook.count('flock'),lundBook.total('flock')||12]],

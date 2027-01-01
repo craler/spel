@@ -72,7 +72,7 @@ const pigeonPost=(()=>{
  const card=()=>'<div class="duvpost"><svg viewBox="0 0 92 68" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" d="M4 4H88V64H4ZM5 6 46 38 87 6"/></svg><div><b>Duvposten</b>'+(record?'Rekord: '+record+' brev innan posten stängde.':'Brev efter brev, mot klockan.')+'</div><button type="button" data-post="1">Flyg post</button></div>';
  {const old=views.vykort;views.vykort=()=>{const v=old();v[2]=v[2].replace('<div class="vykort">',s=>s+card());return v;};}
  document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-post]'))return;if(state==='pause')state='end';start();begin();});
- {const old=panel;panel=(title,body,go,more='')=>{if(state!=='menu'&&state!=='pause'&&!racing&&run.mail)more='<div class="hel"><small>Duvposten</small><p>'+run.mail+' brev'+(run.mail>=record?', nytt rekord':'. Rekord '+record)+'</p></div>'+more;old(title,body,go,more);};}
+ {const old=panel;panel=(title,body,go,more='')=>{if(state!=='menu'&&state!=='pause'&&!racing&&run.mail)more=String(more).replace('<div class="hel" id="board">',s=>'<div'+(ui.form==='wide'?'':' style="grid-column:2/4"')+'><small>Duvposten</small><p class="ifylld">'+run.mail+' brev'+(ui.form==='wide'?'':run.mail>=record?', nytt rekord':'. Rekord '+record)+'</p></div>'+s);old(title,body,go,more);};}
  return {begin,list,HOME,get now(){return mail;},get record(){return record;}};
 })();
 // What ten letters in one go pay for: the bag of a postman, yellow, with a horn on the lid and a few letters that did not go all the way in.
