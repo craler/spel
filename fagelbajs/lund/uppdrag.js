@@ -146,7 +146,7 @@ function markSign(){
   g.beginPath();g.arc(21,20,14.6,0,tau);g.lineWidth=2.5;g.strokeStyle=signCol.vit;g.stroke();g.beginPath();g.arc(21,20,8.4,0,tau);g.lineWidth=3.2;g.stroke();g.beginPath();g.arc(21,20,3.2,0,tau);g.fillStyle=signCol.vit;g.fill();});
 }
 const jobAim=()=>{ // where the arrow points
- if(!job)return guide&&[guide.at[0],0,guide.at[1]];const m=job.m;if(job.L)return job.L[job.ring].p;if(m.stamp)return [job.p.at[0],0,job.p.at[1]];const l=(m.marks?m.marks():[]).filter((_,k)=>!(m.each&&job.bits&1<<k));return nearest(l)||m.at&&m.at()||[job.p.at[0],0,job.p.at[1]];};
+ if(!job){const g=finnGiant.busy&&finnGiant.g;return g?[g.x,0,g.z]:guide&&[guide.at[0],0,guide.at[1]];}const m=job.m;if(job.L)return job.L[job.ring].p;if(m.stamp)return [job.p.at[0],0,job.p.at[1]];const l=(m.marks?m.marks():[]).filter((_,k)=>!(m.each&&job.bits&1<<k));return nearest(l)||m.at&&m.at()||[job.p.at[0],0,job.p.at[1]];};
 // The next ring is not in the picture: an arrow at the side to turn to.
 function sideArrow([x,y,z]){
  if(state!=='play')return;const v=cameraPoint([x,y,z]),s=v[2]>.6&&screen(v),big=s?.55*course.r*scale/v[2]:0;if(s&&s[0]>-big&&s[0]<width+big&&s[1]>-big&&s[1]<height+big)return;
@@ -186,12 +186,12 @@ function sideArrow([x,y,z]){
   if(playing&&!job&&(!guide||!leftAt(guide)))guide=nextPlace();const up=finnUp();if($('goal').hidden!==up)$('goal').hidden=up;
   const m=job&&job.m,won=!job&&elapsed<goalShut&&lastDone,left=timeLeft(),clock=left===null?'':Math.max(0,Math.ceil(left))+' s';let head='',what='',share=0,stops=3;
   if(won){head='Klart:';what=lastDone[1].stamp?lastDone[0].short:lastDone[1].name;share=1;}
-  else if(!m){if(guide){head=guide.short;share=doneIn(guide)/3;}else{head='Lund';what='är klart';share=1;}}
+  else if(!m){if(finnGiant.busy){head='Jätten Finn';stops=4;share=finnGiant.g.lit.filter(Boolean).length/4;}else if(guide){head=guide.short;share=doneIn(guide)/3;}else{head='Lund';what='är klart';share=1;}}
   else if(m.stamp){head=job.p.short;share=doneIn(job.p)/3;}
   else if(m.from){head=clock||m.get;what=clock?m.got.replace(/^Till |!$/g,''):'';stops=2;share=job.ring/2+(clock?.5*clamp(1-Math.hypot(job.L[1].p[0]-bird.x,job.L[1].p[2]-bird.z)/Math.hypot(m.to[0]-m.from[0],m.to[2]-m.from[2]),0,.96):0);}
   else{const n=m.rings?m.rings.length:m.n,got=m.rings?job.ring:job.got;head=clock||got+' / '+n;what=clock?got+' av '+n:m.unit;stops=n>8?5:n;share=got/n;}
   hud('goal-n',head);hud('goal-what',what);const now=stops+'|'+Math.floor(60*share);if(now!==line){line=now;$('goal-line').innerHTML=stopLine(222,stops,share,{r:5.5,h:15});}
-  $('goal').classList.toggle('won',!!won);$('goal-list').classList.toggle('on',playing&&elapsed<goalIntro);
+  $('goal').classList.toggle('won',!!won);$('goal-list').classList.toggle('on',playing&&elapsed<goalIntro&&!finnGiant.busy);
   const at=playing&&!won?jobAim():null,far=at?Math.hypot(at[0]-bird.x,at[2]-bird.z):0;if(way.hidden!==!at)way.hidden=!at;if(!at)return;
   hud('goal-far',far<25?'här':(far<100?Math.round(far/5)*5:Math.round(far/10)*10)+' m');const a=far<25?180:Math.round((wrap(Math.atan2(at[0]-bird.x,at[2]-bird.z)-bird.angle+Math.PI,tau)-Math.PI)*360/tau/4)*4;if(a!==turned){turned=a;arrow.style.transform='rotate('+a+'deg)';}
  };}
