@@ -138,7 +138,7 @@ void main(){
  // ---- What it sounds like: a hiss and a patter as loud as the rain, and thunder a good way off.
  let ears2=null;
  function sounds(){
-  const want=state==='play'&&!muted?W.rain*(1-.62*inside):0;if(!ears2){if(want<.01||!master||!noiseBuf)return;const voice=(rate,type,f,q)=>{const s=sound.createBufferSource(),b=sound.createBiquadFilter(),g=sound.createGain();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=rate;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start();return {b,g};};ears2=[voice(1,'highpass',3200,.4),voice(.63,'bandpass',720,.5),voice(.21,'lowpass',260,.5)];}
+  const want=state==='play'&&!muted?W.rain*(1-.62*inside):0;if(!ears2){if(want<.01&&W.wind<=0||!master||!noiseBuf)return;const voice=(rate,type,f,q)=>{const s=sound.createBufferSource(),b=sound.createBiquadFilter(),g=sound.createGain();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=rate;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b);b.connect(g);g.connect(master);s.start();return {b,g};};ears2=[voice(1,'highpass',3200,.4),voice(.63,'bandpass',720,.5),voice(.21,'lowpass',260,.5)];}
   const gust=1+.18*Math.sin(elapsed*.7)+.12*Math.sin(elapsed*1.9+1),low=clamp(1-bird.y/60,.35,1);setParam(ears2[0].g.gain,.05*want*vol.stad*gust*(1-.7*inside),.25);setParam(ears2[1].g.gain,.12*want*vol.stad*low,.25);setParam(ears2[2].g.gain,.16*(state==='play'&&!muted?W.wind:0)*vol.vind*gust,.4);
  }
  function thunder(far){const g=.9*far;burst({type:'lowpass',from:210,to:60,q:.6,gain:g,attack:.5,dur:3.6});burst({type:'lowpass',from:120,to:38,q:.9,gain:1.3*g,attack:.9,dur:5,delay:.5});burst({type:'bandpass',from:160,to:70,q:.8,gain:.5*g,attack:.25,dur:1.6,delay:1.5});rumble(.15,.1,900);}
