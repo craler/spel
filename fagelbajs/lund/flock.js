@@ -128,7 +128,7 @@ const lundFlock=(()=>{
  function lineUp(){line=birds.filter(b=>b.mode==='fly').sort((a,b)=>a.since-b.since);line.forEach((b,n)=>b.slot=n);}
  // A new flight: those who are found come flying one after the other. Where there are more of them than may fly along, they take turns.
  function begin(){
-  line=[];circle=null;alarmed=scared=-9;for(const b of birds){b.down=null;b.try=0;}coo=3;feather=2;path=heel=turn=0;lastDrip=-9;for(const b of birds)sitDown(b);
+  line=[];circle=null;alarmed=scared=-9;for(const b of birds){b.down=null;b.try=b.drop=0;}coo=3;feather=2;path=heel=turn=0;lastDrip=-9;for(const b of birds)sitDown(b);
   const own=birds.filter(has),from=own.length>cap()?flights%own.length:0;for(let k=0;k<Math.min(cap(),own.length);k++){const b=own[(from+k)%own.length];b.mode='due';b.due=1.2+k*.85;}}
  function comeIn(b,n){
   const s=n%2?1:-1,S=Math.sin(bird.angle),C=Math.cos(bird.angle),far=24+6*R();b.mode='fly';b.since=elapsed;b.x=bird.x+C*s*far+S*16;b.z=bird.z-S*s*far+C*16;b.y=Math.max(bird.y+3+5*R(),roofAt(b.x,b.z)+3);b.vx=bird.speed*S-C*s*6;b.vz=bird.speed*C+S*s*6;b.vy=0;b.ly=b.yaw=bird.angle-s*.5;b.sit=0;b.amp=.8;b.floor=0;b.fear=0;b.next=elapsed+1.5;b.squeeze=1;b.rollAt=elapsed+6+9*R();lineUp();}
@@ -223,7 +223,7 @@ const lundFlock=(()=>{
  {const old=award;award=(base,label,p,y,pos)=>{old(base,label,p,y,pos);if(base>=80&&line.length&&!racing){const b=line[Math.floor(R()*line.length)];if(!b.roll&&b.fear<.1)b.roll=1e-3;}};}
  {const old=reset;reset=()=>{old();begin();};}
  {const old=updateWarmth;updateWarmth=dt=>{old(dt);step(dt);};}
- {const old=advanceCrash;advanceCrash=dt=>{old(dt);if(line.length&&!racing)follow(Math.min(dt,.04));};}
+ {const old=advanceCrash;advanceCrash=dt=>{old(dt);if(dt>0&&line.length&&!racing)follow(Math.min(dt,.04));};}
  // (What the first of them to land says. After a crash the game itself writes nothing in the picture.)
  {const old=render;render=dt=>{old(dt);if(state==='crash'&&circle?.said&&bubbles.length)drawWorldText();};}
  // ---- In the picture. A row of numbers for each that can be seen; the replay puts its own in their place.
