@@ -48,7 +48,8 @@ function dollOrigin(D){dollPlace(D,noTurn,D.o);}
 const noTurn=[0,0,0],dollTurn=[0,0,0];
 // ---- Pushes. How a twist (x,y,z) turns the body: more easily round its own length than head over tail.
 function twist(D,x,y,z){const R=D.R,I=DOLL.turn;let a=0,b=0,c=0;for(let k=0;k<3;k++){const t=(R[k*3]*x+R[k*3+1]*y+R[k*3+2]*z)*I[k];a+=R[k*3]*t;b+=R[k*3+1]*t;c+=R[k*3+2]*t;}dollTurn[0]=a;dollTurn[1]=b;dollTurn[2]=c;return dollTurn;}
-function dollRoll(D,x,y,z){const R=D.R;for(let k=0;k<9;k+=3){const a=R[k],b=R[k+1],c=R[k+2];R[k]+=y*c-z*b;R[k+1]+=z*a-x*c;R[k+2]+=x*b-y*a;}}
+function dollRoll(D,x,y,z){const R=D.R,far=x*x+y*y+z*z;if(far>.06){const k=Math.sqrt(.06/far);x*=k;y*=k;z*=k;} // (a small turn at a time: a large one in one go would stretch it)
+ for(let k=0;k<9;k+=3){const a=R[k],b=R[k+1],c=R[k+2];R[k]+=y*c-z*b;R[k+1]+=z*a-x*c;R[k+2]+=x*b-y*a;}}
 // A push at a place on the body, seen from its middle. h: for how long it has worked already (0: it only changes the speed).
 function shove(D,rx,ry,rz,x,y,z,h){
  const t=twist(D,ry*z-rz*y,rz*x-rx*z,rx*y-ry*x),{X,V,W}=D;V[0]+=x;V[1]+=y;V[2]+=z;W[0]+=t[0];W[1]+=t[1];W[2]+=t[2];
@@ -56,16 +57,17 @@ function shove(D,rx,ry,rz,x,y,z,h){
 }
 // How easily the body gives way there, in that direction.
 function gives(D,rx,ry,rz,x,y,z){const a=ry*z-rz*y,b=rz*x-rx*z,c=rx*y-ry*x,t=twist(D,a,b,c);return 1+a*t[0]+b*t[1]+c*t[2];}
+const JERK=.03; // m: how much of a joint's error may turn into speed in one step
 // Draws one of the weights towards a place t on the body, and the body as much the other way. s: how much of the way at once.
 function tie(D,q,t,s,h){
  const x=t[0]-q.p[0],y=t[1]-q.p[1],z=t[2]-q.p[2],L=Math.hypot(x,y,z);if(L<1e-5)return;
- const X=D.X,rx=t[0]-X[0],ry=t[1]-X[1],rz=t[2]-X[2],P=s/(h*(1/q.m+gives(D,rx,ry,rz,x/L,y/L,z/L))),k=P/q.m;
- q.v[0]+=x*k;q.v[1]+=y*k;q.v[2]+=z*k;q.p[0]+=x*k*h;q.p[1]+=y*k*h;q.p[2]+=z*k*h;shove(D,rx,ry,rz,-x*P,-y*P,-z*P,h);
+ const X=D.X,rx=t[0]-X[0],ry=t[1]-X[1],rz=t[2]-X[2],P=s/(h*(1/q.m+gives(D,rx,ry,rz,x/L,y/L,z/L))),k=P/q.m,c=Math.min(1,JERK/L); // (a joint far out of place is put right at once, but does not get all of that as speed: it flew to pieces)
+ q.v[0]+=x*k*c;q.v[1]+=y*k*c;q.v[2]+=z*k*c;q.p[0]+=x*k*h;q.p[1]+=y*k*h;q.p[2]+=z*k*h;shove(D,rx,ry,rz,-x*P*c,-y*P*c,-z*P*c,h/c);
 }
 // A bone between two weights: never longer than most, never shorter than least.
 function bone(p,q,least,most,h){
  const x=q.p[0]-p.p[0],y=q.p[1]-p.p[1],z=q.p[2]-p.p[2],L=Math.hypot(x,y,z)||1e-6,off=L>most?L-most:L<least?L-least:0;if(!off)return;
- const k=off/(L*h*(1/p.m+1/q.m));for(const [o,w] of [[p,k/p.m],[q,-k/q.m]]){o.v[0]+=x*w;o.v[1]+=y*w;o.v[2]+=z*w;o.p[0]+=x*w*h;o.p[1]+=y*w*h;o.p[2]+=z*w*h;}
+ const k=off/(L*h*(1/p.m+1/q.m));const c=Math.min(1,JERK/Math.abs(off));for(const [o,w] of [[p,k/p.m],[q,-k/q.m]]){o.v[0]+=x*w*c;o.v[1]+=y*w*c;o.v[2]+=z*w*c;o.p[0]+=x*w*h;o.p[1]+=y*w*h;o.p[2]+=z*w*h;}
 }
 // ---- The joints. Each says where the weight may be, as near as possible to where it is, and draws it there.
 const place0=[0,0,0],place1=[0,0,0],place2=[0,0,0];
@@ -183,6 +185,7 @@ function moveDoll(D,dt,pin){
  for(let k=0;k<n;k++){
   V[1]-=gravity*h;for(const q of parts)q.v[1]-=gravity*h;
   dollAir(D,h);if(near&&dollNear.trees.length)leaves(D,h);if(!pin)afloat(D,h);
+  const spin=Math.hypot(...W);if(spin>70)for(let i=0;i<3;i++)W[i]*=70/spin;
   for(let i=0;i<3;i++)X[i]+=V[i]*h;dollRoll(D,W[0]*h,W[1]*h,W[2]*h);for(const q of parts)for(let i=0;i<3;i++)q.p[i]+=q.v[i]*h;
   stalk(D,parts[0],neckAt0,0,Math.sin(headUp),Math.cos(headUp),reachOf[0],DOLL.tight,26,h);stalk(D,parts[1],tailAt0,0,0,-1,reachOf[1],.55,110,h);legJoint(D,parts[2],h);
   for(const w of D.wings)wingJoints(D,w,h);
