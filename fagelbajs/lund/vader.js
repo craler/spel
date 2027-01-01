@@ -144,7 +144,7 @@ void main(){
  function thunder(far){const g=.9*far;burst({type:'lowpass',from:210,to:60,q:.6,gain:g,attack:.5,dur:3.6});burst({type:'lowpass',from:120,to:38,q:.9,gain:1.3*g,attack:.9,dur:5,delay:.5});burst({type:'bandpass',from:160,to:70,q:.8,gain:.5*g,attack:.25,dur:1.6,delay:1.5});rumble(.15,.1,900);}
  // ---- Every step: when the next one comes, and what happens once in each.
  {const old=updateWarmth;updateWarmth=dt=>{old(dt);if(racing){return;}
-   if(asked&&elapsed>.4){asked=false;shower(elapsed-9);}if(elapsed>nextAt)shower(elapsed);weather(elapsed);if(!W.on)return;
+   if(asked&&elapsed>.4){asked=false;shower(elapsed-9);}if(elapsed>nextAt&&!finnGiant.busy)shower(elapsed);weather(elapsed);if(!W.on)return;
    const b=bird,h=houseAt(b.x,b.z),under=h&&b.y<roofHigh(h,b.x,b.z)-.6?1:0;inside+=(under-inside)*ease(5,dt);
    const q=showers.at(-1),s=elapsed-q.t0;while(q.heard<2&&s>q.claps[q.heard]+2.6+1.2*q.heard)thunder(q.heard++?.6:1);
    if(W.rain>.3&&hash(Math.floor(elapsed*9),4,851)<.45&&Math.floor(elapsed*9)!==q.drip){q.drip=Math.floor(elapsed*9);const a=b.angle,k=hash(q.drip,2,851)-.5;bead(b.x+Math.cos(a)*k*.5,b.y-.12,b.z-Math.sin(a)*k*.5,Math.sin(a)*b.speed*.93,-.5,Math.cos(a)*b.speed*.93,.011,.9);}

@@ -72,8 +72,8 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
   const own=parts.map(q=>({p:Float32Array.from(q.p),n:Float32Array.from(q.n),c:Float32Array.from(q.c)}));own.signs=signs;own.cracks=cracks;own.count=own.reduce((n,q)=>n+q.p.length/9,0);return own;}
  // ---- The four letters: on which part, where, which way out, right and up (as read), how large, their strokes, and within how many metres of it a drop has to land.
  const LF=[[-.36,0,-.36,1],[-.36,.9,.42,1.04],[-.36,.46,.28,.6]],LI=[[0,0,0,1.04]],LN=[[-.36,0,-.36,1],[.36,0,.36,1],[-.36,1,.36,0]],RUNES=[
-  {ch:'F',b:TOR,o:[.1,5.3,4.02],n:[0,0,1],r:[-1,0,0],u:[0,1,0],k:3.7,l:LF,near:3.3},{ch:'I',b:TOR,o:[0,6.1,-4.27],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:4.2,l:LI,near:3.3},
-  {ch:'N',b:TOR,o:[5.5,10.57,0],n:[0,1,0],r:[1,0,0],u:[0,0,1],k:2.8,l:LN,near:3.1},{ch:'N',b:HL,o:[0,-1.25,-1.37],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:2.3,l:LN,near:3.4}];
+  {ch:'F',b:TOR,o:[.1,5.3,4.02],n:[0,0,1],r:[-1,0,0],u:[0,1,0],k:3.7,l:LF,near:4.4},{ch:'I',b:TOR,o:[0,6.1,-4.27],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:4.2,l:LI,near:4.4},
+  {ch:'N',b:TOR,o:[5.5,10.57,0],n:[0,1,0],r:[1,0,0],u:[0,0,1],k:2.8,l:LN,near:3.6},{ch:'N',b:HL,o:[0,-1.25,-1.37],n:[0,0,-1],r:[1,0,0],u:[0,1,0],k:2.3,l:LN,near:5}];
  // ---- What can be flown into and dropped on: rods with round ends [part, from, to, how thick].
  const RODS=[[TOR,[-2.7,6.3,0],[2.7,6.3,0],3.75],[TOR,[-5.4,8.2,0],[5.4,8.2,0],2.35],[TOR,[0,.6,.3],[0,3.4,.3],3.3],[HEAD,[0,1.4,.2],[0,3.4,.3],2.6],[JAW,[0,-.9,2.1],[0,-2.6,2.5],1.1],[UR,[0,-.6,0],[0,-5.6,0],1.75],[UL,[0,-.6,0],[0,-5.6,0],1.75],[FR,[0,-.4,0],[0,-5.4,0],1.8],[FL,[0,-.4,0],[0,-5.4,0],1.8],[HR,[0,-.8,0],[0,-2.4,0],1.75],[HL,[0,-.8,0],[0,-2.4,0],1.75],
   [PEL,[-1.2,-.8,0],[1.2,-.8,0],3],[TR,[0,-1,0],[0,-5.8,0],2],[TL,[0,-1,0],[0,-5.8,0],2],[SR,[0,-.3,0],[0,-5,0],1.7],[SL,[0,-.3,0],[0,-5,0],1.7],[OR,[0,-.3,0],[0,-.3,3],1.1],[OL,[0,-.3,0],[0,-.3,3],1.1]];
@@ -190,7 +190,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
  // ---- The letters. One is hit: he feels it.
  const lits=()=>G.lit.reduce((n,v)=>n+(v?1:0),0),SAY=['AJ! MITT F!','INTE I:ET!','VEM SA NÅT?!','SLUTA STAVA!'];
  function runeHit(k,p,at){const g=G;g.lit[k]=elapsed;const n=lits(),r=RUNES[k];award(100,'RUNAN PÅ '+['BRÖSTET','RYGGEN','AXELN','NÄVEN'][k],p||null,at[1],[at[0],at[1]+3,at[2]]);bubble(at[0],at[1]+4,at[2],SAY[n-1]);[392,494,587,784].slice(0,n).forEach((f,i)=>{tone(f,f,.5,'triangle',.09,i*.07);tone(f*2,f*2,.35,'sine',.05,i*.07);});
-  quake(.6);dust(at[0],at[1],at[2],6,1.6,5,2,1.2,[.25,1,1.2],.5);stones(at[0],at[1],at[2],6,.5,6,5,SKIN);hud();if(n===4){win();return;}g.anger=n;g.quick=1+.13*n;g.cool=1.6;g.halt=true;g.blow=0;g.hold=0;g.still=false;for(const f of g.feet)if(f.t<0)f.y=f.tip=0;
+  quake(.6);dust(at[0],at[1],at[2],6,1.6,5,2,1.2,[.25,1,1.2],.5);stones(at[0],at[1],at[2],6,.5,6,5,SKIN);hud();if(feathers<3)feathers++;if(n===4){win();return;}g.anger=n;g.quick=1+.13*n;g.cool=1.6;g.halt=true;g.blow=0;g.hold=0;g.still=false;for(const f of g.feet)if(f.t<0)f.y=f.tip=0;
   const s=Math.random()<.5?1:-1;act('aj',[{d:.28,e:'out',p:{[LEAN]:-.3,[ROLL]:s*.16,[TWIST]:s*.3,[DUCK]:1.3,[GAPE]:1,[NOD]:-.45,...both(8.5,19,4),...curl(.2)},at:()=>roar(1,64+8*n)},{d:1.15,e:'lin',p:{[LEAN]:-.18,[ROLL]:-s*.05,[DUCK]:.6,[GAPE]:.95,[NOD]:-.35},go:()=>{g.tilt=.09*Math.sin(elapsed*31);}},{d:.6,p:{...REST,...curl(1)},on:()=>{g.tilt=0;}}]);}
  function tellHit(b,x,y,z,p){ // a drop has landed on him
   const g=G,q=local(b,x,y,z);splashAt(x,y,z,p.big?7:3,p);splat(x,y,z,p.big);if(g.mess.length>=(fastest?14:36))g.mess.shift();g.mess.push({b,q,r:(p.big?.85:.45)*(1+.012*clamp(p.alt-y,0,60)),n:p.seed,t:elapsed,hot:p.hot});
@@ -234,9 +234,9 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
   const g=G,b=bird,q=inBody(b.x,b.y,b.z),d=Math.hypot(q[0],q[2]),dive=heldBy(b)||state!=='play';g.cool-=dt;
   if(g.act)return;g.halt=false;
   const seen=q[2]>-9||d<13;if(g.cool<=0&&!dive&&d<120&&!g.feet.some(f=>f.t>=0&&f.far>2&&f.t<.0)){
-   if(d<23&&b.y>7&&b.y<37&&seen){g.cool=Math.max(3.4,5.8-g.anger*.7);g.halt=true;swat(q[0]>=0?1:-1);return;}
-   if(d<19&&b.y<=9){g.cool=Math.max(3.6,6-g.anger*.7);g.halt=true;g.wait=stomp;return;}
-   if(d>30&&d<115&&seen&&b.y<75&&g.lob<elapsed){g.cool=Math.max(3.2,5.5-g.anger*.6);g.lob=elapsed+Math.max(6,13-2*g.anger);g.halt=true;hurl();return;}}
+   if(d<23&&b.y>7&&b.y<37&&seen){g.cool=8.6-g.anger*.8;g.halt=true;swat(q[0]>=0?1:-1);return;}
+   if(d<19&&b.y<=9){g.cool=8.6-g.anger*.8;g.halt=true;g.wait=stomp;return;}
+   if(d>30&&d<115&&seen&&b.y<75&&g.lob<elapsed){g.cool=8.6-g.anger*.8;g.lob=elapsed+Math.max(6,13-2*g.anger);g.halt=true;hurl();return;}}
   const at=way.stops[g.next%way.stops.length],S=at.s+Math.floor(g.next/way.stops.length)*way.len;g.stop=at;
   if(g.s<S-.3){g.goal=S;return;}
   if(g.v<.15&&Math.abs(turnTo(g.yaw,at.yaw))<.16&&!g.feet.some(f=>f.t>=0)){if(g.left<=0){g.left=4+g.next%2;}if(g.left===1){g.left=0;g.next++;pound();}else{g.left--;pound();}}}
@@ -265,7 +265,9 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
    if(d<4.1&&l>.05){g.smacked=true;smack([v[0]/l,Math.max(.15,v[1]/l),v[2]/l],'SMACK!','Jätten Finn vann.');return;}
    if(d<17&&l>.05){const k=(1-d/17)*.55;b.x+=v[0]*k;b.z+=v[2]*k;b.y=Math.max(1,b.y+v[1]*k*.6);b.vb=(b.vb??b.bank)+(1-d/17)*.12*Math.sin(elapsed*40);if(!g.wind||elapsed-g.wind>2){g.wind=elapsed;whoosh();quake(.55);shed(3,0);}}}
   else if(!g.blow){g.smacked=false;g.handWas=null;}
-  const q=inside(b.x,b.y,b.z,.35);if(q){const n=q.n.slice(),soft=1.4;if(touch({n,depth:q.d,cause:g.phase==='stone'?'Statyn vann.':'Jätten Finn vann.'},soft))return;}
+  const q=inside(b.x,b.y,b.z,.35);if(q){const n=q.n.slice(),v=forwardSpeed(),into=-(Math.sin(b.angle)*v*n[0]+b.vy*n[1]+Math.cos(b.angle)*v*n[2]),was=shield;
+   if(into<13)shield=Math.max(shield,.01); // who brushes against him, or is pushed by him as he turns, is thrown off and keeps the feather
+   if(touch({n,depth:q.d,cause:g.phase==='stone'?'Statyn vann.':'Jätten Finn vann.'},2.2))return;if(into<13)shield=was;}
   // What was let go with the ring on a letter goes along with that letter, as it does with a car.
   for(const [k,r] of RUNES.entries()){const c=world(r.b,...r.o),w=runeWas[k];if(w.n===g.n&&elapsed-w.t<.05)for(const p of drops)if(p.rune===k){p.x+=c[0]-w.x;p.y+=c[1]-w.y;p.z+=c[2]-w.z;}w.x=c[0];w.y=c[1];w.z=c[2];w.t=elapsed;w.n=g.n;}
   if(drops.length)drops=drops.filter(p=>{const a=at(p,p.age),d=at(p,Math.min(p.age+1/60,p.end));if(Math.abs(a[0]-g.x)>24||Math.abs(a[2]-g.z)>24||a[1]>42)return true;for(const f of [.5,1]){const x=mix(a[0],d[0],f),y=mix(a[1],d[1],f),z=mix(a[2],d[2],f),h=inside(x,y,z,.12);if(h){const k=h.d-.12;tellHit(h.rod[0],x+h.n[0]*k,y+h.n[1]*k,z+h.n[2]*k,p);return false;}}return true;});}
@@ -327,7 +329,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
  function drawShot(s){const t=elapsed-s.t;if(t<0)return;if(s.end===null||elapsed<s.end){const p=shotAt(s,t);thing(s.kind,p[0],p[1],p[2],s.yaw,t*(s.kind===2?3.1:4.2),1);blob(p[0],.08,p[2],2.8,2.8,0,fastest?.7:-.6);if(!fastest)for(let k=1;k<6;k++){const q=shotAt(s,Math.max(0,t-k*.055));cloud(q[0],q[1],q[2],1.3+.25*k,.3*(1-k/6),dustCol);}}
   else if(s.kind===2&&s.at[1]<2.5){const u=elapsed-s.end,q=u>12?(14-u)/2:1;if(q>0){thing(2,s.at[0],1.5*q,s.at[2],s.yaw,.09,1);smokeColumn(s.at[0],2.4,s.at[2],u,s.t%7,1.3);}}}
  function drawHole(){const g=G,k=g.phase==='rise'?sm(g.t/2.5):1,[x,z]=HOME;MESH.ball.add(x,-.75,z,.4,7.4*k,1.35,7.4*k,earth);for(let i=0;i<(fastest?9:18);i++){const a=i*2.39996,r=(5.6+3*hash(i,1,7))*k,s=(.5+1.1*hash(i,2,7))*k;MESH.ball.add(x+Math.sin(a)*r,s*.25,z+Math.cos(a)*r,a,s*1.2,s*.75,s,i%3?earth:SHADE);}}
- return {wake,update,reset(){G=null;bits=[];shots=[];skin.n=0;past.n=0;hud();},get g(){return G;},inside,runes:RUNES,world,runeHit,follow(p){if(G.phase!=='fight'||Math.abs(p.x-G.x)>70||Math.abs(p.z-G.z)>70)return;for(let t=.04;t<p.end;t+=.045){const q=at(p,t);if(!inside(q[0],q[1],q[2],.1))continue;RUNES.forEach((r,k)=>{const c=world(r.b,...r.o);if(!G.lit[k]&&Math.hypot(c[0]-q[0],c[1]-q[1],c[2]-q[2])<r.near)p.rune=k;});return;}},stopAt:k=>way.stops[k%way.stops.length].s,poseTris:()=>skin.n/3,won:()=>wonNow||!!save.json('finn',{}).won,
+ return {wake,update,reset(){G=null;bits=[];shots=[];skin.n=0;past.n=0;hud();},get g(){return G;},get busy(){return !!G&&(G.phase!=='stone'||elapsed-G.frozen<12);},inside,runes:RUNES,world,runeHit,follow(p){if(G.phase!=='fight'||Math.abs(p.x-G.x)>70||Math.abs(p.z-G.z)>70)return;for(let t=.04;t<p.end;t+=.045){const q=at(p,t);if(!inside(q[0],q[1],q[2],.1))continue;RUNES.forEach((r,k)=>{const c=world(r.b,...r.o);if(!G.lit[k]&&Math.hypot(c[0]-q[0],c[1]-q[1],c[2]-q[2])<r.near)p.rune=k;});return;}},stopAt:k=>way.stops[k%way.stops.length].s,poseTris:()=>skin.n/3,won:()=>wonNow||!!save.json('finn',{}).won,
   run:dt=>update(dt),hides:(x,z)=>!!G&&G.phase!=='stone'&&Math.hypot(x-G.x,z-G.z)};
 })(M);
 // What the others may use: a button, and the wardrobe.
@@ -337,7 +339,9 @@ function finnWon(){return finnGiant.won();}
 {
  let asked=false;
  {const old=reset;reset=()=>{finnGiant.reset();asked=false;old();};}
- {const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing||typeof probe!=='undefined'&&probe)return;if(!asked&&elapsed>1.2){asked=true;if(testSite&&location.hash==='#finn')finnGiant.wake();}finnGiant.run(dt);};}
+ {const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing||typeof probe!=='undefined'&&probe)return;if(!asked&&elapsed>1.2){asked=true;if(testSite&&location.hash==='#finn')finnGiant.wake();}finnGiant.run(dt);
+   // While he is about nothing else begins: no mission, no student parade (and no shower, see lund/vader.js). What has to do with him stands on the signs, and nothing else.
+   if(finnGiant.busy){if(job){if(gates)gates.done=elapsed;job=null;guide=null;}jobWait=elapsed+2;flownSince=0;}};}
  // The ring of the sight lies on him when that is where a drop would land. A drop that has been let go finds out for itself, since he moves meanwhile.
  let letGo=false;{const old=drop;drop=()=>{const n=drops.length;letGo=true;try{old();}finally{letGo=false;}if(drops.length>n&&finnGiant.g)finnGiant.follow(drops.at(-1));};}
  {const old=landingTime;landingTime=p=>{const e=old(p),g=finnGiant.g;if(letGo||!g||Math.abs(p.x-g.x)>70||Math.abs(p.z-g.z)>70)return e;for(let t=.04;t<e;t+=.045){const q=at(p,t);if(finnGiant.inside(q[0],q[1],q[2],.1))return t;}return e;};}
