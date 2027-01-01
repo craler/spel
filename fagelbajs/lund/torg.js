@@ -23,7 +23,7 @@ const lundTorg=(()=>{
   plant:{name:'PLANTSTÅNDET',cry:'EKOLOGISKT!',then:'NATURGÖDSLAT!',cloth:'#20584a',skirt:'#b98a5a'},
   bok:{name:'BOKSTÅNDET',cry:'ALLT FÖR EN TIA!',then:'NU ÄR DEN SIGNERAD!',cloth:'#4a3f86',skirt:'#caa56a'},
   vagn:{name:'FALAFELVAGNEN',cry:'FALAFEL!',then:'VIT SÅS INGÅR!'},
-  ballong:{name:'BALLONGFÖRSÄLJAREN',cry:'BALLONGER!',then:'HEJDÅ, BALLONGER!'}};
+  ballong:{name:'BALLONGFÖRSÄLJAREN',cry:'BALLONGER!',then:'HEJ DÅ, BALLONGER!'}};
  const allKinds=Object.keys(kinds).length;
  const stalls=[];
  for(const [b,back,row] of [[-14.5,0,[[-24,'jord'],[-16.6,'ost'],[-9.2,'blom'],[-1.8,'gront'],[5.6,'brod'],[13,'bok']]],[-2.7,1,[[-20.3,'frukt'],[-12.9,'fisk'],[-5.5,'plant'],[1.9,'gront'],[9.3,'agg']]],
@@ -166,7 +166,7 @@ const lundTorg=(()=>{
  const person=(id,n,x,z,yaw,more)=>({x,y:0,z,id,i:n,j:7,route:0,walk:0,yaw,yaw0:yaw,running:false,c:colors[n%colors.length],phase:n*1.37+.4,fixed:true,base:15,umb:false,...more});
  const setHead=(h,head,bag)=>{const f=outfit(h);let code=f.code-8;code=code&~(7<<10)|head<<10;if(bag!==undefined)code=code&~(3<<16)|bag<<16;code&=~(1<<21);return {...f,code:8+code,prop:0};};
  const sellers=stalls.map(o=>{const [x,z]=worldOf(o,.9*(hash(o.n,1,73)-.5),-.42),h=person('torg'+o.n,o.n+3,x,z,o.yaw,{label:label[o.kind],shout:o.K.then,base:20,stall:o,duck:0,low:-99,hat:true});o.seller=h;return h;});
- {const [x,z]=worldOf(cart,.3,.25);cart.seller=person('torgv',41,x,z,cart.yaw,{label:'FALAFELKUNGEN',shout:'EXTRA VITLÖK!',base:25,stall:cart,y:.45,high:.45});sellers.push(cart.seller);bunch.seller=person('torgb',47,bunch.x,bunch.z,bunch.yaw,{label:'BALLONGFÖRSÄLJAREN',shout:'HEJDÅ, BALLONGER!',base:30,stall:bunch,c:'#c22a4a',armsUp:.8});sellers.push(bunch.seller);}
+ {const [x,z]=worldOf(cart,.3,.25);cart.seller=person('torgv',41,x,z,cart.yaw,{label:'FALAFELKUNGEN',shout:'EXTRA VITLÖK!',base:25,stall:cart,y:.45,high:.45});sellers.push(cart.seller);bunch.seller=person('torgb',47,bunch.x,bunch.z,bunch.yaw,{label:'BALLONGFÖRSÄLJAREN',shout:'HEJ DÅ, BALLONGER!',base:30,stall:bunch,c:'#c22a4a',armsUp:.8});sellers.push(bunch.seller);}
  // ---- Those who buy. They go from stall to stall in the lane between two rows, stop and look, and get out of the way of what comes flying.
  const lanes=[{b:-8.6,half:3.05,a0:-27,a1:20},{b:9.1,half:3.05,a0:-26,a1:9.5}],buyerSays=['MIN KASSE!','JAG VILLE HA RABATT!','JAG SKULLE BARA HA DILL!','MIN GRÄDDTÅRTA!','ÄR DET HÄR EKOLOGISKT?','HAR NI KVITTO?','JAG HAR JUST DUSCHAT!','MITT SMAKPROV!'],buyers=[];
  for(let n=0;n<18;n++){const L=lanes[n%5<3?0:1],[x,z]=place(mix(L.a0,L.a1,hash(n,1,75)),L.b+(hash(n,2,75)-.5)*4);buyers.push(person('torgk'+n,n+60,x,z,0,{label:'TORGKUND',shout:buyerSays[n%8],base:10,L,vx:0,vz:0,aim:null,until:0,turn:n,scare:-99,ux:x,uz:z}));}

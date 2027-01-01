@@ -107,7 +107,7 @@ function flyJob(){
  if(Math.min(...spots.map(q=>Math.hypot(q[0]-b.x,q[1]-b.z)))>job.p.r+210)farFor+=1;else farFor=0;if(farFor>90)leaveJob();
 }
 function leaveJob(){const {p,m}=job;if(!m.stamp)world.turn[p.id]=(world.turn[p.id]||0)+1;if(gates)gates.done=elapsed;job=null;jobWait=elapsed+.5;guide=null;}
-{const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing)return;flyJob();if(job||elapsed<jobWait||elapsed<bannerUntil-.3)return;
+{const old=updateEvent;updateEvent=dt=>{old(dt);if(state!=='play'||racing)return;flyJob();if(job||lundSigns.giant()||elapsed<jobWait||elapsed<bannerUntil-.3)return;
   if(rankNews){banner(rankNews,rankNews==='Hedersdoktor'?'Alla 30 uppdrag. En hatt väntar i garderoben':doneAll()+' av '+allJobs+' uppdrag i Lund','fest',rankNews==='Hedersdoktor'?5:2.4);fanfare(true);if(rankNews==='Hedersdoktor')salute();rankNews='';return;}
   // The next thing at the same place if there is one, or at the place the bird comes to.
   if(!guide||!leftAt(guide))guide=nextPlace();const here=cardPlaces.filter(p=>leftAt(p)&&Math.hypot(p.at[0]-bird.x,p.at[1]-bird.z)<p.r+(p===guide?85:30)).sort((a,b)=>(b===guide)-(a===guide))[0];if(here)giveJob(here);};}
@@ -175,7 +175,7 @@ function sideArrow([x,y,z]){
 .vykort .steg{display:flex;gap:calc(4*var(--u));margin-top:calc(5*var(--u))}.vykort .steg i{width:calc(11*var(--u));height:calc(11*var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(2*var(--u)) var(--gron)}.vykort .steg .on{background:var(--gron)}
 .vykort .marke{position:relative}.vykort .marke>svg{display:block;width:100%;overflow:visible}.vykort .marke>svg+svg{position:absolute;left:46%;top:44%;width:66%}
 .wide .vykort li>button{grid-template-columns:calc(42*var(--u)) minmax(0,1fr);gap:calc(9*var(--u));font-size:calc(13.5*var(--u))}.wide .vykort li b{font-size:calc(15.5*var(--u))}.wide .vykort h3,.tall .vykort h3{font-size:calc(17.5*var(--u))}
-.tall #goal{width:min(calc(236*var(--u)),calc(100vw - 150*var(--u)))}.wide #goal:has(#goal-way:not([hidden])){--gw:min(calc(226*var(--u)),calc(100vw - var(--sl) - var(--sr) - 2*var(--kn) - 337*var(--u)))}
+.tall #meter{padding:0 calc(9*var(--u))}.tall #stars{gap:calc(2*var(--u))}.tall #stars svg{width:calc(17*var(--u));height:calc(17*var(--u))}.tall #goal{width:min(calc(236*var(--u)),calc(100vw - 150*var(--u)))}.wide body:has(#goal-way:not([hidden])){--gw:min(calc(226*var(--u)),calc(100vw - var(--sl) - var(--sr) - 2*var(--kn) - 337*var(--u)))}
 .vykort>p{margin-top:calc(16*var(--u));padding-top:calc(12*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16);font-size:calc(17*var(--u))}
 #nav [data-view=scores]{display:none}.lapp .orter{display:grid;grid-template-columns:1fr 1fr;gap:calc(3*var(--v)) calc(16*var(--v));margin:0;padding:0;list-style:none;font-size:calc(15*var(--v))}.lapp .orter li{display:flex;justify-content:space-between;gap:calc(8*var(--v))}`;document.head.append(sheet);
  const way=document.createElement('span');way.id='goal-way';way.className='tn';way.hidden=true;way.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 6 86 90 50 70 14 90Z"/></svg><span id="goal-far"></span>';document.querySelector('#goal p').append(way);
@@ -229,4 +229,5 @@ document.querySelector('.panel').addEventListener('click',e=>{const b=e.target.c
 // What costs points in the ordinary wardrobe is a reward for missions here.
 for(const [id,n] of [['halsduk',3],['kedja',10],['guld',17],['jetpack',24]]){const l=lookList.find(l=>l.id===id);if(l){l.need='Klara '+n+' uppdrag i Lund';l.have=()=>[Math.min(doneAll(),n),n];}}
 {const l=lookList.find(l=>l.id==='gloria');if(l)l.need='Pricka många innan du tappar en fjäder';}
+tipTexts.dive=['Shift fäller in vingarna','DYK fäller in vingarna',()=>padWord('dive')+' fäller in vingarna']; // (nothing pays double here)
 if(state==='menu'){reset();homeMenu();}
