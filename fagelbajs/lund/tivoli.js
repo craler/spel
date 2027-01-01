@@ -51,7 +51,7 @@ const lundTivoli=(()=>{
    for(let k=0;k<n;k++){const a=k*tau/n;rod(m,at(a,R,-.9),at(a,R,.9),.09,.09,e,red);if(!q)rod(m,at(a,r,-.85),at(a,r,.85),.05,.05,3,white);}
    rod(m,[-1.75,0,0],[1.75,0,0],1,1,N(12,8,6),red,0,0,0,true);
    m.as(LAMP);const L=N(72,36,24);for(let k=0;k<L;k++)for(const s of [-1,1]){const p=at((k+.5)*tau/L,R+.02,s);bulb(m,...p,.13,k%4===0?[1,.3,.2]:warm);}if(!q)for(let k=0;k<n;k++)for(let i=1;i<6;i++)for(const s of [-1,1])bulb(m,...at(k*tau/n,3.4+i*1.6,s*(1.5-i*.1)),.09,warm);
-   K.rim=own(m);}
+   K.rim=own(m,'high');}
   { // a gondola, hung up at 0: a round tub with three people under a striped roof
    const n=N(12,8,6),m=new Mesh().as(SHINY);lathe(m,0,0,[[.4,-2.5],[1,-2.2],[1.2,-1.7],[1.22,-1.4]],n,k=>k===1?[[1,1,1],1]:[[.86,.86,.86],1]);m.as(PAINT);if(!q)lathe(m,0,0,[[1.25,-1.42],[1.25,-1.32],[1.1,-1.32]],n,()=>white);lathe(m,0,0,[[0,-1.95],[1.1,-1.95]],N(8,6,5),()=>wood);
    m.as(CLOTH);lathe(m,0,0,[[1.42,-.62],[1.36,-.42],[.1,.12]],n,(k,i)=>i%2?[[1,1,1],1]:white);m.as(PAINT);for(let k=0;k<3;k++){const a=k*tau/3+.5;rod(m,[Math.sin(a)*1.14,-1.4,Math.cos(a)*1.14],[Math.sin(a)*1.2,-.45,Math.cos(a)*1.2],.035,.035,3,white);}if(!q)m.ball(0,.1,0,.15,.15,.15,gold,0,0,0,q?4:6,q?2:4);
@@ -75,10 +75,10 @@ const lundTivoli=(()=>{
    m.as(CLOTH);const R=r+.55;lathe(m,0,0,[[R,eave+.05],[R*.62,eave+1.35],[R*.26,eave+2.35],[.12,top]],n,(k,i)=>i%2?white:red);lathe(m,0,0,[[R*.97,eave+.02],[.2,eave+1.1]],q?8:12,()=>rgb('#c9a86a')); // the lining
    for(let i=0;i<n;i++){const P=(e,y,f=1)=>{const a=e*tau/n;return [Math.sin(a)*R*f,y,Math.cos(a)*R*f];},c=paint[i%6];m.as(PAINT).quad(P(i,eave-.05,1.005),P(i+1,eave-.05,1.005),P(i+1,eave+.5,1.03),P(i,eave+.5,1.03),i%2?blue:white).as(CLOTH).tri(P(i,eave-.02,1.005),P(i+1,eave-.02,1.005),P(i+.5,eave-.5,1.005),i%2?yellow:red);
     m.as(LAMP);bulb(m,...P(i,eave+.52,1.04),.09,warm);if(!q)bulb(m,...P(i+.5,eave+.2,1.03),.06,[1,.4,.2]);}
-   m.as(SHINY);rod(m,[0,top-.1,0],[0,top+1.6,0],.05,.03,4,gold);m.ball(0,top+.1,0,.24,.24,.24,gold,0,0,0,q?6:10,q?4:6);K.roof=own(m);}
+   m.as(SHINY);rod(m,[0,top-.1,0],[0,top+1.6,0],.05,.03,4,gold);m.ball(0,top+.1,0,.24,.24,.24,gold,0,0,0,q?6:10,q?4:6);K.roof=own(m,'high');}
   { // the hat of the swing chairs: it goes up and turns
    const n=N(28,14,14),m=new Mesh().as(PAINT),R=swing.r+.75;lathe(m,0,0,[[.9,-.9],[1.1,-.2],[R*.96,0],[R,.12],[R,.95],[R*.9,1.05],[1.4,1.75],[.7,2.5],[.12,3]],n,(k,i)=>k<2?gold:k===2?rgb('#d8c08a'):k<5?(i>>(q?0:1))%2?blue:white:k===5?i%2?yellow:red:k===8?gold:i%2?white:blue);
-   m.as(LAMP);for(let i=0;i<n;i++){const a=i*tau/n;bulb(m,Math.sin(a)*(R+.05),.16,Math.cos(a)*(R+.05),.09);if(q<2)bulb(m,Math.sin(a+.1)*(R+.05),.92,Math.cos(a+.1)*(R+.05),.09,[1,.35,.25]);}m.as(SHINY).ball(0,3.1,0,.28,.28,.28,gold,0,0,0,q?6:9,q?4:6);K.hat=own(m);}
+   m.as(LAMP);for(let i=0;i<n;i++){const a=i*tau/n;bulb(m,Math.sin(a)*(R+.05),.16,Math.cos(a)*(R+.05),.09);if(q<2)bulb(m,Math.sin(a+.1)*(R+.05),.92,Math.cos(a+.1)*(R+.05),.09,[1,.35,.25]);}m.as(SHINY).ball(0,3.1,0,.28,.28,.28,gold,0,0,0,q?6:9,q?4:6);K.hat=own(m,'high');}
   { // a cone of paper with a pompom, for whoever has come in fancy dress
    const m=new Mesh().as(CLOTH);rod(m,[0,0,0],[0,.42,-.03],.125,.012,q?5:9,[1,1,1],1);if(q<2)for(let k=0;k<3;k++)m.ball(Math.sin(k*2.1+.4)*.085,.12+k*.09,.02+Math.cos(k*2.1+.4)*(.09-k*.02),.028,.028,.028,white,0,0,0,4,3);m.ball(0,.44,-.03,.05,.05,.05,white,0,0,0,q?4:6,q?3:4);K.cone=workshop.moving(m,{shadow:false});}
   return K;}
@@ -92,6 +92,9 @@ const lundTivoli=(()=>{
   put(m,wheel.x,0,wheel.z,wheel.yaw,m=>{const Y=wheel.Y;m.as(PAINT);for(const s of [-1,1]){for(const w of [-1,1]){rod(m,[s*3.4,.3,w*6.8],[s*1.95,Y+.1,w*.25],.34,.24,6,white);m.as(CONCRETE).box(s*3.4-.8,0,w*6.8-.8,s*3.4+.8,.5,w*6.8+.8,rgb('#8f8c84')).as(PAINT);}
     for(const [y,w] of [[4.2,5.15],[9,3.15]])rod(m,[s*mix(3.4,1.95,y/Y),y,-w],[s*mix(3.4,1.95,y/Y),y,w],.12,.12,4,red);rod(m,[s*2.98,4.2,-5.15],[s*2.55,9,3.15],.06,.06,3,white);rod(m,[s*2.98,4.2,5.15],[s*2.55,9,-3.15],.06,.06,3,white);rod(m,[s*1.7,Y,0],[s*2.35,Y,0],.62,.62,10,gold,0,0,0,true);}});
  };stood[0]=workshop.still(legs,{far:[430,330,260]});
+ // What the wheel and the two roofs throw on the ground looks much the same however far they have turned: below the highest level it lies with the shadows of all that stands still, which costs nothing (far: never seen itself).
+ const shadows=workshop.still(m=>{put(m,wheel.x,wheel.Y,wheel.z,wheel.yaw,m=>{const at=(a,q,x)=>[x,-Math.cos(a)*q,Math.sin(a)*q];for(const s of [-.85,.85])for(let k=0;k<24;k++)rod(m,at(k*tau/24,wheel.R,s),at((k+1)*tau/24,wheel.R,s),.13,.13,3,white);for(let k=0;k<wheel.n;k++)rod(m,[0,0,0],at(k*tau/wheel.n,wheel.R,0),.12,.09,3,white);});
+  lathe(m,ride.x,ride.z,[[ride.r+.55,ride.eave],[.12,ride.top]],14,()=>white);lathe(m,swing.x,swing.z,[[1,8.1],[swing.r+.75,9.1],[swing.r+.75,9.9],[.12,12]],14,()=>white);},{far:-1e4});
  function tentAt(q){const {r,wall,top}=tent;if(q>r+.5)return -1;for(const [a,y0,b,y1] of tentRoof)if(q<=a&&q>=b)return mix(y0,y1,(a-q)/(a-b));return top;}
  const tentRoof=[[tent.r+.5,tent.wall-.1,4.7,5.6],[4.7,5.6,2,8.3],[2,8.3,.18,tent.top]];
  stood[1]=workshop.still(m=>{legs(m);
@@ -297,7 +300,7 @@ const lundTivoli=(()=>{
   n=Math.round(n*[1,.6,.35][gfx]);for(let k=0;k<n;k++){const a=hash(q.n,k,1)*tau,r=wide*hash(q.n,k,2),v=up*(.5+.6*hash(q.n,k,3)),T=v/9,h=t<T?v*t-4.5*t*t:v*v/18-1.25*(t-T),Y=y+h,g=1-Math.exp(-t*2),go=v*.42,f=Math.sin(t*5+k*2.1),s=clamp((7.5-t)*.8,0,1);if(Y<.05)continue;M.box.add(x+dx*go*g+Math.cos(a)*r*g+.25*f,Y,z+dz*go*g+Math.sin(a)*r*g+.25*Math.cos(t*4+k),t*3+k,.17*s,.015+.07*Math.abs(f)*s,.12*s,bunting[k%6]);}}
  const BALL=()=>fastest?M.blob:M.ball; // (on the fastest level every round thing is of the same model, in one call)
  function fill(){
-  const c=camera,d=Math.hypot(c.x-C[0],c.z-C[1]);if(d>FAR[gfx]+20||racing)return;lookBack();{const o=stood[1];stood[0].on=!workshop.seen(o.x,o.z,o.r,o.far[gfx],o.top);}
+  const c=camera,d=Math.hypot(c.x-C[0],c.z-C[1]);if(d>FAR[gfx]+20||racing)return;lookBack();shadows.on=gfx>0;{const o=stood[1];stood[0].on=!workshop.seen(o.x,o.z,o.r,o.far[gfx],o.top);}
   if(workshop.seen(wheel.x,wheel.z,wheel.R+1.5,FAR[gfx],31)){const away=Math.hypot(c.x-wheel.x,c.z-wheel.z),q=away>[110,150,0][gfx]?Math.min(2,gfx+1):gfx,K=kit(q),t=turn(),g=[0,0,0];K.rim.add(wheel.x,wheel.Y,wheel.z,wheel.yaw,1,1,1,WHITE,MADE,0,0,-t,0);
    for(let k=0;k<wheel.n;k++){gondola(k,g);const s=elapsed-(S.sway.get(k)??-99),w=.045*Math.sin(elapsed*1.1+k*1.9)+(s>=0&&s<6?.38*Math.exp(-s*.7)*Math.sin(s*4.2):0);K.gondola.add(g[0],g[1],g[2],wheel.yaw,1,1,1,paint[k%6],MADE,0,0,w,0);}}
   if(d>NEAR[gfx]+20)return;const K=kit(d>75?Math.min(2,gfx+1):gfx),near=d<[120,85,60][gfx];
