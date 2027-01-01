@@ -8,7 +8,7 @@ const lundTorg=(()=>{
  // The frame of the market: a runs along the rows (nearly east), b across them (nearly north).
  const TILT=.03,S0=Math.sin(TILT),C0=Math.cos(TILT),MX=137,MZ=-375,place=(a,b)=>[MX+a*C0+b*S0,MZ-a*S0+b*C0],alongOf=(x,z)=>(x-MX)*C0-(z-MZ)*S0,acrossOf=(x,z)=>(x-MX)*S0+(z-MZ)*C0;
  const onSquare=(x,z)=>x>108&&x<189&&z>-399.5&&z<-352&&(x<172||z>-352-0||x<189);
- workshop.clear(onSquare,['parked','things','lamps','benches']);
+ workshop.clear(onSquare,['parked','things','lamps','benches']);workshop.clear((x,z)=>x>98&&x<=108&&z>-380&&z<-368,['parked']); // (and behind the van at the western end, which has its doors open)
  for(const c of lundLife.values()){c.stalls=c.stalls.filter(q=>!(q[0]>98&&q[0]<226&&q[1]>-406&&q[1]<-325));c.folk=c.folk.filter(f=>!(/^TORG/.test(f.label)&&f.x>98&&f.x<226&&f.z>-406&&f.z<-325));}
  // ---- What is sold. cry: what is called out over the square, then: what is said once a pigeon has had its say, name: what the ticket says, cloth: the roof, goods: the colours of the heaps.
  const kinds={
