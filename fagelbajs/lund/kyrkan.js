@@ -312,8 +312,11 @@ void main(){
   if(!on&&echoes)setTimeout(()=>{if(!echoes&&echo)try{master.disconnect(echo.conv);}catch{}},2600);echoes=on;}
  function organPipes(){if(pipes&&pipes.of===sound)return;const a=new Float32Array([0,1,.85,.42,.62,.16,.3,.05,.42,0,.12,0,.18,0,0,0,.16]);pipes=sound.createPeriodicWave(new Float32Array(a.length),a);pipes.of=sound;}
  const env=(g,t,dur,attack,release)=>{const v=sound.createGain(),p=v.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(g,t+attack);p.setValueAtTime(g,Math.max(t+attack,t+dur-release*.4));p.setTargetAtTime(0,Math.max(t+attack,t+dur-release*.4),release*.4);v.connect(master);return v;};
+ // A whole hymn is some fifty voices of ten parts each: they are strung up a few at a time, half a second before they are to sing, and not all in the picture where the bird comes in.
+ const later=[];
+ {const old=ambience;ambience=(playing,dt)=>{old(playing,dt);if(!later.length)return;if(!sounds()){later.length=0;return;}const now=sound.currentTime;let n=0;for(let k=0;k<later.length&&n<5;k++){const q=later[k];if(q[0]>now+.5)continue;later.splice(k--,1);n++;voice(q[1],q[2],Math.max(0,q[0]-now),q[3],q[4]);}};}
  function voice(kind,f,delay,dur,g){
-  if(!sounds()||g<.0015)return;const t=sound.currentTime+delay,o=sound.createOscillator();g*=vol.ovrigt;o.frequency.value=f;let end=dur+.5;
+  if(!sounds()||g<.0015)return;if(delay>.5){later.push([sound.currentTime+delay,kind,f,dur,g]);return;}const t=sound.currentTime+delay,o=sound.createOscillator();g*=vol.ovrigt;o.frequency.value=f;let end=dur+.5;
   if(kind==='organ'){organPipes();
    const v=env(g,t,dur,.028,.16),w=sound.createOscillator();o.setPeriodicWave(pipes);w.setPeriodicWave(pipes);w.frequency.value=f*1.0032;o.connect(v);w.connect(v);w.start(t);w.stop(t+end);}
   else if(kind==='choir'){const v=env(g*2.6,t,dur+.12,.13,.3),lfo=sound.createOscillator(),deep=sound.createGain();lfo.frequency.value=5+f%1;deep.gain.value=f*.007;lfo.connect(deep);deep.connect(o.frequency);lfo.start(t);lfo.stop(t+end);o.type='sawtooth';
