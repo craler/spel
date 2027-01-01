@@ -311,20 +311,26 @@ void main(){
   if(on&&!echoes)master.connect(echo.conv);echo.wet.gain.setTargetAtTime(on?.85:0,sound.currentTime,on?.12:.5);
   if(!on&&echoes)setTimeout(()=>{if(!echoes&&echo)try{master.disconnect(echo.conv);}catch{}},2600);echoes=on;}
  function organPipes(){if(pipes&&pipes.of===sound)return;const a=new Float32Array([0,1,.85,.42,.62,.16,.3,.05,.42,0,.12,0,.18,0,0,0,.16]);pipes=sound.createPeriodicWave(new Float32Array(a.length),a);pipes.of=sound;}
- const env=(g,t,dur,attack,release)=>{const v=sound.createGain(),p=v.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(g,t+attack);p.setValueAtTime(g,Math.max(t+attack,t+dur-release*.4));p.setTargetAtTime(0,Math.max(t+attack,t+dur-release*.4),release*.4);v.connect(master);return v;};
+ // The organ, the choir and the clock are written down many seconds ahead. So that they are not heard all over the town by somebody who has flown on, they go through a way out of their own, and so do the bells.
+ const ways={};function way_(k){let w=ways[k];if(!w||w.of!==sound){const g=sound.createGain();g.gain.value=k==='nave'?1:farBell();g.connect(master);w=ways[k]={of:sound,g};}return w.g;}
+ const farBell=()=>{const p=at(5.35,37,0);return 1/(1+(Math.hypot(p[0]-bird.x,p[1]-bird.y,p[2]-bird.z)/60)**2);};
+ function carry(){for(const k in ways){const w=ways[k];if(w.of!==sound)continue;const s=Math.max(0,-alongOf(bird.x,bird.z),alongOf(bird.x,bird.z)-84),t=Math.max(0,Math.abs(acrossOf(bird.x,bird.z))-18);setParam(w.g.gain,k!=='nave'?farBell():visit.in?1:.45/(1+(Math.hypot(s,t,Math.max(0,bird.y-20))/22)**2),.3);}}
+ function hushed(){later.length=0;for(const k in ways){const g=ways[k].g.gain;try{g.cancelScheduledValues(0);g.setTargetAtTime(0,sound.currentTime,.06);}catch{}delete ways[k];}}
+ const env=(g,t,dur,attack,release)=>{const v=sound.createGain(),p=v.gain;p.setValueAtTime(0,t);p.linearRampToValueAtTime(g,t+attack);p.setValueAtTime(g,Math.max(t+attack,t+dur-release*.4));p.setTargetAtTime(0,Math.max(t+attack,t+dur-release*.4),release*.4);v.connect(way_('nave'));return v;};
  // A whole hymn is some fifty voices of ten parts each: they are strung up a few at a time, half a second before they are to sing, and not all in the picture where the bird comes in.
  const later=[];
  {const old=ambience;ambience=(playing,dt)=>{old(playing,dt);if(!later.length)return;if(!sounds()){later.length=0;return;}const now=sound.currentTime;let n=0;for(let k=0;k<later.length&&n<5;k++){const q=later[k];if(q[0]>now+.5)continue;later.splice(k--,1);n++;voice(q[1],q[2],Math.max(0,q[0]-now),q[3],q[4]);}};}
  function voice(kind,f,delay,dur,g){
   if(!sounds()||g<.0015)return;if(delay>.5){later.push([sound.currentTime+delay,kind,f,dur,g]);return;}const t=sound.currentTime+delay,o=sound.createOscillator();g*=vol.ovrigt;o.frequency.value=f;let end=dur+.5;
   if(kind==='organ'){organPipes();
-   const v=env(g,t,dur,.028,.16),w=sound.createOscillator();o.setPeriodicWave(pipes);w.setPeriodicWave(pipes);w.frequency.value=f*1.0032;o.connect(v);w.connect(v);w.start(t);w.stop(t+end);}
+   const thin=gfx>1,v=env(thin?g*1.35:g,t,dur,.028,.16);o.setPeriodicWave(pipes);o.connect(v);if(!thin){const w=sound.createOscillator();w.setPeriodicWave(pipes);w.frequency.value=f*1.0032;w.connect(v);w.start(t);w.stop(t+end);}}
   else if(kind==='choir'){const v=env(g*2.6,t,dur+.12,.13,.3),lfo=sound.createOscillator(),deep=sound.createGain();lfo.frequency.value=5+f%1;deep.gain.value=f*.007;lfo.connect(deep);deep.connect(o.frequency);lfo.start(t);lfo.stop(t+end);o.type='sawtooth';
    for(const [h,q,k] of [[680,5,1],[1120,8,.6],[2700,9,.18]]){const b=sound.createBiquadFilter(),k2=sound.createGain();b.type='bandpass';b.frequency.value=h;b.Q.value=q;k2.gain.value=k;o.connect(b);b.connect(k2);k2.connect(v);}}
   else{const v=env(g,t,dur,.022,.09),b=sound.createBiquadFilter();o.type='sawtooth';b.type='lowpass';b.Q.value=1.4;b.frequency.setValueAtTime(f*1.4,t);b.frequency.linearRampToValueAtTime(f*5.5,t+.05);b.frequency.setTargetAtTime(f*3,t+.06,.12);o.connect(b);b.connect(v);}
   o.start(t);o.stop(t+end);}
- function toll(f,delay,g){if(!sounds()||g<.003)return;const t=sound.currentTime+delay; // one stroke: hum, prime, the minor third that makes a bell sad, fifth, and up
-  for(const [k,a,d] of [[.5,.62,6.5],[.502,.3,6],[1,.7,4.6],[1.19,.62,3.6],[1.5,.24,2.4],[2,.75,2.6],[2.52,.2,1.4],[3.01,.24,1.1],[4.1,.16,.7],[5.4,.1,.4]]){const o=sound.createOscillator(),v=sound.createGain(),h=g*a*vol.ovrigt;o.frequency.value=f*k;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(h,t+.006);v.gain.setTargetAtTime(0,t+.01,d/3.2);o.connect(v);v.connect(master);o.start(t);o.stop(t+d*1.35);}}
+ function toll(f,strokes){if(!sounds())return;const t0=sound.currentTime,end=t0+strokes.at(-1)[0]; // hum, prime, the minor third that makes a bell sad, fifth, and up: one set of them for all the strokes, as in a bell
+  for(const [k,a,d] of [[.5,.62,6.5],[.502,.3,6],[1,.7,4.6],[1.19,.62,3.6],[1.5,.24,2.4],[2,.75,2.6],[2.52,.2,1.4],[3.01,.24,1.1],[4.1,.16,.7],[5.4,.1,.4]]){const o=sound.createOscillator(),v=sound.createGain();o.frequency.value=f*k;v.gain.setValueAtTime(0,t0);
+   for(const [delay,g] of strokes){v.gain.setTargetAtTime(g*a*vol.ovrigt,t0+delay,.0022);v.gain.setTargetAtTime(0,t0+delay+.011,d/3.2);}o.connect(v);v.connect(way_('bells'));o.start(t0);o.stop(end+d*1.5);}}
  const note=n=>440*2**((n-69)/12),heard=(s,y,t,r)=>{const p=at(s,y,t),d=Math.hypot(p[0]-bird.x,p[1]-bird.y,p[2]-bird.z);return 1/(1+(d/r)**2);};
  function tune(kind,notes,beat,g,delay=0,lift=0){let t=delay;for(const [n,l] of notes){if(n)for(const q of Array.isArray(n)?n:[n])voice(kind,note(q+lift),t,l*beat*.96,g);t+=l*beat;}return t;}
  // Toccata in D minor, or as much of it as anybody needs.
@@ -336,7 +342,7 @@ void main(){
  function chime(){ // the knights strike, and then the kings come out
   if(elapsed-clock.at<11.5)return false;clock.at=elapsed;found('uret');const g=heard(CLOCK,7,6,26);for(let k=0;k<10;k++)tone(k%2?1980:1760,k%2?1960:1745,.5,'triangle',.05*g,.2+.4*k),tone(4400,4300,.12,'sine',.02*g,.2+.4*k);
   tune('brass',dulci,.158,.085*g,2.5);tune('organ',dulci.map(([n,l])=>[[n-12,n-(n===70||n===67?15:n===74?16:17)],l]),.158,.022*g,2.5);return true;}
- function ring(k,both=true){const q=bells[k];if(elapsed-q.at<7)return;const p=at(5.35,37,q.t),d=Math.hypot(p[0]-bird.x,p[1]-bird.y,p[2]-bird.z),g=.3/(1+(d/60)**2);q.at=elapsed;found('klockor');for(let n=0;n<5;n++)toll(k?116.5:98,.36+1.337*n,g*[1,.85,.62,.4,.22][n]);
+ function ring(k,both=true){const q=bells[k];if(elapsed-q.at<7)return;const g=.3*farBell();q.at=elapsed;found('klockor');toll(k?116.5:98,[1,.85,.62,.4,.22].map((l,n)=>[.36+1.337*n,.27*l]));
   if(elapsed-flock.at>27){flock.at=elapsed;for(let n=0;n<9;n++){const w=.3+n*.17+.1*Math.random(),h=1500+500*Math.random();tone(h,h*.62,.11,'square',.018*g*4,w);}}
   if(both)setTimeout(()=>{if(state==='play')ring(1-k,false);},620);}
  churchBell=()=>ring(bird.z*cs>(Z0+at(5,0,0)[2])/2*cs&&acrossOf(bird.x,bird.z)>0?0:1); // (whoever rings a church bell in Lund rings these)
@@ -387,7 +393,7 @@ void main(){
    for(let k=drops.length-1;k>=0;k--){const p=drops[k],o=[p.x+p.vx*p.age,p.y+p.vy*p.age-gravity*p.age*p.age/2,p.z+p.vz*p.age];if(Math.abs(o[1]-CROWN-.1)>.55)continue;const u=alongOf(o[0],o[2])-cs_,v=acrossOf(o[0],o[2])-ct;if(Math.hypot(u,v)>1.95)continue;
     drops.splice(k,1);const l=Math.hypot(p.vx,p.vz)||1;sway(q,(p.vx*cs+p.vz*sn)/l*.1+u*.02,(p.vz*cs-p.vx*sn)/l*.1+v*.02);splashAt(o[0],o[1],o[2],p.big?6:2,p);splat(o[0],o[1],o[2],p.big);jingle(.6);found('kronan');const id='kyrka-krona'+q.s;if(!scored.has(id)){scored.add(id);award(40,'LJUSKRONAN',p,o[1],[o[0],o[1]+1,o[2]]);}}}}
  const jingle=g=>{for(let k=0;k<7;k++){const f=1500+260*k+400*Math.random();tone(f,f*.99,.5+.5*Math.random(),'sine',.022*g,k*.055*Math.random()*2);}clang();};
- {const old=updateEvent;updateEvent=dt=>{old(dt);if(!racing)step(dt);};}
- {const old=reset;reset=()=>{old();for(const q of [...crowns,...bells,flock,clock])q.at=-99;for(const q of crowns){q.a=q.b=0;q.out=-99;}organ.at=organ.soft=-99;Object.assign(visit,{in:false,door:-1,said:-99,since:-99,sung:-99});pull=1;resound(false);};}
+ {const old=updateEvent;updateEvent=dt=>{old(dt);if(!racing)step(dt);if(sound&&!halfStep)carry();};}
+ {const old=reset;reset=()=>{old();for(const q of [...crowns,...bells,flock,clock])q.at=-99;for(const q of crowns){q.a=q.b=0;q.out=-99;}organ.at=organ.soft=-99;Object.assign(visit,{in:false,door:-1,said:-99,since:-99,sung:-99});pull=1;resound(false);hushed();};}
  return {depth:inAt,indoors,near,stuff,view,crowns,roar,chime,ring,folk,bells,flock,clock,organ,visit,sway,at,alongOf,acrossOf,rooms,get inHall(){return inHall;},get corners(){return [count,loose.n];}};
 })();

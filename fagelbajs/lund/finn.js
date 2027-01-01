@@ -139,7 +139,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
    else{const y=b.y+b.vy*t-8*t*t,on=y<b.r*.5;let T=t;if(on){const q=(b.vy+Math.sqrt(b.vy*b.vy+32*b.y))/16;T=Math.min(t,q+.12);}const s=b.r*(u>.85?(1-u)/.15:1);MESH.ball.add(b.x+b.vx*T,Math.max(b.r*.4,y),b.z+b.vz*T,b.spin*T,s,s*.75,s*.9,b.col);}}}
  // ---- What he sounds like: rock on rock, and a voice from under the ground.
  function roar(k,f=62,dur=1.7){k*=near(G.x,G.z);for(const [m,g] of [[1,.34],[1.498,.17],[2.02,.12],[.5,.4]])tone(f*m*1.25,f*m*.6,dur,m<1?'sine':'sawtooth',g*k*.55);burst({from:1100,to:130,q:2.2,gain:.85*k,attack:.12,dur});burst({type:'bandpass',from:420,to:170,q:3,gain:.8*k,attack:.2,dur:dur*.9,delay:.05});for(let i=0;i<9;i++)burst({type:'bandpass',from:300-14*i,to:190,q:5,gain:.35*k,attack:.02,dur:.11,delay:.08+i*.14});rumble(.7*k,.6,500);}
- function boom(k,x=G.x,z=G.z){k*=near(x,z);tone(74,24,.55,'sine',.55*k);tone(48,21,.8,'triangle',.3*k,.02);burst({from:420,to:48,q:1,gain:1.1*k,attack:.004,dur:.5});burst({type:'bandpass',from:900,to:300,q:.8,gain:.22*k,attack:.02,dur:.5,delay:.06});}
+ function boom(k,x=G.x,z=G.z){k*=.78*near(x,z);tone(74,24,.55,'sine',.55*k);tone(48,21,.8,'triangle',.3*k,.02);burst({from:420,to:48,q:1,gain:1.1*k,attack:.004,dur:.5});burst({type:'bandpass',from:900,to:300,q:.8,gain:.22*k,attack:.02,dur:.5,delay:.06});}
  const grind=k=>{k*=near(G.x,G.z);for(let i=0;i<7;i++)burst({type:'bandpass',from:240+120*Math.random(),to:120,q:2.5,gain:.5*k,attack:.03,dur:.2,delay:i*.13+Math.random()*.05});};
  const quake=k=>{shake=Math.max(shake,k*(typeof calmer!=='undefined'&&calmer.matches?.3:1));};
  function thump(x,z,k){const d=near(x,z);boom(k*.85,x,z);quake(.62*k*d*d);rumble(.55*k*d,.3*k*d,110);dust(x,0,z,k>.5?9:4,1.9,6.5*k,1.3,1.6);for(let i=0;i<2;i++)if(k>.5)stones(x,.3,z,1,.28,5,5,earth);
@@ -227,7 +227,7 @@ const finnGiant=(MESH=>{ // (MESH: the models of js/render.js)
   act('nej',[{d:STIFF+.1,e:'out',p:{...both(4.6,28.5,4.5),...curl(.1),...palm(.2),[LEAN]:-.2,[ROLL]:.1,[TWIST]:-.12,[DUCK]:1.2,[GAPE]:1,[NOD]:-.32}}]);roar(.9,84,.8);
   slowDown(.3,.7);shake=Math.max(shake,1);banner('FINN!','Han hörde sitt namn och blev till sten','fest',6);
   // A choir: four voices, and then a brighter chord on top of it.
-  for(const [d,ch,w] of [[0,[131,196,262,330,392],2.6],[1.5,[147,220,294,370,440],2.4],[2.9,[98,196,294,392,494,587,784],4.6]])for(const f of ch)for(const [m,ty,v] of [[1,'triangle',.05],[1.006,'sawtooth',.012],[2.003,'sine',.02]])tone(f*m,f*m,w,ty,v,d+.12*Math.random());churchBell();rumble(1,1,500);
+  for(const [d,ch,w] of [[0,[131,196,262,330,392],2.6],[1.5,[147,220,294,370,440],2.4],[2.9,[98,196,294,392,494,587,784],4.6]])for(const [i,f] of ch.entries())for(const [m,ty,v] of i%2?[[1,'triangle',.055]]:[[1,'triangle',.05],[1.006,'sawtooth',.018]])tone(f*m,f*m,w,ty,v,d+.12*Math.random());churchBell();rumble(1,1,500);
   for(let k=0;k<6;k++)burst({type:'bandpass',from:1500+500*k,to:500,q:4,gain:.35*near(g.x,g.z),dur:.3,delay:.4+k*.5});}
  const FREEZE=4.2,STIFF=.75;
  function choose(dt){ // what comes next, whenever his hands are free

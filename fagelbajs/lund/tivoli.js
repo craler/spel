@@ -184,7 +184,7 @@ const lundTivoli=(()=>{
   const m=Math.round(r.fall),[bx,bz]=turned(kraft,0,.6);r.told=true;
   if(!r.ring){bubble(bx,kraft.low+topOf(r)+1.8,bz,m+' M: '+(m<8?'MES!':m<17?'KYCKLING!':m<26?'LITEN MÅS!':m<34?'STOR MÅS!':'ÅH, NÄSTAN!'));tone(620,430,.09,'square',.04);tone(560,380,.11,'square',.04,.11);return;}
   const best=m>S.best;if(best){S.best=m;save.put('kraft',m);}S.rung=S.cheer=elapsed;slowmo=Math.max(slowmo,.3);shake=Math.max(shake,.3);run.kraft=(run.kraft||0)+1;
-  for(const [f,g,l] of [[523,.13,2.6],[1046,.07,2.2],[1244,.06,1.7],[1568,.05,1.3],[2637,.03,.8]])for(const t of [0,.42,.84])tone(f,f*.997,l-t,'sine',g*(1-t*.6),t);clang();
+  for(const [f,g,l] of [[523,.13,2.6],[1046,.07,2.2],[1244,.06,1.7],[1568,.05,1.3],[2637,.03,.8]])for(const t of [0,.42,.84])tone(f,f*.997,l-t,'sine',g*(1-t*.6),t);burst({type:'bandpass',from:2600,to:900,q:1.1,gain:.4,attack:.002,dur:.08});
   banner('KLONG!',best?m+' meter. Nytt rekord!':m+' meter. Starkast i hela Lund!','fest',3.2);party(bx,kraft.bell,bz,120,6,6);for(let k=0;k<4;k++)fire(k);fanfare(true);}
  // Something that has been hit says so, but not for every drop of a long spray.
  function told(id,label,base,p,at,text,gap=1.6){if(!once(id,gap))return false;award(base,label,p,at[1],at);bubble(at[0],at[1]+1,at[2],text);return true;}
