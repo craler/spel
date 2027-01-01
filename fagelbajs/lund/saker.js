@@ -87,7 +87,7 @@ foodSpot=(x,z)=>{
 floatBoats=()=>{boats.length=0;};updateEvent=()=>{};updateTanks=()=>{tanks=[];};drawSignals=()=>{};
 // ---- Where the flight begins, and where the map ends: there the wind turns the bird round.
 const lundStart=[-88,-236,31],lundLimit=[LUND.area[0]+130,LUND.area[1]+130,LUND.area[2]-130,LUND.area[3]-130];
-{const old=reset;reset=()=>{old();bird.x=lundStart[0];bird.z=lundStart[1];bird.y=lundStart[2];bird.angle=Math.atan2(-14-bird.x,-96-bird.z);};}
+{const old=reset;reset=()=>{old();edgeSaid=-99;bird.x=lundStart[0];bird.z=lundStart[1];bird.y=lundStart[2];bird.angle=Math.atan2(-14-bird.x,-96-bird.z);};}
 let edgeSaid=-99;
 {const old=updateWarmth;updateWarmth=dt=>{
   old(dt);const b=bird,out=Math.max(lundLimit[0]-b.x,b.x-lundLimit[2],lundLimit[1]-b.z,b.z-lundLimit[3]);if(out<0)return;

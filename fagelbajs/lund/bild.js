@@ -94,11 +94,17 @@ const lundCard=(()=>{
  addEventListener('keydown',e=>{if(box.hidden)return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();close();}else if(e.code==='KeyC'&&now.next){turn++;take();}else if((e.code==='Enter'||e.code==='Space')&&box.contains(e.target)){e.stopImmediatePropagation();return;}e.stopImmediatePropagation();},true);
  document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-vykorthem]')||state!=='pause')return;show(ownCard);});
  {const old=start;start=(...a)=>{close();return old(...a);};}
+ $('go').onclick=()=>start(); // (the button knew only the first start, which leaves the card up)
+ // With a controller: A presses the button that is lit, left and right go between them, B puts the card away.
+ let leaned=false;const padStep=p=>{const far=Math.abs(p.x)>.55,was=leaned;leaned=far;return p.fresh[14]?-1:p.fresh[15]?1:far&&!was?Math.sign(p.x):0;};
+ {const old=padMenu;padMenu=(p,now)=>{if(box.hidden){old(p,now);return;}
+  const all=[...box.querySelectorAll('button')].filter(b=>!b.hidden),at=all.indexOf(document.activeElement),step=padStep(p);
+  if(p.fresh[1]||p.fresh[9])close();else if(p.fresh[0])all[Math.max(0,at)].click();else if(step)all[clamp(Math.max(0,at)+step,0,all.length-1)].focus({preventScroll:true});};}
  {const old=panel;panel=(title,body,go,more='')=>{old(title,body,go,more);if(state!=='pause'||racing)return;const at=$('brief').querySelector('.hallplats');if(!at)return;
   const b=document.createElement('button');b.type='button';b.className='skylt bla lyse hem';b.dataset.vykorthem='1';b.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M30 24 38 12H62L70 24H92V84H8V24ZM50 34A19 19 0 1 0 50 72 19 19 0 1 0 50 34ZM50 43A10 10 0 1 1 50 63 10 10 0 1 1 50 43Z"/></svg>Ta ett vykort';at.append(b);};}
  {const old=updateEvent;updateEvent=dt=>{old(dt);if(sent&&state==='play'){sent=false;lundBook.find('stunder','vykort');}};} // (said when it flies on)
  lundBook.more('stunder',{id:'vykort',name:'Kära mormor',text:'Hon har satt kortet på kylskåpet. Med handskar.',hint:'Någon där hemma vill ha ett vykort. Pausa.',icon:'M4 20H96V82H4ZM12 28V74H88V28ZM66 34H82V52H66ZM18 40H54V45H18ZM18 51H54V56H18ZM18 62H44V67H18Z'});
- return {take,close,show,box,shoot,print,past,splat};
+ return {take,close,show,box,shoot,print,past,splat,padStep};
 })();
 // One more moment for the book: to fly through a tree in flower (lund/blom.js).
 {let told=false;const old=updateEvent;updateEvent=dt=>{old(dt);if(!told&&state==='play'&&lundBlossom.blown){told=true;lundBook.find('stunder','korsbar');}};

@@ -100,12 +100,12 @@ void main(){
  // ---- Umbrellas. Whoever has one with them puts it up when they have had enough, each in their own time, and the others walk faster. (What lands on an umbrella does not land on anybody: soilPerson in game.js.)
  const canopy=new Map();let who=null,then=0;
  // (not everybody is asked anew in every step whether they have an umbrella: whoever was given one here has it taken away here)
- const furl=q=>{if(!q.h)return;if(wanted<3)q.h.umb=false;q.h.brolly=0;q.h=null;},furlAll=()=>{for(const q of canopy.values())furl(q);canopy.clear();};
+ const furl=q=>{if(!q.h)return;if(wanted<3)q.h.umb=false;q.h.brolly=0;q.h=null;},hurried=new Set(),furlAll=()=>{for(const q of canopy.values())furl(q);canopy.clear();for(const h of hurried)h.pace=h.dryPace;hurried.clear();}; // (and nobody goes on hurrying when it is dry)
  const carries=h=>h.hasBrolly??=!(h.bike||h.rides||h.jog||h.drum||h.brass||h.flag||h.card||h.horn||h.dance||h.crew||h.bride||h.play||h.seat||h.sits||h.lies||h.armsUp!==undefined)&&hash(h.phase,3,821)<.52&&!outfit(h).prop&&!(h.fixed&&houseAt(h.x,h.z)); // (nobody does in the cathedral)
- {const old=gather;gather=dt=>{old(dt);if(!W.on&&!canopy.size)return;
+ {const old=gather;gather=dt=>{old(dt);if(!W.on&&!canopy.size&&!hurried.size)return;
    const step=clamp(elapsed-then,0,.1),r=W.rain;then=elapsed;let open=0;
    for(const h of people){const own=hash(h.phase,5,822);
-    if(h.pace&&!h.jog&&!h.bike){h.dryPace??=h.pace;h.pace=h.dryPace*(1+.5*Math.min(1,r*1.4)*(.5+own)*(h.hasBrolly?.3:1));}
+    if(h.pace&&!h.jog&&!h.bike&&r>0){if(!hurried.has(h)){hurried.add(h);h.dryPace=h.pace;}h.pace=h.dryPace*(1+.5*Math.min(1,r*1.4)*(.5+own)*(h.hasBrolly?.3:1));}
     if(!carries(h))continue;let q=canopy.get(h.id);const up=r>.1+.75*own||(q&&q.up&&r>.06+.2*own);if(!q){if(!up)continue;canopy.set(h.id,q={k:0,up:false,h:null});}
     if(up&&!q.up)opened(h);q.up=up;q.k=clamp(q.k+(up?step/.55:-step/.7),0,1);if(q.k>0)open++;
     const off=scored.has(h.id)||brokeUmb.has(h.id);h.brolly=off?0:q.k;if(q.k>.02&&!off){h.umb=true;q.h=h;}else furl(q);}
@@ -136,7 +136,7 @@ void main(){
  {const old=layStain;layStain=s=>{if(!s.hot&&bowed(s.t))s.hot=BOWGOO;return old(s);};}
  {const old=coat;coat=(m,size,top,x,z,dir,n,t,hot,...r)=>{const c0=m.coat?m.coat.n:0,bow=hot===BOWGOO||!hot&&bowed(t);old(m,size,top,x,z,dir,n,t,bow?false:hot,...r);if(bow&&m.coat&&m.coat.n>c0)m.coat.inst[(m.coat.n-1)*19+18]+=16384;};}
  const dazzled=['SÅ VACKERT!','ENHÖRNING?!','ÄR DET GLITTER?!','MAGISKT ÄCKLIGT!','JAG SKIMRAR!','VILKEN FIN FLÄCK!'];
- {const old=soilPerson;soilPerson=(h,p)=>{if(p&&p.hot===BOWGOO&&!h.umb)h.shout=dazzled[Math.floor(hash(h.phase,elapsed,841)*dazzled.length)];old(h,p);};}
+ {const old=soilPerson;soilPerson=(h,p)=>{const own=h.shout;if(p&&p.hot===BOWGOO&&!h.umb)h.shout=dazzled[Math.floor(hash(h.phase,elapsed,841)*dazzled.length)];old(h,p);h.shout=own;};}
  // ---- What it sounds like: a hiss and a patter as loud as the rain, and thunder a good way off.
  let ears2=null;
  function sounds(){
