@@ -99,7 +99,7 @@ void main(){
  rehearsals.push([()=>warm(gfx)[0],()=>over(()=>seeDrops(.001,1))],[()=>warm(gfx)[1],()=>over(()=>seeBow(.0001))]);
  // ---- Umbrellas. Whoever has one with them puts it up when they have had enough, each in their own time, and the others walk faster. (What lands on an umbrella does not land on anybody: soilPerson in game.js.)
  const canopy=new Map();let who=null,then=0;
- const carries=h=>h.hasBrolly??=!(h.bike||h.rides||h.jog||h.drum||h.brass||h.flag||h.card||h.horn||h.dance||h.crew||h.bride||h.play||h.seat||h.sits||h.lies||h.armsUp!==undefined)&&hash(h.phase,3,821)<.52&&!outfit(h).prop;
+ const carries=h=>h.hasBrolly??=!(h.bike||h.rides||h.jog||h.drum||h.brass||h.flag||h.card||h.horn||h.dance||h.crew||h.bride||h.play||h.seat||h.sits||h.lies||h.armsUp!==undefined)&&hash(h.phase,3,821)<.52&&!outfit(h).prop&&!(h.fixed&&houseAt(h.x,h.z)); // (nobody does in the cathedral)
  {const old=gather;gather=dt=>{old(dt);if(!W.on&&!canopy.size)return;
    const step=clamp(elapsed-then,0,.1),r=W.rain;then=elapsed;let open=0;
    for(const h of people){const own=hash(h.phase,5,822);

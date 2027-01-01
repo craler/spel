@@ -41,7 +41,7 @@ const lundCykler=(()=>{
   return best;}
  // They come in bunches of sixteen, to be drawn or left out together.
  const bunches=[];for(const L of lines)for(let i=L.from;i<L.to;i+=16){const j=Math.min(L.to,i+16);let x=0,z=0,r=0;for(let k=i;k<j;k++){x+=X[k]/(j-i);z+=Z[k]/(j-i);}for(let k=i;k<j;k++)r=Math.max(r,Math.hypot(X[k]-x,Z[k]-z)+1.1);bunches.push({i,j,x,z,r});}
- workshop.clear((x,z)=>nearest(x,z,1.7)>=0,['things','parked','benches']); // the racks of the map make room
+ workshop.clear((x,z)=>nearest(x,z,1.7)>=0,['things','parked','benches']);workshop.clear((x,z)=>nearest(x,z,.4)>=0,['trees']); // the racks of the map make room
  {const beds=[];for(const c of lundCells.all())for(const t of c.things)if(t.kind===2&&lines.some(L=>L.id==='perrongen'||L.id==='godset')&&t.x>-401&&t.x<-377&&t.z>74&&t.z<125)beds.push(t);for(const c of lundCells.all())c.things=c.things.filter(t=>!beds.includes(t));}
  // ---- The fall: how far over the bicycle i is at the time t. It is pushed, gravity takes over, it lands on its neighbour and bounces off it once and a half.
  function tilt(i,t){

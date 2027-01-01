@@ -221,6 +221,7 @@ const lundPark=(()=>{
    if(K.mode==='tow'){const a=birdPoint([0,-.22,-.05]),w=.012;dyn.tri([a[0]-w,a[1],a[2]],[a[0]+w,a[1],a[2]],M,line);dyn.tri([a[0],a[1]-w,a[2]],[a[0],a[1]+w,a[2]],M,line);return;}const n=8,sag=flat?0:.05*l;let a=[hx,hy,hz];for(let i=1;i<=n;i++){const u=i/n,q=[mix(hx,M[0],u),mix(hy,M[1],u)-sag*4*u*(1-u),mix(hz,M[2],u)],w=.012+.0009*Math.hypot(q[0]-camera.x,q[2]-camera.z);dyn.tri([a[0]-w,a[1],a[2]],[a[0]+w,a[1],a[2]],[q[0],q[1],q[2]+w],line);dyn.tri([a[0]+w,a[1],a[2]],[q[0]+w,q[1],q[2]],[q[0]-w,q[1],q[2]],line);a=q;}
   }
   // ---- The dog and the frisbee: ten seconds from throw to throw, and each one goes another way.
+  const rover=(()=>{const n=dogMesh().count*STRIDE,S=STRIDE*3,m=new Mesh();for(let k=0;k<n;k+=S)if(corners[k+6]!==.25||corners[k+7]>.04)m.d.push(...corners.subarray(k,k+S));return workshop.moving(m);})(); // the dog of the town, but off its lead
   const [tx,tz]=spot(-438,-510,1.4),thrower=who('frisbee',tx,tz,-1.7,'#e0b23a','FRISBEEKASTAREN','APPORT, SA JAG!',{base:25}),D={x:tx-1.2,z:tz,y:0,yaw:-1.7,run:0,v:0,shake:-9,hit:-9},disc={x:0,y:-9,z:0,n:-1,got:-9},ROUND=10.4;
   const plate=(()=>{const m=new Mesh().as(SHINY),c=ink('#e8432a'),e=ink('#f5efe2');spun(m,0,0,[[.24,-.02],[.27,.0],[.24,.035],[.12,.045],[0,.045]],k=>k<2?c:k<3?e:c,12);return workshop.moving(m,{shadow:false});})();
   const wayOf=n=>{const a=-1.72+.6*(R(n,1,61)-.5),d=15+4*R(n,2,61);return [Math.sin(a),Math.cos(a),d];};
@@ -300,7 +301,7 @@ const lundPark=(()=>{
    for(const b of rugs){let [x,z]=b.at(.05,-.05),y=.09;const u=t-b.hit-2.2,yaw=b.yaw+2.2,s=Math.sin(yaw),c=Math.cos(yaw),far=Math.max(0,u-1.6)*.62;if(!inView(b.x,1,b.z,12))continue;if(u>0){if(far<13){x+=s*far;z+=c*far;y=.09+.05*sat(u-1);}else y=-9;}if(y>0&&Math.hypot(b.x-camera.x,b.z-camera.z)<75)cake.add(x,y+(u>1?.012*Math.sin(t*15):0),z,u>0?.08*Math.sin(t*7):0,1.35,1.35,1.35,WHITE,MADE);
     if(u>0&&u<30&&off<90)for(let k=0;k<(gfx>1?8:14);k++){const run=u<1.6+k*.02?0:far,lead=k<5?0:-(k-4)*.3,a=k*tau/5,e=ramp(u,k*.12,1.4+k*.12),wob=.05*Math.sin(t*6+k*2);let ax,az;if(k<5){ax=x+Math.sin(a)*mix(3,.24,e);az=z+Math.cos(a)*mix(3,.24,e);}else{const [ox,oz]=b.at(.05,-.05),q=run+lead;ax=ox+s*q-s*(1-e)*2+c*wob;az=oz+c*q-c*(1-e)*2-s*wob;}if(far<14)ant.add(ax,.08,az,(k<5&&e<1?a+Math.PI:yaw)+.25*Math.sin(t*19+k),1.5,1.5,1.5,WHITE,0);}}
    for(const q of brood){if(!inView(q.x,.3,q.z,1)||Math.hypot(q.x-camera.x,q.z-camera.z)>[130,85,60][gfx])continue;const k=q.k?.55:1.25,wad=q.wet<.5?1:0,b=q.s*(q.k?17:9);duck.add(q.x,(.13-.1*k+.015*Math.sin(t*2.2+q.k))*q.wet+.3*sat(1.4-Math.abs(Math.hypot(q.x-wx,q.z-wz)-4.6)*1.6)*(1-.4*q.wet)+(wad?.025*Math.abs(Math.sin(b)):0),q.z,q.yaw+wad*.16*Math.sin(b),k,k,k,q.k?downy[1+q.k%2]:downy[0],0,0,0,.06*Math.sin(t*1.7+q.k*2)*q.wet);}
-   if(inView(D.x,1,D.z,2)){const shake=t-D.shake,k=1.3;M.dog.add(D.x,D.y,D.z,D.yaw+(shake>0&&shake<1.3?.4*Math.sin(shake*34)*(1-shake/1.3):0),k,k,k,dogCoat[0],3,D.run,.62*sat(D.v/4),D.y>.05?-.35:0);}
+   if(inView(D.x,1,D.z,2)){const shake=t-D.shake,k=1.3;rover.add(D.x,D.y,D.z,D.yaw+(shake>0&&shake<1.3?.4*Math.sin(shake*34)*(1-shake/1.3):0),k,k,k,dogCoat[0],3,D.run,.62*sat(D.v/4),D.y>.05?-.35:0);}
    if(disc.y>-1&&inView(disc.x,disc.y,disc.z,1))plate.add(disc.x,disc.y,disc.z,t*14,1.25,1.25,1.25,WHITE,MADE);
   }
   workshop.fill(draw);
