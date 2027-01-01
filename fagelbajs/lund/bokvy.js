@@ -24,7 +24,7 @@ const inDom=[-57,6.5,-83.2,5.1,-106],inPark=[-452,19,-560,-468,-500],bookStart={
  {const old=banner;banner=(title,...a)=>{old(title,...a);if(by[title])soon=by[title];if(title==='FINN!'&&typeof fireworks!=='undefined')fireworks.volley(12,1.4,.55);};}
  {const old=award;award=(base,label,...a)=>{old(base,label,...a);if(by[label])soon=by[label];};}
  {const old=updateEvent;updateEvent=dt=>{old(dt);if(soon){const id=soon;soon='';lundBook.find('stunder',id);}};}}
-{const sheet=document.createElement('style');sheet.textContent=`.bok section+section{margin-top:calc(20*var(--u));padding-top:calc(16*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
+{const sheet=document.createElement('style');sheet.textContent=`html:not(.tall) #goal-list .tips{max-width:calc(280*var(--u));line-height:1.2}.bok section+section{margin-top:calc(20*var(--u));padding-top:calc(16*var(--u));border-top:calc(2*var(--u)) solid rgba(20,23,27,.16)}
 .bok .rubrik{margin:0 0 calc(2*var(--u));font-size:calc(20*var(--u));font-weight:var(--mork)}.bok .rubrik+p{margin:0 0 calc(12*var(--u));font-size:calc(14.5*var(--u));font-weight:600;color:#3d4248}
 .bok ul{display:grid;grid-template-columns:1fr 1fr;gap:calc(12*var(--u)) calc(20*var(--u));list-style:none;margin:0;padding:0}.tall .bok ul{grid-template-columns:1fr}
 .bok li{display:grid;grid-template-columns:calc(44*var(--u)) minmax(0,1fr);gap:calc(12*var(--u));align-items:center;font-size:calc(14.5*var(--u));font-weight:600;line-height:1.22;color:#3d4248}.bok li b{display:block;font-size:calc(16.5*var(--u));font-weight:var(--mork);color:var(--svart)}
@@ -43,7 +43,8 @@ const bookLine=(g,i)=>{const on=lundBook.has(g.id,i.id),near=bookStart[g.id+':'+
 views.bok=()=>['Lundaboken',lundBook.all()+' av '+lundBook.of()+' hittade','<div class="bok">'+giantCard()+lundBook.groups.map(g=>'<section><p class="rubrik"><span>'+g.name+'</span><span class="tn">'+lundBook.count(g.id)+' / '+g.items.length+'</span></p><p>'+(g.id==='stunder'?'Tryck på en så börjar du i närheten.':g.note)+'</p><ul>'+
  [...g.items].sort((a,b)=>lundBook.has(g.id,b.id)-lundBook.has(g.id,a.id)).map(i=>bookLine(g,i)).join('')+'</ul></section>').join('')+'</div>'];
 document.querySelector('.panel').addEventListener('click',e=>{const on=e.target.closest('[data-near]');if(!on)return;const id=on.dataset.near;if(state==='pause')state='end';if(id==='stunder:post'){start();pigeonPost.begin();return;}
- const [x,y,z,a,b]=bookStart[id],far=q=>Math.hypot(q.at[0]-a,q.at[1]-b);world.at=[...cardPlaces].sort((p,q)=>far(p)-far(q))[0].id;world.pick=true;keepLund();start();Object.assign(bird,{x,y,z,angle:Math.atan2(a-x,b-z)});[cameFrom[0],cameFrom[1],cameFrom[2]]=[x,y,z];});
+ const [x,y,z,a,b]=bookStart[id],far=q=>Math.hypot(q.at[0]-a,q.at[1]-b);world.at=[...cardPlaces].sort((p,q)=>far(p)-far(q))[0].id;world.pick=true;keepLund();start();Object.assign(bird,{x,y,z,angle:Math.atan2(a-x,b-z)});[cameFrom[0],cameFrom[1],cameFrom[2]]=[x,y,z];
+ const [g,i]=id.split(':'),it=lundBook.groups.find(q=>q.id===g).items.find(q=>q.id===i);$('goal-list').innerHTML='<li class="stad">Lundaboken</li><li class="tips">'+it.hint+'</li>';}); // (what was pressed, and not the missions of the place)
 {const b=document.createElement('button');b.dataset.view='bok';b.innerHTML='<i class="ruta brun">'+bookArt(bookSign)+'</i>Lundaboken';document.querySelector('#nav [data-view=help]').after(b);} // (in the place of the high scores, which are not used here)
 document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-finn]'))return;world.at='dom';world.pick=true;keepLund();if(state==='pause')state='end';start();wakeFinn();});
 // The ticket at the end of the flight says what was new.
