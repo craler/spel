@@ -133,7 +133,7 @@ void main(){
    if(bowed(elapsed)){const p=drops.at(-1);if(!p.hot){p.hot=BOWGOO;p.r*=1.15;for(let k=m;k<mist.length;k++)mist[k].hot=BOWGOO;}}};}
  {const old=layStain;layStain=s=>{if(!s.hot&&bowed(s.t))s.hot=BOWGOO;return old(s);};}
  {const old=coat;coat=(m,size,top,x,z,dir,n,t,hot,...r)=>{const c0=m.coat?m.coat.n:0,bow=hot===BOWGOO||!hot&&bowed(t);old(m,size,top,x,z,dir,n,t,bow?false:hot,...r);if(bow&&m.coat&&m.coat.n>c0)m.coat.inst[(m.coat.n-1)*19+18]+=16384;};}
- const dazzled=['SÅ VACKERT!','ENHÖRNING?!','ÄR DET GLITTER?!','MAGISKT ÄCKLIGT!','JAG SKIMRAR!','VILKEN FIN SKIT!'];
+ const dazzled=['SÅ VACKERT!','ENHÖRNING?!','ÄR DET GLITTER?!','MAGISKT ÄCKLIGT!','JAG SKIMRAR!','VILKEN FIN FLÄCK!'];
  {const old=soilPerson;soilPerson=(h,p)=>{if(p&&p.hot===BOWGOO&&!h.umb)h.shout=dazzled[Math.floor(hash(h.phase,elapsed,841)*dazzled.length)];old(h,p);};}
  // ---- What it sounds like: a hiss and a patter as loud as the rain, and thunder a good way off.
  let ears2=null;

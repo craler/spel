@@ -10,7 +10,7 @@ const lundFlock=(()=>{
  const who=[
   {id:'gosta',name:'Gösta Bajsing',at:[-3,0,-259.5,2.6],text:'Flockens ordförande. Självutnämnd.',hint:'Han leder mötet från rådhusets tak vid Stortorget.',say:'ÄNTLIGEN! MÖTET ÄR ÖPPNAT!',fly:[3.3,1,.03,5],load:1.25,
    back:'#7f8794',belly:'#8b929e',head:'#4b5766',neck:['#1f6a50','#6a4480'],wing:'#959da9',bar:'#23262d',hand:'#474c57',tail:'#6c7480',band:'#1d2026',rump:'#d5d7da'},
-  {id:'kutter',name:'Professor Kutter',at:[-21.5,0,97.5,2],text:'Docent i fallande föremål.',hint:'Han föreläser för ingen alls, högst upp på universitetet.',say:'INTRESSANT KURVA NI FLYGER!',fly:[4.2,.15,.01,4.6],wear:['hat','specs'],
+  {id:'kutter',name:'Professor Kutter',at:[-21.5,0,97.5,2],text:'Professor i kurvor. Mest sina egna.',hint:'Han föreläser för ingen alls, högst upp på universitetet.',say:'INTRESSANT KURVA NI FLYGER!',fly:[4.2,.15,.01,4.6],wear:['hat','specs'],
    back:'#5d6573',belly:'#737b88',head:'#39424f',neck:['#2a5d78','#3f7a5c'],wing:'#6f7785',bar:'#1b1d23',hand:'#33373f',tail:'#4d5460',band:'#17191e',rump:'#8f96a1'},
   {id:'sotnos',name:'Biskop Sotnos',at:[-26.7,55.6,-106.5,3.6],text:'Sover i kyrkan. Även på söndagar.',hint:'Så högt upp man kan sitta på domkyrkan.',say:'VÄLSIGNAD VARE DIN MAGE!',fly:[2.8,.8,.04,4.4],
    back:'#17181d',belly:'#1c1d23',head:'#14161a',neck:['#128a4c','#1c6f7c'],wing:'#1f2027',bar:'#0e0f12',hand:'#121317',tail:'#17181d',band:'#0c0d10',rump:'#1d1e25'},

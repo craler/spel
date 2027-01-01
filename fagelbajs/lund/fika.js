@@ -3,7 +3,7 @@
 // waiter has something to say about it. A waiter who is hit drops the lot.
 const lundFika=(()=>{
  const FULL=6,PACE=1.05,REST=3.4,HAND=[0,2.1,.1],bite=2.7,more=45; // (HAND: where the tray is held with both hands, to the right, up and ahead; more: how long until there are new buns)
- const cries=['MIN BULLE!','DEN VAR TILL BORD FYRA!','DET DÄR ÄR INTE SJÄLVBETJÄNING!','42 KRONOR!','DU DÅ! DRICKS!','INTE PÄRLSOCKRET!'];
+ const cries=['MIN BULLE!','DEN VAR TILL BORD FYRA!','DET DÄR ÄR INTE SJÄLVBETJÄNING!','42 KRONOR!','OCH DRICKSEN DÅ?','INTE PÄRLSOCKRET!'];
  // Where there is room to walk near the tables: the longest straight way out of a good many that touches nothing. Found while the page loads.
  const ways=[];
  {const tables=[],folk=[];for(const c of lundLife.values()){tables.push(...c.tables);folk.push(...c.folk);}

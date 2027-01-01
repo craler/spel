@@ -24,14 +24,14 @@ const pigeonPost=(()=>{
  }
  function begin(){
   if(racing||mail||finnUp())return;if(job)leaveJob();again=null;run.found||=[];mail={n:0,left:15,last:[],to:null,secs:0};next();
-  banner('Duvposten','Första brevet: '+mail.to.name+'. Varje träff ger en sekund','way',3.4);horn([392,523,659,784,659,784]);rumble(.3,.4,160);
+  banner('Duvposten',ui.form==='pc'?'Första brevet: '+mail.to.name+'. Varje träff ger en sekund':'Varje träff ger en sekund','way',3.4);horn([392,523,659,784,659,784]);rumble(.3,.4,160);
  }
  function delivered(){
   mail.n++;run.mail=mail.n;const a=mail.to,b=bird;mail.left=Math.max(0,timeLeft());fell.push({t:elapsed,from:[b.x,b.y-.4,b.z],to:[a.at[0],Math.max(0,roofUnder(a.at[0],a.at[2])),a.at[2]],yaw:b.angle});if(fell.length>4)fell.shift();
   if(mail.n>record){record=mail.n;save.put('post',{best:record});mail.fresh=true;}
   if(mail.n===5)lundBook.find('stunder','post',true);
   next();horn(mail.n%5?[523,784]:[523,659,784,1047],.1);rumble(.2,.5,120);
-  if(mail.n%5)banner(mail.to.name,mail.to.say,'way',2.1);else banner(mail.n+' brev!','Nästa: '+mail.to.name,'fest',2.4);
+  if(mail.n%5)ui.form==='pc'&&!touchMode?banner(mail.to.name,mail.to.say,'way',2.1):feedLine(mail.to.name+': '+mail.to.say);else banner(mail.n+' brev!','Nästa: '+mail.to.name,'fest',2.4);
  }
  const roofUnder=(x,z)=>{const h=houseAt(x,z);return h?roofHigh(h,x,z):0;};
  const words=n=>n<1?'Brevet var till '+(mail?mail.to.name:'någon')+'. Det är det fortfarande.':n<5?'Snigelpost':n<10?'Brevduva':n<16?'Ilbud':n<24?'Lantbrevbärare med vingar':'Postmästare';

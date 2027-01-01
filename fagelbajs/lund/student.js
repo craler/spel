@@ -129,8 +129,8 @@ function startParade(p){ // (without a place: as soon as one has been found, see
 let flownSince=0;
 updateEvent=dt=>{ // (as in js/events.js, with one at a time, and by how far the bird has flown: Lund is not endless)
  if(state!=='play')return;if(lastEventAt)flownSince+=Math.min(9,Math.hypot(bird.x-lastEventAt[0],bird.z-lastEventAt[1]));lastEventAt=[bird.x,bird.z];
- if(events.length)flownSince=0;else if(flownSince>=eventGap){const p=paradePlace();if(p&&startParade(p))eventGap=550+450*Math.random();else if(p===null)flownSince-=35;}
- for(const e of events){e.left-=dt;e.age+=dt;if(e.left<=0&&!e.over){e.over=true;if(!e.done)feedLine(e.name+' över');}student(e,dt);}
+ if(events.length)flownSince=0;else if(flownSince>=eventGap&&!lundSigns.giant()){const p=paradePlace();if(p&&startParade(p))eventGap=550+450*Math.random();else if(p===null)flownSince-=35;}
+ for(const e of events){e.left-=dt;e.age+=dt;if(e.left<=0&&!e.over){e.over=true;if(!e.done)feedLine(e.name+' är över');}student(e,dt);}
  const gone=events.filter(e=>e.over&&!eventSeen(e));if(gone.length){gone.forEach(dropTickets);events=events.filter(e=>!gone.includes(e));}
 };
 {const old=resetEvents;resetEvents=()=>{events.forEach(dropTickets);old();eventGap=110;flownSince=0;maybe=null;};}
