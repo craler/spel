@@ -67,7 +67,7 @@ const lundTivoli=(()=>{
    K.horse=own(m,false);}
   { // a chair on its chains, hung up at 0. Its owner looks towards +x, and out is +z
    const L=swing.L,chains=m=>{m.as(PAINT);for(const x of [-.22,.24]){rod(m,[x*.6,0,0],[x,-L+(q?0:.75),0],.018,.018,3,steel);if(!q)for(const s of [-1,1])rod(m,[x,-L+.75,0],[x,-L,s*.26],.02,.02,3,steel);}return m;},m=chains(new Mesh());
-   m.as(SHINY).box(-.28,-L-.06,-.27,.24,-L,.27,[1,1,1],1).quad([-.28,-L,-.27],[-.28,-L,.27],[-.34,-L+.45,.25],[-.34,-L+.45,-.25],[1,1,1],1);rider(m,-.06,-L+.08,0,Math.PI/2,q||1,{skin:0,hat:1,hold:1,shirt:[.9,.9,.9],t:1});K.chair=own(m);
+   m.as(SHINY).box(-.28,-L-.06,-.27,.24,-L,.27,[1,1,1],1).quad([-.28,-L,-.27],[-.28,-L,.27],[-.34,-L+.45,.25],[-.34,-L+.45,-.25],[1,1,1],1);rider(m,-.06,-L+.08,0,Math.PI/2,q||1,{skin:0,hat:1,hold:1,shirt:[.9,.9,.9],t:1});K.chair=own(m,'high');
    const u=chains(new Mesh());u.as(SHINY).box(-.28,-L-.06,-.27,.24,-L,.27,[1,1,1],1);rider(u,-.06,-L+.08,0,Math.PI/2,q||1,{skin:3,hat:2,up:1,shirt:[.9,.9,.9],t:1});K.chair2=own(u,!q);}
   { // what turns of the merry-go-round: the floor, the middle with its mirrors, and the roof
    const {r,eave,top}=ride,n=N(24,16,12),m=new Mesh().as(PLANKS);lathe(m,0,0,[[r,.12],[r,.5],[0,.5]],n,k=>k?wood:red);m.as(PAINT);if(!q)lathe(m,0,0,[[r+.04,.42],[r+.04,.54],[r-.3,.54]],n,()=>gold);
@@ -88,13 +88,13 @@ const lundTivoli=(()=>{
  workshop.clear((x,z)=>x>-452&&x<-438&&z>-539&&z<-530||posts.some(p=>Math.hypot(p[0]-x,p[1]-z)<1.2)||Math.hypot(x+429,z+517)<4||Math.hypot(x-korv.x,z-korv.z)<3||Math.hypot(x-clown.x,z-clown.z)<5.5,['lamps','benches','things','walls']);
  // ---- What stands still.
  const lamps=[];
- const stood=[];stood[0]=workshop.still(m=>{ // the legs of the wheel, which are seen from as far off as the wheel is
+ const stood=[],legs=m=>{ // the legs of the wheel, which are seen from as far off as the wheel is: alone from there, and nearer by as a part of all the rest
   put(m,wheel.x,0,wheel.z,wheel.yaw,m=>{const Y=wheel.Y;m.as(PAINT);for(const s of [-1,1]){for(const w of [-1,1]){rod(m,[s*3.4,.3,w*6.8],[s*1.95,Y+.1,w*.25],.34,.24,6,white);m.as(CONCRETE).box(s*3.4-.8,0,w*6.8-.8,s*3.4+.8,.5,w*6.8+.8,rgb('#8f8c84')).as(PAINT);}
     for(const [y,w] of [[4.2,5.15],[9,3.15]])rod(m,[s*mix(3.4,1.95,y/Y),y,-w],[s*mix(3.4,1.95,y/Y),y,w],.12,.12,4,red);rod(m,[s*2.98,4.2,-5.15],[s*2.55,9,3.15],.06,.06,3,white);rod(m,[s*2.98,4.2,5.15],[s*2.55,9,-3.15],.06,.06,3,white);rod(m,[s*1.7,Y,0],[s*2.35,Y,0],.62,.62,10,gold,0,0,0,true);}});
- },{far:[430,330,260]});
+ };stood[0]=workshop.still(legs,{far:[430,330,260]});
  function tentAt(q){const {r,wall,top}=tent;if(q>r+.5)return -1;for(const [a,y0,b,y1] of tentRoof)if(q<=a&&q>=b)return mix(y0,y1,(a-q)/(a-b));return top;}
  const tentRoof=[[tent.r+.5,tent.wall-.1,4.7,5.6],[4.7,5.6,2,8.3],[2,8.3,.18,tent.top]];
- stood[1]=workshop.still(m=>{
+ stood[1]=workshop.still(m=>{legs(m);
   const q=fastest?2:fast?1:0,N=(a,b,c)=>[a,b,c][q];
   // The high striker: a plate like a target, and a tower painted from green to red with the metres on it.
   put(m,kraft.x,0,kraft.z,kraft.yaw,m=>{
@@ -295,26 +295,27 @@ const lundTivoli=(()=>{
  function paper(q){ // confetti that has been shot into the air: up in a bow, then fluttering down and gone
   const t=elapsed-q.t;if(t<0||t>7.5)return;let {x,y,z,many:n=46,up=11,wide=3.4}=q,dx=0,dz=0;if(q.k!==undefined){const [a,b]=cannons[q.k],yaw=cannonYaw(q.k);dx=Math.sin(yaw);dz=Math.cos(yaw);x=a+dx*.6;y=1.8;z=b+dz*.6;if(t<1.1&&!fastest)for(let k=0;k<5;k++)puff(x+dx*(1+k*.5)*t*2.4,y+t*(1.4+k*.5),z+dz*(1+k*.5)*t*2.4,.35+t*(.7+.15*k),.5*(1-t/1.1),[.75,.75,.78]);}
   n=Math.round(n*[1,.6,.35][gfx]);for(let k=0;k<n;k++){const a=hash(q.n,k,1)*tau,r=wide*hash(q.n,k,2),v=up*(.5+.6*hash(q.n,k,3)),T=v/9,h=t<T?v*t-4.5*t*t:v*v/18-1.25*(t-T),Y=y+h,g=1-Math.exp(-t*2),go=v*.42,f=Math.sin(t*5+k*2.1),s=clamp((7.5-t)*.8,0,1);if(Y<.05)continue;M.box.add(x+dx*go*g+Math.cos(a)*r*g+.25*f,Y,z+dz*go*g+Math.sin(a)*r*g+.25*Math.cos(t*4+k),t*3+k,.17*s,.015+.07*Math.abs(f)*s,.12*s,bunting[k%6]);}}
+ const BALL=()=>fastest?M.blob:M.ball; // (on the fastest level every round thing is of the same model, in one call)
  function fill(){
-  const c=camera,d=Math.hypot(c.x-C[0],c.z-C[1]);if(d>FAR[gfx]+20||racing)return;lookBack();
+  const c=camera,d=Math.hypot(c.x-C[0],c.z-C[1]);if(d>FAR[gfx]+20||racing)return;lookBack();{const o=stood[1];stood[0].on=!workshop.seen(o.x,o.z,o.r,o.far[gfx],o.top);}
   if(workshop.seen(wheel.x,wheel.z,wheel.R+1.5,FAR[gfx],31)){const away=Math.hypot(c.x-wheel.x,c.z-wheel.z),q=away>[110,150,0][gfx]?Math.min(2,gfx+1):gfx,K=kit(q),t=turn(),g=[0,0,0];K.rim.add(wheel.x,wheel.Y,wheel.z,wheel.yaw,1,1,1,WHITE,MADE,0,0,-t,0);
    for(let k=0;k<wheel.n;k++){gondola(k,g);const s=elapsed-(S.sway.get(k)??-99),w=.045*Math.sin(elapsed*1.1+k*1.9)+(s>=0&&s<6?.38*Math.exp(-s*.7)*Math.sin(s*4.2):0);K.gondola.add(g[0],g[1],g[2],wheel.yaw,1,1,1,paint[k%6],MADE,0,0,w,0);}}
   if(d>NEAR[gfx]+20)return;const K=kit(d>75?Math.min(2,gfx+1):gfx),near=d<[120,85,60][gfx];
   if(workshop.seen(ride.x,ride.z,8,NEAR[gfx],9)){K.roof.add(ride.x,0,ride.z,now[0],1,1,1,WHITE,MADE);for(const [a,r,k,lv] of horses){if(gfx>lv)continue;const A=a+now[0];K.horse.add(ride.x+Math.sin(A)*r,horseUp(k),ride.z+Math.cos(A)*r,A+Math.PI/2,1,1,1,paint[k%6],MADE,0,0,-.13*Math.cos(now[0]*4.2+k*2.1),0);}flag(ride.x,ride.top+1.35,ride.z,1.1,.6,bunting[1],1);}
-  if(workshop.seen(swing.x,swing.z,10,NEAR[gfx],13)){const H=lift(now[2]),f=flung(now[2]);K.hat.add(swing.x,H,swing.z,now[1],1,1,1,WHITE,MADE);for(let k=0;k<swing.n;k++){if(fastest&&k%7===3)continue;const a=now[1]+k*tau/swing.n,w=Math.min(1,f*3)*.05*Math.sin(elapsed*2.3+k*2.4);(k%3===1?K.chair2:K.chair).add(swing.x+Math.sin(a)*swing.r,H-.1,swing.z+Math.cos(a)*swing.r,a,1,1,1,paint[(k*5+1)%6],MADE,0,0,-f+w,0);}}
+  if(workshop.seen(swing.x,swing.z,10,NEAR[gfx],13)){const H=lift(now[2]),f=flung(now[2]);K.hat.add(swing.x,H,swing.z,now[1],1,1,1,WHITE,MADE);for(let k=0;k<swing.n;k++){if(fastest&&k%7===3)continue;const a=now[1]+k*tau/swing.n,w=Math.min(1,f*3)*.05*Math.sin(elapsed*2.3+k*2.4);(k%3===1&&!gfx?K.chair2:K.chair).add(swing.x+Math.sin(a)*swing.r,H-.1,swing.z+Math.cos(a)*swing.r,a,1,1,1,paint[(k*5+1)%6],MADE,0,0,-f+w,0);}}
   if(workshop.seen(tent.x,tent.z,10,NEAR[gfx],14)){flag(tent.x,tent.top+2.25,tent.z,1.9,1,bunting[1],2);for(let k=0;k<4;k++){const a=tent.yaw+k*tau/4+tau/8;flag(tent.x+Math.sin(a)*(tent.r+.5),tent.wall+1.65,tent.z+Math.cos(a)*(tent.r+.5),.9,.5,bunting[(k*2+2)%5],k*2+3);}}
   // The striker: the lamps up its sides, the ring of lamps round the plate, the bell, and the duck.
   if(workshop.seen(kraft.x,kraft.z,7,NEAR[gfx],21)){const s=Math.sin(kraft.yaw),k0=Math.cos(kraft.yaw),P=(u,y,v)=>[kraft.x+u*k0+v*s,y,kraft.z-u*s+v*k0],o=duck(puckNow),rung=elapsed-S.rung,party=rung>=0&&rung<6,n=[12,9,6][gfx];
    for(let k=0;k<n;k++)for(const e of [-1,1]){const y=mix(1.5,kraft.bell-.2,k/(n-1)),band=Math.min(4,Math.floor(k/n*5)),on=party?(k+Math.floor(elapsed*9))%3>0:o.lit>=y;const p=P(e*1.05,y,.27);M.dot.add(p[0],p[1],p[2],0,.15,.15,.15,on?lampOn[band]:lampOff[band],on?2:-1);}
    const N=[16,12,8][gfx];for(let k=0;k<N;k++){const a=k*tau/N,on=party?(k+Math.floor(elapsed*8))%2:(k-Math.floor(elapsed*7)%N+N)%(N/2)<2;M.dot.add(kraft.px+Math.sin(a)*(kraft.pad+.22),.52,kraft.pz+Math.cos(a)*(kraft.pad+.22),0,.13,.13,.13,on?lampOn[2]:lampOff[2],on?2:-1);}
-   {const top=kraft.H+.72,w=rung>=0&&rung<7?.75*Math.exp(-rung*.5)*Math.sin(rung*7.5):.02*Math.sin(elapsed*.9),h=1.75,p=P(0,top-h*Math.cos(w),.05-h*Math.sin(w));M.dome.add(p[0],p[1],p[2],kraft.yaw,1.15,1.6,1.15,goldBell,-1,0,0,w);M.ball.add(p[0],p[1]+.03,p[2],kraft.yaw,1.32,.15,1.32,goldBell,-1,0,0,w);const q=P(0,top-(h+.2)*Math.cos(w*1.5),.05-(h+.2)*Math.sin(w*1.5));M.blob.add(q[0],q[1],q[2],0,.3,.3,.3,dark,-1);}
+   {const top=kraft.H+.72,w=rung>=0&&rung<7?.75*Math.exp(-rung*.5)*Math.sin(rung*7.5):.02*Math.sin(elapsed*.9),h=1.75,p=P(0,top-h*Math.cos(w),.05-h*Math.sin(w));M.dome.add(p[0],p[1],p[2],kraft.yaw,1.15,1.6,1.15,goldBell,-1,0,0,w);BALL().add(p[0],p[1]+.03,p[2],kraft.yaw,1.32,.15,1.32,goldBell,-1,0,0,w);const q=P(0,top-(h+.2)*Math.cos(w*1.5),.05-(h+.2)*Math.sin(w*1.5));M.blob.add(q[0],q[1],q[2],0,.3,.3,.3,dark,-1);}
    const sq=S.puck&&elapsed>=S.puck.t&&elapsed-S.puck.t<.25?1.25:1,D=(u,y,v,a,b,e,col,mat=-1,m=M.blob)=>{const p=P(u,o.y+y*sq,.62+v);m.add(p[0],p[1],p[2],kraft.yaw,a/Math.sqrt(sq),b*sq,e,col,mat);};
-   D(0,.05,.05,.62,.5,.72,duckY,-1,M.ball);D(0,.72,.2,.42,.42,.42,duckY,-1,M.ball);D(0,.66,.62,.24,.1,.24,beak);for(const e of [-1,1]){D(e*.17,.86,.5,.075,.1,.06,ink,-1,M.dot);D(e*.6,.12,0,.14,.3,.45,duckY);}
+   D(0,.05,.05,.62,.5,.72,duckY,-1,BALL());D(0,.72,.2,.42,.42,.42,duckY,-1,BALL());D(0,.66,.62,.24,.1,.24,beak);for(const e of [-1,1]){D(e*.17,.86,.5,.075,.1,.06,ink,-1,M.dot);D(e*.6,.12,0,.14,.3,.45,duckY);}
    if(o.chute>0){const e=o.chute,w=.25*Math.sin(elapsed*2.2),p=P(w,o.y+2.3,.7);M.dome.add(p[0],p[1],p[2],0,1.7*e,1.05*e,1.7*e,bunting[4]);for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1]]){const q=P(0,o.y+.9,.8);ribbon(q,[p[0]+a*1.15*e,p[1]+.1,p[2]+b*1.15*e],.015,white);}}}
   // The clown keeps an eye on the bird. When its nose has been hit it looks at that instead.
   if(workshop.seen(clown.x,clown.z,7,NEAR[gfx],13)){const s=Math.sin(clown.yaw),k0=Math.cos(clown.yaw),P=(u,y,v)=>[clown.x+u*k0+v*s,y,clown.z-u*s+v*k0],t=elapsed-S.honk,cross=t>=0&&t<3.4,dx=bird.x-clown.x,dz=bird.z-clown.z,u=dx*k0-dz*s,v=Math.max(3,Math.abs(dx*s+dz*k0)),far=Math.hypot(u,v,bird.y-6.7);
    for(const e of [-1,1]){const a=cross?-e*.42:.44*clamp(u/far*1.3,-1,1),b=cross?-.6:.62*clamp((bird.y-6.7)/far*1.4,-1,1),l=P(e*1.5+a,6.7+b,.52),m=P(e*1.5+a*1.12,6.7+b*1.1,.6),w=P(e*1.5+a*1.1+.13,6.9+b*1.1,.68);M.blob.add(l[0],l[1],l[2],clown.yaw,.5,.6,.12,blue,-1);M.blob.add(m[0],m[1],m[2],clown.yaw,.3,.38,.1,ink,-1);M.dot.add(w[0],w[1],w[2],clown.yaw,.1,.12,.05,WHITE,2);}
-   const q=cross?1+.3*Math.exp(-t*2)*Math.sin(t*22):1+.02*Math.sin(elapsed*2),p=P(0,5.55,.75);M.ball.add(p[0],p[1],p[2],clown.yaw,.95*q,.9/q,.9*q,cross&&t%.3<.15?[1.4,.25,.2]:noseC,-1);
+   const q=cross?1+.3*Math.exp(-t*2)*Math.sin(t*22):1+.02*Math.sin(elapsed*2),p=P(0,5.55,.75);BALL().add(p[0],p[1],p[2],clown.yaw,.95*q,.9/q,.9*q,cross&&t%.3<.15?[1.4,.25,.2]:noseC,-1);
    if(near){const m=folk.find(h=>h.seller);if(m){const up=elapsed-S.free,off=up>=0&&S.free>0?up:0;if(off<14){const x=m.x+.2*Math.cos(m.yaw),z=m.z-.2*Math.sin(m.yaw);for(let k=0;k<(fastest?6:11);k++){const a=k*2.4,r=.32*Math.sqrt(k)+off*.25,w=.12*Math.sin(elapsed*1.3+k),X=x+Math.sin(a)*r+w+off*.7,Y=3.4+.42*(k%4)+off*(1.9+.25*(k%3))+off*off*.05,Z=z+Math.cos(a)*r;(gfx?M.dot:M.blob).add(X,Y,Z,0,.27,.33,.27,bunting[k%6],-1);ribbon([X,Y-.33,Z],off?[X-w*2,Y-1.3,Z]:[x,1.7,z],.009,white);}}}}}
   // The candyfloss on its stick, the balloons to throw at and the teddy to win.
   if(workshop.seen(floss.x,floss.z,3,NEAR[gfx],8)){const t=elapsed-S.floss,k=t>=0&&t<14?clamp(t*5,0,1)*clamp((14-t)/3,0,1):0,col=k?[mix(flossC[0],splatCol[0],k*.75),mix(flossC[1],splatCol[1],k*.75),mix(flossC[2],splatCol[2],k*.6)]:flossC,w=t>=0&&t<2?.12*Math.exp(-t*2)*Math.sin(t*20):.012*Math.sin(elapsed*1.7);
@@ -334,7 +335,7 @@ const lundTivoli=(()=>{
   const far=[75,48,30][gfx];for(const h of folk){if(h.rank>=crowd[gfx]||h.hat<0&&!h.strong||Math.abs(h.x-camera.x)>far||Math.abs(h.z-camera.z)>far||!inView(h.x,h.y+1.5,h.z,2))continue;const g=strides.get(h.id),yaw=g?.yaw??h.yaw,s=Math.sin(yaw),c=Math.cos(yaw),t=scored.has(h.id)?elapsed-(fallen.get(h.id)??elapsed):-1,k=h.tall;
    let x=h.x,y=h.y,z=h.z,off=0;if(t>=0&&t<5.6){off=clamp(Math.min(t*2,(5.6-t)*2.5),0,1);x+=1.2*off*c;z-=1.2*off*s;y+=t<1.3?Math.max(-1.7*k,4.6*t-4.5*t*t):t>5.2?-1.7*k*(5.6-t)/.4:-1.7*k;}
    const P=(u,v,w)=>[x+u*c+w*s,y+v,z-u*s+w*c],A=(m,u,v,w,a,b,e,col,mat=0)=>{const p=P(u*k,v*k,w*k);m.add(p[0],p[1],p[2],yaw,a,b,e,col,mat);};
-   if(h.strong){if(h.lies){const p=P(0,.25,1.2);for(const e of [-1,1])M.ball.add(p[0]+e*.95*c,.42,p[2]-e*.95*s,0,.42,.42,.42,ink,-1);ribbon([p[0]-.95*c,.42,p[2]+.95*s],[p[0]+.95*c,.42,p[2]-.95*s],.04,steel);}else if(t<0){const j=.05*Math.sin(elapsed*3);for(const e of [-1,1])A(M.ball,e*.95,2.32+j*e,.1,.42,.42,.42,ink,-1);const a=P(-.95*k,(2.32-j)*k,.1*k),b=P(.95*k,(2.32+j)*k,.1*k);ribbon(a,b,.04,steel);}A(M.dot,0,1.63,.125,.12,.035,.04,ink);continue;}
+   if(h.strong){if(h.lies){const p=P(0,.25,1.2);for(const e of [-1,1])BALL().add(p[0]+e*.95*c,.42,p[2]-e*.95*s,0,.42,.42,.42,ink,-1);ribbon([p[0]-.95*c,.42,p[2]+.95*s],[p[0]+.95*c,.42,p[2]-.95*s],.04,steel);}else if(t<0){const j=.05*Math.sin(elapsed*3);for(const e of [-1,1])A(BALL(),e*.95,2.32+j*e,.1,.42,.42,.42,ink,-1);const a=P(-.95*k,(2.32-j)*k,.1*k),b=P(.95*k,(2.32+j)*k,.1*k);ribbon(a,b,.04,steel);}A(M.dot,0,1.63,.125,.12,.035,.04,ink);continue;}
    if(h.hat===0){const p=P(0,1.76*k,-.02);K.cone.add(p[0],p[1],p[2],yaw,1.05,1.1,1.05,h.tint,MADE);}
    else if(h.hat===1){A(M.blob,0,1.76,-.05,.17,.15,.16,h.tint);for(const e of [-1,1])A(M.blob,e*.17,1.7,-.03,.12,.13,.13,h.tint);if(!off)A(M.dot,0,1.655,.135,.045,.045,.045,noseC,-1);}
    else if(h.hat===2){A(M.blob,0,1.77,-.03,.125,.09,.13,h.i%2?ink:bear);for(const e of [-1,1]){A(M.dot,e*.13,1.89,-.02,.085,.09,.03,h.i%2?ink:bear);if(!gfx)A(M.dot,e*.13,1.885,.005,.05,.055,.025,flossC);}}
