@@ -19,6 +19,19 @@ const lundCard=(()=>{
   leafy=(x,y,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const t of lundCells.get(Math.floor(x/tile)+i,Math.floor(z/tile)+j)?.trees||[])if(Math.hypot(t.x-x,(y-4.4*t.size)*.9,t.z-z)<2.5*t.size)return true;return false;},
   clear=(x,y,z)=>{for(let k=0;k<4;k++){const f=k/4,px=mix(x,bird.x,f),py=mix(y,bird.y,f),pz=mix(z,bird.z,f);if(py<roof(px,pz)+.3||leafy(px,py,pz))return false;}return true;};
  const places=()=>cardPlaces.map(p=>({p,d:Math.hypot(p.at[0]-bird.x,p.at[1]-bird.z)})).filter(q=>q.d>32&&q.d<420).sort((a,b)=>Math.abs(a.d-110)-Math.abs(b.d-110));
+ // A picture of a recorded moment (see record in game.js), with what was hit behind the bird. ratio: width to height.
+ function past(f,at,ratio){
+  const w=Math.min(width,height*ratio),h=w/ratio,c=document.createElement('canvas'),plain=density;density=Math.max(density,Math.min(1200/w,2.5,Math.sqrt([5e6,3.2e6,2.2e6][gfx]/(width*height))));if(density!==plain)fit();
+  try{withSnapshot(f,()=>{
+   bird={...bird,lid:1,film:1};hawk=null;popups=[];bubbles=[];
+   const reach=at?Math.hypot(at[0]-bird.x,at[2]-bird.z):0,toward=reach>1.5?Math.atan2(at[0]-bird.x,at[2]-bird.z):bird.angle+.5,tip=at?clamp(Math.atan2(bird.y+.6-at[1],Math.max(6,reach))*.55,-.1,.62):.1;let s=null;
+   for(const d of [.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3,3.1]){for(const [far,up] of [[2.7,.5],[2.1,.9],[1.7,1.3]]){const yaw=toward+d,x=bird.x-far*Math.sin(yaw),z=bird.z-far*Math.cos(yaw),y=Math.max(.5,bird.y+up+Math.max(0,tip)*1.9);if(clear(x,y,z)){s={x,y,z,yaw};break;}}if(s)break;}
+   s||={x:bird.x-2.6*Math.sin(toward),y:bird.y+1.3,z:bird.z-2.6*Math.cos(toward),yaw:toward};
+   scale=Math.min(w,h*1.35)*.86;const yaw=s.yaw+.16;camera={x:s.x,y:s.y,z:s.z,s:Math.sin(yaw),c:Math.cos(yaw),cp:Math.cos(tip),sp:Math.sin(tip),cr:1,sr:0,near:.05};
+   draw3D();c.width=Math.round(w*density);c.height=Math.round(h*density);c.getContext('2d').drawImage(glCanvas,Math.round((width-w)/2*density),Math.round((height-h)/2*density),c.width,c.height,0,0,c.width,c.height);
+  });}finally{if(density!==plain){density=plain;fit();}pausedDrawn=false;}
+  return c;
+ }
  // The ways to take it, one after the other: with a known place behind; from in front, face to face; the next place; from the side and below; from above.
  function stand(n){
   const near=places(),a=near.length?near[0]:null,b=near[1]||a,to=q=>q?Math.atan2(q.p.at[0]-bird.x,q.p.at[1]-bird.z):bird.angle+2.7,
@@ -39,6 +52,12 @@ const lundCard=(()=>{
   }finally{Object.assign(bird,head);camera=keep.camera;scale=keep.scale;if(density!==keep.density){density=keep.density;}fit();pausedDrawn=false;}
   return {c,q:s.q?.p||null};
  }
+ // What a pigeon leaves on everything.
+ function splat(g,x,y,m,turn){
+  g.save();g.translate(x,y);g.scale(m,m);const blob=(r,seed,col)=>{g.fillStyle=col;g.beginPath();for(let n=0;n<=64;n++){const a=n/64*tau,lobe=1+.075*Math.sin(a*3+seed)+.05*Math.sin(a*5-seed*1.7)+.045*Math.sin(a*8+seed*2.3),y=Math.sin(a)*r*lobe;g.lineTo(Math.cos(a)*r*lobe,y*(y>0?1.12:.9));}g.fill();};
+  g.shadowColor='rgba(20,24,30,.4)';g.shadowBlur=9*m;g.shadowOffsetY=4*m;blob(62,turn+1.4,'#f4f3ea');for(let n=0;n<9;n++){const a=n*2.4+turn,r=72+36*hash(n,turn,931),b=3+10*hash(n,turn,932)**2;g.beginPath();g.ellipse(Math.cos(a)*r,Math.sin(a)*r,b*1.5,b,a,0,tau);g.fill();}
+  g.shadowColor='transparent';for(const [dx,l,w] of [[-22,96,13],[16,132,15],[38,78,9]]){g.beginPath();g.roundRect(dx-w/2,0,w,l,w/2);g.fill();g.beginPath();g.arc(dx,l-3,w*.72,0,tau);g.fill();}g.translate(-6,-4);blob(27,turn+3.1,'#a3a585');g.translate(5,-2);blob(16,turn+.4,'#6b7054');g.globalAlpha=.8;g.translate(-26,-20);g.scale(1.6,.7);blob(7,2,'#fff');g.restore();
+ }
  // The card itself, with a white edge. The stamp is the one of the place, and the mark over it has the day.
  function print({c,q}){
   const edge=Math.round(Math.min(c.width,c.height)*.035),k=document.createElement('canvas');k.width=c.width+2*edge;k.height=c.height+2*edge;const g=k.getContext('2d'),W=c.width,H=c.height,m=Math.min(W,H*1.3)/1000,p=q||placeNow();
@@ -54,32 +73,32 @@ const lundCard=(()=>{
   g.save();g.translate(W-236*m,166*m);g.rotate(-.2);g.scale(m,m);g.globalAlpha=.82;g.strokeStyle=g.fillStyle='#1b2430';g.lineWidth=4.5;for(const r of [70,46]){g.beginPath();g.arc(0,0,r,0,tau);g.stroke();}
   g.font='800 17px Skylt, sans-serif';g.textAlign='center';g.fillText(day,0,6);g.font='800 16px Skylt, sans-serif';const round='DUVPOSTEN · LUND · ';for(let n=0;n<round.length;n++){g.save();g.rotate(n/round.length*tau-1.3);g.fillText(round[n],0,-52);g.restore();}
   g.lineWidth=5;for(let n=0;n<4;n++){g.beginPath();for(let x=76;x<=218;x+=4)g.lineTo(x,-36+n*22+6*Math.sin(x/11));g.stroke();}g.restore();
-  // and what a pigeon leaves on everything
-  g.save();g.translate(W*.085,H*.1);g.scale(m,m);const blob=(r,seed,col)=>{g.fillStyle=col;g.beginPath();for(let n=0;n<=64;n++){const a=n/64*tau,lobe=1+.075*Math.sin(a*3+seed)+.05*Math.sin(a*5-seed*1.7)+.045*Math.sin(a*8+seed*2.3),y=Math.sin(a)*r*lobe;g.lineTo(Math.cos(a)*r*lobe,y*(y>0?1.12:.9));}g.fill();};
-  g.shadowColor='rgba(20,24,30,.4)';g.shadowBlur=9*m;g.shadowOffsetY=4*m;blob(62,turn+1.4,'#f4f3ea');for(let n=0;n<9;n++){const a=n*2.4+turn,r=72+36*hash(n,turn,931),b=3+10*hash(n,turn,932)**2;g.beginPath();g.ellipse(Math.cos(a)*r,Math.sin(a)*r,b*1.5,b,a,0,tau);g.fill();}
-  g.shadowColor='transparent';for(const [x,l,w] of [[-22,96,13],[16,132,15],[38,78,9]]){g.beginPath();g.roundRect(x-w/2,0,w,l,w/2);g.fill();g.beginPath();g.arc(x,l-3,w*.72,0,tau);g.fill();}g.translate(-6,-4);blob(27,turn+3.1,'#a3a585');g.translate(5,-2);blob(16,turn+.4,'#6b7054');g.globalAlpha=.8;g.translate(-26,-20);g.scale(1.6,.7);blob(7,2,'#fff');g.restore();
+  splat(g,W*.085,H*.1,m,turn);
   return k;
  }
+ const ownCard={make:()=>print(shoot()),name:'halsningar-fran-lund',title:'Hälsningar från Lund',next:'Ny vinkel',card:true};let now=ownCard;
  function take(){
-  if(busy)return;busy=true;const k=print(shoot());box.classList.toggle('om',!box.hidden);box.hidden=false;
-  k.toBlob(b=>{busy=false;if(!b)return;if(link)URL.revokeObjectURL(link);link=URL.createObjectURL(b);img.src=link;file=null;try{file=new File([b],'halsningar-fran-lund.jpg',{type:'image/jpeg'});}catch{}
-   send.textContent=canSend()?'Skicka':'Spara bilden';if(!box.contains(document.activeElement))send.focus({preventScroll:true});sent=true;},'image/jpeg',.9);
+  if(busy)return;busy=true;const k=now.make(turn);box.classList.toggle('om',!box.hidden);box.hidden=false;
+  k.toBlob(b=>{busy=false;if(!b)return;if(link)URL.revokeObjectURL(link);link=URL.createObjectURL(b);img.src=link;file=null;try{file=new File([b],now.name+'.jpg',{type:'image/jpeg'});}catch{}
+   send.textContent=canSend()?'Skicka':'Spara bilden';if(!box.contains(document.activeElement))send.focus({preventScroll:true});if(now.card)sent=true;},'image/jpeg',.9);
  }
  const canSend=()=>{try{return !!(touchMode&&file&&navigator.canShare&&navigator.canShare({files:[file]}));}catch{return false;}};
  async function give(){
-  if(!link)return;if(canSend())try{await navigator.share({files:[file],title:'Hälsningar från Lund'});return;}catch(e){if(e&&e.name==='AbortError')return;}
-  const a=document.createElement('a');a.href=link;a.download='halsningar-fran-lund.jpg';document.body.append(a);a.click();a.remove();send.textContent='Sparad';
+  if(!link)return;if(canSend())try{await navigator.share({files:[file],title:now.title});return;}catch(e){if(e&&e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=link;a.download=now.name+'.jpg';document.body.append(a);a.click();a.remove();send.textContent='Sparad';
  }
- function close(){if(box.hidden)return;box.hidden=true;img.removeAttribute('src');if(link)URL.revokeObjectURL(link);link='';file=null;if(state==='pause')$('go').focus({preventScroll:true});}
+ // what: {make(turn): a canvas, name: of the file, title, next: the word on the button that asks for another one, or nothing}
+ function show(what){now=what;turn=0;img.alt=what.title;const b=box.querySelector('[data-kort=turn]');b.hidden=!what.next;b.textContent=what.next||'';take();}
+ function close(){if(box.hidden)return;box.hidden=true;img.removeAttribute('src');if(link)URL.revokeObjectURL(link);link='';file=null;if(state==='pause'||state==='end')$('go').focus({preventScroll:true});}
  box.addEventListener('click',e=>{const b=e.target.closest('[data-kort]'),what=b?b.dataset.kort:e.target===box?'close':'';if(what==='close')close();else if(what==='turn'){turn++;take();}else if(what==='send')give();e.stopPropagation();});
- addEventListener('keydown',e=>{if(box.hidden)return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();close();}else if(e.code==='KeyC'){turn++;take();}e.stopImmediatePropagation();},true);
- document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-vykorthem]')||state!=='pause')return;turn=0;take();});
+ addEventListener('keydown',e=>{if(box.hidden)return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();close();}else if(e.code==='KeyC'&&now.next){turn++;take();}else if((e.code==='Enter'||e.code==='Space')&&box.contains(e.target)){e.stopImmediatePropagation();return;}e.stopImmediatePropagation();},true);
+ document.querySelector('.panel').addEventListener('click',e=>{if(!e.target.closest('[data-vykorthem]')||state!=='pause')return;show(ownCard);});
  {const old=start;start=(...a)=>{close();return old(...a);};}
  {const old=panel;panel=(title,body,go,more='')=>{old(title,body,go,more);if(state!=='pause'||racing)return;const at=$('brief').querySelector('.hallplats');if(!at)return;
   const b=document.createElement('button');b.type='button';b.className='skylt bla lyse hem';b.dataset.vykorthem='1';b.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M30 24 38 12H62L70 24H92V84H8V24ZM50 34A19 19 0 1 0 50 72 19 19 0 1 0 50 34ZM50 43A10 10 0 1 1 50 63 10 10 0 1 1 50 43Z"/></svg>Ta ett vykort';at.append(b);};}
  {const old=updateEvent;updateEvent=dt=>{old(dt);if(sent&&state==='play'){sent=false;lundBook.find('stunder','vykort');}};} // (said when it flies on)
  lundBook.more('stunder',{id:'vykort',name:'Kära mormor',text:'Hon har satt kortet på kylskåpet. Med handskar.',hint:'Någon där hemma vill ha ett vykort. Pausa.',icon:'M4 20H96V82H4ZM12 28V74H88V28ZM66 34H82V52H66ZM18 40H54V45H18ZM18 51H54V56H18ZM18 62H44V67H18Z'});
- return {take,close,box,shoot,print};
+ return {take,close,show,box,shoot,print,past,splat};
 })();
 // One more moment for the book: to fly through a tree in flower (lund/blom.js).
 {let told=false;const old=updateEvent;updateEvent=dt=>{old(dt);if(!told&&state==='play'&&lundBlossom.blown){told=true;lundBook.find('stunder','korsbar');}};
